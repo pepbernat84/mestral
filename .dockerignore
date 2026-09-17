@@ -1,0 +1,7 @@
+node_modules
+.tests-build
+dist
+.git
+.DS_Store
+*.local
+_arxiu

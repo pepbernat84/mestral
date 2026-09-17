@@ -1,0 +1,347 @@
+/**
+ * src/components/modals/AppSettingsModal.tsx
+ * Global Application Settings: Teacher profile, default school/year, assessment preferences, and Local-First security
+ */
+
+import React, { useState, useEffect } from 'react';
+import { X, Check, Download, Upload, Trash2, MestralLogo } from '../icons/Icons';
+import { AppSettings, getStoredAppSettings, saveStoredAppSettings, EvaluationType } from '../../types/models';
+import { BackupService } from '../../services/backup/backup-service';
+import { purgeAllLocalData } from '../../db/native-db';
+import { PwaInstallButton } from '../pwa/PwaInstallButton';
+
+interface AppSettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSettingsSaved?: (newSettings: AppSettings) => void;
+  onInstallPwa?: () => void;
+}
+
+export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
+  isOpen,
+  onClose,
+  onSettingsSaved,
+  onInstallPwa,
+}) => {
+  const [settings, setSettings] = useState<AppSettings>(getStoredAppSettings());
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSettings(getStoredAppSettings());
+      setSaveSuccess(false);
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    saveStoredAppSettings(settings);
+    if (onSettingsSaved) onSettingsSaved(settings);
+    setSaveSuccess(true);
+    setTimeout(() => {
+      setIsSaving(false);
+      onClose();
+    }, 600);
+  };
+
+  const handleExportBackup = async () => {
+    try {
+      await BackupService.exportBackup();
+    } catch (err: any) {
+      alert('Error en exportar la còpia de seguretat: ' + err.message);
+    }
+  };
+
+  const handleRestoreBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!confirm('Vols restaurar aquesta còpia de seguretat? Les dades existents es combinaran amb les de la còpia.')) {
+      e.target.value = '';
+      return;
+    }
+
+    try {
+      const res = await BackupService.restoreBackupFromFile(file);
+      alert(`Còpia restaurada amb èxit: ${res.groupsCount} grups i ${res.studentsCount} alumnes importats.`);
+      window.location.reload();
+    } catch (err: any) {
+      alert('Error en restaurar la còpia de seguretat: ' + err.message);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handlePurgeData = async () => {
+    const confirm1 = confirm('⚠️ ATENCIÓ: Estàs a punt d\'esborrar TOTES les dades locals de Mestral (grups, alumnes, notes i rúbriques).\n\nAquesta acció és irreversible si no tens una còpia de seguretat descarregada.\n\nVols continuar?');
+    if (!confirm1) return;
+
+    const confirm2 = prompt('Escriu "ELIMINAR" en majúscules per confirmar la purga total de dades:');
+    if (confirm2 === 'ELIMINAR') {
+      await purgeAllLocalData();
+      alert('Totes les dades locals s\'han esborrat correctament. L\'aplicació es reiniciarà.');
+      window.location.reload();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div 
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200"
+      >
+        {/* Header with Brand Logo */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-sky-50/80 via-white to-indigo-50/80">
+          <div className="flex items-center space-x-3">
+            <MestralLogo size={36} className="shadow-xs" />
+            <div>
+              <h3 id="modal-title" className="text-base font-black text-slate-900 flex items-center space-x-2">
+                <span>Configuració Global de l'App</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+                  v1.5.0
+                </span>
+              </h3>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Preferències del docent, valors per defecte de nous grups i privadesa Local-First
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Tancar"
+            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Settings Form Body */}
+        <form onSubmit={handleSave} className="p-6 overflow-y-auto flex-1 space-y-6 text-xs">
+          {/* Section 1: Teacher & Default School */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2 border-b border-slate-100 pb-1.5">
+              <span className="text-base">👤</span>
+              <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">
+                Perfil Docent & Centre per Defecte
+              </h4>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Nom i llinatges del mestre/a</label>
+                <input
+                  type="text"
+                  value={settings.teacherName}
+                  onChange={e => setSettings({ ...settings, teacherName: e.target.value })}
+                  placeholder="Ex: Josep Bernat Sánchez Moner"
+                  className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-sky-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Correu corporatiu oficial</label>
+                <input
+                  type="email"
+                  value={settings.teacherEmail}
+                  onChange={e => setSettings({ ...settings, teacherEmail: e.target.value })}
+                  placeholder="nom@educaib.eu"
+                  className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Nom del centre escolar predeterminat</label>
+                <input
+                  type="text"
+                  value={settings.defaultSchoolName}
+                  onChange={e => setSettings({ ...settings, defaultSchoolName: e.target.value })}
+                  placeholder="Ex: CEIP Mestral, CEIP Ses Rotes Velles..."
+                  className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500 outline-none"
+                />
+                <span className="text-[10px] text-slate-400">S'utilitzarà automàticament en crear nous grups i als butlletins.</span>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Curs escolar per defecte</label>
+                <input
+                  type="text"
+                  value={settings.defaultAcademicYear}
+                  onChange={e => setSettings({ ...settings, defaultAcademicYear: e.target.value })}
+                  placeholder="2025-2026"
+                  className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-sky-500 outline-none font-mono"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Assessment & Grid Defaults */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2 border-b border-slate-100 pb-1.5">
+              <span className="text-base">⚙️</span>
+              <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">
+                Preferències d'Avaluació & Visualització
+              </h4>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Tipus de nota predeterminat</label>
+                <select
+                  value={settings.defaultEvaluationType}
+                  onChange={e => setSettings({ ...settings, defaultEvaluationType: e.target.value as EvaluationType })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-white outline-none"
+                >
+                  <option value="NUMERIC">🔢 Numèrica (0-10)</option>
+                  <option value="QUALITATIVE">🏷️ Qualitativa (AE..NA)</option>
+                  <option value="RUBRIC">🏆 Rúbrica Multicriteri</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Trimestre d'inici</label>
+                <select
+                  value={settings.defaultTerm}
+                  onChange={e => setSettings({ ...settings, defaultTerm: e.target.value as any })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-white outline-none"
+                >
+                  <option value="ALL">Tots els trimestres</option>
+                  <option value="T1">1r Trimestre (T1)</option>
+                  <option value="T2">2n Trimestre (T2)</option>
+                  <option value="T3">3r Trimestre (T3)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Densitat de la Graella</label>
+                <select
+                  value={settings.gridDensity}
+                  onChange={e => setSettings({ ...settings, gridDensity: e.target.value as any })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-white outline-none"
+                >
+                  <option value="comfortable">🌿 Còmoda (56px)</option>
+                  <option value="compact">⚡ Compacta (46px)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Local-First Privacy & Backup Tools */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2 border-b border-slate-100 pb-1.5">
+              <span className="text-base">🛡️</span>
+              <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">
+                Seguretat de Dades & Privadesa Local-First
+              </h4>
+            </div>
+
+            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-1.5">
+              <div className="flex items-center space-x-2 text-emerald-900 font-bold text-xs">
+                <span>🔒</span>
+                <span>Sobirania de Dades Docents Garantida</span>
+              </div>
+              <p className="text-[11px] text-emerald-800/90 leading-relaxed">
+                Mestral no empra servidors privats de tercers. Totes les dades d'alumnat i qualificacions resideixen a la base de dades local del teu navegador (IndexedDB) i, si actives la sincronització, al teu compte corporatiu oficial de Google Drive (@educaib.eu) de la Conselleria d'Educació i Universitats.
+              </p>
+            </div>
+
+            {/* Backup & Purge Buttons */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleExportBackup}
+                className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-sky-600" />
+                <span>Exportar Còpia de Seguretat (.json)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-sky-600" />
+                <span>Restaurar Còpia (.json)</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleRestoreBackup}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                onClick={handlePurgeData}
+                className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs shadow-2xs transition cursor-pointer ml-auto"
+                title="Esborrar totes les dades locals del navegador"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                <span>Reiniciar dades locals</span>
+              </button>
+            </div>
+          </div>
+
+          {/* PWA App Installation Section */}
+          {onInstallPwa && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50/80 to-teal-50/80 border border-emerald-200/80 space-y-3">
+              <div>
+                <h4 className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                  <span>Instal·lació de l'Aplicació (PWA)</span>
+                </h4>
+                <p className="text-[11px] text-emerald-800/90 mt-0.5">
+                  Pots instal·lar Mestral al teu iPhone, iPad, Android o ordinador per fer-lo servir com una aplicació nativa a pantalla completa i sense connexió.
+                </p>
+              </div>
+              <div>
+                <PwaInstallButton onClick={onInstallPwa} variant="settings" />
+              </div>
+            </div>
+          )}
+
+          {/* Author Credits */}
+          <div className="pt-2 border-t border-slate-100 text-center text-[11px] text-slate-400">
+            Mestral · Creat per <strong className="text-slate-600">Josep Bernat Sánchez Moner</strong>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="pt-2 flex items-center justify-end space-x-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+            >
+              Cancel·lar
+            </button>
+
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="px-5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 active:scale-98 rounded-xl shadow-md transition flex items-center space-x-1.5 cursor-pointer"
+            >
+              {saveSuccess ? (
+                <>
+                  <Check className="w-4 h-4 text-white" />
+                  <span>Desat!</span>
+                </>
+              ) : (
+                <>
+                  <Check className="w-4 h-4" />
+                  <span>Desar Preferències</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

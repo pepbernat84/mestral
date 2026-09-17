@@ -1,0 +1,409 @@
+/**
+ * src/components/grading/inspector/StudentInspectorDrawer.tsx
+ * Executive Side Inspector Drawer for Mestral.
+ * Slides over from the right showing complete student profile, attainment badge,
+ * subject breakdown, recent activity scores, and live autosaving pedagogical notes.
+ */
+
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
+import { StudentAvatar } from '../../common/StudentAvatar';
+import { X, FileText, Check, Award, BookOpen, Edit } from '../../icons/Icons';
+import { nativeDb } from '../../../db/native-db';
+
+export interface StudentInspectorDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  student: Student | null;
+  group: Group;
+  activities: Activity[];
+  grades: Grade[];
+  getStudentScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string; color: string } | null;
+  getNormalizedScore: (val: any, activity?: Activity) => number | null;
+  onOpenReport?: (studentId: string) => void;
+}
+
+export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
+  isOpen,
+  onClose,
+  student,
+  group,
+  activities,
+  grades,
+  getStudentScore,
+  getNormalizedScore,
+  onOpenReport,
+}) => {
+  const [notes, setNotes] = useState<string>('');
+  const [isSavingNotes, setIsSavingNotes] = useState<boolean>(false);
+  const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
+  const saveTimeoutRef = useRef<any>(null);
+
+  // Sync notes with current student
+  useEffect(() => {
+    if (student) {
+      setNotes(student.notes || '');
+      setSaveSuccess(false);
+    }
+  }, [student?.id, student?.notes]);
+
+  // Handle escape key to close
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  // Autosave notes to IndexedDB with debounce
+  const handleNotesChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newNotes = e.target.value;
+    setNotes(newNotes);
+    setIsSavingNotes(true);
+    setSaveSuccess(false);
+
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    saveTimeoutRef.current = setTimeout(async () => {
+      if (!student) return;
+      try {
+        await nativeDb.put('students', {
+          ...student,
+          notes: newNotes,
+          updatedAt: new Date().toISOString(),
+        });
+        setIsSavingNotes(false);
+        setSaveSuccess(true);
+        setTimeout(() => setSaveSuccess(false), 2500);
+      } catch (err) {
+        console.error('Error autosaving student notes:', err);
+        setIsSavingNotes(false);
+      }
+    }, 600);
+  };
+
+  // Build grade map for quick lookup
+  const studentGradeMap = useMemo(() => {
+    const map = new Map<string, Grade>();
+    if (!student) return map;
+    grades.forEach(g => {
+      if (!g.isDeleted && g.studentId === student.id) {
+        map.set(g.activityId, g);
+      }
+    });
+    return map;
+  }, [student?.id, grades]);
+
+  // Final attainment score
+  const finalScore = useMemo(() => {
+    if (!student) return null;
+    return getStudentScore(student.id);
+  }, [student?.id, getStudentScore]);
+
+  // Subject breakdown
+  const subjectAverages = useMemo(() => {
+    if (!student) return [];
+    const subjects = getGroupSubjects(group);
+
+    return subjects.map(sub => {
+      const subActivities = activities.filter(a => !a.isDeleted && a.subject === sub.code);
+      let totalWeight = 0;
+      let weightedSum = 0;
+      let gradedCount = 0;
+
+      subActivities.forEach(act => {
+        const grade = studentGradeMap.get(act.id);
+        const normScore = getNormalizedScore(grade?.value, act);
+        const w = (act.weight !== undefined && act.weight !== null) ? act.weight : 1;
+
+        if (normScore !== null) {
+          weightedSum += normScore * w;
+          totalWeight += w;
+          gradedCount++;
+        }
+      });
+
+      const avg = (gradedCount > 0 && totalWeight > 0) ? (weightedSum / totalWeight) : null;
+
+      return {
+        subject: sub,
+        average: avg,
+        activityCount: subActivities.length,
+        gradedCount,
+      };
+    }).filter(s => s.activityCount > 0);
+  }, [student, group, activities, studentGradeMap, getNormalizedScore]);
+
+  // Recent activities list
+  const recentActivities = useMemo(() => {
+    if (!student) return [];
+    const active = activities.filter(a => !a.isDeleted);
+    // Sort by date desc
+    const sorted = [...active].sort((a, b) => b.date.localeCompare(a.date));
+    return sorted.slice(0, 6).map(act => {
+      const grade = studentGradeMap.get(act.id);
+      const normScore = getNormalizedScore(grade?.value, act);
+      return {
+        activity: act,
+        grade,
+        normScore,
+      };
+    });
+  }, [student, activities, studentGradeMap, getNormalizedScore]);
+
+  if (!isOpen || !student) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        onClick={onClose}
+      />
+
+      {/* Drawer Panel */}
+      <div role="dialog" aria-modal="true" aria-labelledby="inspector-title" className="fixed inset-y-0 right-0 w-full sm:w-[430px] bg-white shadow-2xl border-l border-slate-200 flex flex-col z-50 animate-in slide-in-from-right duration-300">
+        {/* Drawer Header */}
+        <div className="p-4 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block animate-pulse" />
+            <h2 id="inspector-title" className="text-xs font-black uppercase tracking-widest text-slate-600">
+              Inspector d'Alumne
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tancar inspector"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-500 transition cursor-pointer"
+            title="Tancar inspector (Esc)"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Student Profile Overview Card */}
+        <div className="p-5 border-b border-slate-100 bg-gradient-to-b from-white to-slate-50/50">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center space-x-3.5">
+              <StudentAvatar student={student} size="lg" className="ring-3 ring-sky-500/20 shadow-sm" />
+              <div>
+                <h3 className="text-base font-black text-slate-900 leading-tight">
+                  {student.fullName}
+                </h3>
+                <div className="flex items-center gap-2 mt-1">
+                  {student.gestibId && (
+                    <span className="text-[11px] font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-semibold border border-slate-200">
+                      {student.gestibId}
+                    </span>
+                  )}
+                  <span className="text-[11px] font-semibold text-slate-600">
+                    {group.name} ({group.academicYear})
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Final Attainment Badge */}
+            {finalScore ? (
+              <div className="flex flex-col items-end shrink-0">
+                <span className={`px-2.5 py-1 rounded-xl text-xs font-black border shadow-2xs ${finalScore.color}`}>
+                  {finalScore.levelCode} · {finalScore.score.toFixed(1)}
+                </span>
+                <span className="text-[10px] text-slate-600 font-bold mt-1">
+                  {finalScore.levelLabel}
+                </span>
+              </div>
+            ) : (
+              <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">
+                Pendent de notes
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable Content Body */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-6">
+          {/* Secció 1: Rendiment per Matèries / Àrees */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <BookOpen size={14} className="text-sky-600" />
+                <span>Rendiment per Àrees</span>
+              </h4>
+              <span className="text-[11px] text-slate-600 font-semibold">
+                {subjectAverages.length} àrees avaluades
+              </span>
+            </div>
+
+            {subjectAverages.length === 0 ? (
+              <div className="p-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-600 font-medium">
+                No hi ha activitats qualificades per matèries en aquest grup.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {subjectAverages.map(({ subject, average, gradedCount, activityCount }) => {
+                  const percent = average !== null ? Math.min(100, Math.max(0, (average / 10) * 100)) : 0;
+                  const barColor = average === null
+                    ? 'bg-slate-200'
+                    : average >= 9
+                    ? 'bg-emerald-500'
+                    : average >= 7
+                    ? 'bg-sky-500'
+                    : average >= 5
+                    ? 'bg-amber-400'
+                    : 'bg-rose-500';
+
+                  return (
+                    <div key={subject.code} className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                      <div className="flex items-center justify-between text-xs font-bold mb-1">
+                        <span className="flex items-center gap-1.5 text-slate-800">
+                          <span>{subject.icon}</span>
+                          <span>{subject.shortLabel}</span>
+                        </span>
+                        <span className="font-mono text-slate-700">
+                          {average !== null ? `${average.toFixed(1)} / 10` : '—'}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
+                        <div
+                          style={{ width: `${percent}%` }}
+                          className={`h-full ${barColor} transition-all duration-300 rounded-full`}
+                        />
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-[10px] text-slate-600 font-medium">
+                        <span>{gradedCount} de {activityCount} tasques</span>
+                        <span>
+                          {average === null ? 'Pendent' : average >= 7 ? 'Assolit' : average >= 5 ? 'Satisfactori' : 'No Assolit'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Secció 2: Darreres Qualificacions */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <Award size={14} className="text-purple-600" />
+                <span>Darreres Activitats</span>
+              </h4>
+              <span className="text-[11px] text-slate-600 font-semibold">
+                Últimes {recentActivities.length}
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {recentActivities.map(({ activity, normScore }) => {
+                return (
+                  <div
+                    key={activity.id}
+                    className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="text-xs font-bold text-slate-900 truncate" title={activity.title}>
+                        {activity.title}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-600 font-medium">
+                        <span>{activity.term}</span>
+                        <span>·</span>
+                        <span>{activity.date}</span>
+                        <span>·</span>
+                        <span>x{activity.weight || 1}</span>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      {normScore !== null ? (
+                        <span className={`px-2 py-0.5 rounded-lg text-xs font-mono font-bold ${
+                          normScore >= 9 ? 'bg-emerald-100 text-emerald-800' :
+                          normScore >= 7 ? 'bg-sky-100 text-sky-800' :
+                          normScore >= 5 ? 'bg-amber-100 text-amber-800' :
+                          'bg-rose-100 text-rose-800'
+                        }`}>
+                          {normScore.toFixed(1)}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-slate-600 font-mono">—</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Secció 3: Observacions Pedagògiques & Acompanyament */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <Edit size={14} className="text-amber-600" />
+                <span>Observacions Pedagògiques</span>
+              </h4>
+              <div className="flex items-center gap-1 text-[10px] font-semibold">
+                {isSavingNotes && (
+                  <span className="text-sky-600 flex items-center gap-1 animate-pulse">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-500" /> Desant...
+                  </span>
+                )}
+                {saveSuccess && (
+                  <span className="text-emerald-600 flex items-center gap-1">
+                    <Check size={12} /> Desat
+                  </span>
+                )}
+                {!isSavingNotes && !saveSuccess && (
+                  <span className="text-slate-600">Autoguardat actiu</span>
+                )}
+              </div>
+            </div>
+
+            <textarea
+              aria-label="Observacions Pedagògiques"
+              value={notes}
+              onChange={handleNotesChange}
+              placeholder="Afegeix notes de seguiment, observacions d'acompanyament tutorial, adaptacions o comentaris per a la junta d'avaluació..."
+              rows={4}
+              className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition resize-none placeholder:text-slate-600 leading-relaxed shadow-2xs"
+            />
+            <p className="mt-1 text-[10px] text-slate-600 italic">
+              Aquestes notes es guarden a la base de dades local i s'inclouen automàticament als informes per a les famílies.
+            </p>
+          </div>
+        </div>
+
+        {/* Drawer Footer Actions */}
+        <div className="p-4 border-t border-slate-200/80 bg-slate-50/80 flex items-center justify-between gap-3">
+          {onOpenReport && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenReport(student.id);
+                onClose();
+              }}
+              className="flex-1 flex items-center justify-center space-x-1.5 px-3.5 py-2.5 bg-sky-600 hover:bg-sky-700 active:scale-98 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+            >
+              <FileText size={14} />
+              <span>Butlletí PDF Família</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition cursor-pointer shadow-2xs"
+          >
+            Tancar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,154 @@
+/**
+ * src/services/calculations/grade-normalization.ts
+ *
+ * Conversió de qualsevol tipus de nota a una puntuació 0-10 comparable, que és
+ * la base de les mitjanes, els butlletins, les fórmules i els equips cooperatius.
+ *
+ * PER QUÈ EXISTEIX AQUEST FITXER:
+ * La conversió estava escrita a mà tres vegades (graella, butlletins i grups
+ * cooperatius), amb els valors del barem qualitatiu fixats dins un `switch`:
+ *
+ *     case 'AE': return 9.5; ... default: return null;
+ *
+ * Això volia dir que qualsevol nivell qualitatiu que no fos exactament
+ * AE/AN/AS/NA valia `null` i **desapareixia en silenci** de les mitjanes i de la
+ * nota final, tot i que l'activitat el mostrava correctament a la graella. A la
+ * versió dels grups cooperatius era encara pitjor: la cadena de ternaris acabava
+ * amb un `: 3.5` implícit, de manera que un nivell desconegut es comptava com a
+ * "No Assolit" en repartir els equips.
+ *
+ * A sobre, el camp `numericalEquivalent` de QualitativeLevelOption existia al
+ * model i no el llegia ningú.
+ */
+
+import {
+  Activity,
+  GradeValue,
+  QualitativeLevelOption,
+  DEFAULT_QUALITATIVE_LEVELS,
+} from '../../types/models';
+
+/** Extrems del barem en escala 0-10. Amb 4 nivells reprodueixen 9,5 / 7,5 / 5,5 / 3,5. */
+const SCALE_TOP = 9.5;
+const SCALE_BOTTOM = 3.5;
+
+/**
+ * Puntuació 0-10 d'un nivell qualitatiu.
+ *
+ * Ordre de resolució:
+ *  1. El `numericalEquivalent` que hagi definit l'escala pròpia de l'activitat.
+ *  2. El `numericalEquivalent` del barem oficial (cobreix AE/AN/AS/NA encara que
+ *     l'escala de l'activitat en sigui una còpia sense equivalents numèrics).
+ *  3. La posició dins l'escala de la mateixa activitat, interpolant entre 9,5 i 3,5.
+ *     Amb l'escala estàndard de 4 nivells dona exactament els valors de sempre.
+ *  4. null, només si no hi ha ni escala ni codi conegut.
+ */
+export function qualitativeLevelScore(
+  level: string,
+  allowedLevels?: QualitativeLevelOption[]
+): number | null {
+  if (!level) return null;
+
+  const scale = allowedLevels && allowedLevels.length > 0 ? allowedLevels : undefined;
+
+  // 1. Equivalent numèric explícit de l'escala de l'activitat
+  const own = scale?.find(l => l.code === level);
+  if (own && typeof own.numericalEquivalent === 'number') {
+    return own.numericalEquivalent;
+  }
+  if (own && typeof own.minScoreThreshold === 'number') {
+    return own.minScoreThreshold;
+  }
+
+  // 2. Equivalent numèric del barem qualitatiu per defecte
+  const official = DEFAULT_QUALITATIVE_LEVELS.find(l => l.code === level);
+  if (official && typeof official.numericalEquivalent === 'number') {
+    return official.numericalEquivalent;
+  }
+
+  // 3. Posició dins l'escala de l'activitat (de millor a pitjor)
+  if (scale && own) {
+    const index = scale.indexOf(own);
+    if (scale.length === 1) return SCALE_TOP;
+    const step = (SCALE_TOP - SCALE_BOTTOM) / (scale.length - 1);
+    return SCALE_TOP - index * step;
+  }
+
+  // 4. Nivell desconegut i sense escala: no ens l'inventam.
+  return null;
+}
+
+/**
+ * Converteix una puntuació numèrica 0-10 (com una nota final o columna calculada)
+ * a la seva categoria qualitativa corresponent segons els llindars configurats.
+ */
+export function scoreToQualitativeLevel(
+  score: number,
+  allowedLevels?: QualitativeLevelOption[]
+): QualitativeLevelOption {
+  const scale = allowedLevels && allowedLevels.length > 0 ? allowedLevels : DEFAULT_QUALITATIVE_LEVELS;
+
+  // Resol els llindars de cada categoria si no estaven declarats explícitament
+  const resolved = scale.map((lvl, idx) => {
+    let threshold = lvl.minScoreThreshold;
+    if (typeof threshold !== 'number') {
+      const off = DEFAULT_QUALITATIVE_LEVELS.find(d => d.code === lvl.code);
+      if (off && typeof off.minScoreThreshold === 'number') {
+        threshold = off.minScoreThreshold;
+      } else if (typeof lvl.numericalEquivalent === 'number') {
+        threshold = Math.max(0, lvl.numericalEquivalent - 0.5);
+      } else {
+        threshold = scale.length <= 1 ? 0 : 10 - (idx + 1) * (10 / scale.length);
+      }
+    }
+    return { ...lvl, minScoreThreshold: threshold };
+  });
+
+  // Ordena de major llindar a menor
+  const sorted = [...resolved].sort((a, b) => (b.minScoreThreshold ?? 0) - (a.minScoreThreshold ?? 0));
+
+  for (const lvl of sorted) {
+    if (score >= (lvl.minScoreThreshold ?? 0)) {
+      return lvl;
+    }
+  }
+
+  // Si la nota és inferior a tots els llindars, retorna el darrer (el més baix, e.g. NA)
+  return sorted[sorted.length - 1];
+}
+
+/**
+ * Converteix qualsevol nota a la seva puntuació 0-10 comparable.
+ * `activity` és opcional però recomanable: és el que permet respectar les escales
+ * qualitatives personalitzades i el `maxScore` configurat de les numèriques.
+ */
+export function normalizeGradeScore(
+  value: GradeValue | null | undefined,
+  activity?: Activity
+): number | null {
+  if (!value) return null;
+
+  switch (value.type) {
+    case 'NUMERIC': {
+      if (value.score === undefined || value.score === null) return null;
+      const maxScore = value.maxScore || activity?.config?.numericConfig?.maxScore || 10;
+      if (!maxScore) return null;
+      return (value.score / maxScore) * 10;
+    }
+
+    case 'RUBRIC':
+      return value.percentage !== undefined ? value.percentage / 10 : null;
+
+    case 'QUALITATIVE':
+      return qualitativeLevelScore(
+        value.level,
+        activity?.config?.qualitativeConfig?.allowedLevels
+      );
+
+    case 'CALCULATED':
+      return value.score !== undefined ? value.score : null;
+
+    default:
+      return null;
+  }
+}

@@ -1,0 +1,9 @@
+services:
+  mestral:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mestral
+    restart: unless-stopped
+    ports:
+      - "8080:80"

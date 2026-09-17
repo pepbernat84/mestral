@@ -1,0 +1,492 @@
+/**
+ * src/components/modals/EditActivityModal.tsx
+ * Modal to edit an existing assessment activity: Title, Subject / Area, Date, Term, Weight, Evaluation Type, Rubric, and Formulas
+ */
+
+import React, { useState, useMemo, useEffect } from 'react';
+import { X, Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus } from '../icons/Icons';
+import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getGroupSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
+import { nativeDb } from '../../db/native-db';
+import { RubricBuilder, RUBRIC_PRESETS } from '../rubrics/RubricBuilder';
+import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
+import { resolveActivityCodes } from '../../services/calculations/activity-codes';
+
+interface EditActivityModalProps {
+  isOpen: boolean;
+  group: Group;
+  onClose: () => void;
+  activity: Activity;
+  existingActivities?: Activity[];
+  onUpdated?: () => void;
+  onDeleted?: () => void;
+}
+
+export const EditActivityModal: React.FC<EditActivityModalProps> = ({
+  group,
+  isOpen,
+  onClose,
+  activity,
+  existingActivities = [],
+  onUpdated,
+  onDeleted,
+}) => {
+  const [title, setTitle] = useState(activity.title);
+  const [subject, setSubject] = useState<SubjectType>(activity.subject || 'MATES');
+  const [date, setDate] = useState(activity.date);
+  const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(activity.term || 'T1');
+  const [weight, setWeight] = useState<number>(activity.weight || 1);
+  const [evaluationType, setEvaluationType] = useState<EvaluationType>(activity.evaluationType || 'NUMERIC');
+  const [maxScore, setMaxScore] = useState<number>(activity.config?.numericConfig?.maxScore || 10);
+  const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>(() =>
+    activity.config?.qualitativeConfig?.allowedLevels && activity.config.qualitativeConfig.allowedLevels.length > 0
+      ? JSON.parse(JSON.stringify(activity.config.qualitativeConfig.allowedLevels))
+      : JSON.parse(JSON.stringify(getGroupQualitativeLevels(group)))
+  );
+  const [formula, setFormula] = useState(activity.config?.calculatedConfig?.formula || '');
+  const [decimalPlaces, setDecimalPlaces] = useState<number>(activity.config?.calculatedConfig?.decimalPlaces ?? 2);
+  const [rubricCriteria, setRubricCriteria] = useState<RubricCriterionConfig[]>(
+    activity.config?.rubricConfig?.criteria && activity.config.rubricConfig.criteria.length > 0
+      ? activity.config.rubricConfig.criteria
+      : JSON.parse(JSON.stringify(RUBRIC_PRESETS[0].criteria))
+  );
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && activity) {
+      setTitle(activity.title);
+      setSubject(activity.subject || 'MATES');
+      setDate(activity.date);
+      setTerm(activity.term || 'T1');
+      setWeight(activity.weight || 1);
+      setEvaluationType(activity.evaluationType || 'NUMERIC');
+      setMaxScore(activity.config?.numericConfig?.maxScore || 10);
+      setFormula(activity.config?.calculatedConfig?.formula || '');
+      setDecimalPlaces(activity.config?.calculatedConfig?.decimalPlaces ?? 2);
+      setRubricCriteria(
+        activity.config?.rubricConfig?.criteria && activity.config.rubricConfig.criteria.length > 0
+          ? activity.config.rubricConfig.criteria
+          : JSON.parse(JSON.stringify(RUBRIC_PRESETS[0].criteria))
+      );
+      setQualitativeLevels(
+        activity.config?.qualitativeConfig?.allowedLevels && activity.config.qualitativeConfig.allowedLevels.length > 0
+          ? JSON.parse(JSON.stringify(activity.config.qualitativeConfig.allowedLevels))
+          : JSON.parse(JSON.stringify(getGroupQualitativeLevels(group)))
+      );
+    }
+  }, [isOpen, activity, group]);
+
+  // Tokens per a les fórmules, excloent l'activitat actual per evitar referències
+  // cícliques. Els codis surten del mapa estable compartit: abans es numeraven per
+  // posició DESPRÉS d'excloure l'activitat actual, així que el xip "A2" inseria una
+  // variable que a la graella apuntava a una activitat diferent.
+  const availableTokens: AvailableActivityToken[] = useMemo(() => {
+    const codes = resolveActivityCodes(existingActivities);
+    return existingActivities
+      .filter(a => !a.isDeleted && a.id !== activity.id && codes.has(a.id))
+      .map(a => ({
+        code: codes.get(a.id)!,
+        title: a.title,
+        weight: a.weight,
+        term: a.term,
+      }));
+  }, [existingActivities, activity.id]);
+
+  if (!isOpen) return null;
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    if (evaluationType === 'CALCULATED' && !formula.trim()) {
+      alert('Si us plau, introdueix una fórmula per a la columna calculada.');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const parsedWeight = parseFloat(String(weight));
+      const updated: Activity = {
+        ...activity,
+        title: title.trim(),
+        subject,
+        date,
+        term,
+        weight: !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : 1,
+        evaluationType,
+        config: {
+          ...activity.config,
+          numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
+          qualitativeConfig: evaluationType === 'QUALITATIVE' ? { allowedLevels: qualitativeLevels } : undefined,
+          rubricConfig: evaluationType === 'RUBRIC' ? { criteria: rubricCriteria } : undefined,
+          calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
+        },
+        updatedAt: new Date().toISOString(),
+      };
+
+      await nativeDb.put('activities', updated);
+      if (onUpdated) onUpdated();
+      onClose();
+    } catch (err) {
+      console.error('Error updating activity:', err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`Estàs segur que vols eliminar l'activitat "${activity.title}"? Les notes existents es conservaran a l'històric.`)) {
+      return;
+    }
+
+    try {
+      const softDeleted: Activity = {
+        ...activity,
+        isDeleted: true,
+        updatedAt: new Date().toISOString(),
+      };
+      await nativeDb.put('activities', softDeleted);
+      if (onDeleted) onDeleted();
+      onClose();
+    } catch (err) {
+      console.error('Error deleting activity:', err);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="edit-activity-title" className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+        {/* Modal Header */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl">
+              <Edit className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 id="edit-activity-title" className="text-base font-bold text-slate-800">Editar Activitat d'Avaluació</h3>
+              <p className="text-[11px] text-slate-500 font-medium">Modifica matèria, títol, tipus de nota, pesos, rúbrica o fórmules</p>
+            </div>
+          </div>
+          <button onClick={onClose} aria-label="Tancar" className="text-slate-400 hover:text-slate-600 transition cursor-pointer p-1 rounded-lg focus-visible:ring-2 focus-visible:ring-sky-500">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSave} className="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
+          {/* Title and Subject */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label htmlFor="activity-title" className="block font-bold text-slate-700 mb-1">Títol de l'activitat *</label>
+              <input
+                id="activity-title"
+                type="text"
+                required
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+                placeholder="Ex: Control de Fraccions, Projecte Medi, Nota Mitjana..."
+                className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="activity-subject" className="block font-bold text-slate-700 mb-1">Àrea / Matèria</label>
+              <select
+                id="activity-subject"
+                value={subject}
+                onChange={e => setSubject(e.target.value as any)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
+              >
+                {getGroupSubjects(group).map(s => (
+                  <option key={s.code} value={s.code}>
+                    {s.icon} {s.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Term, Weight, and Date */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Trimestre</label>
+              <select
+                value={term}
+                onChange={e => setTerm(e.target.value as any)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white font-bold outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
+              >
+                <option value="T1">1r Trimestre (T1)</option>
+                <option value="T2">2n Trimestre (T2)</option>
+                <option value="T3">3r Trimestre (T3)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Pes / Ponderació</label>
+              <div className="flex items-center space-x-1.5">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  required
+                  value={weight}
+                  onChange={e => setWeight(e.target.value === '' ? 0 : (parseFloat(e.target.value) || 0))}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
+                />
+                <span className="text-[10px] text-slate-400 font-semibold shrink-0">x{weight}</span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Data d'avaluació</label>
+              <input
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
+              />
+            </div>
+          </div>
+
+          {/* Type of Evaluation Switcher */}
+          <div>
+            <label className="block font-bold text-slate-700 mb-1.5">Tipus d'Avaluació</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => setEvaluationType('NUMERIC')}
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
+                  evaluationType === 'NUMERIC'
+                    ? 'border-blue-500 bg-blue-50/70 text-blue-900 ring-2 ring-blue-400/30 font-bold shadow-2xs'
+                    : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center space-x-1.5">
+                  <Hash className="w-4 h-4 text-blue-600" />
+                  <span className="font-bold text-xs">Numèrica</span>
+                </div>
+                <span className="text-[10px] text-slate-500">Nota estàndard (0-10)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setEvaluationType('QUALITATIVE')}
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
+                  evaluationType === 'QUALITATIVE'
+                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 ring-2 ring-emerald-400/30 font-bold shadow-2xs'
+                    : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center space-x-1.5">
+                  <Tag className="w-4 h-4 text-emerald-600" />
+                  <span className="font-bold text-xs">Qualitativa</span>
+                </div>
+                <span className="text-[10px] text-slate-500">Nivells AE, AN, AS, NA</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setEvaluationType('RUBRIC')}
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
+                  evaluationType === 'RUBRIC'
+                    ? 'border-purple-500 bg-purple-50/70 text-purple-900 ring-2 ring-purple-400/30 font-bold shadow-2xs'
+                    : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center space-x-1.5">
+                  <Award className="w-4 h-4 text-purple-600" />
+                  <span className="font-bold text-xs">Rúbrica</span>
+                </div>
+                <span className="text-[10px] text-slate-500">Matriu multicriteri a mida</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setEvaluationType('CALCULATED')}
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
+                  evaluationType === 'CALCULATED'
+                    ? 'border-cyan-500 bg-cyan-50/70 text-cyan-900 ring-2 ring-cyan-400/30 font-bold shadow-2xs'
+                    : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center space-x-1.5">
+                  <Calculator className="w-4 h-4 text-cyan-600" />
+                  <span className="font-bold text-xs">Càlcul / Fórmula</span>
+                </div>
+                <span className="text-[10px] text-slate-500">Columna calculada a mida</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Extra configuration according to selected evaluation type */}
+          {evaluationType === 'NUMERIC' && (
+            <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Hash className="w-4 h-4 text-blue-600" />
+                  <span className="font-bold text-xs text-blue-950">Avaluació Numèrica</span>
+                </div>
+                <div className="flex items-center space-x-1.5">
+                  <label className="text-[11px] font-bold text-slate-600">Puntuació màxima:</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={maxScore}
+                    onChange={e => setMaxScore(parseFloat(e.target.value) || 10)}
+                    className="w-16 px-2 py-1 text-xs font-bold text-center bg-white border border-slate-300 rounded-lg outline-none"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-blue-800/80 leading-relaxed">
+                Aquesta nota s'introdueix de 0 a {maxScore}. Als butlletins i informes de les famílies, es classificarà automàticament segons les categories de la classe ({getGroupQualitativeLevels(group).map(l => `${l.shortLabel} ≥ ${l.minScoreThreshold ?? (l.code === 'AE' ? 9 : l.code === 'AN' ? 7 : l.code === 'AS' ? 5 : 0)}`).join(', ')}).
+              </p>
+            </div>
+          )}
+
+          {evaluationType === 'QUALITATIVE' && (
+            <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-bold text-xs text-emerald-950">Categories d'Avaluació per a aquesta Activitat</h4>
+                  <p className="text-[11px] text-emerald-850/80">
+                    Pots fer servir les categories del grup o ajustar els noms i la puntuació de càlcul (mitjanes).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))))}
+                  className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 underline"
+                >
+                  Reaplicar barem del grup
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {qualitativeLevels.map((lvl, idx) => (
+                  <div key={idx} className="flex items-center gap-2 bg-white p-2 rounded-xl border border-emerald-100 shadow-2xs">
+                    <input
+                      type="text"
+                      value={lvl.code}
+                      onChange={e => {
+                        const next = [...qualitativeLevels];
+                        next[idx] = { ...next[idx], code: e.target.value.toUpperCase() };
+                        setQualitativeLevels(next);
+                      }}
+                      className="w-14 px-2 py-1 text-center font-mono font-bold text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none"
+                      placeholder="Codi"
+                    />
+                    <input
+                      type="text"
+                      value={lvl.label}
+                      onChange={e => {
+                        const next = [...qualitativeLevels];
+                        next[idx] = { ...next[idx], label: e.target.value };
+                        setQualitativeLevels(next);
+                      }}
+                      className="flex-1 px-3 py-1 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg outline-none"
+                      placeholder="Nom de la categoria"
+                    />
+                    <div className="flex items-center space-x-1 shrink-0">
+                      <span className="text-[10px] text-slate-500 font-bold">Pt. mitjana:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="10"
+                        step="0.1"
+                        value={lvl.numericalEquivalent !== undefined ? lvl.numericalEquivalent : ''}
+                        onChange={e => {
+                          const next = [...qualitativeLevels];
+                          next[idx] = { ...next[idx], numericalEquivalent: parseFloat(e.target.value) || 0 };
+                          setQualitativeLevels(next);
+                        }}
+                        className="w-16 px-2 py-1 text-xs font-bold text-center text-slate-800 bg-slate-50 border border-slate-200 rounded-lg outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={qualitativeLevels.length <= 1}
+                      onClick={() => setQualitativeLevels(qualitativeLevels.filter((_, i) => i !== idx))}
+                      className="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-20"
+                      title="Eliminar categoria"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const nextCode = `N${qualitativeLevels.length + 1}`;
+                  setQualitativeLevels([
+                    ...qualitativeLevels,
+                    {
+                      code: nextCode,
+                      label: 'Nou Nivell',
+                      shortLabel: nextCode,
+                      color: 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100',
+                      numericalEquivalent: 5.0,
+                      minScoreThreshold: 5.0,
+                    },
+                  ]);
+                }}
+                className="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center space-x-1 pt-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Afegir categoria a aquesta activitat</span>
+              </button>
+            </div>
+          )}
+
+          {evaluationType === 'RUBRIC' && (
+            <RubricBuilder
+              criteria={rubricCriteria}
+              onChange={setRubricCriteria}
+            />
+          )}
+
+          {evaluationType === 'CALCULATED' && (
+            <FormulaBuilder
+              formula={formula}
+              onChange={setFormula}
+              decimalPlaces={decimalPlaces}
+              onDecimalPlacesChange={setDecimalPlaces}
+              availableActivities={availableTokens}
+            />
+          )}
+
+          {/* Footer Actions */}
+          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="px-3.5 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-bold flex items-center space-x-1.5 transition"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Eliminar activitat</span>
+            </button>
+
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+              >
+                Cancel·lar
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving || !title.trim()}
+                className="px-5 py-2 text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                <span>Desar Canvis</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

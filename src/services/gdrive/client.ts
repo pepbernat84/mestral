@@ -1,0 +1,367 @@
+/**
+ * src/services/gdrive/client.ts
+ * Google Drive REST API v3 client with Permissions API for in-app co-teaching
+ */
+
+import { GoogleAuthService } from './auth';
+import { DriveFileInfo } from '../../types/sync';
+import { DriveFileNotFoundError } from './drive-errors';
+
+export { DriveFileNotFoundError };
+
+export const APP_FOLDER_NAME = 'Mestral_Data';
+export const LEGACY_APP_FOLDER_NAME = 'Notes_Catilena_Data';
+
+export interface DrivePermission {
+  id: string;
+  displayName?: string;
+  emailAddress: string;
+  role: 'owner' | 'writer' | 'reader';
+  photoLink?: string;
+}
+
+export class GoogleDriveClient {
+  private static getHeaders(token: string, contentType = 'application/json') {
+    return {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': contentType,
+    };
+  }
+
+  /**
+   * Finds or creates the visible root folder "Mestral_Data" in My Drive
+   */
+  public static async getOrCreateAppFolder(): Promise<string> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+
+    if (token.startsWith('mock_')) {
+      return 'mock_app_folder_id';
+    }
+
+    const query = `(name = '${APP_FOLDER_NAME}' or name = '${LEGACY_APP_FOLDER_NAME}') and mimeType = 'application/vnd.google-apps.folder' and trashed = false and 'root' in parents`;
+    const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)`;
+
+    const res = await fetch(searchUrl, {
+      headers: this.getHeaders(token),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to query Google Drive: ${res.statusText}`);
+    }
+
+    const data = await res.json();
+    if (data.files && data.files.length > 0) {
+      return data.files[0].id;
+    }
+
+    const createUrl = 'https://www.googleapis.com/drive/v3/files';
+    const folderMetadata = {
+      name: APP_FOLDER_NAME,
+      mimeType: 'application/vnd.google-apps.folder',
+      description: 'Carpeta visible de dades de Mestral per a sincronització de grups i notes',
+    };
+
+    const createRes = await fetch(createUrl, {
+      method: 'POST',
+      headers: this.getHeaders(token),
+      body: JSON.stringify(folderMetadata),
+    });
+
+    if (!createRes.ok) {
+      throw new Error(`Failed to create app folder in Google Drive: ${createRes.statusText}`);
+    }
+
+    const newFolder = await createRes.json();
+    return newFolder.id;
+  }
+
+  /**
+   * List JSON group data files from both "My Drive" and "Shared with me"
+   */
+  public static async listGroupDataFiles(appFolderId: string): Promise<DriveFileInfo[]> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+
+    if (token.startsWith('mock_')) {
+      return [
+        {
+          id: 'mock_file_6a',
+          name: 'Notes_6A_2025-2026.json',
+          modifiedTime: new Date().toISOString(),
+          sharedWithMe: false,
+          owners: [{ displayName: 'Tu (Propietari)', emailAddress: 'mestre@educaib.eu' }],
+        },
+      ];
+    }
+
+    const folderQuery = `'${appFolderId}' in parents and mimeType = 'application/json' and trashed = false`;
+    const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQuery)}&fields=files(id,name,modifiedTime,owners,size)&pageSize=100`;
+
+    const sharedQuery = `sharedWithMe = true and mimeType = 'application/json' and trashed = false and name contains 'Notes_'`;
+    const sharedUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sharedQuery)}&fields=files(id,name,modifiedTime,owners,size)&pageSize=100`;
+
+    const [ownedRes, sharedRes] = await Promise.all([
+      fetch(folderUrl, { headers: this.getHeaders(token) }),
+      fetch(sharedUrl, { headers: this.getHeaders(token) }),
+    ]);
+
+    const ownedData = ownedRes.ok ? await ownedRes.json() : { files: [] };
+    const sharedData = sharedRes.ok ? await sharedRes.json() : { files: [] };
+
+    const ownedFiles: DriveFileInfo[] = (ownedData.files || []).map((f: any) => ({
+      id: f.id,
+      name: f.name,
+      modifiedTime: f.modifiedTime,
+      sharedWithMe: false,
+      owners: f.owners || [],
+      size: f.size,
+    }));
+
+    const sharedFiles: DriveFileInfo[] = (sharedData.files || []).map((f: any) => ({
+      id: f.id,
+      name: f.name,
+      modifiedTime: f.modifiedTime,
+      sharedWithMe: true,
+      owners: f.owners || [],
+      size: f.size,
+    }));
+
+    const fileMap = new Map<string, DriveFileInfo>();
+    ownedFiles.forEach(f => fileMap.set(f.id, f));
+    sharedFiles.forEach(f => fileMap.set(f.id, f));
+
+    return Array.from(fileMap.values());
+  }
+
+  /**
+   * Marca de versió actual del fitxer, per detectar escriptures d'altres docents.
+   *
+   * Drive manté un enter `version` que s'incrementa a cada modificació. El fem
+   * servir per no sobreescriure a cegues el fitxer d'un co-tutor que hagi desat
+   * mentre nosaltres fusionàvem.
+   *
+   * Retorna null si no es pot consultar: en aquest cas la sincronització continua
+   * com abans (no volem bloquejar el desat del docent per una consulta fallida).
+   */
+  public static async getFileVersion(fileId: string): Promise<string | null> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) return null;
+
+    if (token.startsWith('mock_')) {
+      return localStorage.getItem(`mock_drive_version_${fileId}`);
+    }
+
+    try {
+      const url = `https://www.googleapis.com/drive/v3/files/${fileId}?fields=version,modifiedTime`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.version ?? data.modifiedTime ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Reads raw JSON content from a Google Drive file by ID
+   */
+  public static async readJsonFile<T>(fileId: string): Promise<T> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+
+    if (token.startsWith('mock_')) {
+      const mockStorage = localStorage.getItem(`mock_drive_${fileId}`);
+      if (mockStorage) return JSON.parse(mockStorage);
+      throw new Error('Mock file not found in local cache');
+    }
+
+    const downloadUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`;
+    const res = await fetch(downloadUrl, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (res.status === 404) {
+      throw new DriveFileNotFoundError(fileId);
+    }
+    if (!res.ok) {
+      throw new Error(`Failed to download file from Google Drive: ${res.status} ${res.statusText}`);
+    }
+
+    return await res.json();
+  }
+
+  /**
+   * Writes / Updates a JSON data file on Google Drive
+   */
+  public static async writeJsonFile<T>(
+    fileName: string,
+    payload: T,
+    parentFolderId?: string,
+    existingFileId?: string
+  ): Promise<string> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+
+    const jsonString = JSON.stringify(payload, null, 2);
+
+    if (token.startsWith('mock_')) {
+      const fileId = existingFileId || 'mock_file_' + Date.now();
+      localStorage.setItem(`mock_drive_${fileId}`, jsonString);
+      // El mode simulat també incrementa la versió, perquè el control de
+      // concurrència es comporti igual que amb Drive real.
+      const prev = parseInt(localStorage.getItem(`mock_drive_version_${fileId}`) || '0', 10);
+      localStorage.setItem(`mock_drive_version_${fileId}`, String(prev + 1));
+      return fileId;
+    }
+
+    if (existingFileId) {
+      const uploadUrl = `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=media`;
+      const res = await fetch(uploadUrl, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: jsonString,
+      });
+
+      if (!res.ok) {
+        throw new Error(`Failed to update Drive file: ${res.statusText}`);
+      }
+
+      const data = await res.json();
+      return data.id;
+    } else {
+      const boundary = '-------314159265358979323846';
+      const delimiter = `\r\n--${boundary}\r\n`;
+      const closeDelimiter = `\r\n--${boundary}--`;
+
+      const metadata = {
+        name: fileName,
+        mimeType: 'application/json',
+        parents: parentFolderId ? [parentFolderId] : undefined,
+      };
+
+      const multipartRequestBody =
+        delimiter +
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+        JSON.stringify(metadata) +
+        delimiter +
+        'Content-Type: application/json\r\n\r\n' +
+        jsonString +
+        closeDelimiter;
+
+      const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+      const res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`,
+        },
+        body: multipartRequestBody,
+      });
+
+      if (!res.ok) {
+        throw new Error(`Failed to create Drive file: ${res.statusText}`);
+      }
+
+      const data = await res.json();
+      return data.id;
+    }
+  }
+
+  // ==========================================
+  // IN-APP CO-TEACHING PERMISSIONS API
+  // ==========================================
+
+  /**
+   * Share file with a co-teacher by email directly from the app
+   */
+  public static async shareFileWithUser(
+    fileId: string,
+    emailAddress: string,
+    role: 'writer' | 'reader' = 'writer',
+    sendNotificationEmail = true
+  ): Promise<DrivePermission> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+
+    if (token.startsWith('mock_')) {
+      return {
+        id: 'mock_perm_' + Date.now(),
+        displayName: emailAddress.split('@')[0],
+        emailAddress,
+        role,
+      };
+    }
+
+    const url = `https://www.googleapis.com/drive/v3/files/${fileId}/permissions?sendNotificationEmail=${sendNotificationEmail}&fields=id,displayName,emailAddress,role,photoLink`;
+    const body = {
+      role,
+      type: 'user',
+      emailAddress: emailAddress.trim(),
+    };
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(token),
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson?.error?.message || `Failed to share file with ${emailAddress}: ${res.statusText}`);
+    }
+
+    return await res.json();
+  }
+
+  /**
+   * List all teachers / collaborators with access to this class file
+   */
+  public static async listFilePermissions(fileId: string): Promise<DrivePermission[]> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) return [];
+
+    if (token.startsWith('mock_')) {
+      return [
+        {
+          id: 'perm_owner',
+          displayName: 'Tu (Tutor/a)',
+          emailAddress: 'mestre.demo@educaib.eu',
+          role: 'owner',
+        },
+      ];
+    }
+
+    const url = `https://www.googleapis.com/drive/v3/files/${fileId}/permissions?fields=permissions(id,displayName,emailAddress,role,photoLink)`;
+    const res = await fetch(url, {
+      headers: this.getHeaders(token),
+    });
+
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.permissions || [];
+  }
+
+  /**
+   * Revoke / delete access from a collaborator
+   */
+  public static async removeFilePermission(fileId: string, permissionId: string): Promise<void> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+
+    if (token.startsWith('mock_')) return;
+
+    const url = `https://www.googleapis.com/drive/v3/files/${fileId}/permissions/${permissionId}`;
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to remove permission: ${res.statusText}`);
+    }
+  }
+}

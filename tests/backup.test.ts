@@ -1,0 +1,146 @@
+/**
+ * tests/backup.test.ts
+ * Esquema de validació de còpies de seguretat i xifrat AES-GCM.
+ */
+
+import { check, test, assert } from './helpers';
+import { validateBackupPayload } from '../src/services/backup/backup-schema';
+import {
+  encryptBackup,
+  decryptBackup,
+  isEncryptedEnvelope,
+} from '../src/services/crypto/backup-crypto';
+
+const now = '2026-09-07T10:00:00.000Z';
+
+// ==========================================
+// Esquema: ha de reflectir EXACTAMENT src/types/models.ts
+// ==========================================
+// Zod elimina les claus no declarades. Els camps que hi faltaven feien que una
+// còpia amb columnes calculades es rebutgés sencera, i que plànols d'aula i
+// equips cooperatius desapareguessin en silenci en restaurar.
+
+const payload = {
+  version: '1.5.0',
+  exportedAt: now,
+  app: 'Mestral',
+  data: {
+    groups: [{
+      id: 'g-1', name: '6è A', academicYear: '2025-2026', createdAt: now, updatedAt: now,
+      lastSyncedAt: now,
+      syncEnabled: true,
+      seatingChart: { rows: 5, cols: 6, activeDesks: ['0_0', '0_1'], assignments: { '0_0': 's1' } },
+      cooperativeSets: [{
+        id: 'cs-1', groupId: 'g-1', title: 'Projecte Medi', createdAt: now, updatedAt: now,
+        teams: [{ id: 't1', name: 'Equip 1', color: 'indigo', members: [{ studentId: 's1', role: 'COORDINATOR' }] }],
+        unassignedStudentIds: ['s2'],
+      }],
+      customQualitativeLevels: [
+        { code: 'AE', label: 'Assoliment excel·lent', shortLabel: 'AE', color: 'emerald', numericalEquivalent: 9.5, minScoreThreshold: 9.0 },
+        { code: 'AN', label: 'Assoliment notable', shortLabel: 'AN', color: 'blue', numericalEquivalent: 7.5, minScoreThreshold: 7.0 },
+      ],
+    }],
+    students: [{
+      id: 's1', groupId: 'g-1', name: 'Marina', firstSurname: 'Alcover',
+      fullName: 'Alcover Pons, Marina', createdAt: now, updatedAt: now,
+    }],
+    activities: [
+      { id: 'a1', groupId: 'g-1', title: 'Control', date: '2026-09-07', term: 'T1', weight: 1,
+        evaluationType: 'NUMERIC', code: 'A1', createdAt: now, updatedAt: now },
+      { id: 'a3', groupId: 'g-1', title: 'Mitjana', date: '2026-09-07', term: 'T1', weight: 0,
+        evaluationType: 'CALCULATED', code: 'A2',
+        config: { calculatedConfig: { formula: '40% * A1 + 60% * A2', decimalPlaces: 2 } },
+        createdAt: now, updatedAt: now },
+      // Còpia antiga amb data ISO completa en lloc de YYYY-MM-DD
+      { id: 'a4', groupId: 'g-1', title: 'Antiga', date: now, term: 'T2', weight: 1,
+        evaluationType: 'NUMERIC', createdAt: now, updatedAt: now },
+    ],
+    grades: [
+      { id: 'gr1', studentId: 's1', activityId: 'a1', groupId: 'g-1',
+        value: { type: 'NUMERIC', score: 8.5, maxScore: 10 }, createdAt: now, updatedAt: now },
+      { id: 'gr2', studentId: 's1', activityId: 'a3', groupId: 'g-1',
+        value: { type: 'CALCULATED', score: 6.8, formula: 'x', breakdown: 'y' }, createdAt: now, updatedAt: now },
+    ],
+  },
+};
+
+const result = validateBackupPayload(payload);
+check('una còpia amb activitat CALCULATED es valida',
+  result.success, result.success ? '' : (result as any).errors.join(' | '));
+
+if (result.success) {
+  const group = result.data.data.groups[0];
+  const calculated = result.data.data.activities.find(a => a.id === 'a3')!;
+  check('el plànol de l\'aula es conserva', group.seatingChart?.assignments['0_0'] === 's1');
+  check('els equips cooperatius es conserven',
+    group.cooperativeSets?.[0].teams[0].members[0].role === 'COORDINATOR');
+  check('lastSyncedAt es conserva', group.lastSyncedAt === now);
+  check('l\'autorització de sincronització es conserva', group.syncEnabled === true);
+  check('la fórmula de la columna calculada es conserva',
+    calculated.config?.calculatedConfig?.formula === '40% * A1 + 60% * A2');
+  check('el codi estable de fórmula es conserva', calculated.code === 'A2');
+  check("una activitat amb data ISO completa s'accepta",
+    !!result.data.data.activities.find(a => a.id === 'a4'));
+  check('una nota de tipus CALCULATED es conserva',
+    result.data.data.grades[1].value?.type === 'CALCULATED');
+  check('els nivells qualitatius personalitzats del grup es conserven',
+    (group as any).customQualitativeLevels?.[0]?.code === 'AE' &&
+    (group as any).customQualitativeLevels?.[0]?.minScoreThreshold === 9.0);
+}
+
+check('una còpia malmesa segueix sent rebutjada',
+  !validateBackupPayload({
+    version: '1', app: 'Mestral',
+    data: { groups: [{ id: 'x' }], students: [], activities: [], grades: [] },
+  }).success);
+
+// ==========================================
+// Xifrat
+// ==========================================
+
+const smallBackup = JSON.stringify({ app: 'Mestral', version: '1.5.0', data: { groups: [] } });
+
+test('cicle complet de xifrat i desxifrat', async () => {
+  const envelope = await encryptBackup(smallBackup, 'contrasenya-de-prova');
+  assert.ok(isEncryptedEnvelope(envelope), "l'envoltori té la forma esperada");
+  assert.equal(envelope.alg, 'AES-GCM-256');
+  assert.equal(envelope.kdf, 'PBKDF2-SHA256');
+  assert.equal(envelope.iterations, 310_000);
+  assert.equal(await decryptBackup(envelope, 'contrasenya-de-prova'), smallBackup);
+});
+
+test('una còpia de diversos MB (amb fotos) no peta en convertir-la a Base64', async () => {
+  // El codi antic feia String.fromCharCode(...bytes), que passa cada byte com un
+  // argument: qualsevol còpia de més de ~64 KB xifrats petava amb
+  // "Maximum call stack size exceeded".
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(32_000);
+  const students = Array.from({ length: 120 }, (_, i) => ({
+    id: `s${i}`, fullName: `Alumne ${i}`, avatarUrl: photo,
+  }));
+  const big = JSON.stringify({ app: 'Mestral', data: { students } });
+
+  const envelope = await encryptBackup(big, 'clau-de-classe');
+  assert.equal(await decryptBackup(envelope, 'clau-de-classe'), big,
+    'es restaura byte a byte idèntica');
+});
+
+test('una contrasenya equivocada falla amb missatge per al docent', async () => {
+  const envelope = await encryptBackup(smallBackup, 'bona');
+  await assert.rejects(
+    () => decryptBackup(envelope, 'dolenta'),
+    (err: Error) => err.message.includes('Contrasenya incorrecta')
+  );
+});
+
+test('un fitxer manipulat es rebutja (AES-GCM autentica)', async () => {
+  const envelope = await encryptBackup(smallBackup, 'clau');
+  await assert.rejects(() => decryptBackup({ ...envelope, ciphertext: btoa('brossa') }, 'clau'));
+});
+
+test('cada exportació genera sal i IV nous', async () => {
+  const a = await encryptBackup(smallBackup, 'mateixa-clau');
+  const b = await encryptBackup(smallBackup, 'mateixa-clau');
+  assert.notEqual(a.salt, b.salt);
+  assert.notEqual(a.iv, b.iv);
+  assert.notEqual(a.ciphertext, b.ciphertext, 'mateix contingut, xifrats diferents');
+});

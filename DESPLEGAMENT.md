@@ -1,0 +1,97 @@
+# Desplegament de Mestral
+
+Mestral és una aplicació web estàtica. El servidor **només serveix fitxers**: no hi ha
+backend, no hi ha base de dades i **cap dada d'alumnat hi arriba mai**. Tot es desa a
+l'IndexedDB del navegador de cada docent.
+
+```bash
+npm install
+npm test           # 150+ proves: fusió amb Drive, còpies xifrades, parser de GestIB, CSP...
+npm run build      # tsc + vite: genera dist/
+```
+
+Publica el contingut de `dist/` com a lloc estàtic.
+
+> **Si el projecte viu dins OneDrive:** exclou `node_modules/` de la sincronització (o
+> treu el projecte de la carpeta). OneDrive converteix els enllaços simbòlics de
+> `node_modules/.bin/` en fitxers de text i `tsc`/`vite` deixen de funcionar. Si passa,
+> `rm -rf node_modules && npm install` ho arregla.
+
+---
+
+## 1. HTTPS és obligatori
+
+No és una recomanació. Sense context segur (`https://`, o `localhost` en
+desenvolupament):
+
+- **`crypto.subtle` no existeix** → les còpies de seguretat xifrades deixen de
+  funcionar del tot. L'app ho detecta i mostra un error clar, però la funció no hi és.
+- **El service worker no es registra** → ni ús sense connexió, ni instal·lació com a app.
+- **L'inici de sessió amb Google no funciona** → Google Identity Services exigeix https.
+
+L'app avisa amb una notificació si detecta que no s'està servint de manera segura.
+
+## 2. Registrar l'origen a Google Cloud Console
+
+Al client OAuth que fa servir l'app, afegeix el domini a **«Authorized JavaScript
+origins»**:
+
+```
+https://el-teu-domini.example
+```
+
+Sense això, l'inici de sessió i la sincronització amb Drive fallen amb un error
+d'origen no autoritzat. El Client ID surt de `VITE_GOOGLE_CLIENT_ID` (fitxer `.env`),
+i cada docent el pot substituir pel seu des de Configuració.
+
+## 3. Capçaleres del servidor
+
+L'HTML ja porta la CSP en un `<meta>` com a xarxa de seguretat, però **`frame-ancestors`
+s'ignora quan la CSP arriba per `<meta>`**. Serveix-la també com a capçalera HTTP:
+
+```
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com https://accounts.google.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+```
+
+**Sobre `'unsafe-inline'` a `script-src`:** hi és perquè `vite-plugin-singlefile`
+incrusta tot el JavaScript dins l'HTML. Si algun dia es treu aquest connector, els
+scripts passen a ser fitxers propis i `script-src 'self'` ja n'hi ha prou —
+val la pena, perquè és el que dona sentit real a la resta de la política.
+
+### Memòria cau
+
+- `index.html`, `sw.js` i `manifest.webmanifest`: **no els guardis a la memòria cau**
+  (`Cache-Control: no-cache`). Si el navegador es queda amb un `index.html` antic, els
+  docents no reben les correccions.
+- Un `sw.js` guardat a la memòria cau és pitjor encara: l'app queda encallada en una
+  versió vella.
+
+## 4. En publicar una versió nova
+
+1. Puja `version` a `package.json`. És l'única font: surt a «Quant a», a la pantalla
+   d'accés i dins les còpies de seguretat (`src/version.ts`).
+2. Canvia `CACHE_NAME` a [`public/sw.js`](public/sw.js) (`mestral-v3` → `mestral-v4`...).
+   Sense això, els navegadors que ja tenen el service worker instal·lat poden servir la
+   versió anterior des de la memòria cau.
+3. `npm test && npm run build`, i publica `dist/`.
+
+---
+
+## Què han de saber els docents
+
+- **Les dades viuen al navegador d'aquell ordinador.** Obrir l'enllaç des d'un altre
+  equip vol dir començar de zero. Buidar les «dades del lloc» del navegador les esborra.
+- **Per tant, la còpia de seguretat i la sincronització amb Drive no són opcionals.**
+  Són l'única continuïtat que hi ha.
+- **En ordinadors compartits d'aula**, qui obri l'enllaç veurà les dades de qui l'hagi
+  fet servir abans en aquell navegador. Cal fer servir el botó de purga en acabar.
+
+## PWA i Compatibilitat Mòbil (iOS i Android)
+
+- S'han generat i configurat les icones d'alta resolució (`pwa-192x192.png`, `pwa-512x512.png` i `apple-touch-icon.png`) a `public/`.
+- El manifest (`public/manifest.webmanifest`) i el service worker (`public/sw.js`) ja incorporen aquests actius.
+- L'aplicació compta amb detecció automàtica de PWA i guia pas a pas adaptada a Safari per a iPhone i iPad.
+

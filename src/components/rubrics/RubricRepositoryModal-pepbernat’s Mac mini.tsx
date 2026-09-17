@@ -1,0 +1,393 @@
+/**
+ * src/components/rubrics/RubricRepositoryModal.tsx
+ * Comprehensive Rubric Repository & Library: Browse pedagogical proposals, manage personal rubrics, export/import JSON
+ */
+
+import React, { useState, useEffect } from 'react';
+import { X, Search, Download, Upload, Trash2, Check, MestralLogo } from '../icons/Icons';
+import { RubricTemplate, RubricCriterionConfig } from '../../types/models';
+import { DEFAULT_RUBRIC_TEMPLATES } from '../../services/rubrics/default-templates';
+import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
+
+interface RubricRepositoryModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSelectRubric?: (criteria: RubricCriterionConfig[]) => void;
+}
+
+export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
+  isOpen,
+  onClose,
+  onSelectRubric,
+}) => {
+  const [activeCategory, setActiveCategory] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+
+  // Custom user templates from IndexedDB
+  const customTemplates = useNativeLiveQuery(async () => {
+    const list = await nativeDb.getAll<RubricTemplate>('rubric_templates');
+    return list.filter(t => !t.isDeleted);
+  }, []) || [];
+
+  // Combine default proposals + user custom templates
+  const allTemplates: RubricTemplate[] = [...DEFAULT_RUBRIC_TEMPLATES, ...customTemplates];
+
+  // Set default selected template
+  useEffect(() => {
+    if (!selectedTemplateId && allTemplates.length > 0) {
+      setSelectedTemplateId(allTemplates[0].id);
+    }
+  }, [allTemplates, selectedTemplateId]);
+
+  if (!isOpen) return null;
+
+  // Filter templates
+  const filteredTemplates = allTemplates.filter(t => {
+    if (activeCategory === 'CUSTOM' && t.isDefault) return false;
+    if (activeCategory === 'OFFICIAL' && !t.isDefault) return false;
+    if (activeCategory !== 'ALL' && activeCategory !== 'CUSTOM' && activeCategory !== 'OFFICIAL' && t.category !== activeCategory) return false;
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const inTitle = t.title.toLowerCase().includes(q);
+      const inDesc = (t.description || '').toLowerCase().includes(q);
+      const inCriteria = t.criteria.some(c => c.title.toLowerCase().includes(q));
+      return inTitle || inDesc || inCriteria;
+    }
+    return true;
+  });
+
+  const selectedTemplate = allTemplates.find(t => t.id === selectedTemplateId) || filteredTemplates[0];
+
+  const handleExportJson = (template: RubricTemplate) => {
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(template, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `Rubrica_${template.title.replace(/\s+/g, '_')}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+  };
+
+  const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async evt => {
+      try {
+        const parsed = JSON.parse(evt.target?.result as string);
+        if (parsed.title && Array.isArray(parsed.criteria) && parsed.criteria.length > 0) {
+          const sanitizedCriteria: RubricCriterionConfig[] = parsed.criteria.map((c: any, cIdx: number) => ({
+            id: c.id ? String(c.id) : ('crit-' + Math.random().toString(36).substring(2, 9)),
+            title: c.title ? String(c.title).trim() : `Criteri ${cIdx + 1}`,
+            description: c.description ? String(c.description) : undefined,
+            weight: typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1,
+            levels: Array.isArray(c.levels) && c.levels.length > 0
+              ? c.levels.map((l: any, lIdx: number) => ({
+                  title: l.title ? String(l.title).trim() : `Nivell ${lIdx + 1}`,
+                  points: typeof l.points === 'number' ? l.points : Math.max(1, 4 - lIdx),
+                  description: l.description ? String(l.description).trim() : '',
+                }))
+              : [
+                  { title: 'Excel·lent (4p)', points: 4, description: 'Demostra un domini complet del criteri.' },
+                  { title: 'Notable (3p)', points: 3, description: 'Assoleix la major part dels aspectes del criteri.' },
+                  { title: 'Satisfactori (2p)', points: 2, description: 'Assoleix els aspectes bàsics amb suport.' },
+                  { title: 'No Assolit (1p)', points: 1, description: 'Presenta mancances significatives.' },
+                ],
+          }));
+
+          const newTemplate: RubricTemplate = {
+            id: 'tmpl-user-' + Math.random().toString(36).substring(2, 9),
+            title: parsed.title + ' (Importada)',
+            category: parsed.category || 'PERSONAL',
+            description: parsed.description || 'Importada des de fitxer extern',
+            isDefault: false,
+            criteria: sanitizedCriteria,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isDeleted: false,
+          };
+          await nativeDb.put('rubric_templates', newTemplate);
+          setSelectedTemplateId(newTemplate.id);
+          alert(`Rúbrica "${newTemplate.title}" importada amb èxit!`);
+        } else {
+          alert('El fitxer seleccionat no té el format de rúbrica vàlid.');
+        }
+      } catch (err) {
+        alert('Error en llegir el fitxer JSON.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleDeleteCustomTemplate = async (templateId: string) => {
+    if (!confirm('Vols eliminar aquesta plantilla del teu repositori?')) return;
+    await nativeDb.delete('rubric_templates', templateId);
+    setSelectedTemplateId(DEFAULT_RUBRIC_TEMPLATES[0].id);
+  };
+
+  const handleDuplicateToPersonal = async (template: RubricTemplate) => {
+    const newTemplate: RubricTemplate = {
+      id: 'tmpl-user-' + Math.random().toString(36).substring(2, 9),
+      title: `${template.title} (La meva còpia)`,
+      category: 'PERSONAL',
+      description: `Còpia adaptada de "${template.title}"`,
+      isDefault: false,
+      criteria: JSON.parse(JSON.stringify(template.criteria)),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      isDeleted: false,
+    };
+    await nativeDb.put('rubric_templates', newTemplate);
+    setSelectedTemplateId(newTemplate.id);
+    setActiveCategory('CUSTOM');
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="repo-title" className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/90">
+          <div className="flex items-center space-x-3">
+            <MestralLogo size={36} />
+            <div>
+              <div className="flex items-center space-x-2">
+                <h3 id="repo-title" className="text-base font-bold text-slate-800">Banc & Repositori de Rúbriques</h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
+                  {allTemplates.length} plantilles
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Mestral · Biblioteca de propostes pedagògiques i rúbriques reutilitzables
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <label htmlFor="import-json" className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs transition">
+              <Upload className="w-3.5 h-3.5 text-slate-500" />
+              <span>Importar JSON</span>
+              <input id="import-json" type="file" accept=".json" onChange={handleImportJson} className="hidden" />
+            </label>
+
+            <button onClick={onClose} aria-label="Tancar" className="p-1.5 text-slate-400 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-purple-500 rounded-lg">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Category Pills & Search Bar */}
+        <div className="p-3 border-b border-slate-100 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center space-x-1 overflow-x-auto pb-1 sm:pb-0 text-xs font-bold">
+            {[
+              { id: 'ALL', label: 'Totes' },
+              { id: 'OFFICIAL', label: '🌟 Propostes Model' },
+              { id: 'CUSTOM', label: '👤 Les Meves Rúbriques' },
+              { id: 'ORAL', label: '🗣️ Oral' },
+              { id: 'COOP', label: '🤝 Cooperatiu' },
+              { id: 'PROJECTES', label: '🔬 Projectes' },
+              { id: 'LLENGUA', label: '✍️ Llengües' },
+              { id: 'MATES', label: '📐 Mates' },
+              { id: 'ARTS', label: '🎨 Arts' },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveCategory(tab.id)}
+                className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${
+                  activeCategory === tab.id
+                    ? 'bg-purple-600 text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative min-w-[200px]">
+            <input
+              type="text"
+              aria-label="Cercar rúbrica"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Cercar rúbrica..."
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-purple-400"
+            />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          </div>
+        </div>
+
+        {/* Main Grid: Left Template List / Right Matrix Preview */}
+        <div className="flex-1 flex overflow-hidden">
+          {/* Left: Template Catalog Cards */}
+          <div className="w-full sm:w-80 border-r border-slate-200 overflow-y-auto p-3 space-y-2 bg-slate-50/50">
+            {filteredTemplates.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 text-xs">
+                No s'ha trobat cap rúbrica amb aquest filtre.
+              </div>
+            ) : (
+              filteredTemplates.map(tmpl => {
+                const isSelected = selectedTemplate?.id === tmpl.id;
+                return (
+                  <div
+                    key={tmpl.id}
+                    onClick={() => setSelectedTemplateId(tmpl.id)}
+                    className={`p-3 rounded-2xl border text-left cursor-pointer transition flex flex-col justify-between space-y-1.5 ${
+                      isSelected
+                        ? 'bg-purple-50/80 border-purple-400 shadow-2xs ring-1 ring-purple-300'
+                        : 'bg-white border-slate-200/80 hover:bg-slate-100/60'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-1">
+                      <h4 className="font-bold text-xs text-slate-900 leading-snug">
+                        {tmpl.title}
+                      </h4>
+                      {tmpl.isDefault ? (
+                        <span className="px-1.5 py-0.2 bg-purple-100 text-purple-800 text-[9px] font-extrabold rounded shrink-0">
+                          Model
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[9px] font-extrabold rounded shrink-0">
+                          Pròpia
+                        </span>
+                      )}
+                    </div>
+                    {tmpl.description && (
+                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-tight">
+                        {tmpl.description}
+                      </p>
+                    )}
+                    <div className="flex items-center space-x-2 text-[10px] text-slate-400 font-bold pt-1">
+                      <span>{tmpl.criteria.length} criteris</span>
+                      <span>·</span>
+                      <span>{tmpl.criteria[0]?.levels.length || 4} nivells</span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Right: Selected Rubric Matrix Preview */}
+          <div className="flex-1 overflow-y-auto p-6 bg-white flex flex-col justify-between">
+            {selectedTemplate ? (
+              <div className="space-y-6">
+                {/* Template Info & Action Bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <h3 className="text-lg font-black text-slate-900">{selectedTemplate.title}</h3>
+                      {selectedTemplate.isDefault && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">
+                          Plantilla Model
+                        </span>
+                      )}
+                    </div>
+                    {selectedTemplate.description && (
+                      <p className="text-xs text-slate-500 mt-0.5">{selectedTemplate.description}</p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center space-x-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleExportJson(selectedTemplate)}
+                      aria-label="Descarregar fitxer JSON d'aquesta rúbrica"
+                      className="p-2 text-slate-500 hover:text-purple-700 hover:bg-purple-50 rounded-xl border border-slate-200 focus-visible:ring-2 focus-visible:ring-purple-500 transition"
+                      title="Descarregar fitxer JSON d'aquesta rúbrica"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDuplicateToPersonal(selectedTemplate)}
+                      className="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl focus-visible:ring-2 focus-visible:ring-purple-500 transition"
+                      title="Duplicar aquesta plantilla per personalitzar-la"
+                    >
+                      Duplicar a Les Meves Rúbriques
+                    </button>
+
+                    {!selectedTemplate.isDefault && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomTemplate(selectedTemplate.id)}
+                        aria-label="Eliminar plantilla"
+                        className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl focus-visible:ring-2 focus-visible:ring-rose-500 transition"
+                        title="Eliminar plantilla"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Rubric Criteria Matrix Table */}
+                <div className="space-y-4">
+                  <h4 className="font-bold text-xs text-slate-500 uppercase tracking-wider">
+                    Matriu de Criteris i Descriptors ({selectedTemplate.criteria.length} criteris)
+                  </h4>
+
+                  <div className="space-y-3">
+                    {selectedTemplate.criteria.map((crit, idx) => (
+                      <div key={crit.id || idx} className="border border-slate-200 rounded-2xl p-4 bg-slate-50/40 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-bold text-xs text-slate-900">
+                            {idx + 1}. {crit.title}
+                          </h5>
+                          <span className="text-[10px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200">
+                            Pes: x{crit.weight || 1}
+                          </span>
+                        </div>
+
+                        {/* Level Columns */}
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                          {crit.levels.map((lvl, lIdx) => (
+                            <div
+                              key={lIdx}
+                              className="p-2.5 rounded-xl border border-slate-200/80 bg-white space-y-1"
+                            >
+                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
+                                <span>{lvl.title}</span>
+                                <span className="text-purple-700">{lvl.points}p</span>
+                              </div>
+                              <p className="text-[11px] text-slate-600 leading-snug">
+                                {lvl.description}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-12 text-center text-slate-400">Selecciona una rúbrica per veure'n la matriu.</div>
+            )}
+
+            {/* Footer Bottom Action */}
+            {selectedTemplate && onSelectRubric && (
+              <div className="pt-4 mt-6 border-t border-slate-100 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectRubric(JSON.parse(JSON.stringify(selectedTemplate.criteria)));
+                    onClose();
+                  }}
+                  className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center space-x-2 transition"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Aplicar aquesta Rúbrica a l'Activitat</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

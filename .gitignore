@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.tests-build/
+*.local
+.DS_Store
+
+# Enviroment variables
+.env
+.env.*
+!.env.example
+
+# Arxiu de disseny i maquetes
+_arxiu/
+
+# Dependències i sortides
+.claude/launch.json

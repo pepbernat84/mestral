@@ -1,0 +1,1583 @@
+/**
+ * src/components/help/InstructionsPage.tsx
+ * Pàgina d'Instruccions de Funcionament, Tutorials Interactius, Cerca en Temps Real,
+ * Autoria (Josep Bernat Sánchez Moner), Declaració de Privadesa RGPD i Descàrrega del Manual Oficial en PDF/HTML.
+ */
+
+import React, { useState, useMemo } from 'react';
+import {
+  BookOpen,
+  Sparkles,
+  Shield,
+  FileSpreadsheet,
+  Award,
+  Users,
+  FileText,
+  Download,
+  Upload,
+  Search,
+  Check,
+  ChevronDown,
+  Camera,
+  FolderPlus,
+  AlertCircle,
+  MestralLogo,
+  Calculator,
+  LayoutDashboard,
+  User,
+  Cloud,
+  HelpCircle
+} from '../icons/Icons';
+
+interface InstructionsPageProps {
+  onBackToGrading: () => void;
+}
+
+type TutorialCategory =
+  | 'ALL'
+  | 'INICI'
+  | 'GESTIB'
+  | 'AVALUACIO'
+  | 'TECLAT'
+  | 'RUBRIQUES'
+  | 'PLANOL'
+  | 'COOPERATIU'
+  | 'FORMULES'
+  | 'INSPECTOR'
+  | 'INFORMES'
+  | 'COTUTORIA'
+  | 'SEGURETAT'
+  | 'FAQ';
+
+interface TutorialItem {
+  id: string;
+  category: TutorialCategory;
+  title: string;
+  subtitle: string;
+  badge: string;
+  badgeColor: string;
+  icon: React.ComponentType<{ size?: number | string; className?: string }>;
+  keywords: string[];
+  renderContent: () => React.ReactNode;
+}
+
+export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrading }) => {
+  const [selectedCategory, setSelectedCategory] = useState<TutorialCategory>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+    GESTIB: true,
+    PLANOL: true
+  });
+
+  const toggleSection = (id: string) => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
+
+  const expandAll = () => {
+    const allExpanded: Record<string, boolean> = {};
+    tutorialList.forEach(t => {
+      allExpanded[t.id] = true;
+    });
+    setExpandedSections(allExpanded);
+  };
+
+  const collapseAll = () => {
+    setExpandedSections({});
+  };
+
+  // Llista completa de 14 tutorials exhaustius de Mestral
+  const tutorialList: TutorialItem[] = useMemo(
+    () => [
+      // 1. CREACIÓ I CONFIGURACIÓ DE GRUPS
+      {
+        id: 'INICI',
+        category: 'INICI',
+        badge: 'Pas 1 · Començar',
+        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        icon: FolderPlus,
+        title: '1. Com crear i configurar un Grup o Classe',
+        subtitle: "Donar d'alta un curs, definir el nivell, matèries, centre educatiu i carregar la demo.",
+        keywords: [
+          'crear grup',
+          'nova classe',
+          'afegir curs',
+          'any acadèmic',
+          'centre',
+          'escola',
+          'ceip',
+          'ies',
+          'demo',
+          'configuració',
+          'inici',
+          'classe'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Mestral permet gestionar múltiples grups i nivells educatius de manera completament
+              independent i organitzada:
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 block text-xs">Pas 1: Crear nou grup</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Feu clic al botó <strong>"+"</strong> al costat del desplegable de classes a la barra
+                  superior o al menú lateral, i trieu <strong>"Crear Nou Grup..."</strong>.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 block text-xs">Pas 2: Dades de la classe</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Introduïu el nom del curs (ex: <em>"6è de Primària A"</em>), l'any acadèmic (ex: <em>2026/2027</em>)
+                  i una descripció opcional de l'aula.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 block text-xs">Pas 3: Nom Oficial del Centre</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Amb el botó <strong>"⚙️ Configuració"</strong> podeu indicar el nom oficial del CEIP o IES per tal
+                  que aparegui automàticament imprès a la capçalera de tots els butlletins oficials.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] flex items-start space-x-2">
+              <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Consell per provar:</strong> Si voleu explorar una classe completa amb notes, rúbriques
+                i alumnes abans de començar la vostra, feu clic a <strong>"Carregar Classe Demo (6è A)"</strong>{' '}
+                a la pantalla inicial.
+              </span>
+            </div>
+          </div>
+        )
+      },
+
+      // 2. IMPORTACIÓ GESTIB
+      {
+        id: 'GESTIB',
+        category: 'GESTIB',
+        badge: 'Pas 2 · Alumnat',
+        badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
+        icon: FileSpreadsheet,
+        title: '2. Com importar alumnes des del GestIB en 1 minut',
+        subtitle: "Carregar la llista d'alumnes ràpidament, neteja de cognoms compostos balears i fotos.",
+        keywords: [
+          'gestib',
+          'importar',
+          'alumnes',
+          'llista',
+          'csv',
+          'tsv',
+          'copiar',
+          'enganxar',
+          'llinatges',
+          'cognoms',
+          'fotos',
+          'avatar'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              No cal picar els noms dels vostres 25 o 30 alumnes un per un. Podeu portar-los directament de la
+              plataforma oficial <strong>GestIB</strong> de la Conselleria d'Educació i Universitats:
+            </p>
+
+            <div className="space-y-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <div className="flex items-center space-x-2 font-bold text-slate-900 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">
+                    1
+                  </span>
+                  <span>Mètode Recomanat: Copiar i Enganxar des de GestIB</span>
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-slate-600 text-[11px] pl-6">
+                  <li>Entrau a <strong>GestIB</strong> amb el vostre usuari docent corporatiu.</li>
+                  <li>Aneu a la secció de la vostra classe: <em>Alumnat &gt; Llistes d'alumnes</em>.</li>
+                  <li>
+                    Seleccionau amb el ratolí la taula amb els noms dels nins i nines i premeu{' '}
+                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">
+                      Ctrl+C
+                    </kbd>{' '}
+                    (o{' '}
+                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">
+                      Cmd+C
+                    </kbd>{' '}
+                    a Mac).
+                  </li>
+                  <li>A Mestral, feis clic al botó <strong>"Importar GestIB"</strong> a la barra superior o menú lateral.</li>
+                  <li>
+                    Enganxau el text al requadre gran amb{' '}
+                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">
+                      Ctrl+V
+                    </kbd>{' '}
+                    i premeu <strong>"Analitzar i Importar"</strong>.
+                  </li>
+                </ol>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <div className="flex items-center space-x-2 font-bold text-slate-900 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">
+                    2
+                  </span>
+                  <span>Mètode Alternatiu: Pujar arxiu CSV exportat</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed pl-6">
+                  Si teniu l'arxiu descarregat des de GestIB en format CSV o TSV, simplement arrossegueu-lo
+                  sobre la finestra d'importació. L'aplicació analitza automàticament els caràcters delimitadors
+                  (comes, punts i comes o tabulacions).
+                </p>
+              </div>
+
+              <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-2">
+                <span className="font-bold text-emerald-950 text-xs flex items-center space-x-1.5">
+                  <Sparkles className="w-4 h-4 text-emerald-700" />
+                  <span>Separació intel·ligent de llinatges balears</span>
+                </span>
+                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                  El motor d'importació està preparat específicament per a la nomenclatura tradicional balear i
+                  catalana. Reconeix correctament llinatges compostos i partícules (per exemple:{' '}
+                  <em>"De la Cruz Mas, Maria"</em>, <em>"Pons i Coll, Joan"</em>, <em>"Vanrell Bauzà, Pere"</em>)
+                  sense confondre el nom de pila amb els cognoms.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs flex items-center space-x-1.5">
+                  <Camera className="w-4 h-4 text-slate-700" />
+                  <span>Fotografies d'alumnes sense alentir l'ordinador</span>
+                </span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Podeu posar foto a cada alumne fent clic damunt el seu avatar circular a la graella o al
+                  llistat d'alumnes. L'aplicació la retalla en cercle i la comprimeix a menys de 30KB per mantenir
+                  el sistema ràpid com un llamp i respectar la memòria local.
+                </p>
+              </div>
+            </div>
+          </div>
+        )
+      },
+
+      // 3. AVALUACIÓ I CRITERIS COMPETENCIALS
+      {
+        id: 'AVALUACIO',
+        category: 'AVALUACIO',
+        badge: 'Pas 3 · Qualificació',
+        badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        icon: Award,
+        title: "3. Creació d'Activitats, Tipus de Nota i Càlcul Ponderat",
+        subtitle: 'Tasques numèriques, qualitatives LOMLOE (AE, AN, AS, NA) o rúbriques amb pesos ponderats.',
+        keywords: [
+          'activitat',
+          'nova tasca',
+          'numèrica',
+          'qualitativa',
+          'lomloe',
+          'ae',
+          'an',
+          'as',
+          'na',
+          'rúbrica',
+          'ponderació',
+          'pes',
+          'nota final',
+          'mitjana',
+          'trimestre',
+          'criteris'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Mestral uneix la simplicitat d'un quadern de notes clàssic amb el rigor de l'avaluació competencial
+              marcada pel currículum balear:
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-200 space-y-1.5">
+                <span className="font-bold text-blue-950 text-xs">1. Numèrica (0 - 10)</span>
+                <p className="text-blue-900 text-[11px] leading-relaxed">
+                  Ideal per a controls clàssics, càlcul mental, dictats o proves puntuables amb suport per a decimals
+                  (ex: <code>7.5</code>, <code>8.25</code>).
+                </p>
+              </div>
+
+              <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-1.5">
+                <span className="font-bold text-emerald-950 text-xs">2. Qualitativa LOMLOE</span>
+                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                  Els 4 nivells d'assoliment oficials de Primària i Secundària:
+                  <br />• <strong>AE</strong>: Assolit Excel·lent (9-10)
+                  <br />• <strong>AN</strong>: Assolit Notable (7-8.9)
+                  <br />• <strong>AS</strong>: Assolit Satisfactori (5-6.9)
+                  <br />• <strong>NA</strong>: No Assolit (1-4.9)
+                </p>
+              </div>
+
+              <div className="p-4 bg-purple-50/60 rounded-2xl border border-purple-200 space-y-1.5">
+                <span className="font-bold text-purple-950 text-xs">3. Rúbrica Competencial</span>
+                <p className="text-purple-900 text-[11px] leading-relaxed">
+                  Avaluació formativa multicriteri basada en descriptors detallats. Calcula automàticament el
+                  percentatge i la nota final de la tasca en temps real.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <span className="font-bold text-slate-900 text-xs">Com funciona la Ponderació de Notes?</span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                Quan creeu una activitat podeu establir el seu <strong>pes ponderat</strong> (per defecte és{' '}
+                <code>1.0</code>). Si voleu que un projecte o examen compti el doble que una tasca de deures,
+                poseu-li pes <code>2.0</code>. La columna <strong>"Nota Final"</strong> pondera automàticament
+                totes les qualificacions del trimestre segons la fórmula oficial de mitjanes ponderades.
+              </p>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <span className="font-bold text-slate-900 text-xs">Modificar o Eliminar Activitats:</span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                Per canviar el nom, el pes, el trimestre o el tipus d'una tasca ja creada,{' '}
+                <strong>feis clic directament damunt el títol de la columna</strong> a la part superior de la
+                graella. S'obrirà la fitxa de l'activitat per modificar-la a l'instant.
+              </p>
+            </div>
+          </div>
+        )
+      },
+
+      // 4. DRECERES DE TECLAT I GRAELLA ÀGIL
+      {
+        id: 'TECLAT',
+        category: 'TECLAT',
+        badge: 'Pas 4 · Velocitat',
+        badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
+        icon: Sparkles,
+        title: '4. Posar Notes a Tota Velocitat (Dreceres de Teclat i Navegació Àgil)',
+        subtitle: "Picar les notes de tota la classe en segons sense tocar el ratolí (Enter, fletxes i tecles 1-4).",
+        keywords: [
+          'teclat',
+          'dreceres',
+          'ràpid',
+          'enter',
+          'fletxes',
+          'tabulador',
+          'ae',
+          'an',
+          'as',
+          'na',
+          'desar',
+          'velocitat',
+          'mitjanes'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Per estalviar temps a la mestra quan corregeix 25 quaderns o exàmens seguits, Mestral incorpora un
+              sistema complet d'entrada ràpida per teclat inspirat en fulls de càlcul professionals:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-center space-y-1">
+                <div className="flex justify-center space-x-1.5">
+                  <kbd className="px-2 py-1 bg-white border border-emerald-300 rounded-lg font-bold text-emerald-800 shadow-2xs">
+                    1
+                  </kbd>
+                  <span className="text-xs text-slate-400 self-center">o</span>
+                  <kbd className="px-2 py-1 bg-white border border-emerald-300 rounded-lg font-bold text-emerald-800 shadow-2xs">
+                    E
+                  </kbd>
+                </div>
+                <span className="font-bold text-emerald-950 block text-xs mt-1">AE</span>
+                <span className="text-[10px] text-emerald-800">Assolit Excel·lent</span>
+              </div>
+
+              <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 text-center space-y-1">
+                <div className="flex justify-center space-x-1.5">
+                  <kbd className="px-2 py-1 bg-white border border-sky-300 rounded-lg font-bold text-sky-800 shadow-2xs">
+                    2
+                  </kbd>
+                  <span className="text-xs text-slate-400 self-center">o</span>
+                  <kbd className="px-2 py-1 bg-white border border-sky-300 rounded-lg font-bold text-sky-800 shadow-2xs">
+                    N
+                  </kbd>
+                </div>
+                <span className="font-bold text-sky-950 block text-xs mt-1">AN</span>
+                <span className="text-[10px] text-sky-800">Assolit Notable</span>
+              </div>
+
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-center space-y-1">
+                <div className="flex justify-center space-x-1.5">
+                  <kbd className="px-2 py-1 bg-white border border-amber-300 rounded-lg font-bold text-amber-800 shadow-2xs">
+                    3
+                  </kbd>
+                  <span className="text-xs text-slate-400 self-center">o</span>
+                  <kbd className="px-2 py-1 bg-white border border-amber-300 rounded-lg font-bold text-amber-800 shadow-2xs">
+                    S
+                  </kbd>
+                </div>
+                <span className="font-bold text-amber-950 block text-xs mt-1">AS</span>
+                <span className="text-[10px] text-amber-800">Assolit Satisfactori</span>
+              </div>
+
+              <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-center space-y-1">
+                <div className="flex justify-center space-x-1.5">
+                  <kbd className="px-2 py-1 bg-white border border-rose-300 rounded-lg font-bold text-rose-800 shadow-2xs">
+                    4
+                  </kbd>
+                  <span className="text-xs text-slate-400 self-center">o</span>
+                  <kbd className="px-2 py-1 bg-white border border-rose-300 rounded-lg font-bold text-rose-800 shadow-2xs">
+                    A
+                  </kbd>
+                </div>
+                <span className="font-bold text-rose-950 block text-xs mt-1">NA</span>
+                <span className="text-[10px] text-rose-800">No Assolit</span>
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <span className="font-bold text-slate-900 text-xs">Moure's per la Graella amb el Teclat:</span>
+              <ul className="space-y-1.5 text-[11px] text-slate-600 list-disc list-inside">
+                <li>
+                  <strong>Fletxes del teclat (↑, ↓, ←, →)</strong>: Mouen el focus directament a la cel·la de
+                  dalt, de baix, de l'esquerra o de la dreta.
+                </li>
+                <li>
+                  <strong>Tecla Enter</strong>: Baixa directament a l'alumne següent per anar posant les notes
+                  d'una mateixa tasca cap avall de forma immediata.
+                </li>
+                <li>
+                  <strong>Tecla Tab / Shift+Tab</strong>: Avança o retrocedeix d'activitat en horitzontal.
+                </li>
+                <li>
+                  <strong>Retrocés (Backspace) o Supr (Delete)</strong>: Esborra la nota de la cel·la seleccionada
+                  si us heu equivocat.
+                </li>
+              </ul>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-1">
+                <span className="font-bold text-emerald-950 text-xs flex items-center space-x-1.5">
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span>Feedback instantani de desat:</span>
+                </span>
+                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                  Cada vegada que introduïu una qualificació, la cel·la emet un subtil indicador visual i es desa
+                  a l'instant a la memòria del dispositiu sense necessitat de prémer cap botó de guardar.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-xs">Mitjanes de Classe Sempre Fixes:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  La fila de <strong>"Mitjana de la Classe"</strong> queda fixada a la part inferior de la pantalla
+                  (peu flotant o <em>sticky</em>) de manera que mai no perdeu de vista l'evolució global del grup.
+                </p>
+              </div>
+            </div>
+          </div>
+        )
+      },
+
+      // 5. BANC DE RÚBRIQUES
+      {
+        id: 'RUBRIQUES',
+        category: 'RUBRIQUES',
+        badge: 'Pas 5 · Rúbriques',
+        badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+        icon: Award,
+        title: '5. Utilitzar i Crear Rúbriques al Repositori Oficial',
+        subtitle: '8 plantilles d’àrees clau, avaluació per descriptors i compartició entre mestres de cicle.',
+        keywords: [
+          'rúbrica',
+          'banc',
+          'criteris',
+          'descriptors',
+          'avaluació formativa',
+          'plantilles',
+          'expressió escrita',
+          'matemàtiques',
+          'oral',
+          'cooperatiu',
+          'ciències',
+          'anglès',
+          'artística'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              L'avaluació formativa per rúbriques és un dels punts forts de Mestral per complir els criteris
+              competencials:
+            </p>
+
+            <div className="space-y-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-xs">8 Rúbriques Oficials Precarregades:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  L'aplicació inclou plantilles redactades per a les àrees clau: <em>Expressió Escrita</em>,{' '}
+                  <em>Resolució de Problemes Matemàtics</em>, <em>Presentació Oral</em>,{' '}
+                  <em>Treball Cooperatiu en Equip</em>, <em>Projectes de Ciències i Medi</em>,{' '}
+                  <em>English Speaking</em> i <em>Educació Artística</em>.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-xs">Com aplicar una rúbrica a una tasca:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  En crear una activitat nova, trieu el tipus <strong>"Rúbrica"</strong> i feu clic a{' '}
+                  <strong>"Carregar des del Banc"</strong>. Podreu triar qualsevol plantilla oficial o rúbrica
+                  pròpia i assignar-la a la tasca amb un sol clic.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-xs">Desar les teves pròpies rúbriques a la biblioteca:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Si redacteu una rúbrica personalitzada, premeu <strong>"💾 Desar al banc"</strong>. Quedarà
+                  guardada permanentment a la vostra biblioteca personal i la podreu utilitzar en qualsevol altre grup
+                  o en cursos futurs.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-xs">Compartir rúbriques entre mestres de cicle:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Des del botó <strong>"Banc de Rúbriques"</strong> de la barra superior, podeu exportar qualsevol
+                  rúbrica a fitxer <code>.json</code> per enviar-la per correu a altres companys d'escola. Ells
+                  només l'hauran d'importar al seu Mestral.
+                </p>
+              </div>
+            </div>
+          </div>
+        )
+      },
+
+      // 6. PLÀNOL D'AULA I DISTRIBUCIÓ DE TAULES (NOU)
+      {
+        id: 'PLANOL',
+        category: 'PLANOL',
+        badge: 'Nou · Gestió d’Aula',
+        badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        icon: LayoutDashboard,
+        title: "6. Plànol d'Aula i Disposició de Taules (Seating Chart)",
+        subtitle: 'Organització de taules (files, parelles, illes de 4, U), notes visuals i impressió per a substituts.',
+        keywords: [
+          'plànol',
+          'aula',
+          'seating',
+          'chart',
+          'taules',
+          'distribució',
+          'files',
+          'parelles',
+          'illes',
+          'ferradura',
+          'u',
+          'seients',
+          'cadira',
+          'substituts',
+          'imprimir plànol'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              El <strong>Plànol d'Aula</strong> us permet reflectir la distribució física real de les taules a la
+              vostra classe, canviar alumnes de lloc fàcilment i qualificar directament mentre camineu per l'aula:
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">1. Canviar a la Vista Plànol</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Feu clic a <strong>"🪑 Plànol d'Aula"</strong> al menú lateral o seleccioneu la vista Plànol al
+                  panell superior de la graella. Veureu les taules amb els noms i fotos dels nins i nines.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">2. Plantilles de Distribució Ràpida</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Podeu aplicar patrons automàtics amb 1 clic: <strong>Files individuals</strong> clàssiques,{' '}
+                  <strong>Parelles</strong>, <strong>Illes de 4</strong> (treball cooperatiu) o{' '}
+                  <strong>Ferradura en U</strong>.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">3. Mode Lliure i Personalitzat</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Amb el botó <strong>"Configuració de Taules"</strong> podeu afegir noves taules, moure-les
+                  lliurement per la pantalla o eliminar-ne per adaptar-vos a columnes o aules singulars.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">4. Avaluar en Directe des del Plànol</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  A cada targeta de taula podeu seleccionar una tasca activa i posar la nota directament fent un
+                  toc damunt la casella. Ideal quan avalueu feina diària amb una tauleta.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-indigo-900 text-[11px] flex items-start space-x-2">
+              <FileText className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Impressió per a substituts:</strong> Podeu imprimir el plànol d'aula amb les fotos i noms
+                dels alumnes en format A4 per deixar a la carpeta de tutoria o al docent de substitució.
+              </span>
+            </div>
+          </div>
+        )
+      },
+
+      // 7. EQUIPS DE TREBALL COOPERATIU I ROLS (NOU)
+      {
+        id: 'COOPERATIU',
+        category: 'COOPERATIU',
+        badge: 'Nou · Metodologia',
+        badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+        icon: Users,
+        title: '7. Equips de Treball Cooperatiu, Rols i Targetes d’Equip',
+        subtitle: 'Generador automàtic d’equips equilibrats, rols Kagan/Pujolàs i connexió amb el plànol d’aula.',
+        keywords: [
+          'cooperatiu',
+          'equips',
+          'grups',
+          'rols',
+          'coordinador',
+          'secretari',
+          'portaveu',
+          'material',
+          'heterogeni',
+          'homogeni',
+          'aleatori',
+          'targetes',
+          'pujolàs',
+          'kagan'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Mestral integra un complet generador d'equips cooperatius basat en les estructures d'aprenentatge
+              cooperatiu (mètodes Pujolàs i Kagan):
+            </p>
+
+            <div className="space-y-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">Com crear equips equilibrats:</span>
+                <ol className="list-decimal list-inside space-y-1.5 text-slate-600 text-[11px] pl-2">
+                  <li>Feu clic a <strong>"👥 Equips"</strong> a la barra superior o al menú lateral.</li>
+                  <li>Trieu el nombre de membres per equip (típicament 4 alumnes per grup).</li>
+                  <li>
+                    Seleccioneu el criteri de generació:
+                    <br />• <strong>Equilibrat Heterogeni:</strong> Barreja alumnes amb diferents nivells d'assoliment
+                    perquè s'ajudin mútuament.
+                    <br />• <strong>Aleatori ràpid:</strong> Per a dinàmiques curtes d'aula.
+                    <br />• <strong>Manual:</strong> Distribuïu vosaltres mateixos els alumnes com preferiu.
+                  </li>
+                </ol>
+              </div>
+
+              <div className="p-4 bg-purple-50/70 rounded-2xl border border-purple-200 space-y-2">
+                <span className="font-bold text-purple-950 text-xs block">Rols Cooperatius Oficials:</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-purple-900">
+                  <div>👑 <strong>Coordinador/a:</strong> Condueix l'activitat i controla el temps.</div>
+                  <div>✍️ <strong>Secretari/ària:</strong> Anota les conclusions i lliuraments.</div>
+                  <div>📢 <strong>Portaveu:</strong> Comunica les preguntes i resultats al mestre/a.</div>
+                  <div>📦 <strong>Responsable de Material:</strong> Custodia els recursos i l'ordre.</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                  <span className="font-bold text-slate-900 text-xs">Imprimir Targetes d'Equip:</span>
+                  <p className="text-slate-600 text-[11px] leading-relaxed">
+                    L'aplicació genera targetes plegables amb el nom de l'equip, el color distintiu, els noms i els
+                    rols de cadascú per col·locar al centre de les taules.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1">
+                  <span className="font-bold text-emerald-950 text-xs">Aplicar al Plànol d'Aula:</span>
+                  <p className="text-emerald-900 text-[11px] leading-relaxed">
+                    Amb el botó <strong>"Aplicar al Plànol"</strong>, els equips creats es traslladen
+                    automàticament a les illes de 4 taules del plànol d'aula sense haver de refer la feina.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+
+      // 8. FÓRMULES PERSONALITZADES I CÀLCULS AVANÇATS (NOU)
+      {
+        id: 'FORMULES',
+        category: 'FORMULES',
+        badge: 'Nou · Càlculs',
+        badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
+        icon: Calculator,
+        title: '8. Fórmules Personalitzades i Càlculs Avançats (Formula Builder)',
+        subtitle: 'Com crear fórmules personalitzades, combinar activitats amb variables i calcular notes complexes.',
+        keywords: [
+          'fórmules',
+          'càlcul',
+          'fórmula',
+          'formula builder',
+          'ponderació',
+          'mitjana',
+          'variables',
+          'activitats',
+          'a1',
+          'a2',
+          'descartar pitjor',
+          'lomloe'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Quan necessiteu anar més enllà d'una mitjana ponderada estàndard, el{' '}
+              <strong>Generador de Fórmules</strong> de Mestral us permet definir operacions matemàtiques a mida:
+            </p>
+
+            <div className="space-y-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">Variables i Sintaxi:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Cada activitat creada rep un identificador breu (com <code>A1</code>, <code>A2</code>,{' '}
+                  <code>A3</code>...). Podeu fer servir operadors bàsics com <code>+</code>, <code>-</code>,{' '}
+                  <code>*</code>, <code>/</code> i parèntesis <code>( )</code>.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
+                  <span className="font-bold text-slate-900 text-xs">Exemple 1: Blocs Competencials</span>
+                  <code className="text-[11px] font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-800">
+                    (A1 * 0.4) + ((A2 + A3)/2 * 0.6)
+                  </code>
+                  <p className="text-slate-600 text-[10px]">
+                    40% d'un examen o control i 60% de la mitjana de dos projectes de classe.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
+                  <span className="font-bold text-slate-900 text-xs">Exemple 2: Descartar la nota més baixa</span>
+                  <code className="text-[11px] font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-purple-800">
+                    MAX(A1, A2, A3)
+                  </code>
+                  <p className="text-slate-600 text-[10px]">
+                    Agafa automàticament la millor qualificació entre diverses oportunitats de recuperació.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] flex items-start space-x-2">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Validació en temps real:</strong> El constructor de fórmules comprova la sintaxi
+                  mentre escriviu per evitar errors matemàtics abans d'aplicar el càlcul a la classe.
+                </span>
+              </div>
+            </div>
+          </div>
+        )
+      },
+
+      // 9. INSPECTOR D'ALUMNE I MODE MÒBIL / TAULETA (NOU)
+      {
+        id: 'INSPECTOR',
+        category: 'INSPECTOR',
+        badge: 'Nou · Seguiment',
+        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        icon: User,
+        title: "9. Inspector d'Alumne, Seguiment Individual i Mode Mòbil/Tauleta",
+        subtitle: "Calaix lateral d'historial, evolució de notes, anotacions privades i vista tàctil per a iPad o mòbil.",
+        keywords: [
+          'inspector',
+          'alumne',
+          'seguiment',
+          'calaix',
+          'historial',
+          'observacions',
+          'gràfiques',
+          'tauleta',
+          'mòbil',
+          'targetes',
+          'cards',
+          'ipad',
+          'tàctil'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Mestral disposa d'eines específiques tant per aprofundir en un alumne concret com per treballar
+              còmodament des de dispositius tàctils:
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">Inspector d'Alumne (Calaix Lateral)</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Feu clic damunt la foto o el nom de qualsevol nin/a a la graella. S'obrirà un calaix lateral amb:
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-600 pl-1">
+                  <li>Evolució trimestral i gràfiques de progrés.</li>
+                  <li>Totes les notes i rúbriques desglossades.</li>
+                  <li>Espai per a <strong>anotacions privades del tutor/a</strong> (actitud, esforç, tutoria).</li>
+                </ul>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs block">Mode Mòbil / Tauletes (StudentCardView)</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  En obrir Mestral des d'una tauleta (iPad o Android) o un telèfon mòbil, podeu activar la{' '}
+                  <strong>Vista per Targetes</strong>:
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-600 pl-1">
+                  <li>Botons tàctils grans per qualificar sense necessitat de ratolí.</li>
+                  <li>Navegació suau d'alumne a alumne amb un sol toc.</li>
+                  <li>Totalment responsive i optimitzat per a pantalla tàctil.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        )
+      },
+
+      // 10. BUTLLETINS I INFORMES PDF
+      {
+        id: 'INFORMES',
+        category: 'INFORMES',
+        badge: 'Pas 6 · Famílies',
+        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        icon: FileText,
+        title: "10. Generació de Butlletins d'Avaluació per a les Famílies (PDF)",
+        subtitle: 'Informes nets i professionals en PDF per a reunions de tutoria o tancament de trimestre.',
+        keywords: [
+          'butlletins',
+          'pdf',
+          'informes',
+          'famílies',
+          'tutoria',
+          'imprimir',
+          'descarregar',
+          'trimestre',
+          'observacions',
+          'signatures'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Mestral genera butlletins nets, professionals i clars, preparats per entregar a les famílies a les
+              reunions de tutoria o al final de cada trimestre:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Informe Individual d'un Alumne:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Feu clic damunt el nom de qualsevol nin o nina a la columna esquerra de la graella. S'obrirà el
+                  seu informe amb totes les notes detallades, observacions del mestre/a i el nivell d'assoliment per
+                  competències.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Butlletins de Tota la Classe en Bloc:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Feu clic al botó <strong>"📄 Butlletins (PDF)"</strong> a la barra superior. L'aplicació genera
+                  els informes de tots els alumnes del grup preparats per enviar a la impressora o desar com un sol
+                  PDF complet.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 text-[11px] flex items-start space-x-2">
+              <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Disseny d'impressió millorat:</strong> S'han aplicat regles CSS anti-tall perquè les
+                taules de qualificacions i rúbriques no quedin mai tallades pel mig en passar de pàgina.
+              </span>
+            </div>
+          </div>
+        )
+      },
+
+      // 11. CO-TUTORIA
+      {
+        id: 'COTUTORIA',
+        category: 'COTUTORIA',
+        badge: 'Pas 7 · Equip',
+        badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
+        icon: Users,
+        title: '11. Co-tutories i Treball Compartit amb Especialistes',
+        subtitle: 'Compartir la classe amb mestres d’anglès, música, EF, PT o AL amb el seu correu de Google.',
+        keywords: [
+          'co-tutoria',
+          'compartir',
+          'especialistes',
+          'anglès',
+          'música',
+          'educació física',
+          'pt',
+          'al',
+          'suport',
+          'correu',
+          'educaib',
+          'editor',
+          'lectura'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Sovint una classe és atesa per diversos docents (tutors, especialistes d'anglès o educació física, o
+              mestres de suport educatiu). Mestral facilita la feina conjunta:
+            </p>
+
+            <div className="space-y-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Com compartir una classe:</span>
+                <ol className="list-decimal list-inside space-y-1 text-slate-600 text-[11px]">
+                  <li>Feu clic al botó <strong>"👥 Co-tutoria"</strong> a la barra superior o menú lateral.</li>
+                  <li>Escriviu el correu corporatiu Google del company/a (ex: <code>mestre2@educaib.eu</code>).</li>
+                  <li>
+                    Trieu si voleu que tingui permís d'<strong>Editor</strong> (pot afegir i canviar notes) o{' '}
+                    <strong>Només Lectura</strong>.
+                  </li>
+                  <li>Premeu <strong>"Compartir"</strong>.</li>
+                </ol>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-xs">Com ho rep l'altre docent?</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  L'altre mestre només ha d'obrir Mestral amb el seu compte de Google. La classe compartida li
+                  apareixerà directament al seu selector de grups com a classe compartida.
+                </p>
+              </div>
+
+              <div className="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-200 space-y-1">
+                <span className="font-bold text-indigo-950 text-xs">Fusió intel·ligent sense pèrdua de dades:</span>
+                <p className="text-indigo-900 text-[11px] leading-relaxed">
+                  Si el tutor i l'especialista estan posant notes alhora a activitats diferents, l'algorisme de
+                  resolució natiu integra les dues feines de manera harmoniosa sense sobreescriure ni perdre cap
+                  qualificació.
+                </p>
+              </div>
+            </div>
+          </div>
+        )
+      },
+
+      // 12. SINCRONITZACIÓ AMB GOOGLE DRIVE I CONFLICTES (NOU)
+      {
+        id: 'SYNC',
+        category: 'SEGURETAT',
+        badge: 'Pas 8 · Núvol',
+        badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+        icon: Cloud,
+        title: '12. Sincronització al Núvol amb Google Drive i Resolució de Conflictes',
+        subtitle: 'Com funciona el badge de sincronització (verd/groc/vermell) i la fusió de canvis sense connexió.',
+        keywords: [
+          'sincronització',
+          'google drive',
+          'núvol',
+          'sync',
+          'badge',
+          'conflictes',
+          'offline',
+          'fora de línia',
+          'educaib',
+          'apps script'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Mestral es sincronitza amb el compte de Google Drive corporatiu del professorat mitjançant una
+              passarel·la segura de Google Apps Script:
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1.5">
+                <span className="font-bold text-emerald-950 text-xs flex items-center space-x-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  <span>🟢 Verd: Al dia</span>
+                </span>
+                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                  Totes les qualificacions del vostre ordinador o tauleta estan perfectament sincronitzades amb la
+                  vostra unitat de Drive.
+                </p>
+              </div>
+
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 space-y-1.5">
+                <span className="font-bold text-amber-950 text-xs flex items-center space-x-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                  <span>🟡 Groc: Sincronitzant</span>
+                </span>
+                <p className="text-amber-900 text-[11px] leading-relaxed">
+                  L'aplicació està enviant els darrers canvis o rebent les qualificacions introduïdes per un co-tutor.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 space-y-1.5">
+                <span className="font-bold text-slate-900 text-xs flex items-center space-x-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                  <span>⚪ Gris: Fora de Línia (Offline)</span>
+                </span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Podeu seguir posant notes amb total normalitat; es sincronitzaran tan aviat com recupereu la connexió.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <span className="font-bold text-slate-900 text-xs block">Com funciona la Resolució de Conflictes?</span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                Si editeu la classe des de dos equips diferents sense connexió o dos mestres modifiquen la mateixa
+                activitat a la vegada, Mestral no esborra res: s'obre la finestra de{' '}
+                <strong>Revisió de Conflictes</strong> on podeu triar quina qualificació conservar o fusionar les dues.
+              </p>
+            </div>
+          </div>
+        )
+      },
+
+      // 13. CÒPIES DE SEGURETAT I RESTAURACIÓ
+      {
+        id: 'SEGURETAT',
+        category: 'SEGURETAT',
+        badge: 'Pas 9 · Seguretat',
+        badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
+        icon: Download,
+        title: '13. Còpies de Seguretat (Backups JSON) i Canvi d’Ordinador',
+        subtitle: 'Exportar i restaurar la feina en 1 clic, canvi d’equip i purga de dades en equips compartits.',
+        keywords: [
+          'còpies',
+          'seguretat',
+          'backup',
+          'restaurar',
+          'json',
+          'ordinador',
+          'canvi equip',
+          'sala professors',
+          'purga',
+          'netejar dades'
+        ],
+        renderContent: () => (
+          <div className="space-y-4 text-xs text-slate-700">
+            <p className="leading-relaxed">
+              Tot i que l'aplicació guarda totes les dades automàticament a cada canvi, sempre és aconsellable tenir
+              una còpia de seguretat periòdica:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs flex items-center space-x-1.5">
+                  <Download className="w-4 h-4 text-emerald-600" />
+                  <span>Descarregar Còpia de Seguretat</span>
+                </span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Feu clic a la icona de <strong>Descarregar</strong> (fletxa cap avall) a la barra d'eines. Es
+                  descarregarà un arxiu <code>.json</code> complet amb tots els grups, alumnes, activitats i
+                  qualificacions.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs flex items-center space-x-1.5">
+                  <Upload className="w-4 h-4 text-indigo-600" />
+                  <span>Restaurar Còpia en un altre ordinador</span>
+                </span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Si canvieu d'ordinador a casa o a l'escola, només heu de fer clic a la icona de <strong>Pujar</strong>{' '}
+                  (fletxa cap amunt) i seleccionar l'arxiu <code>.json</code> de la còpia.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-rose-950 space-y-1">
+              <span className="font-bold text-xs flex items-center space-x-1.5">
+                <AlertCircle className="w-4 h-4 text-rose-600" />
+                <span>Ordinadors compartits de sala de professors</span>
+              </span>
+              <p className="text-rose-900 text-[11px] leading-relaxed">
+                Si utilitzeu un ordinador comunitari del centre educatiu, recordeu que a la configuració podeu
+                utilitzar l'opció de <strong>Purgar / Netejar dades locals</strong> abans de marxar perquè ningú
+                altre pugui accedir a les dades dels vostres alumnes.
+              </p>
+            </div>
+          </div>
+        )
+      },
+
+      // 14. PREGUNTES MÉS FREQÜENTS (FAQ) (NOU)
+      {
+        id: 'FAQ',
+        category: 'FAQ',
+        badge: 'FAQ · Dubtes',
+        badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
+        icon: HelpCircle,
+        title: '14. Preguntes Més Freqüents dels Mestres (FAQ)',
+        subtitle: 'Respostes ràpides a dubtes habituals: funcionament sense internet, pèrdua de dades i marc legal.',
+        keywords: [
+          'faq',
+          'preguntes',
+          'freqüents',
+          'dubtes',
+          'internet',
+          'offline',
+          'legal',
+          'lopd',
+          'rgpd',
+          'tancar',
+          'pèrdua',
+          'eliminar',
+          'final curs'
+        ],
+        renderContent: () => (
+          <div className="space-y-3 text-xs text-slate-700">
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+              <span className="font-bold text-slate-900 text-xs block">
+                ❓ Puc utilitzar Mestral si a l'aula no hi ha connexió a Internet?
+              </span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                <strong>Sí, al 100%.</strong> Mestral ha estat dissenyada amb arquitectura <em>Local-First</em>.
+                Totes les dades es guarden a la base de dades local del navegador (IndexedDB). No cal connexió per
+                posar notes, fer rúbriques o gestionar taules. Quan torneu a tenir xarxa, se sincronitzarà amb el Drive.
+              </p>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+              <span className="font-bold text-slate-900 text-xs block">
+                ❓ Què passa si tanco la pestanya sense voler o l'ordinador es queda sense bateria?
+              </span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                <strong>No es perd absolutament res.</strong> A diferència d'altres programes que demanen "Desar",
+                Mestral grava cada nota en el mateix mil·lisegon que premeu la tecla o marqueu una casella.
+              </p>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+              <span className="font-bold text-slate-900 text-xs block">
+                ❓ És 100% legal segons la LOPDGDD i el RGPD Escolar?
+              </span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                <strong>Sí, compleix la normativa més exigent.</strong> Cap dada no viatja mai a servidors comercials
+                d'empreses privades ni s'utilitza per a anuncis o rastreig. La informació resideix exclusivament al
+                vostre dispositiu i al compte corporatiu oficial docent autoritzat per la Conselleria d'Educació.
+              </p>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+              <span className="font-bold text-slate-900 text-xs block">
+                ❓ Com puc tancar o arxivar un grup a final de curs?
+              </span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                Recomanem descarregar una còpia de seguretat JSON des de la barra superior per guardar l'historial del
+                curs al vostre ordinador. Després podeu anar a <strong>"Ajustos de la Classe"</strong> i esborrar el
+                grup de la memòria de treball per començar el nou curs ben net.
+              </p>
+            </div>
+          </div>
+        )
+      }
+    ],
+    []
+  );
+
+  // Filtre intel·ligent per categoria i per text de cerca
+  const filteredTutorials = useMemo(() => {
+    return tutorialList.filter(tutorial => {
+      // Filtre per categoria
+      const matchesCategory = selectedCategory === 'ALL' || tutorial.category === selectedCategory;
+      if (!matchesCategory) return false;
+
+      // Filtre per text de cerca
+      if (!searchQuery.trim()) return true;
+
+      const q = searchQuery.toLowerCase().trim();
+      const inTitle = tutorial.title.toLowerCase().includes(q);
+      const inSubtitle = tutorial.subtitle.toLowerCase().includes(q);
+      const inKeywords = tutorial.keywords.some(k => k.toLowerCase().includes(q));
+
+      return inTitle || inSubtitle || inKeywords;
+    });
+  }, [tutorialList, selectedCategory, searchQuery]);
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-300 pb-16">
+      {/* Capçalera Destacada */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-gradient-to-r from-slate-900 via-sky-950 to-cyan-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-sky-800/40">
+        <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
+
+        <div className="flex items-start sm:items-center space-x-4 relative z-10 max-w-2xl">
+          <MestralLogo size={62} className="shrink-0 drop-shadow-md hidden sm:block" />
+          <div className="space-y-2">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-black bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>GUIA DOCENT I MANUAL D'ÚS</span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              Instruccions i Tutorials de Mestral
+            </h1>
+
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Guia oficial per a mestres i professorat: avaluació competencial LOMLOE, GestIB, plànol d'aula,
+              equips cooperatius, dreceres de teclat, fórmules, rúbriques i funcionament segur 100% Local-First.
+            </p>
+          </div>
+        </div>
+
+        {/* Botons d'Acció Ràpida a la Capçalera */}
+        <div className="relative z-10 shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2">
+          {/* Descarregar PDF Oficial */}
+          <a
+            href="./Manual_Instruccions_Mestral.pdf"
+            download="Manual_Instruccions_Mestral.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition-all active:scale-95 cursor-pointer"
+            title="Descarregar el manual complet de 15 pàgines en format PDF imprimible"
+          >
+            <Download className="w-4 h-4" />
+            <span>Manual Oficial (PDF)</span>
+          </a>
+
+          {/* Obrir versió HTML A4 */}
+          <a
+            href="./manual-docent-mestral.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 shadow-md transition-all active:scale-95 cursor-pointer"
+            title="Obrir la guia web d'alta fidelitat maquetada per imprimir en A4"
+          >
+            <FileText className="w-4 h-4" />
+            <span className="hidden sm:inline">Guia Web (A4)</span>
+          </a>
+
+          {/* Tornar a la Graella */}
+          <button
+            onClick={onBackToGrading}
+            className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-white text-slate-900 font-bold text-xs hover:bg-sky-50 hover:text-sky-900 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+          >
+            <span>← Graella de Notes</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Targetes d'Autoria i Privadesa RGPD */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Targeta d'Autoria */}
+        <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center space-x-3">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md">
+                <Sparkles className="w-6 h-6 text-amber-300" />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block">
+                  Autoria i Desenvolupament
+                </span>
+                <h2 className="text-base sm:text-lg font-black text-slate-900">
+                  Josep Bernat Sánchez Moner
+                </h2>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Aquesta eina ha estat dissenyada i creada amb afecte per <strong>Josep Bernat Sánchez Moner</strong>{' '}
+              per a la seva dona, mestra d'Educació Primària, i posada a disposició lliure i gratuïta de tota la
+              comunitat educativa de les Illes Balears.
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
+            <span>✨ Eina docent autònoma i sense ànim de lucre</span>
+            <span className="text-emerald-700 font-bold">Avaluació Competencial Integral</span>
+          </div>
+        </div>
+
+        {/* Targeta de Privadesa RGPD */}
+        <div className="bg-white rounded-3xl p-6 border border-indigo-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center space-x-3">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center shadow-xs">
+                <Shield className="w-6 h-6 text-indigo-600" />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider block">
+                  Privadesa, Seguretat i RGPD
+                </span>
+                <h2 className="text-base sm:text-lg font-black text-slate-900">
+                  Dades 100% als Comptes Corporatius Docents
+                </h2>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong>Cap dada d'alumnat no s'envia mai a servidors privats de tercers.</strong> Tot es guarda
+              localment al vostre dispositiu (<code className="text-[10px] bg-slate-100 px-1 py-0.5 rounded font-mono">IndexedDB</code>)
+              i, si activau la sincronització, a la vostra pròpia unitat de Google Drive del compte oficial del
+              professorat (ex: <code className="text-[10px] bg-indigo-50 text-indigo-700 px-1 py-0.5 rounded font-mono">@educaib.eu</code>).
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
+            <span className="flex items-center space-x-1 text-indigo-800 font-bold">
+              <Check className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Compliment de la LOPDGDD i el RGPD Escolar</span>
+            </span>
+            <span>Sense rastrejadors ni publicitat</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Selector de Categories i Barra de Cerca Interactiva */}
+      <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+        {/* Barra superior de cerca i accions de desplegament */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="relative w-full sm:w-96">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Cercar al manual (ex: GestIB, taules, rúbrica, backup)..."
+              className="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 transition"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 p-1"
+                title="Netejar cerca"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center space-x-2 self-end sm:self-center">
+            <button
+              onClick={expandAll}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+              title="Desplegar totes les seccions de tutorials"
+            >
+              Desplegar tots
+            </button>
+            <button
+              onClick={collapseAll}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+              title="Plegar totes les seccions"
+            >
+              Plegar tots
+            </button>
+          </div>
+        </div>
+
+        {/* Pestanyes de categories filtrables */}
+        <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-bold scrollbar-thin">
+          {[
+            { id: 'ALL', label: 'Tots els Tutorials (14)' },
+            { id: 'INICI', label: '🚀 1. Grups' },
+            { id: 'GESTIB', label: '📥 2. GestIB' },
+            { id: 'AVALUACIO', label: '📐 3. Avaluació' },
+            { id: 'TECLAT', label: '⚡ 4. Teclat' },
+            { id: 'RUBRIQUES', label: '🏆 5. Rúbriques' },
+            { id: 'PLANOL', label: '🪑 6. Plànol Aula' },
+            { id: 'COOPERATIU', label: '👥 7. Cooperatiu' },
+            { id: 'FORMULES', label: '🧮 8. Fórmules' },
+            { id: 'INSPECTOR', label: '👤 9. Inspector/Mòbil' },
+            { id: 'INFORMES', label: '📄 10. Butlletins' },
+            { id: 'COTUTORIA', label: '🤝 11. Co-tutoria' },
+            { id: 'SEGURETAT', label: '💾 12. Núvol & Backups' },
+            { id: 'FAQ', label: '❓ 13. FAQ' },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setSelectedCategory(tab.id as TutorialCategory)}
+              className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap cursor-pointer ${
+                selectedCategory === tab.id
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Indicador de resultats de cerca */}
+        {searchQuery.trim() && (
+          <div className="flex items-center justify-between px-2 pt-1 text-xs text-slate-500 border-t border-slate-100">
+            <span>
+              S'han trobat <strong>{filteredTutorials.length}</strong> tutorials que coincideixen amb «
+              <span className="text-sky-700 font-bold">{searchQuery}</span>»
+            </span>
+            <button
+              onClick={() => setSearchQuery('')}
+              className="text-xs text-sky-700 font-bold hover:underline"
+            >
+              Mostrar tots els tutorials
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Llistat de Tutorials Desplegables */}
+      <div className="space-y-4">
+        {filteredTutorials.length === 0 ? (
+          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-xl">
+              🔍
+            </div>
+            <h3 className="text-base font-bold text-slate-800">
+              Cap tutorial trobat per a «{searchQuery}»
+            </h3>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              Proveu amb un altre terme com <em>"GestIB"</em>, <em>"rúbrica"</em>, <em>"taules"</em>,{' '}
+              <em>"pes"</em>, <em>"pdf"</em> o seleccioneu <em>"Tots els Tutorials"</em>.
+            </p>
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('ALL');
+              }}
+              className="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition cursor-pointer"
+            >
+              Netejar cerca i filtres
+            </button>
+          </div>
+        ) : (
+          filteredTutorials.map(tutorial => {
+            const isExpanded = !!expandedSections[tutorial.id] || !!searchQuery.trim();
+            const IconComponent = tutorial.icon;
+
+            return (
+              <div
+                key={tutorial.id}
+                className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:border-slate-300"
+              >
+                <button
+                  onClick={() => toggleSection(tutorial.id)}
+                  className="w-full p-5 sm:p-6 flex items-center justify-between text-left hover:bg-slate-50/80 transition cursor-pointer"
+                >
+                  <div className="flex items-center space-x-3.5 min-w-0 pr-2">
+                    <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center font-black shrink-0 shadow-2xs">
+                      <IconComponent className="w-5 h-5 text-slate-700" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center space-x-2">
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${tutorial.badgeColor}`}
+                        >
+                          {tutorial.badge}
+                        </span>
+                      </div>
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 truncate mt-1">
+                        {tutorial.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                        {tutorial.subtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  <ChevronDown
+                    className={`w-5 h-5 text-slate-400 shrink-0 transition-transform ${
+                      isExpanded ? 'rotate-180 text-slate-700' : ''
+                    }`}
+                  />
+                </button>
+
+                {isExpanded && (
+                  <div className="px-5 sm:px-6 pb-6 pt-2 border-t border-slate-100">
+                    {tutorial.renderContent()}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* SECCIÓ DETALLADA DE CONFORMITAT RGPD I PRIVADESA ALS COMPTES CORPORATIUS */}
+      <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white border border-emerald-500/20 shadow-xl space-y-5">
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+            <Shield className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+              GARANTIA DE CONFORMITAT AMB LA NORMATIVA
+            </span>
+            <h3 className="text-lg font-black text-white tracking-tight">
+              Protecció de Dades de Menors i Compliment del RGPD
+            </h3>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300">
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
+            <span className="font-bold text-white block">1. Sense servidors externs</span>
+            <p className="text-[11px] leading-relaxed text-slate-300">
+              Mestral ha estat desenvolupada sota el paradigma <em>Local-First</em>. No hi ha servidors centrals,
+              analítiques de seguiment ni comunicacions amb empreses privades. Totes les dades romanen en el vostre
+              ordinador o tauleta.
+            </p>
+          </div>
+
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
+            <span className="font-bold text-white block">2. Comptes corporatius escolars</span>
+            <p className="text-[11px] leading-relaxed text-slate-300">
+              La sincronització al núvol utilitza de forma exclusiva l'emmagatzematge del compte corporatiu oficial del
+              professorat (com Google Workspace for Education de la Conselleria d'Educació). Les dades mai no surten de
+              l'entorn protegit del centre.
+            </p>
+          </div>
+
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
+            <span className="font-bold text-white block">3. Sobirania total del docent</span>
+            <p className="text-[11px] leading-relaxed text-slate-300">
+              Com a mestre/a, vosaltres sou els únics custodis dels fitxers i registres d'avaluació. Podeu esborrar,
+              extreure o purgar les dades en qualsevol moment amb un sol clic sense necessitat de sol·licituds a tercers.
+            </p>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2">
+          <span>Mestral · Edició Balear</span>
+          <span className="text-emerald-300 font-medium">Desenvolupada per Josep Bernat Sánchez Moner</span>
+        </div>
+      </div>
+
+      {/* Botons Inferiors d'Acció */}
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+        <a
+          href="./Manual_Instruccions_Mestral.pdf"
+          download="Manual_Instruccions_Mestral.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer"
+        >
+          <Download className="w-4 h-4" />
+          <span>Descarregar Manual en PDF (Imprimible)</span>
+        </a>
+
+        <button
+          onClick={onBackToGrading}
+          className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer"
+        >
+          <span>← Tornar a la Graella de Notes</span>
+        </button>
+      </div>
+    </div>
+  );
+};

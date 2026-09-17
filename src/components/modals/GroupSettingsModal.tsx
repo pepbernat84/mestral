@@ -1,0 +1,424 @@
+import React, { useState, useEffect } from 'react';
+import { Group, SUBJECT_OPTIONS, SubjectOption, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption } from '../../types/models';
+import { nativeDb } from '../../db/native-db';
+import { useToast } from '../common/Toast';
+import { X, Check, Plus, Trash2, MestralLogo, KeyIcon, ICON_BY_KEY, ICON_KEY_LABELS } from '../icons/Icons';
+import { v4 as uuidv4 } from 'uuid';
+
+interface GroupSettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  group: Group | undefined;
+}
+
+export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, onClose, group }) => {
+  const { success, error } = useToast();
+
+  const [name, setName] = useState('');
+  const [academicYear, setAcademicYear] = useState('');
+  const [schoolName, setSchoolName] = useState('');
+  const [reportHeader, setReportHeader] = useState('');
+  
+  // Combine default subjects and custom ones for editing
+  const [subjects, setSubjects] = useState<SubjectOption[]>([]);
+  
+  // Qualitative levels & evaluation scale
+  const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>([]);
+
+  useEffect(() => {
+    if (isOpen && group) {
+      setName(group.name);
+      setAcademicYear(group.academicYear);
+      setSchoolName(group.schoolName || '');
+      setReportHeader(group.reportHeader || '');
+      
+      // Merge default subjects with custom ones
+      const custom = group.customSubjects || [];
+      const merged = SUBJECT_OPTIONS.map(def => {
+        const override = custom.find(c => c.code === def.code);
+        return override || def;
+      });
+      // Add custom ones that don't match any default code
+      const added = custom.filter(c => !SUBJECT_OPTIONS.some(def => def.code === c.code));
+      setSubjects([...merged, ...added]);
+
+      // Load qualitative levels
+      const levels = group.customQualitativeLevels || DEFAULT_QUALITATIVE_LEVELS;
+      setQualitativeLevels(JSON.parse(JSON.stringify(levels)));
+    }
+  }, [isOpen, group]);
+
+  if (!isOpen || !group) return null;
+
+  const handleSave = async () => {
+    if (!name.trim()) return;
+
+    try {
+      // Find which subjects were modified or added compared to default
+      const customSubjects: SubjectOption[] = subjects.filter(s => {
+        const def = SUBJECT_OPTIONS.find(d => d.code === s.code);
+        if (!def) return true; // new
+        // check if modified
+        return def.label !== s.label || def.shortLabel !== s.shortLabel || def.icon !== s.icon;
+      });
+
+      // Check if qualitative levels differ from default
+      const isCustomScale = JSON.stringify(qualitativeLevels) !== JSON.stringify(DEFAULT_QUALITATIVE_LEVELS);
+
+      const updated: Group = {
+        ...group,
+        name,
+        academicYear,
+        schoolName: schoolName.trim() || undefined,
+        reportHeader: reportHeader.trim() || undefined,
+        customSubjects: customSubjects.length > 0 ? customSubjects : undefined,
+        customQualitativeLevels: isCustomScale ? qualitativeLevels : undefined,
+        updatedAt: new Date().toISOString()
+      };
+
+      await nativeDb.put('groups', updated);
+      success('Configuració desada', 'Les dades del grup s\'han actualitzat correctament.');
+      onClose();
+    } catch (err: any) {
+      error('Error en desar', err?.message);
+    }
+  };
+
+  const updateQualitativeLevel = (index: number, field: keyof QualitativeLevelOption, value: any) => {
+    const next = [...qualitativeLevels];
+    next[index] = { ...next[index], [field]: value };
+    setQualitativeLevels(next);
+  };
+
+  const addQualitativeLevel = () => {
+    const nextCode = `N${qualitativeLevels.length + 1}`;
+    const newLvl: QualitativeLevelOption = {
+      code: nextCode,
+      label: 'Nou Nivell',
+      shortLabel: nextCode,
+      color: 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100',
+      numericalEquivalent: 5.0,
+      minScoreThreshold: 5.0,
+    };
+    setQualitativeLevels([...qualitativeLevels, newLvl]);
+  };
+
+  const removeQualitativeLevel = (index: number) => {
+    if (qualitativeLevels.length <= 1) {
+      error('Atenció', 'Hi ha d\'haver almenys una categoria d\'avaluació.');
+      return;
+    }
+    setQualitativeLevels(qualitativeLevels.filter((_, i) => i !== index));
+  };
+
+  const resetQualitativeLevels = () => {
+    setQualitativeLevels(JSON.parse(JSON.stringify(DEFAULT_QUALITATIVE_LEVELS)));
+    success('Barems restablerts', 'S\'ha restablert el barem estàndard d\'assoliment (AE, AN, AS, NA).');
+  };
+
+  const updateSubject = (index: number, field: keyof SubjectOption, value: string) => {
+    const newSubjects = [...subjects];
+    newSubjects[index] = { ...newSubjects[index], [field]: value };
+    setSubjects(newSubjects);
+  };
+
+  const addSubject = () => {
+    const newSub: SubjectOption = {
+      code: `CUSTOM_${uuidv4().substring(0,6).toUpperCase()}`,
+      label: 'Nova Matèria',
+      shortLabel: 'Nova',
+      icon: 'folder',
+      color: 'bg-slate-50 text-slate-800 border-slate-200'
+    };
+    setSubjects([...subjects, newSub]);
+  };
+
+  const removeSubject = (index: number) => {
+    // We only allow removing completely new custom subjects (not defaults)
+    const sub = subjects[index];
+    if (SUBJECT_OPTIONS.some(d => d.code === sub.code)) {
+      // It's a default subject, just reset it to default
+      const def = SUBJECT_OPTIONS.find(d => d.code === sub.code)!;
+      const newSubjects = [...subjects];
+      newSubjects[index] = { ...def };
+      setSubjects(newSubjects);
+      return;
+    }
+    // Delete it
+    setSubjects(subjects.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+          <div className="flex items-center space-x-3">
+            <MestralLogo size={32} />
+            <div>
+              <h2 className="text-lg font-bold text-slate-800">Configuració del Grup</h2>
+              <p className="text-xs text-slate-500">{group.name} ({group.academicYear})</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition">
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Content (Scrollable) */}
+        <div className="p-6 overflow-y-auto flex-1 space-y-6">
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Nom de la classe *</label>
+              <input
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Curs Acadèmic</label>
+              <input
+                type="text"
+                value={academicYear}
+                onChange={e => setAcademicYear(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Informes i Butlletins</h3>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Nom del Centre (CEIP / CC)</label>
+              <input
+                type="text"
+                value={schoolName}
+                onChange={e => setSchoolName(e.target.value)}
+                placeholder="Ex: CEIP Pompeu Fabra"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Capçalera personalitzada</label>
+              <textarea
+                value={reportHeader}
+                onChange={e => setReportHeader(e.target.value)}
+                rows={2}
+                placeholder="Ex: Informe d'avaluació trimestral - Curs 2024-2025"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none resize-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Matèries i Àrees</h3>
+              <button
+                onClick={addSubject}
+                className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition cursor-pointer"
+              >
+                <Plus size={14} />
+                <span>Afegir matèria</span>
+              </button>
+            </div>
+            <div className="space-y-2">
+              {subjects.map((sub, idx) => (
+                <div key={idx} className="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                  <div className="flex items-center space-x-1 shrink-0">
+                    <KeyIcon icon={sub.icon} className="w-4 h-4 text-slate-500" />
+                    <select
+                      value={ICON_BY_KEY[sub.icon] ? sub.icon : 'folder'}
+                      onChange={e => updateSubject(idx, 'icon', e.target.value)}
+                      className="text-xs bg-white px-1.5 py-1.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+                      title="Icona de la matèria"
+                    >
+                      {Object.entries(ICON_KEY_LABELS).map(([key, label]) => (
+                        <option key={key} value={key}>{label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    value={sub.label}
+                    onChange={e => updateSubject(idx, 'label', e.target.value)}
+                    className="flex-1 bg-white px-3 py-1.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+                    placeholder="Nom complet de la matèria"
+                  />
+                  <input
+                    type="text"
+                    value={sub.shortLabel}
+                    onChange={e => updateSubject(idx, 'shortLabel', e.target.value)}
+                    className="w-32 bg-white px-3 py-1.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+                    placeholder="Nom curt"
+                  />
+                  <button
+                    onClick={() => removeSubject(idx)}
+                    className="p-2 text-slate-400 hover:text-rose-500 rounded-md hover:bg-rose-50 transition"
+                    title={SUBJECT_OPTIONS.some(d => d.code === sub.code) ? "Restablir valor per defecte" : "Eliminar matèria"}
+                  >
+                    {SUBJECT_OPTIONS.some(d => d.code === sub.code) ? <RefreshCwIcon /> : <Trash2 size={16} />}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Barems d'Avaluació i Categories Qualitatives */}
+          <div className="space-y-4 pt-4 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+                  Barems d'Avaluació & Categories Qualitatives
+                </h3>
+                <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                  Personalitza el nom de cada categoria i la puntuació numèrica a la que correspon (per a mitjanes i per a classificar notes numèriques).
+                </p>
+              </div>
+              <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={resetQualitativeLevels}
+                  className="flex items-center space-x-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                  title="Restablir barem per defecte de 4 nivells (AE, AN, AS, NA)"
+                >
+                  <RefreshCwIcon />
+                  <span className="hidden sm:inline">Restablir barem</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={addQualitativeLevel}
+                  className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"
+                >
+                  <Plus size={14} />
+                  <span>Afegir categoria</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Table of levels */}
+            <div className="space-y-2">
+              <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="col-span-2">Codi</div>
+                <div className="col-span-5">Nom de la Categoria</div>
+                <div className="col-span-2 text-center" title="Puntuació que computa en mitjanes quan s'usa aquesta categoria">Pt. Càlcul</div>
+                <div className="col-span-2 text-center" title="Puntuació numèrica mínima (0-10) a partir de la qual s'assoleix aquest nivell">Llindar Mínim (≥)</div>
+                <div className="col-span-1 text-right">Accions</div>
+              </div>
+
+              {qualitativeLevels.map((lvl, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col sm:grid sm:grid-cols-12 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 items-center"
+                >
+                  {/* Codi */}
+                  <div className="w-full sm:col-span-2">
+                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Codi:</label>
+                    <input
+                      type="text"
+                      value={lvl.code}
+                      onChange={e => updateQualitativeLevel(idx, 'code', e.target.value)}
+                      className="w-full bg-white px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono font-bold text-xs text-slate-800 text-center uppercase outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                      placeholder="Codi"
+                    />
+                  </div>
+
+                  {/* Nom complet */}
+                  <div className="w-full sm:col-span-5">
+                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Nom Categoria:</label>
+                    <input
+                      type="text"
+                      value={lvl.label}
+                      onChange={e => {
+                        updateQualitativeLevel(idx, 'label', e.target.value);
+                        if (!lvl.shortLabel || lvl.shortLabel === lvl.label) {
+                          updateQualitativeLevel(idx, 'shortLabel', e.target.value.substring(0, 4));
+                        }
+                      }}
+                      className="w-full bg-white px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                      placeholder="Ex: Assolit Excel·lent, Notable, Excel·lent..."
+                    />
+                  </div>
+
+                  {/* Puntuació equivalent per càlculs */}
+                  <div className="w-full sm:col-span-2">
+                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Puntuació per a mitjanes:</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.1"
+                      value={lvl.numericalEquivalent !== undefined ? lvl.numericalEquivalent : ''}
+                      onChange={e => updateQualitativeLevel(idx, 'numericalEquivalent', parseFloat(e.target.value) || 0)}
+                      className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-center text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                      title="Puntuació numèrica (0-10) que computa en fer mitjanes"
+                    />
+                  </div>
+
+                  {/* Llindar mínim per a notes numèriques */}
+                  <div className="w-full sm:col-span-2">
+                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Llindar mínim (≥):</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.1"
+                      value={lvl.minScoreThreshold !== undefined ? lvl.minScoreThreshold : ''}
+                      onChange={e => updateQualitativeLevel(idx, 'minScoreThreshold', parseFloat(e.target.value) || 0)}
+                      className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-center text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                      title="Puntuació numèrica mínima a partir de la qual s'assigna aquesta categoria"
+                    />
+                  </div>
+
+                  {/* Botó eliminar */}
+                  <div className="w-full sm:col-span-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => removeQualitativeLevel(idx)}
+                      disabled={qualitativeLevels.length <= 1}
+                      className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed"
+                      title="Eliminar aquesta categoria"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
+        {/* Footer */}
+        <div className="p-6 bg-slate-50 rounded-b-2xl border-t border-slate-100 flex justify-end space-x-3 shrink-0">
+          <button
+            onClick={onClose}
+            className="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200/50 rounded-xl transition"
+          >
+            Cancel·lar
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={!name.trim()}
+            className="flex items-center space-x-2 px-5 py-2.5 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-xs transition cursor-pointer"
+          >
+            <Check size={18} />
+            <span>Desar Canvis</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const RefreshCwIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+    <path d="M16 21h5v-5" />
+  </svg>
+);

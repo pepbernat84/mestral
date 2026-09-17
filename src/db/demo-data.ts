@@ -1,0 +1,99 @@
+
+import { Group, Student, Activity, Grade } from '../types/models';
+import { nativeDb } from './native-db';
+import { currentAcademicYear } from '../services/academic-year';
+
+/**
+ * Elimina només les entitats que pertanyen al grup de demostració.
+ * Mai toca cap altre grup: recarregar la demo no ha de destruir les classes reals
+ * del mestre. També evita xocs amb l'índex únic `student_activity` si el docent
+ * havia posat notes pròpies als alumnes de la demo.
+ */
+const resetDemoGroupData = async (groupId: string): Promise<void> => {
+  const [students, activities, grades] = await Promise.all([
+    nativeDb.queryByIndex<Student>('students', 'groupId', groupId),
+    nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId),
+    nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId),
+  ]);
+
+  for (const grade of grades) await nativeDb.delete('grades', grade.id);
+  for (const activity of activities) await nativeDb.delete('activities', activity.id);
+  for (const student of students) await nativeDb.delete('students', student.id);
+};
+
+export const DEMO_GROUP_ID = 'demo-group-1';
+
+export const seedCompleteDemoData = async (): Promise<string> => {
+  const now = new Date().toISOString();
+  const today = now.split('T')[0]; // Activity.date és YYYY-MM-DD
+  const groupId = DEMO_GROUP_ID;
+
+  const group: Group = {
+    id: groupId,
+    name: '6è Primària A',
+    academicYear: currentAcademicYear(),
+    schoolName: 'CEIP Es Molí',
+    createdAt: now,
+    updatedAt: now,
+    customSubjects: []
+  };
+
+  const students: Student[] = [
+    { id: 's1', groupId, fullName: 'Alcover Pons, Marina', gestibId: 'GEST-101', createdAt: now, updatedAt: now , name: 'Marina', firstSurname: 'Alcover', secondSurname: 'Pons'},
+    { id: 's2', groupId, fullName: 'Bernat Sanchez, Pau', gestibId: 'GEST-102', createdAt: now, updatedAt: now , name: 'Pau', firstSurname: 'Bernat', secondSurname: 'Sanchez'},
+    { id: 's3', groupId, fullName: 'Cardona Torres, Marc', gestibId: 'GEST-103', createdAt: now, updatedAt: now , name: 'Marc', firstSurname: 'Cardona', secondSurname: 'Torres'},
+    { id: 's4', groupId, fullName: 'Darder Pizà, Laia', gestibId: 'GEST-104', createdAt: now, updatedAt: now , name: 'Laia', firstSurname: 'Darder', secondSurname: 'Pizà'},
+    { id: 's5', groupId, fullName: 'Esteva Roig, Biel', gestibId: 'GEST-105', createdAt: now, updatedAt: now , name: 'Biel', firstSurname: 'Esteva', secondSurname: 'Roig'},
+    { id: 's6', groupId, fullName: 'Ferrer Moll, Aina', gestibId: 'GEST-106', createdAt: now, updatedAt: now , name: 'Aina', firstSurname: 'Ferrer', secondSurname: 'Moll'},
+    { id: 's7', groupId, fullName: 'Gomila Riudavets, Joan', gestibId: 'GEST-107', createdAt: now, updatedAt: now , name: 'Joan', firstSurname: 'Gomila', secondSurname: 'Riudavets'},
+  ];
+
+  const activities: Activity[] = [
+    {
+      id: 'a1', groupId, code: 'A1', title: 'Control Fraccions', subject: 'MATES', date: today,
+      evaluationType: 'NUMERIC', term: 'T1', weight: 1, config: { numericConfig: { minScore: 0, maxScore: 10, step: 0.25 } },
+      createdAt: now, updatedAt: now
+    },
+    {
+      id: 'a2', groupId, code: 'A2', title: 'Expressió Escrita', subject: 'CATALA', date: today,
+      term: 'T1', weight: 1, evaluationType: 'QUALITATIVE', config: { qualitativeConfig: { allowedLevels: [
+        { code: 'AE', label: 'Assoliment Excel·lent', shortLabel: 'AE', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        { code: 'AN', label: 'Assoliment Notable', shortLabel: 'AN', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        { code: 'AS', label: 'Assoliment Satisfactori', shortLabel: 'AS', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+        { code: 'NA', label: 'No Assolit', shortLabel: 'NA', color: 'bg-rose-50 text-rose-700 border-rose-200' }
+      ]}},
+      createdAt: now, updatedAt: now
+    },
+    {
+      id: 'a3', groupId, code: 'A3', title: 'Mitjana Global (Calc)', subject: 'MATES', date: today,
+      term: 'T1', weight: 0, evaluationType: 'CALCULATED', config: {
+        calculatedConfig: {
+          formula: 'MITJANA(A1, A2)',
+          decimalPlaces: 2
+        }
+      },
+      createdAt: now, updatedAt: now
+    }
+  ];
+
+  const grades: Grade[] = [
+    { id: 'g1', studentId: 's1', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 8.5, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g2', studentId: 's1', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AE', label: 'Assoliment Excel·lent' }, createdAt: now, updatedAt: now },
+    { id: 'g3', studentId: 's2', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 4.5, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g4', studentId: 's2', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'NA', label: 'No Assolit' }, createdAt: now, updatedAt: now },
+    { id: 'g5', studentId: 's3', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 9.75, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g6', studentId: 's3', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AE', label: 'Assoliment Excel·lent' }, createdAt: now, updatedAt: now },
+    { id: 'g7', studentId: 's4', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 6.0, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g8', studentId: 's4', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AS', label: 'Assoliment Satisfactori' }, createdAt: now, updatedAt: now },
+    { id: 'g9', studentId: 's5', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 7.25, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g10', studentId: 's5', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AN', label: 'Assoliment Notable' }, createdAt: now, updatedAt: now },
+  ];
+
+  await resetDemoGroupData(groupId);
+  await nativeDb.put('groups', group);
+  await nativeDb.bulkPut('students', students);
+  await nativeDb.bulkPut('activities', activities);
+  await nativeDb.bulkPut('grades', grades);
+
+  return groupId;
+};

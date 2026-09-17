@@ -1,0 +1,295 @@
+/**
+ * src/services/backup/backup-schema.ts
+ *
+ * Zod schema validation for Mestral backup files.
+ * Validates the structure of imported backup payloads before touching IndexedDB,
+ * preventing data corruption or XSS injection from malicious backup files.
+ */
+
+import { z } from 'zod';
+
+// ==========================================
+// PRIMITIVE FIELD SCHEMAS
+// ==========================================
+
+// Zod v4: datetime() and string regex union
+const isoDateString = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Invalid ISO date');
+const uuidLike      = z.string().min(1).max(128);
+const termSchema    = z.enum(['T1', 'T2', 'T3']);
+
+// ⚠️ IMPORTANT: aquest fitxer ha de reflectir EXACTAMENT src/types/models.ts.
+// Zod elimina les claus que no estiguin declarades: qualsevol camp nou del model
+// que no s'afegeixi aquí desapareixerà en silenci en restaurar una còpia de seguretat.
+const evalTypeSchema = z.enum(['NUMERIC', 'QUALITATIVE', 'RUBRIC', 'CALCULATED']);
+
+
+const subjectSchema = z.string().max(64).optional();
+
+// ==========================================
+// ENTITY SCHEMAS
+// ==========================================
+
+const baseEntitySchema = z.object({
+  id:        uuidLike,
+  createdAt: isoDateString.optional(),
+  updatedAt: isoDateString,
+  updatedBy: z.string().max(256).optional(),
+  isDeleted: z.boolean().optional(),
+});
+
+// Plànol de l'aula (Group.seatingChart)
+const seatingChartSchema = z.object({
+  rows:         z.number().int().min(0).max(50),
+  cols:         z.number().int().min(0).max(50),
+  activeDesks:  z.array(z.string().max(32)).max(2500),
+  assignments:  z.record(z.string().max(32), z.string().max(128)),
+  templateId:   z.string().max(128).optional(),
+  templateName: z.string().max(256).optional(),
+});
+
+// Equips cooperatius (Group.cooperativeSets)
+const cooperativeTeamMemberSchema = z.object({
+  studentId: uuidLike,
+  role:      z.string().max(64).optional(),
+});
+
+const cooperativeTeamSchema = z.object({
+  id:      uuidLike,
+  name:    z.string().max(128),
+  color:   z.string().max(64),
+  members: z.array(cooperativeTeamMemberSchema).max(60),
+});
+
+const cooperativeGroupSetSchema = z.object({
+  id:        uuidLike,
+  groupId:   uuidLike,
+  title:     z.string().max(256),
+  createdAt: isoDateString,
+  updatedAt: isoDateString,
+  teams:     z.array(cooperativeTeamSchema).max(30),
+  unassignedStudentIds: z.array(uuidLike).max(500).optional(),
+});
+
+export const groupSchema = baseEntitySchema.extend({
+  name:         z.string().min(1).max(128),
+  academicYear: z.string().min(4).max(16),
+  description:  z.string().max(512).optional(),
+  driveFileId:  z.string().max(256).optional(),
+  syncEnabled:  z.boolean().optional(),
+  schoolName:   z.string().max(256).optional(),
+  reportHeader: z.string().max(1024).optional(),
+  customSubjects: z.array(z.any()).optional(),
+  customQualitativeLevels: z.array(z.any()).optional(),
+  lastSyncedAt: isoDateString.optional(),
+  seatingChart: seatingChartSchema.optional(),
+  cooperativeSets: z.array(cooperativeGroupSetSchema).max(100).optional(),
+});
+
+
+export const studentSchema = baseEntitySchema.extend({
+  groupId:      uuidLike,
+  gestibId:     z.string().max(64).optional(),
+  name:         z.string().max(128),
+  firstSurname: z.string().max(128),
+  secondSurname: z.string().max(128).optional(),
+  fullName:     z.string().min(1).max(256),
+  // avatarUrl: validate it is a data URI image or https URL, and cap size to ~200KB Base64
+  avatarUrl:    z.string()
+                  .max(300_000) // ~225KB image after Base64 encoding — reject unusually large payloads
+                  .refine(
+                    v => v.startsWith('data:image/') || v.startsWith('https://'),
+                    { message: 'avatarUrl must be a data URI image or HTTPS URL' }
+                  )
+                  .optional(),
+  // Sense `.email()`: el correu ve tal qual de la llista de GestIB ("-", un espai,
+  // un domini mal escrit...) i és un camp purament informatiu. Rebutjar la còpia
+  // sencera per això deixava el docent amb un fitxer xifrat que no podia obrir.
+  email:        z.string().max(256).optional(),
+  notes:        z.string().max(2048).optional(),
+});
+
+const rubricLevelSchema = z.object({
+  title:       z.string().max(128),
+  points:      z.number().min(0).max(1000),
+  description: z.string().max(512),
+});
+
+const rubricCriterionConfigSchema = z.object({
+  id:          uuidLike,
+  title:       z.string().min(1).max(256),
+  description: z.string().max(512).optional(),
+  weight:      z.number().min(0).max(100),
+  levels:      z.array(rubricLevelSchema).min(1).max(10),
+});
+
+const activityConfigSchema = z.object({
+  numericConfig: z.object({
+    minScore: z.number(),
+    maxScore: z.number().max(10000),
+    step:     z.number(),
+  }).optional(),
+  qualitativeConfig: z.object({
+    allowedLevels: z.array(z.any()).optional(),
+  }).optional(),
+  rubricConfig: z.object({
+    criteria: z.array(rubricCriterionConfigSchema).max(20),
+  }).optional(),
+  calculatedConfig: z.object({
+    formula:       z.string().max(1024),
+    decimalPlaces: z.number().int().min(0).max(6).optional(),
+  }).optional(),
+}).optional();
+
+export const activitySchema = baseEntitySchema.extend({
+  groupId:        uuidLike,
+  title:          z.string().min(1).max(256),
+  subject:        subjectSchema,
+  description:    z.string().max(1024).optional(),
+  // Normalment YYYY-MM-DD, però les còpies antigues poden dur un ISO complet:
+  // no anclam el final per no rebutjar el fitxer sencer per aquest detall.
+  date:           z.string().regex(/^\d{4}-\d{2}-\d{2}/),
+  term:           termSchema,
+  weight:         z.number().min(0).max(100),
+  evaluationType: evalTypeSchema,
+  config:         activityConfigSchema,
+  // Codi estable de fórmula ('A1', 'A2'...). Si no es declara aquí, restaurar una
+  // còpia el buidaria i totes les fórmules del grup passarien a apuntar a una altra banda.
+  code:           z.string().max(16).optional(),
+});
+
+// Grade value: polymorphic union
+const numericGradeValueSchema = z.object({
+  type:     z.literal('NUMERIC'),
+  score:    z.number().min(0).max(10000),
+  maxScore: z.number().min(1).max(10000).optional(),
+});
+
+const qualitativeGradeValueSchema = z.object({
+  type:  z.literal('QUALITATIVE'),
+  level: z.string().min(1).max(8),
+  label: z.string().max(64).optional(),
+});
+
+const rubricCriterionScoreSchema = z.object({
+  criterionId:         uuidLike,
+  criterionTitle:      z.string().max(256),
+  selectedLevelIndex:  z.number().int().min(0).max(10),
+  points:              z.number().min(0).max(1000),
+  maxPoints:           z.number().min(0).max(1000),
+});
+
+const rubricGradeValueSchema = z.object({
+  type:         z.literal('RUBRIC'),
+  criteria:     z.record(z.string(), rubricCriterionScoreSchema),
+  totalScore:   z.number().min(0),
+  maxTotalScore:z.number().min(0),
+  percentage:   z.number().min(0).max(100),
+});
+
+const calculatedGradeValueSchema = z.object({
+  type:      z.literal('CALCULATED'),
+  score:     z.number(),
+  formula:   z.string().max(1024),
+  breakdown: z.string().max(2048).optional(),
+});
+
+const gradeValueSchema = z.discriminatedUnion('type', [
+  numericGradeValueSchema,
+  qualitativeGradeValueSchema,
+  rubricGradeValueSchema,
+  calculatedGradeValueSchema,
+]);
+
+export const gradeSchema = baseEntitySchema.extend({
+  studentId:  uuidLike,
+  activityId: uuidLike,
+  groupId:    uuidLike,
+  value:      gradeValueSchema.nullable().optional(),
+  feedback:   z.string().max(1024).optional(),
+});
+
+export const rubricTemplateSchema = baseEntitySchema.extend({
+  title:       z.string().min(1).max(256),
+  category:    z.string().max(32),
+  description: z.string().max(512).optional(),
+  isDefault:   z.boolean().optional(),
+  criteria:    z.array(rubricCriterionConfigSchema).max(20),
+});
+
+// ==========================================
+// TOP-LEVEL BACKUP PAYLOAD SCHEMA
+// ==========================================
+
+export const backupPayloadSchema = z.object({
+  version:    z.string().max(16),
+  exportedAt: isoDateString.optional(),
+  app:        z.union([z.literal('Mestral'), z.literal('Notes Catilena')]),
+  data: z.object({
+    groups:           z.array(groupSchema).max(500),
+    students:         z.array(studentSchema).max(10_000),
+    activities:       z.array(activitySchema).max(50_000),
+    grades:           z.array(gradeSchema).max(500_000),
+    rubric_templates: z.array(rubricTemplateSchema).max(1000).optional(),
+  }),
+});
+
+export type BackupPayload = z.infer<typeof backupPayloadSchema>;
+
+/**
+ * Validates a parsed JSON object against the full backup schema.
+ * Returns { success: true, data } or { success: false, errors: string[] }
+ */
+export function validateBackupPayload(raw: unknown): { success: true; data: BackupPayload } | { success: false; errors: string[] } {
+  const result = backupPayloadSchema.safeParse(raw);
+
+  if (result.success) {
+    return { success: true, data: result.data };
+  }
+
+  const errors = result.error.issues.map(issue => {
+    const path = issue.path.join(' → ');
+    return path ? `[${path}] ${issue.message}` : issue.message;
+  });
+
+  return { success: false, errors };
+}
+
+// ==========================================
+// FITXER DE SINCRONITZACIÓ DE GOOGLE DRIVE
+// ==========================================
+// El fitxer d'una classe pot venir compartit per un altre docent (o haver estat
+// alterat a Drive). Fins ara s'escrivia a IndexedDB tal qual. Reutilitzam els
+// mateixos esquemes que les còpies de seguretat: la forma de les entitats és la
+// mateixa i així només hi ha una definició a mantenir.
+
+export const syncPayloadSchema = z.object({
+  version:      z.number().int().min(1).max(100),
+  groupId:      uuidLike,
+  groupName:    z.string().max(128),
+  academicYear: z.string().max(16),
+  lastSyncedAt: isoDateString,
+  syncedBy:     z.string().max(256),
+  deviceOrigin: z.string().max(64),
+  entities: z.object({
+    group:      groupSchema,
+    students:   z.array(studentSchema).max(10_000),
+    activities: z.array(activitySchema).max(50_000),
+    grades:     z.array(gradeSchema).max(500_000),
+  }),
+});
+
+export type ValidatedSyncPayload = z.infer<typeof syncPayloadSchema>;
+
+export function validateSyncPayload(
+  raw: unknown
+): { success: true; data: ValidatedSyncPayload } | { success: false; errors: string[] } {
+  const result = syncPayloadSchema.safeParse(raw);
+  if (result.success) {
+    return { success: true, data: result.data };
+  }
+  const errors = result.error.issues.map(issue => {
+    const path = issue.path.join(' → ');
+    return path ? `[${path}] ${issue.message}` : issue.message;
+  });
+  return { success: false, errors };
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      Content Security Policy.
+
+      Aquesta còpia dins l'HTML és una xarxa de seguretat: val encara que algú
+      publiqui els fitxers en un servidor sense configurar-hi res. La política
+      completa hauria d'anar TAMBÉ com a capçalera HTTP del servidor, perquè
+      `frame-ancestors` s'ignora quan la CSP arriba per <meta>.
+      Vegeu DESPLEGAMENT.md.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com https://accounts.google.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0284c7" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Mestral" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="description" content="Quadern d'avaluació docent local-first: notes, rúbriques, grups cooperatius i butlletins. Les dades es desen al teu dispositiu." />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Mestral - Quadern Docent</title>
+    <!-- Google Identity Services (GIS) for Google Drive Sync -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased font-sans select-none min-h-screen">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

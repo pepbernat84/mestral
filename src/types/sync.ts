@@ -1,0 +1,64 @@
+/**
+ * src/types/sync.ts
+ * Types for Google Drive Synchronization, Auth, and LWW-CRDT payload envelopes
+ */
+
+import { Group, Student, Activity, Grade } from './models';
+
+export type SyncStatus = 'IDLE' | 'PENDING' | 'SYNCING' | 'OFFLINE' | 'ERROR' | 'SUCCESS' | 'CONFLICT';
+
+export interface GoogleUser {
+  email: string;
+  name: string;
+  picture?: string;
+}
+
+export interface DriveFileInfo {
+  id: string;
+  name: string;
+  modifiedTime: string;
+  sharedWithMe: boolean;
+  owners: { displayName: string; emailAddress: string }[];
+  size?: string;
+}
+
+/**
+ * The full group state envelope stored as a JSON file in Google Drive
+ * e.g. "Notes_6A_2025-2026.json"
+ */
+export interface SyncPayload {
+  version: number; // schema version e.g. 1
+  groupId: string;
+  groupName: string;
+  academicYear: string;
+  lastSyncedAt: string; // ISO timestamp
+  syncedBy: string; // Teacher Email
+  deviceOrigin: string; // Device client UUID
+  entities: {
+    group: Group;
+    students: Student[];
+    activities: Activity[];
+    grades: Grade[];
+  };
+}
+
+export interface SyncConflict<T> {
+  entityId: string;
+  entityType: 'group' | 'student' | 'activity' | 'grade';
+  entityName?: string;
+  localItem: T;
+  remoteItem: T;
+  localUpdatedAt: string;
+  remoteUpdatedAt: string;
+}
+
+export interface SyncResult {
+  success: boolean;
+  groupId: string;
+  driveFileId: string;
+  appliedRemoteChanges: number;
+  uploadedLocalChanges: number;
+  conflicts: SyncConflict<unknown>[];
+  timestamp: string;
+  errorMessage?: string;
+}

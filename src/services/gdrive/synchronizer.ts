@@ -1,0 +1,331 @@
+/**
+ * src/services/gdrive/synchronizer.ts
+ * LWW-CRDT 2-Way Synchronization Engine using Native IndexedDB
+ */
+
+import { nativeDb } from '../../db/native-db';
+import { Group, Student, Activity, Grade, GradeValue, BaseEntity } from '../../types/models';
+import { SyncPayload, SyncResult, SyncConflict } from '../../types/sync';
+import { GoogleDriveClient } from './client';
+import { readRemoteForSync } from './remote-read';
+import { GoogleAuthService } from './auth';
+import { appendConflicts, ConflictEntityType } from './conflict-log';
+import { mergeEntities, MergeOutcome } from './merge-entities';
+import { withoutAvatar, isCloudSyncEnabled } from './sync-policy';
+import { dedupeGradesByCell } from './grade-dedupe';
+import { validateSyncPayload } from '../backup/backup-schema';
+
+/** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
+function formatGradeValue(value: GradeValue | null | undefined): string {
+  if (!value) return 'Sense nota';
+  switch (value.type) {
+    case 'NUMERIC':     return String(value.score).replace('.', ',');
+    case 'QUALITATIVE': return value.label || value.level;
+    case 'RUBRIC':      return `${Math.round(value.percentage)}% (rúbrica)`;
+    case 'CALCULATED':  return String(value.score).replace('.', ',');
+    default:            return '—';
+  }
+}
+
+function summariseEntity(entityType: ConflictEntityType, item: BaseEntity): string {
+  switch (entityType) {
+    case 'grade':    return formatGradeValue((item as Grade).value);
+    case 'activity': return (item as Activity).title;
+    case 'student':  return (item as Student).fullName;
+    default:         return (item as Group).name;
+  }
+}
+
+function describeEntity(
+  entityType: ConflictEntityType,
+  item: BaseEntity,
+  studentNameById: Map<string, string>,
+  activityTitleById: Map<string, string>
+): string {
+  switch (entityType) {
+    case 'grade': {
+      const grade = item as Grade;
+      const student = studentNameById.get(grade.studentId) || 'Alumne desconegut';
+      const activity = activityTitleById.get(grade.activityId) || 'Activitat desconeguda';
+      return `${student} · ${activity}`;
+    }
+    case 'activity': return `Activitat: ${(item as Activity).title}`;
+    case 'student':  return `Alumne: ${(item as Student).fullName}`;
+    default:         return `Grup: ${(item as Group).name}`;
+  }
+}
+
+const DEVICE_ID = 'device_' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().substring(0, 8) : Math.random().toString(36).substring(2, 9));
+
+const MAX_SYNC_ATTEMPTS = 3;
+
+export class SyncEngine {
+  /**
+   * Performs a 2-way sync of a single class/group with Google Drive
+   */
+  public static async syncGroup(groupId: string): Promise<SyncResult> {
+    const user = GoogleAuthService.getStoredUser();
+    const userEmail = user?.email || 'mestre@educaib.eu';
+
+    // 1. Fetch local group and all related entities from NativeDB
+    const localGroup = await nativeDb.get<Group>('groups', groupId);
+    if (!localGroup) {
+      throw new Error(`Group ${groupId} not found in local database.`);
+    }
+
+    // Xarxa de seguretat: cap dada puja al núvol sense consentiment del docent.
+    if (!isCloudSyncEnabled(localGroup)) {
+      throw new Error(
+        `La sincronització al núvol no està activada per al grup "${localGroup.name}". ` +
+        `Activa-la des de la barra lateral si vols desar aquesta classe a Google Drive.`
+      );
+    }
+
+    const localStudents = await nativeDb.queryByIndex<Student>('students', 'groupId', groupId);
+    const localActivities = await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId);
+    const localGrades = await nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId);
+
+    // 2. Ensure Google Drive app folder exists
+    const appFolderId = await GoogleDriveClient.getOrCreateAppFolder();
+
+    const sanitizedGroupName = localGroup.name.replace(/[^a-zA-Z0-9àèéíòóúÀÈÉÍÒÓÚçÇ·_-]/g, '_');
+    const fileName = `Notes_${sanitizedGroupName}_${localGroup.academicYear}.json`;
+
+    let driveFileId = localGroup.driveFileId;
+
+    if (!driveFileId) {
+      const existingFiles = await GoogleDriveClient.listGroupDataFiles(appFolderId);
+      const match = existingFiles.find(f => f.name === fileName);
+      if (match) {
+        driveFileId = match.id;
+      }
+    }
+
+    // Les fotos es queden aquí. Es comparen i es pugen llistes sense foto perquè
+    // la fusió sigui simètrica i no generi conflictes falsos.
+    const avatarById = new Map<string, string>();
+    localStudents.forEach(s => { if (s.avatarUrl) avatarById.set(s.id, s.avatarUrl); });
+    const localStudentsForSync = localStudents.map(withoutAvatar);
+
+    let mergedStudentsResult!: MergeOutcome<Student>;
+    let mergedActivitiesResult!: MergeOutcome<Activity>;
+    let mergedGradesResult!: MergeOutcome<Grade>;
+    let mergedGroup: Group = { ...localGroup };
+
+    // 3-4. Baixar, fusionar i comprovar que ningú no ha escrit mentrestant.
+    //
+    // Abans es pujava el resultat sense mirar si el fitxer havia canviat des que
+    // el vam llegir: dos co-tutors sincronitzant alhora feien que el segon
+    // sobreescrivís el fitxer sencer del primer. Ara es torna a comprovar la
+    // versió just abans d'escriure i, si ha canviat, es refà la fusió amb les
+    // dades noves en lloc de trepitjar-les.
+    for (let attempt = 1; ; attempt++) {
+      const versionAtRead = driveFileId ? await GoogleDriveClient.getFileVersion(driveFileId) : null;
+
+      // Si el fitxer no es pot llegir, NO s'escriu res (vegeu remote-read.ts).
+      // Només un 404 explícit de Drive autoritza crear-ne un de nou.
+      const remoteRead = await readRemoteForSync(driveFileId, id =>
+        GoogleDriveClient.readJsonFile<SyncPayload>(id)
+      );
+      if (driveFileId && !remoteRead.driveFileId) {
+        console.warn(`[SyncEngine] Remote file ${driveFileId} no longer exists, will create new.`);
+      }
+      driveFileId = remoteRead.driveFileId;
+
+      // El que arriba de Drive pot venir d'un altre docent o haver estat alterat:
+      // es valida amb el mateix esquema que les còpies abans de tocar IndexedDB.
+      let remotePayload: SyncPayload | null = null;
+      if (remoteRead.payload) {
+        const validation = validateSyncPayload(remoteRead.payload);
+        if (!validation.success) {
+          throw new Error(
+            "El fitxer d'aquesta classe a Google Drive té un format que Mestral no reconeix, " +
+            "així que no s'ha fusionat ni sobreescrit. Els teus canvis segueixen desats en " +
+            `aquest dispositiu. (${validation.errors.slice(0, 3).join(' · ')})`
+          );
+        }
+        // L'esquema és més permissiu que el tipus (camps opcionals com createdAt):
+        // el motor de fusió ja tracta aquests casos com les còpies restaurades.
+        remotePayload = validation.data as unknown as SyncPayload;
+      }
+
+      const remoteStudentsRaw = remotePayload?.entities.students || [];
+      // Els fitxers antics poden dur fotos: les recuperam en local i deixam de pujar-les.
+      remoteStudentsRaw.forEach(s => {
+        if (s.avatarUrl && !avatarById.has(s.id)) avatarById.set(s.id, s.avatarUrl);
+      });
+
+      const remoteStudents = remoteStudentsRaw.map(withoutAvatar);
+      const remoteActivities = remotePayload?.entities.activities || [];
+      const remoteGrades = remotePayload?.entities.grades || [];
+
+      mergedStudentsResult = mergeEntities('student', localStudentsForSync, remoteStudents, localGroup.lastSyncedAt);
+      mergedActivitiesResult = mergeEntities('activity', localActivities, remoteActivities, localGroup.lastSyncedAt);
+      mergedGradesResult = mergeEntities('grade', localGrades, remoteGrades, localGroup.lastSyncedAt);
+
+      mergedGroup = { ...localGroup };
+      if (remotePayload?.entities.group) {
+        const localTime = new Date(localGroup.updatedAt).getTime();
+        const remoteTime = new Date(remotePayload.entities.group.updatedAt).getTime();
+        if (remoteTime > localTime) {
+          mergedGroup = {
+            ...remotePayload.entities.group,
+            driveFileId: driveFileId || localGroup.driveFileId,
+            // L'autorització de pujar al núvol és una decisió d'aquest docent en
+            // aquest dispositiu: no l'ha de poder canviar el fitxer remot.
+            syncEnabled: localGroup.syncEnabled,
+          };
+        }
+      }
+
+      const versionBeforeWrite = driveFileId ? await GoogleDriveClient.getFileVersion(driveFileId) : null;
+      if (driveFileId && versionAtRead !== versionBeforeWrite) {
+        if (attempt >= MAX_SYNC_ATTEMPTS) {
+          throw new Error(
+            "Un altre docent està desant canvis en aquesta classe ara mateix. " +
+            "Els teus canvis segueixen desats al teu dispositiu; es tornaran a enviar d'aquí a un moment."
+          );
+        }
+        continue; // Refem la fusió amb la versió nova en lloc de sobreescriure-la.
+      }
+
+      break;
+    }
+
+    const totalAppliedRemote =
+      mergedStudentsResult.appliedRemoteCount +
+      mergedActivitiesResult.appliedRemoteCount +
+      mergedGradesResult.appliedRemoteCount;
+
+    const syncTimestamp = new Date().toISOString();
+
+    // 4b. Registre de conflictes: desam la versió que ha perdut abans de sobreescriure
+    //     la base de dades local, perquè el docent la pugui revisar i restaurar.
+    const studentNameById = new Map(mergedStudentsResult.merged.map(s => [s.id, s.fullName]));
+    const activityTitleById = new Map(mergedActivitiesResult.merged.map(a => [a.id, a.title]));
+
+    const allConflicts: SyncConflict<BaseEntity>[] = [
+      ...(mergedStudentsResult.conflicts as SyncConflict<BaseEntity>[]),
+      ...(mergedActivitiesResult.conflicts as SyncConflict<BaseEntity>[]),
+      ...(mergedGradesResult.conflicts as SyncConflict<BaseEntity>[]),
+    ];
+
+    appendConflicts(
+      allConflicts.map(c => {
+        const remoteWon = new Date(c.remoteUpdatedAt).getTime() > new Date(c.localUpdatedAt).getTime();
+        const kept = remoteWon ? c.remoteItem : c.localItem;
+        const discarded = remoteWon ? c.localItem : c.remoteItem;
+
+        return {
+          groupId,
+          entityType: c.entityType,
+          entityId: c.entityId,
+          entityName: describeEntity(c.entityType, discarded, studentNameById, activityTitleById),
+          keptSummary: summariseEntity(c.entityType, kept),
+          discardedSummary: summariseEntity(c.entityType, discarded),
+          keptUpdatedAt: remoteWon ? c.remoteUpdatedAt : c.localUpdatedAt,
+          discardedUpdatedAt: remoteWon ? c.localUpdatedAt : c.remoteUpdatedAt,
+          discardedWasLocal: remoteWon,
+          keptBy: kept.updatedBy,
+          discardedItem: discarded,
+          detectedAt: syncTimestamp,
+        };
+      })
+    );
+
+    // 4c. Una cel·la (alumne + activitat) només pot tenir UNA nota. Si dos
+    //     dispositius l'han omplert cadascun pel seu compte amb ids diferents,
+    //     la fusió en duu dues i l'índex únic `student_activity` avortava la
+    //     transacció: la sincronització fallava per sempre per a aquest grup.
+    //     Ens quedam la més recent (criteri determinista: tots els dispositius
+    //     arriben a la mateixa) i esborram l'altra en local.
+    const { kept: finalGrades, dropped: duplicateGrades } = dedupeGradesByCell(mergedGradesResult.merged);
+
+    if (duplicateGrades.length > 0) {
+      // La nota que perd no s'esborra sense deixar rastre: va al registre de
+      // conflictes com qualsevol altra, perquè el docent la pugui restaurar.
+      const keptByCell = new Map(finalGrades.map(g => [`${g.studentId}__${g.activityId}`, g]));
+      const localGradeIds = new Set(localGrades.map(g => g.id));
+      appendConflicts(
+        duplicateGrades.map(discarded => {
+          const kept = keptByCell.get(`${discarded.studentId}__${discarded.activityId}`)!;
+          return {
+            groupId,
+            entityType: 'grade' as const,
+            entityId: discarded.id,
+            entityName: describeEntity('grade', discarded, studentNameById, activityTitleById),
+            keptSummary: summariseEntity('grade', kept),
+            discardedSummary: summariseEntity('grade', discarded),
+            keptUpdatedAt: kept.updatedAt,
+            discardedUpdatedAt: discarded.updatedAt,
+            discardedWasLocal: localGradeIds.has(discarded.id),
+            keptBy: kept.updatedBy,
+            discardedItem: discarded,
+            detectedAt: syncTimestamp,
+          };
+        })
+      );
+    }
+
+    // 5. Update Local Database with Merged State.
+    //    En local sí que hi tornam a posar la foto de cada alumne.
+    //    `lastSyncedAt` encara NO s'avança: només quan la pujada hagi anat bé.
+    //    Si no, una pujada fallida feia creure al motor que ja s'havia
+    //    sincronitzat i les edicions següents es tractaven malament.
+    const mergedStudentsLocal = mergedStudentsResult.merged.map(student => {
+      const avatarUrl = avatarById.get(student.id);
+      return avatarUrl ? { ...student, avatarUrl } : student;
+    });
+
+    // (el grup remot pot dur el lastSyncedAt d'un altre dispositiu: no ens val)
+    await nativeDb.put('groups', { ...mergedGroup, lastSyncedAt: localGroup.lastSyncedAt });
+    await nativeDb.bulkPut('students', mergedStudentsLocal);
+    await nativeDb.bulkPut('activities', mergedActivitiesResult.merged);
+    for (const duplicate of duplicateGrades) {
+      await nativeDb.delete('grades', duplicate.id);
+    }
+    await nativeDb.bulkPut('grades', finalGrades);
+
+    // 6. Build the updated SyncPayload to push back to Google Drive
+    const finalPayload: SyncPayload = {
+      version: 1,
+      groupId: mergedGroup.id,
+      groupName: mergedGroup.name,
+      academicYear: mergedGroup.academicYear,
+      lastSyncedAt: syncTimestamp,
+      syncedBy: userEmail,
+      deviceOrigin: DEVICE_ID,
+      entities: {
+        group: mergedGroup,
+        students: mergedStudentsResult.merged, // sense fotos: mai pugen a Drive
+        activities: mergedActivitiesResult.merged,
+        grades: finalGrades,
+      },
+    };
+
+    // 7. Write back to Google Drive
+    const uploadedFileId = await GoogleDriveClient.writeJsonFile(
+      fileName,
+      finalPayload,
+      appFolderId,
+      driveFileId
+    );
+
+    // 8. Ara sí: la pujada ha anat bé, deixam constància de la sincronització.
+    await nativeDb.put('groups', { ...mergedGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp });
+
+    return {
+      success: true,
+      groupId,
+      driveFileId: uploadedFileId,
+      appliedRemoteChanges: totalAppliedRemote,
+      uploadedLocalChanges: localStudents.length + localActivities.length + localGrades.length,
+      conflicts: [
+        ...(mergedStudentsResult.conflicts as any),
+        ...(mergedActivitiesResult.conflicts as any),
+        ...(mergedGradesResult.conflicts as any),
+      ],
+      timestamp: syncTimestamp,
+    };
+  }
+}

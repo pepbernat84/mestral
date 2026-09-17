@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": ".tests-build",
+    "rootDir": ".",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "allowImportingTsExtensions": false,
+    "types": ["node"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  // Només els fitxers de prova: TypeScript ja arrossega els mòduls de src/ que
+  // aquests importen. Compilar src/ sencer fallaria per l'`import.meta` de
+  // main.tsx i auth.ts, que no són ni cridats ni necessaris des de les proves.
+  "include": ["tests"]
+}

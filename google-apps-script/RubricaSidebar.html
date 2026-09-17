@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 12px;
+        background-color: #f8fafc;
+        color: #0f172a;
+        font-size: 12px;
+      }
+      .header-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      }
+      .header-card h3 {
+        margin: 0 0 4px 0;
+        font-size: 13px;
+        color: #059669;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .meta-info {
+        font-size: 11px;
+        color: #64748b;
+        line-height: 1.4;
+      }
+      .meta-info strong {
+        color: #1e293b;
+      }
+      label {
+        font-weight: 600;
+        font-size: 11px;
+        color: #475569;
+        display: block;
+        margin-bottom: 4px;
+      }
+      select {
+        width: 100%;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        font-size: 11px;
+        font-weight: 500;
+        outline: none;
+        margin-bottom: 12px;
+      }
+      .criterion-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+      .criterion-title {
+        font-weight: 700;
+        font-size: 12px;
+        color: #1e293b;
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .levels-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+      .level-btn {
+        text-align: left;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: all 0.15s;
+        font-size: 11px;
+      }
+      .level-btn:hover {
+        background: #f1f5f9;
+        border-color: #cbd5e1;
+      }
+      .level-btn.selected {
+        background: #ecfdf5;
+        border-color: #059669;
+        color: #065f46;
+        font-weight: 600;
+      }
+      .level-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2px;
+      }
+      .level-badge {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .badge-4 { background: #d1fae5; color: #065f46; }
+      .badge-3 { background: #e0e7ff; color: #3730a3; }
+      .badge-2 { background: #fef3c7; color: #92400e; }
+      .badge-1 { background: #ffe4e6; color: #9f1239; }
+      .level-desc {
+        font-size: 10px;
+        color: #64748b;
+        line-height: 1.3;
+      }
+      .score-summary-bar {
+        position: sticky;
+        bottom: 0;
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 10px;
+        margin: 12px -12px -12px -12px;
+        box-shadow: 0 -2px 6px rgba(0,0,0,0.05);
+      }
+      .score-display {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .score-number {
+        font-size: 18px;
+        font-weight: 800;
+        color: #0f172a;
+      }
+      .score-level {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+      }
+      .btn-save {
+        width: 100%;
+        padding: 8px;
+        background: #059669;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 700;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .btn-save:hover {
+        background: #047857;
+      }
+      .btn-save:disabled {
+        background: #cbd5e1;
+        cursor: not-allowed;
+      }
+      .refresh-btn {
+        background: none;
+        border: none;
+        color: #059669;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0;
+        text-decoration: underline;
+        float: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header-card">
+      <button type="button" class="refresh-btn" onclick="loadActiveCellContext()">🔄 Actualitzar cel·la</button>
+      <h3>📋 Avaluació amb Rúbrica</h3>
+      <div class="meta-info" id="cellContext">
+        <div>Alumne/a: <strong id="studentName">Carregant...</strong></div>
+        <div>Matèria / Activitat: <strong id="activityTitle">...</strong></div>
+      </div>
+    </div>
+
+    <label for="rubricSelect">Plantilla de Rúbrica:</label>
+    <select id="rubricSelect" onchange="renderRubric()"></select>
+
+    <div id="criteriaContainer"></div>
+
+    <div class="score-summary-bar">
+      <div class="score-display">
+        <div>
+          <span style="font-size: 10px; color: #64748b;">Nota calculada:</span>
+          <div class="score-number" id="calculatedScore">-</div>
+        </div>
+        <div id="scoreBadge" class="score-level badge-3">Selecciona criteris</div>
+      </div>
+      <button type="button" id="saveBtn" class="btn-save" onclick="saveToCell()" disabled>
+        ✅ Desar a la cel·la activa
+      </button>
+    </div>
+
+    <script>
+      let currentTemplates = [];
+      let currentScores = {}; // criterionId -> { levelIndex, points, desc }
+
+      // Inicialitzar
+      window.onload = function() {
+        loadActiveCellContext();
+        loadTemplates();
+      };
+
+      function loadActiveCellContext() {
+        google.script.run
+          .withSuccessHandler(function(ctx) {
+            if (!ctx) {
+              document.getElementById('studentName').innerText = 'Cap alumne seleccionat';
+              document.getElementById('activityTitle').innerText = 'Selecciona una cel·la';
+              return;
+            }
+            document.getElementById('studentName').innerText = ctx.studentName || 'Cel·la ' + ctx.cellA1;
+            document.getElementById('activityTitle').innerText = ctx.headerText || 'Activitat';
+          })
+          .getActiveCellContext();
+      }
+
+      function loadTemplates() {
+        google.script.run
+          .withSuccessHandler(function(templates) {
+            currentTemplates = templates;
+            const select = document.getElementById('rubricSelect');
+            select.innerHTML = '';
+            templates.forEach(function(t, idx) {
+              const opt = document.createElement('option');
+              opt.value = idx;
+              opt.text = t.title;
+              select.appendChild(opt);
+            });
+            renderRubric();
+          })
+          .getRubricTemplates();
+      }
+
+      function renderRubric() {
+        const idx = document.getElementById('rubricSelect').value;
+        const template = currentTemplates[idx];
+        if (!template) return;
+
+        currentScores = {};
+        const container = document.getElementById('criteriaContainer');
+        container.innerHTML = '';
+
+        template.criteria.forEach(function(crit) {
+          const card = document.createElement('div');
+          card.className = 'criterion-card';
+
+          const title = document.createElement('div');
+          title.className = 'criterion-title';
+          title.innerText = crit.title;
+          card.appendChild(title);
+
+          const grid = document.createElement('div');
+          grid.className = 'levels-grid';
+
+          crit.levels.forEach(function(lvl, lIdx) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'level-btn';
+            btn.id = 'crit_' + crit.id + '_lvl_' + lIdx;
+            
+            const badgeClass = 'badge-' + lvl.points;
+            btn.innerHTML = 
+              '<div class="level-header">' +
+                '<span style="font-weight:600;">' + lvl.title + '</span>' +
+                '<span class="level-badge ' + badgeClass + '">' + lvl.points + 'p</span>' +
+              '</div>' +
+              '<div class="level-desc">' + lvl.description + '</div>';
+
+            btn.onclick = function() {
+              selectLevel(crit.id, lIdx, lvl.points, crit.levels.length, crit.title, lvl.title);
+            };
+
+            grid.appendChild(btn);
+          });
+
+          card.appendChild(grid);
+          container.appendChild(card);
+        });
+
+        updateScore();
+      }
+
+      function selectLevel(critId, levelIdx, points, totalLevels, critTitle, lvlTitle) {
+        // Deseleccionar altres botons d'aquest criteri
+        for (let i = 0; i < totalLevels; i++) {
+          const el = document.getElementById('crit_' + critId + '_lvl_' + i);
+          if (el) el.classList.remove('selected');
+        }
+
+        const selectedEl = document.getElementById('crit_' + critId + '_lvl_' + levelIdx);
+        if (selectedEl) selectedEl.classList.add('selected');
+
+        currentScores[critId] = {
+          points: points,
+          critTitle: critTitle,
+          lvlTitle: lvlTitle
+        };
+
+        updateScore();
+      }
+
+      function updateScore() {
+        const idx = document.getElementById('rubricSelect').value;
+        const template = currentTemplates[idx];
+        if (!template) return;
+
+        const evaluatedCount = Object.keys(currentScores).length;
+        const totalCriteria = template.criteria.length;
+
+        if (evaluatedCount === 0) {
+          document.getElementById('calculatedScore').innerText = '-';
+          document.getElementById('scoreBadge').innerText = 'Selecciona criteris';
+          document.getElementById('saveBtn').disabled = true;
+          return;
+        }
+
+        let sumPoints = 0;
+        let maxPoints = 0;
+
+        template.criteria.forEach(function(c) {
+          maxPoints += 4; // Criteris sobre 4
+          if (currentScores[c.id]) {
+            sumPoints += currentScores[c.id].points;
+          }
+        });
+
+        const score10 = (sumPoints / maxPoints) * 10;
+        const formattedScore = score10.toFixed(2);
+
+        document.getElementById('calculatedScore').innerText = formattedScore + ' / 10';
+
+        let badgeText = 'NA (No Assolit)';
+        let badgeClass = 'badge-1';
+        if (score10 >= 9) {
+          badgeText = 'AE (Excel·lent)';
+          badgeClass = 'badge-4';
+        } else if (score10 >= 7) {
+          badgeText = 'AN (Notable)';
+          badgeClass = 'badge-3';
+        } else if (score10 >= 5) {
+          badgeText = 'AS (Satisfactori)';
+          badgeClass = 'badge-2';
+        }
+
+        const badge = document.getElementById('scoreBadge');
+        badge.className = 'score-level ' + badgeClass;
+        badge.innerText = badgeText;
+
+        document.getElementById('saveBtn').disabled = false;
+      }
+
+      function saveToCell() {
+        const idx = document.getElementById('rubricSelect').value;
+        const template = currentTemplates[idx];
+        const scoreText = document.getElementById('calculatedScore').innerText.split(' ')[0];
+        const numScore = parseFloat(scoreText);
+
+        let breakdown = '📋 Rúbrica: ' + template.title + '\n';
+        Object.keys(currentScores).forEach(function(id) {
+          const s = currentScores[id];
+          breakdown += '• ' + s.critTitle + ': ' + s.lvlTitle + ' (' + s.points + 'p)\n';
+        });
+
+        document.getElementById('saveBtn').innerText = '⏳ Desant...';
+        document.getElementById('saveBtn').disabled = true;
+
+        google.script.run
+          .withSuccessHandler(function() {
+            document.getElementById('saveBtn').innerText = '✅ Desat!';
+            setTimeout(function() {
+              document.getElementById('saveBtn').innerText = '✅ Desar a la cel·la activa';
+              document.getElementById('saveBtn').disabled = false;
+            }, 1200);
+          })
+          .saveRubricGrade(numScore, breakdown);
+      }
+    </script>
+  </body>
+</html>
