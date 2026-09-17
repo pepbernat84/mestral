@@ -141,7 +141,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Tancar"
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-600 transition"
+            className="p-1 text-slate-500 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-600 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -234,7 +234,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               className={`px-5 py-2 text-sm font-medium rounded-lg shadow-sm transition flex items-center space-x-2 ${
                 isFullyEvaluated
                   ? 'text-white bg-sky-700 hover:bg-sky-800 cursor-pointer'
-                  : 'text-slate-400 bg-slate-200 cursor-not-allowed'
+                  : 'text-slate-500 bg-slate-200 cursor-not-allowed'
               }`}
               title={isFullyEvaluated ? "Desar valoració de la rúbrica" : `Queden ${pendingCount} criteris per seleccionar`}
             >

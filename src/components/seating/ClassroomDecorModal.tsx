@@ -31,7 +31,7 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
           <h3 id="decor-modal-title" className="font-bold text-slate-800">
             Personalitzar Aula
           </h3>
-          <button onClick={onClose} aria-label="Tancar" className="text-slate-400 hover:text-slate-600 transition p-1 rounded-lg">
+          <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>

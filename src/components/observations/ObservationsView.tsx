@@ -81,7 +81,7 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students }) 
                 className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 focus:bg-white focus:ring-4 focus:ring-amber-500/20 focus:border-amber-400 outline-none transition-all resize-y min-h-[100px]"
               />
               {notes[s.id] && notes[s.id] !== (s.notes || '') && (
-                <div className="absolute bottom-4 right-4 text-[10px] font-bold text-amber-500 uppercase tracking-wide bg-white px-2 py-1 rounded-md shadow-sm border border-amber-100">
+                <div className="absolute bottom-4 right-4 text-[11px] font-bold text-amber-500 uppercase tracking-wide bg-white px-2 py-1 rounded-md shadow-sm border border-amber-100">
                   Sense desar...
                 </div>
               )}

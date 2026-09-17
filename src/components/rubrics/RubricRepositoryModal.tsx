@@ -156,7 +156,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-base font-bold text-slate-800">Banc & Repositori de Rúbriques</h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900">
                   {allTemplates.length} plantilles
                 </span>
               </div>
@@ -173,7 +173,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
               <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
             </label>
 
-            <button aria-label="Tancar" onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+            <button aria-label="Tancar" onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-600 rounded-lg">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -216,7 +216,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
               placeholder="Cercar rúbrica..."
               className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-sky-500"
             />
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
           </div>
         </div>
 
@@ -225,7 +225,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
           {/* Left: Template Catalog Cards */}
           <div className="w-full sm:w-80 border-r border-slate-200 overflow-y-auto p-3 space-y-2 bg-slate-50/50">
             {filteredTemplates.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs">
+              <div className="p-8 text-center text-slate-500 text-xs">
                 No s'ha trobat cap rúbrica amb aquest filtre.
               </div>
             ) : (
@@ -246,11 +246,11 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                         {tmpl.title}
                       </h4>
                       {tmpl.isDefault ? (
-                        <span className="px-1.5 py-0.2 bg-sky-100 text-sky-900 text-[9px] font-extrabold rounded shrink-0">
+                        <span className="px-1.5 py-0.2 bg-sky-100 text-sky-900 text-[11px] font-extrabold rounded shrink-0">
                           Model
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[9px] font-extrabold rounded shrink-0">
+                        <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[11px] font-extrabold rounded shrink-0">
                           Pròpia
                         </span>
                       )}
@@ -260,7 +260,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                         {tmpl.description}
                       </p>
                     )}
-                    <div className="flex items-center space-x-2 text-[10px] text-slate-400 font-bold pt-1">
+                    <div className="flex items-center space-x-2 text-[11px] text-slate-500 font-bold pt-1">
                       <span>{tmpl.criteria.length} criteris</span>
                       <span>·</span>
                       <span>{tmpl.criteria[0]?.levels.length || 4} nivells</span>
@@ -281,7 +281,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <h3 className="text-lg font-black text-slate-900">{selectedTemplate.title}</h3>
                       {selectedTemplate.isDefault && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-900">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-900">
                           Plantilla Model
                         </span>
                       )}
@@ -336,7 +336,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                           <h5 className="font-bold text-xs text-slate-900">
                             {idx + 1}. {crit.title}
                           </h5>
-                          <span className="text-[10px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200">
+                          <span className="text-[11px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
                             Pes: x{crit.weight || 1}
                           </span>
                         </div>
@@ -364,7 +364,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-12 text-center text-slate-400">Selecciona una rúbrica per veure'n la matriu.</div>
+              <div className="p-12 text-center text-slate-500">Selecciona una rúbrica per veure'n la matriu.</div>
             )}
 
             {/* Footer Bottom Action */}

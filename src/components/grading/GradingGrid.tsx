@@ -1,4 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { formatNota } from '../../services/calculations/format';
 
 /**
  * src/components/grading/GradingGrid.tsx
@@ -321,7 +322,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
   const computeColumnAverage = (activity: Activity) => {
     const avg = scorer.columnAverage(activity, students.map(s => s.id));
-    return avg === null ? null : avg.toFixed(1);
+    return avg === null ? null : formatNota(avg, 1);
   };
 
   if (students.length === 0) {
@@ -428,20 +429,20 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
           {/* Quick Student Search */}
           <div className="relative flex items-center">
-            <Search size={13} className="text-slate-400 absolute left-2.5 pointer-events-none" />
+            <Search size={13} className="text-slate-500 absolute left-2.5 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               id="student-search-input"
               placeholder="Cercar alumne/a... (Alt+F)"
-              className="text-xs pl-7 pr-6 py-1.5 bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white text-slate-800 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 outline-none w-36 sm:w-44 transition shadow-2xs font-medium placeholder:text-slate-400"
+              className="text-xs pl-7 pr-6 py-1.5 bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white text-slate-800 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 outline-none w-36 sm:w-44 transition shadow-2xs font-medium placeholder:text-slate-500"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2 text-slate-500 hover:text-slate-600 cursor-pointer"
                 title="Netejar cerca"
               >
                 <X size={12} />
@@ -681,17 +682,17 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                         {/* Token Reference Code Badge [A1] and Type Tag */}
                         <div className="flex items-center space-x-1">
                           {getEvaluationTypeIcon(activity.evaluationType)}
-                          <span className={`px-1.5 py-0.2 rounded font-mono font-bold text-[10px] ${
+                          <span className={`px-1.5 py-0.2 rounded font-mono font-bold text-[11px] ${
                             isCalculated ? 'bg-cyan-200 text-cyan-950 border border-cyan-300' : 'bg-sky-100 text-sky-800 border border-sky-200'
                           }`}>
                             {code}
                           </span>
                           {isCalculated && (
-                            <span className="px-1 py-0.2 bg-cyan-600 text-white rounded font-mono font-bold text-[9px]">
+                            <span className="px-1 py-0.2 bg-cyan-600 text-white rounded font-mono font-bold text-[11px]">
                               fx
                             </span>
                           )}
-                          <span className="text-[10px] text-slate-500 font-bold ml-1">
+                          <span className="text-[11px] text-slate-500 font-bold ml-1">
                             <KeyIcon icon={sub.icon} className="w-3 h-3 shrink-0" /> {sub.shortLabel}
                           </span>
                         </div>
@@ -700,10 +701,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <span className="font-bold text-slate-900 truncate" title={activity.title}>
                             {activity.title}
                           </span>
-                          <Edit className="w-3 h-3 text-slate-400 group-hover:text-sky-600 transition shrink-0" />
+                          <Edit className="w-3 h-3 text-slate-500 group-hover:text-sky-600 transition shrink-0" />
                         </div>
 
-                        <div className="flex items-center space-x-1 text-[10px] text-slate-600 font-medium">
+                        <div className="flex items-center space-x-1 text-[11px] text-slate-600 font-medium">
                           <span className="px-1.5 py-0.2 bg-slate-200/80 rounded font-bold text-slate-600">
                             {activity.term} · x{activity.weight || 1}
                           </span>
@@ -720,7 +721,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     <span className="uppercase tracking-wider text-[11px] font-black text-emerald-900">
                       Nota Final
                     </span>
-                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-200/60 px-1.5 py-0.2 rounded-full">
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-200/60 px-1.5 py-0.2 rounded-full">
                       {selectedSubject !== 'ALL' ? getSubjectInfo(selectedSubject as any).shortLabel : selectedTerm === 'ALL' ? 'Global' : selectedTerm}
                     </span>
                   </div>
@@ -767,14 +768,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2.5 truncate">
-                          <span className="text-[10px] text-slate-400 w-4 font-mono select-none font-semibold">{sIdx + 1}.</span>
+                          <span className="text-[11px] text-slate-500 w-4 font-mono select-none font-semibold">{sIdx + 1}.</span>
                           <StudentAvatar student={student} size="md" />
                           <div className="truncate min-w-0">
                             <div className="font-extrabold text-sm text-slate-900 truncate leading-tight group-hover:text-sky-800 transition" title={student.fullName}>
                               {student.fullName}
                             </div>
                             {student.gestibId && (
-                              <div className="text-[9px] text-slate-400 font-mono mt-0.5 font-normal tracking-wide">
+                              <div className="text-[11px] text-slate-500 font-mono mt-0.5 font-normal tracking-wide">
                                 {student.gestibId}
                               </div>
                             )}
@@ -786,7 +787,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <button
                             type="button"
                             onClick={() => setInspectedStudent(student)}
-                            className="p-1 text-slate-400 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
+                            className="p-1 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
                             title="Obrir fitxa i observacions de l'alumne (Inspector)"
                           >
                             <Edit className="w-3.5 h-3.5" />
@@ -794,7 +795,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <button
                             type="button"
                             onClick={() => setReportModalStudentId(student.id)}
-                            className="p-1 text-slate-300 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
+                            className="p-1 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
                             title="Generar butlletí individual en PDF d'aquest alumne/a"
                           >
                             <FileText className="w-3.5 h-3.5" />
@@ -888,7 +889,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                                   {val.percentage}% ({val.totalScore}/{val.maxTotalScore})
                                 </span>
                               ) : (
-                                <span className="text-slate-300 text-xs hover:text-sky-700 font-medium">
+                                <span className="text-slate-400 text-xs hover:text-sky-700 font-medium">
                                   + Rúbrica
                                 </span>
                               )}
@@ -914,16 +915,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                                 {score !== null ? (
                                   <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 font-mono shadow-2xs">
                                     <span className="font-black text-xs tabular-nums">
-                                      {score.toFixed(activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
+                                      {formatNota(score, activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
                                     </span>
                                     {levelBadge && (
-                                      <span className={`px-1 py-0.2 rounded text-[9px] font-bold border ${levelBadge.color}`}>
+                                      <span className={`px-1 py-0.2 rounded text-[11px] font-bold border ${levelBadge.color}`}>
                                         {levelBadge.code}
                                       </span>
                                     )}
                                   </div>
                                 ) : (
-                                  <span className="text-slate-300 text-xs font-mono">-</span>
+                                  <span className="text-slate-400 text-xs font-mono">-</span>
                                 )}
                               </div>
                             );
@@ -939,14 +940,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       {finalGrade ? (
                         <div className="flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-emerald-200/70">
                           <span className="font-black text-sm text-emerald-950 tabular-nums">
-                            {finalGrade.score.toFixed(2)}
+                            {formatNota(finalGrade.score, 2)}
                           </span>
-                          <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${finalGrade.color}`}>
+                          <span className={`px-1.5 py-0.2 rounded text-[11px] font-bold border ${finalGrade.color}`}>
                             {finalGrade.levelCode}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-slate-300 text-xs font-mono">-</span>
+                        <span className="text-slate-400 text-xs font-mono">-</span>
                       )}
                     </td>
 
@@ -959,7 +960,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             {/* Table Footer: Column Averages (Sticky Bottom) */}
             <tfoot className="sticky bottom-0 z-30">
               <tr className="bg-slate-50/95 backdrop-blur-md border-t-2 border-slate-200 text-slate-700 font-bold grid shadow-xs" style={{ gridTemplateColumns }}>
-                <td className="p-2.5 sticky left-0 z-40 bg-slate-50 border-r border-slate-200 text-right pr-4 uppercase tracking-wider text-[10px]">
+                <td className="p-2.5 sticky left-0 z-40 bg-slate-50 border-r border-slate-200 text-right pr-4 uppercase tracking-wider text-[11px]">
                   Mitjana de classe
                 </td>
                 {filteredActivities.map(activity => {
@@ -971,7 +972,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           {avg}
                         </span>
                       ) : (
-                        <span className="text-slate-300">-</span>
+                        <span className="text-slate-400">-</span>
                       )}
                     </td>
                   );
@@ -987,7 +988,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                         count++;
                       }
                     });
-                    return count > 0 ? (totalFinalSum / count).toFixed(2) : '-';
+                    return count > 0 ? formatNota(totalFinalSum / count, 2) : '-';
                   })()}
                 </td>
                 <td className="p-2 bg-slate-50"></td>

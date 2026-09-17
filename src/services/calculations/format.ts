@@ -1,0 +1,35 @@
+/**
+ * src/services/calculations/format.ts
+ *
+ * Format únic de les xifres que veu el docent.
+ *
+ * PER QUÈ EXISTEIX AQUEST FITXER: a la mateixa fila convivien «8,5» (cel·la
+ * numèrica, coma) i «9.00» (columna calculada, `toFixed`). En català el
+ * separador decimal és la coma, i els zeros finals no aporten res: 9 és «9»,
+ * no «9.00».
+ */
+
+const formatters = new Map<string, Intl.NumberFormat>();
+
+function formatter(maxDecimals: number, minDecimals: number): Intl.NumberFormat {
+  const key = `${minDecimals}-${maxDecimals}`;
+  let f = formatters.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat('ca-ES', {
+      minimumFractionDigits: minDecimals,
+      maximumFractionDigits: maxDecimals,
+    });
+    formatters.set(key, f);
+  }
+  return f;
+}
+
+/**
+ * Nota en format català: coma decimal, fins a `maxDecimals` decimals (2 per
+ * defecte) i sense zeros finals innecessaris. `fixed` força tots els decimals
+ * (útil en columnes on cal alinear).
+ */
+export function formatNota(value: number | null | undefined, maxDecimals = 2, fixed = false): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  return formatter(maxDecimals, fixed ? maxDecimals : 0).format(value);
+}

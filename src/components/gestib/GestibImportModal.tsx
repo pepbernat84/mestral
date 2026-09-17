@@ -126,7 +126,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
           </div>
           <button aria-label="Tancar"
             onClick={handleClose}
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 transition cursor-pointer"
+            className="p-1 text-slate-500 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -171,7 +171,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   className="border-2 border-dashed border-slate-300 hover:border-sky-500 bg-slate-50/70 hover:bg-sky-50/30 rounded-xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-3 group"
                 >
-                  <Upload className="w-12 h-12 text-slate-400 group-hover:text-sky-600" />
+                  <Upload className="w-12 h-12 text-slate-500 group-hover:text-sky-600" />
                   <div>
                     <p className="font-semibold text-slate-700">Fes clic per seleccionar o arrossega el fitxer CSV</p>
                     <p className="text-xs text-slate-500 mt-1">Exportació de llista de classe de GestIB (format CSV / Text separat per comes o punts i comes)</p>
@@ -256,11 +256,11 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
                       <tr key={idx} className={s.isExisting ? 'bg-blue-50/30' : 'hover:bg-slate-50'}>
                         <td className="py-2 px-3">
                           {s.isExisting ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-800">
                               Existent
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800">
                               Nou
                             </span>
                           )}

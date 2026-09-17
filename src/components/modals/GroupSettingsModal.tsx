@@ -162,7 +162,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
               <p className="text-xs text-slate-500">{group.name} ({group.academicYear})</p>
             </div>
           </div>
-          <button aria-label="Tancar" onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition">
+          <button aria-label="Tancar" onClick={onClose} className="p-2 text-slate-500 hover:text-slate-600 rounded-full hover:bg-slate-50 transition">
             <X size={20} />
           </button>
         </div>
@@ -258,7 +258,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                   />
                   <button
                     onClick={() => removeSubject(idx)}
-                    className="p-2 text-slate-400 hover:text-rose-500 rounded-md hover:bg-rose-50 transition"
+                    className="p-2 text-slate-500 hover:text-rose-500 rounded-md hover:bg-rose-50 transition"
                     title={SUBJECT_OPTIONS.some(d => d.code === sub.code) ? "Restablir valor per defecte" : "Eliminar matèria"}
                   >
                     {SUBJECT_OPTIONS.some(d => d.code === sub.code) ? <RefreshCwIcon /> : <Trash2 size={16} />}
@@ -302,7 +302,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
             {/* Table of levels */}
             <div className="space-y-2">
-              <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 <div className="col-span-2">Codi</div>
                 <div className="col-span-5">Nom de la Categoria</div>
                 <div className="col-span-2 text-center" title="Puntuació que computa en mitjanes quan s'usa aquesta categoria">Pt. Càlcul</div>
@@ -317,7 +317,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 >
                   {/* Codi */}
                   <div className="w-full sm:col-span-2">
-                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Codi:</label>
+                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Codi:</label>
                     <input
                       type="text"
                       value={lvl.code}
@@ -329,7 +329,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
                   {/* Nom complet */}
                   <div className="w-full sm:col-span-5">
-                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Nom Categoria:</label>
+                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Nom Categoria:</label>
                     <input
                       type="text"
                       value={lvl.label}
@@ -346,7 +346,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
                   {/* Puntuació equivalent per càlculs */}
                   <div className="w-full sm:col-span-2">
-                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Puntuació per a mitjanes:</label>
+                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Puntuació per a mitjanes:</label>
                     <input
                       type="number"
                       min="0"
@@ -361,7 +361,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
                   {/* Llindar mínim per a notes numèriques */}
                   <div className="w-full sm:col-span-2">
-                    <label className="sm:hidden text-[10px] font-bold text-slate-500 block mb-0.5">Llindar mínim (≥):</label>
+                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Llindar mínim (≥):</label>
                     <input
                       type="number"
                       min="0"
@@ -380,7 +380,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                       type="button"
                       onClick={() => removeQualitativeLevel(idx)}
                       disabled={qualitativeLevels.length <= 1}
-                      className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="p-1.5 text-slate-500 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed"
                       title="Eliminar aquesta categoria"
                     >
                       <Trash2 size={16} />

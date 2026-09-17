@@ -362,7 +362,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                   </span>
                 )}
               </div>
-              <p className={`text-xs ${isPresentationMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`text-xs ${isPresentationMode ? 'text-slate-500' : 'text-slate-500'}`}>
                 {isPresentationMode
                   ? 'Mode Pissarra Digital per a la classe'
                   : 'Generador pedagògic intel·ligent, rols cooperatius i avaluació d\'equip'}
@@ -395,8 +395,8 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               onClick={onClose}
               className={`p-2 rounded-xl transition cursor-pointer ${
                 isPresentationMode
-                  ? 'text-slate-400 hover:text-white hover:bg-slate-800'
-                  : 'text-slate-400 hover:text-slate-700 hover:bg-slate-200/50'
+                  ? 'text-slate-500 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
               }`}
               title="Tancar"
             >
@@ -436,7 +436,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDeleteSet(activeSet.id)}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                  className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
                   title="Eliminar aquest projecte de grups"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -613,7 +613,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                     <span className="font-bold text-xs text-slate-700 group-hover:text-sky-900">
                       + Afegir Equip Nou
                     </span>
-                    <span className="text-[11px] text-slate-400 mt-0.5">
+                    <span className="text-[11px] text-slate-500 mt-0.5">
                       Crea un equip buit per afegir-hi alumnes
                     </span>
                   </button>

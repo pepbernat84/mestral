@@ -170,7 +170,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsEditingName(true)}
-                    className="opacity-0 group-hover:opacity-100 hover:opacity-100 p-0.5 text-slate-400 hover:text-slate-700 transition"
+                    className="opacity-0 group-hover:opacity-100 hover:opacity-100 p-0.5 text-slate-500 hover:text-slate-700 transition"
                     title="Canviar el nom de l'equip"
                   >
                     <Edit className="w-3 h-3" />
@@ -196,7 +196,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                     onDeleteTeam(team.id);
                   }
                 }}
-                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
                 title="Eliminar equip"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -208,7 +208,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
         {/* Team Members List */}
         <div className="mt-3 space-y-2">
           {team.members.length === 0 ? (
-            <div className="p-4 text-center rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400 italic">
+            <div className="p-4 text-center rounded-2xl border border-dashed border-slate-300 text-xs text-slate-500 italic">
               Cap alumne assignat a aquest equip.
             </div>
           ) : (
@@ -235,7 +235,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                       >
                         {student.name} {student.firstSurname}
                       </div>
-                      <div className="text-[10px] text-slate-400 truncate">
+                      <div className="text-[11px] text-slate-500 truncate">
                         {student.secondSurname || ''}
                       </div>
                     </div>
@@ -286,7 +286,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                           );
                         })()}
                         {!gradeVal && (
-                          <span className="text-[10px] text-slate-300 font-mono">-</span>
+                          <span className="text-[11px] text-slate-400 font-mono">-</span>
                         )}
                       </div>
                     )}
@@ -300,7 +300,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                             const dest = e.target.value === 'UNASSIGN' ? null : e.target.value;
                             onMoveStudent(student.id, team.id, dest);
                           }}
-                          className="w-5 h-5 opacity-40 hover:opacity-100 text-[10px] font-bold bg-transparent text-slate-500 cursor-pointer outline-none"
+                          className="w-5 h-5 opacity-40 hover:opacity-100 text-[11px] font-bold bg-transparent text-slate-500 cursor-pointer outline-none"
                           title="Moure alumne a un altre equip"
                         >
                           <option value="" disabled>⇄</option>
@@ -355,7 +355,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsGradingPopoverOpen(false)}
-                      className="text-slate-400 hover:text-slate-700"
+                      className="text-slate-500 hover:text-slate-700"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -398,7 +398,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                           {isSavingGrade ? '...' : 'Desar'}
                         </button>
                       </div>
-                      <p className="text-[10px] text-slate-500 italic">
+                      <p className="text-[11px] text-slate-500 italic">
                         La nota s'assignarà als {team.members.length} membres de l'equip.
                       </p>
                     </div>

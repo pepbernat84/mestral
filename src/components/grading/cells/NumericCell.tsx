@@ -210,7 +210,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
           {score.toLocaleString('ca-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
         </span>
       ) : (
-        <span className="text-slate-300 text-xs group-hover:text-slate-400 font-mono">-</span>
+        <span className="text-slate-400 text-xs group-hover:text-slate-500 font-mono">-</span>
       )}
 
       {/* Save indicator feedback (Item 5) */}

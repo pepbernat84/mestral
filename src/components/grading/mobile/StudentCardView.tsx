@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { formatNota } from '../../../services/calculations/format';
 import {
   Student,
   Activity,
@@ -140,9 +141,9 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             {finalScore ? (
               <div className="flex items-center space-x-2 px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-2xs">
                 <div className="text-right">
-                  <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Nota Final</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Nota Final</div>
                   <div className="text-base font-black text-slate-900 font-mono leading-none">
-                    {finalScore.score.toFixed(2)}
+                    {formatNota(finalScore.score, 2)}
                   </div>
                 </div>
                 <span className={`px-2 py-0.5 rounded-lg text-xs font-black border ${finalScore.color}`}>
@@ -195,7 +196,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                   const height = Math.max(5, (d.score / 10) * 100);
                   const isPass = d.score >= 5;
                   return (
-                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1 group relative z-10" title={`${d.title}: ${d.score.toFixed(1)}`}>
+                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1 group relative z-10" title={`${d.title}: ${formatNota(d.score, 1)}`}>
                       <div
                         className={`w-full max-w-[40px] rounded-t-sm transition-all duration-300 ${isPass ? 'bg-sky-500' : 'bg-rose-400'}`}
                         style={{ height: `${Math.min(height, 100)}%` }}
@@ -243,14 +244,14 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                 {/* Activity Metadata Header */}
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
-                    <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[10px] bg-sky-50 text-sky-800 border border-sky-200">
+                    <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[11px] bg-sky-50 text-sky-800 border border-sky-200">
                       {code}
                     </span>
                     <span className="text-[11px] font-bold text-slate-700 flex items-center space-x-1">
                       <KeyIcon icon={sub.icon} className="w-3 h-3 shrink-0" />
                       <span>{sub.shortLabel}</span>
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-600">
+                    <span className="text-[11px] font-semibold text-slate-600">
                       · {activity.term} · x{activity.weight || 1}
                     </span>
                   </div>
@@ -321,7 +322,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                               }`}
                             >
                               <span className="text-xs tracking-wider">{lvl.shortLabel}</span>
-                              <span className="text-[9px] font-normal truncate max-w-full opacity-80">
+                              <span className="text-[11px] font-normal truncate max-w-full opacity-80">
                                 {lvl.code}
                               </span>
                             </button>
@@ -333,7 +334,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onSaveGrade(currentStudent.id, activity.id, null)}
-                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer touch-manipulation"
+                            className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer touch-manipulation"
                             title="Esborrar qualificació"
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -358,7 +359,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                           </div>
                         </div>
                         <div className="font-black font-mono text-sm text-cyan-950 pl-2 shrink-0">
-                          {calc.score !== null ? calc.score.toFixed(activity.config?.calculatedConfig?.decimalPlaces ?? 2) : '-'}
+                          {calc.score !== null ? formatNota(calc.score, activity.config?.calculatedConfig?.decimalPlaces ?? 2) : '-'}
                         </div>
                       </div>
                     );
@@ -376,7 +377,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                         <span>Avaluar per Rúbrica</span>
                       </div>
                       <div className="font-mono font-black text-sm text-sky-950">
-                        {gradeVal?.type === 'RUBRIC' ? `${gradeVal.totalScore.toFixed(2)} pts` : 'Pendent'}
+                        {gradeVal?.type === 'RUBRIC' ? `${formatNota(gradeVal.totalScore, 2)} pts` : 'Pendent'}
                       </div>
                     </button>
                   )}

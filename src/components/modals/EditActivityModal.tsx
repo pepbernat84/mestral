@@ -167,7 +167,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               <p className="text-[11px] text-slate-500 font-medium">Modifica matèria, títol, tipus de nota, pesos, rúbrica o fórmules</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Tancar" className="text-slate-400 hover:text-slate-600 transition cursor-pointer p-1 rounded-lg focus-visible:ring-2 focus-visible:ring-sky-500">
+          <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition cursor-pointer p-1 rounded-lg focus-visible:ring-2 focus-visible:ring-sky-500">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -233,7 +233,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   onChange={e => setWeight(e.target.value === '' ? 0 : (parseFloat(e.target.value) || 0))}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
                 />
-                <span className="text-[10px] text-slate-400 font-semibold shrink-0">x{weight}</span>
+                <span className="text-[11px] text-slate-500 font-semibold shrink-0">x{weight}</span>
               </div>
             </div>
 
@@ -265,7 +265,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Hash className="w-4 h-4 text-blue-600" />
                   <span className="font-bold text-xs">Numèrica</span>
                 </div>
-                <span className="text-[10px] text-slate-500">Nota estàndard (0-10)</span>
+                <span className="text-[11px] text-slate-500">Nota estàndard (0-10)</span>
               </button>
 
               <button
@@ -281,7 +281,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Tag className="w-4 h-4 text-emerald-600" />
                   <span className="font-bold text-xs">Qualitativa</span>
                 </div>
-                <span className="text-[10px] text-slate-500">Nivells AE, AN, AS, NA</span>
+                <span className="text-[11px] text-slate-500">Nivells AE, AN, AS, NA</span>
               </button>
 
               <button
@@ -297,7 +297,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Award className="w-4 h-4 text-sky-700" />
                   <span className="font-bold text-xs">Rúbrica</span>
                 </div>
-                <span className="text-[10px] text-slate-500">Matriu multicriteri a mida</span>
+                <span className="text-[11px] text-slate-500">Matriu multicriteri a mida</span>
               </button>
 
               <button
@@ -313,7 +313,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Calculator className="w-4 h-4 text-cyan-600" />
                   <span className="font-bold text-xs">Càlcul / Fórmula</span>
                 </div>
-                <span className="text-[10px] text-slate-500">Columna calculada a mida</span>
+                <span className="text-[11px] text-slate-500">Columna calculada a mida</span>
               </button>
             </div>
           </div>
@@ -356,7 +356,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))))}
-                  className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 underline"
+                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline"
                 >
                   Reaplicar barem del grup
                 </button>
@@ -388,7 +388,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                       placeholder="Nom de la categoria"
                     />
                     <div className="flex items-center space-x-1 shrink-0">
-                      <span className="text-[10px] text-slate-500 font-bold">Pt. mitjana:</span>
+                      <span className="text-[11px] text-slate-500 font-bold">Pt. mitjana:</span>
                       <input
                         type="number"
                         min="0"
@@ -407,7 +407,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                       type="button"
                       disabled={qualitativeLevels.length <= 1}
                       onClick={() => setQualitativeLevels(qualitativeLevels.filter((_, i) => i !== idx))}
-                      className="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-20"
+                      className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-20"
                       title="Eliminar categoria"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

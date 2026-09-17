@@ -30,11 +30,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-lg font-black tracking-tight text-white">Mestral</h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-500/30 text-sky-300 border border-sky-400/30">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-sky-500/30 text-sky-300 border border-sky-400/30">
                   v{APP_VERSION}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 font-medium mt-0.5">
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
                 Quadern Docent · Plataforma Local-First d'Avaluació
               </p>
             </div>
@@ -42,7 +42,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
 
           <button aria-label="Tancar"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
+            className="p-2 text-slate-500 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

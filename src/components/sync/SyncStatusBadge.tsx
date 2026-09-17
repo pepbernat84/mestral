@@ -72,7 +72,7 @@ const CloudConsentDialog: React.FC<{
             <li>Correus electrònics, si la llista importada en duia</li>
             <li>Totes les notes, comentaris i rúbriques</li>
           </ul>
-          <p className="mt-1.5 text-[10px] text-amber-700">
+          <p className="mt-1.5 text-[11px] text-amber-700">
             El fitxer queda a la teva carpeta &laquo;Mestral_Data&raquo;, sota el teu compte de Google.
             Qui comparteixis la classe hi tindrà accés permanent mentre no li revoquis el permís.
           </p>
@@ -86,7 +86,7 @@ const CloudConsentDialog: React.FC<{
         </div>
       </div>
 
-      <p className="text-[10px] text-slate-500 leading-relaxed">
+      <p className="text-[11px] text-slate-500 leading-relaxed">
         Si no ho actives, la classe continua funcionant igual, desada només en aquest
         dispositiu. Recorda fer còpies de seguretat xifrades.
       </p>
@@ -355,7 +355,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       <button
         type="button"
         onClick={handleLogin}
-        className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60 transition cursor-pointer shadow-xs ${
+        className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60 transition cursor-pointer shadow-xs ${
           isCollapsed ? 'justify-center px-0 w-8 h-8' : ''
         }`}
         title="Connectar amb Google Drive per activar el guardat continu al núvol"
@@ -372,12 +372,12 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
         <button
           type="button"
           onClick={() => setIsConsentModalOpen(true)}
-          className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60 transition cursor-pointer shadow-xs ${
+          className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60 transition cursor-pointer shadow-xs ${
             isCollapsed ? 'justify-center px-0 w-8 h-8' : ''
           }`}
           title="Aquesta classe només es desa en aquest dispositiu. Fes clic per activar la còpia a Google Drive."
         >
-          <Cloud className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Cloud className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           {!isCollapsed && <span className="text-[11px]">Només en local</span>}
         </button>
 
@@ -409,7 +409,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
             ? 'bg-amber-950/80 text-amber-300 border-amber-800/60'
             : currentGroup?.lastSyncedAt
             ? 'bg-slate-800/80 text-emerald-300 hover:text-emerald-200 border-slate-700/60 hover:bg-slate-800'
-            : 'bg-slate-800/80 text-slate-300 hover:text-white border-slate-700/60 hover:bg-slate-800'
+            : 'bg-slate-800/80 text-slate-400 hover:text-white border-slate-700/60 hover:bg-slate-800'
         } ${isCollapsed ? 'justify-center px-0 w-8 h-8' : ''}`}
         title={buttonTitle}
       >
@@ -420,7 +420,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
         ) : status === 'ERROR' ? (
           <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
         ) : (
-          <Cloud className={`w-3.5 h-3.5 shrink-0 ${currentGroup?.lastSyncedAt ? 'text-emerald-400' : 'text-slate-400'}`} />
+          <Cloud className={`w-3.5 h-3.5 shrink-0 ${currentGroup?.lastSyncedAt ? 'text-emerald-400' : 'text-slate-500'}`} />
         )}
 
         {!isCollapsed && (

@@ -55,7 +55,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       </div>
 
       {badgeText && (
-        <span className="mb-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-50 text-sky-800 border border-sky-200/80">
+        <span className="mb-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-50 text-sky-800 border border-sky-200/80">
           {badgeText}
         </span>
       )}

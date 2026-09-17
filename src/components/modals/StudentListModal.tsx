@@ -113,7 +113,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
           <button 
             onClick={onClose} 
             aria-label="Tancar"
-            className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-500 transition"
+            className="p-2 text-slate-500 hover:text-slate-600 rounded-full hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-500 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -138,12 +138,12 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                 <div key={st.id} className={`flex items-center justify-between p-3 rounded-lg border transition cursor-pointer ${editingStudent?.id === st.id ? 'bg-white border-sky-300 shadow-xs' : 'border-transparent hover:bg-slate-100'}`} onClick={() => handleEditClick(st)}>
                   <div className="truncate pr-4">
                     <div className="font-semibold text-sm text-slate-800 truncate">{st.fullName}</div>
-                    {st.gestibId && <div className="text-xs text-slate-400 font-mono">{st.gestibId}</div>}
+                    {st.gestibId && <div className="text-xs text-slate-500 font-mono">{st.gestibId}</div>}
                   </div>
                   <div className="flex items-center space-x-1 shrink-0">
                     <button
                       onClick={(e) => { e.stopPropagation(); handleDeleteStudent(st.id, st.fullName); }}
-                      className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-md transition"
+                      className="p-1.5 text-slate-500 hover:text-rose-500 hover:bg-rose-50 rounded-md transition"
                       title="Eliminar alumne"
                     >
                       <Trash2 size={16} />
@@ -152,7 +152,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                 </div>
               ))}
               {students.length === 0 && (
-                <div className="text-center p-6 text-slate-400 text-sm">
+                <div className="text-center p-6 text-slate-500 text-sm">
                   Encara no hi ha alumnes.
                 </div>
               )}
@@ -228,11 +228,11 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
               </>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-                <div className="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-4">
+                <div className="w-16 h-16 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mb-4">
                   <Edit size={32} />
                 </div>
                 <h3 className="text-slate-700 font-semibold mb-2">Cap alumne seleccionat</h3>
-                <p className="text-slate-400 text-sm">Selecciona un alumne de la llista per editar-lo, o fes clic a "Nou Alumne" per afegir-ne un.</p>
+                <p className="text-slate-500 text-sm">Selecciona un alumne de la llista per editar-lo, o fes clic a "Nou Alumne" per afegir-ne un.</p>
               </div>
             )}
           </div>

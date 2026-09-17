@@ -104,7 +104,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <button
           type="button"
           onClick={() => setIsConfigOpen(!isConfigOpen)}
-          className="text-xs text-slate-300 hover:text-white font-medium flex items-center space-x-1.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/80 border border-slate-700/60 transition"
+          className="text-xs text-slate-400 hover:text-white font-medium flex items-center space-x-1.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/80 border border-slate-700/60 transition"
           title="Configuració tècnica de Google OAuth"
         >
           <Settings className="w-3.5 h-3.5" />
@@ -211,7 +211,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div className="text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
                 <span>Configurar Google OAuth Client ID</span>
                 {isConfigured && (
-                  <span className="text-[10px] text-emerald-600 font-semibold flex items-center space-x-1">
+                  <span className="text-[11px] text-emerald-600 font-semibold flex items-center space-x-1">
                     <CheckCircle className="w-3 h-3" />
                     <span>Configurat</span>
                   </span>
@@ -248,7 +248,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </div>
 
       {/* Footer Disclaimer */}
-      <div className="w-full max-w-md mx-auto text-center text-[11px] text-slate-300 font-medium py-2">
+      <div className="w-full max-w-md mx-auto text-center text-[11px] text-slate-400 font-medium py-2">
         Mestral · Quadern Docent v{APP_VERSION} · Illes Balears
       </div>
     </div>

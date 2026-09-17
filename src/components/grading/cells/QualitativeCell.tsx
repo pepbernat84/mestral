@@ -225,7 +225,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
             {currentLevel.shortLabel}
           </span>
         ) : (
-          <span className="text-slate-300 text-xs hover:text-slate-400">-</span>
+          <span className="text-slate-400 text-xs hover:text-slate-500">-</span>
         )}
 
         {/* Save indicator feedback (Item 5) */}
@@ -250,9 +250,9 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
           }}
           className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/80 p-1.5 min-w-[190px] flex flex-col space-y-0.5 animate-in fade-in duration-150"
         >
-          <div className="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
+          <div className="px-2.5 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
             <span>Nivell d'Assoliment</span>
-            <span className="font-mono text-[9px] text-slate-400 font-medium">1..4</span>
+            <span className="font-mono text-[11px] text-slate-500 font-medium">1..4</span>
           </div>
           {allowedLevels.map((lvl, idx) => (
             <button
@@ -273,7 +273,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
               }`}
             >
               <div className="flex items-center space-x-2">
-                <span className="text-[10px] text-slate-400 font-mono font-bold w-3">{idx + 1}.</span>
+                <span className="text-[11px] text-slate-500 font-mono font-bold w-3">{idx + 1}.</span>
                 <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${lvl.color}`}>
                   {lvl.shortLabel}
                 </span>

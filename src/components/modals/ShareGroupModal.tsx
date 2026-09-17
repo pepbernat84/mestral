@@ -123,7 +123,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
               <p className="text-[11px] text-slate-500 font-medium">{group.name} ({group.academicYear})</p>
             </div>
           </div>
-          <button aria-label="Tancar" onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-600 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -202,36 +202,36 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           {/* Collaborators List */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+              <h4 className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
                 Docents amb accés a la classe ({permissions.length})
               </h4>
-              {isLoading && <RefreshCw className="w-3 h-3 animate-spin text-slate-400" />}
+              {isLoading && <RefreshCw className="w-3 h-3 animate-spin text-slate-500" />}
             </div>
 
             <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden max-h-48 overflow-y-auto">
               {permissions.length === 0 ? (
-                <div className="p-4 text-center text-slate-400 text-xs">
+                <div className="p-4 text-center text-slate-500 text-xs">
                   {group.driveFileId ? 'No hi ha cap co-tutor afegit encara.' : 'Sincronitza la classe amb Drive per veure els permisos.'}
                 </div>
               ) : (
                 permissions.map(perm => (
                   <div key={perm.id} className="p-2.5 flex items-center justify-between hover:bg-slate-50">
                     <div className="flex items-center space-x-2">
-                      <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center font-bold text-[10px] text-slate-700">
+                      <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center font-bold text-[11px] text-slate-700">
                         {perm.displayName ? perm.displayName.charAt(0).toUpperCase() : 'D'}
                       </div>
                       <div>
                         <div className="font-bold text-slate-800 text-xs">
                           {perm.displayName || perm.emailAddress}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="text-[11px] text-slate-500 font-mono">
                           {perm.emailAddress}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center space-x-2">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                         perm.role === 'owner'
                           ? 'bg-sky-100 text-sky-900'
                           : perm.role === 'writer'
@@ -245,7 +245,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
                         <button
                           type="button"
                           onClick={() => handleRevokePermission(perm.id, perm.emailAddress)}
-                          className="p-1 text-slate-400 hover:text-rose-600 rounded transition"
+                          className="p-1 text-slate-500 hover:text-rose-600 rounded transition"
                           title="Revocar accés"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

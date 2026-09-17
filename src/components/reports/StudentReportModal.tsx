@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
@@ -79,7 +80,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
     const final = scorer.finalScore(studentId, filteredActivities);
     if (!final) return null;
     return {
-      score: final.score.toFixed(2),
+      score: formatNota(final.score, 2),
       code: final.levelCode,
       label: final.levelLabel,
       color: final.color,
@@ -227,7 +228,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
 
                   {finalGrade && (
                     <div className="text-right pl-4 border-l border-slate-200">
-                      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Qualificació Final</div>
+                      <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Qualificació Final</div>
                       <div className="flex items-center space-x-2 justify-end mt-0.5">
                         <span className="text-lg font-black text-slate-900 font-mono">{finalGrade.score}</span>
                         <span className={`px-2 py-0.5 rounded text-xs font-black border ${finalGrade.color}`}>
@@ -258,7 +259,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                       <tbody className="divide-y divide-slate-100">
                         {filteredActivities.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="p-4 text-center text-slate-400">
+                            <td colSpan={5} className="p-4 text-center text-slate-500">
                               No hi ha activitats registrades per a aquests criteris.
                             </td>
                           </tr>
@@ -279,7 +280,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                   <div className="flex items-center space-x-1.5">
                                     <span>{act.title}</span>
                                     {act.evaluationType === 'CALCULATED' && (
-                                      <span className="px-1.5 py-0.2 bg-cyan-100 text-cyan-800 border border-cyan-200 rounded font-mono font-black text-[9px]">
+                                      <span className="px-1.5 py-0.2 bg-cyan-100 text-cyan-800 border border-cyan-200 rounded font-mono font-black text-[11px]">
                                         fx càlcul
                                       </span>
                                     )}
@@ -296,15 +297,15 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                     const calc = evaluateStudentCalculation(student.id, act);
                                     const decimals = act.config?.calculatedConfig?.decimalPlaces ?? 2;
                                     if (calc.score === null) {
-                                      return <span className="text-slate-400 font-mono">-</span>;
+                                      return <span className="text-slate-500 font-mono">-</span>;
                                     }
                                     const groupLevels = getGroupQualitativeLevels(group);
                                     const levelBadge = scoreToQualitativeLevel(calc.score, groupLevels);
 
                                     return (
                                       <div className="inline-flex items-center space-x-1.5 bg-cyan-50 text-cyan-950 px-2 py-0.5 rounded border border-cyan-200 font-mono">
-                                        <span>{calc.score.toFixed(decimals)}</span>
-                                        <span className={`px-1 py-0.2 rounded text-[10px] font-black border ${levelBadge.color || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
+                                        <span>{formatNota(calc.score, decimals)}</span>
+                                        <span className={`px-1 py-0.2 rounded text-[11px] font-black border ${levelBadge.color || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
                                           {levelBadge.code}
                                         </span>
                                       </div>
@@ -330,7 +331,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                           {val.percentage}% ({val.totalScore}/{val.maxTotalScore}p)
                                         </span>
                                       )}
-                                      {!val && <span className="text-slate-300">-</span>}
+                                      {!val && <span className="text-slate-400">-</span>}
                                     </>
                                   )}
                                 </td>
@@ -366,7 +367,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                 </div>
 
                 {/* Footer Brand Note */}
-                <div className="pt-2 text-center text-[10px] text-slate-600 font-semibold">
+                <div className="pt-2 text-center text-[11px] text-slate-600 font-semibold">
                   Document generat amb Mestral · Quadern Docent
                 </div>
               </div>

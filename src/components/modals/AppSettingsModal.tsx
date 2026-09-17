@@ -102,7 +102,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
             <div>
               <h3 className="text-base font-black text-slate-900 flex items-center space-x-2">
                 <span>Configuració Global de l'App</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
                   v{APP_VERSION}
                 </span>
               </h3>
@@ -113,7 +113,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
           </div>
           <button aria-label="Tancar"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+            className="p-1.5 text-slate-500 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -162,7 +162,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                   placeholder="Ex: CEIP Mestral, CEIP Ses Rotes Velles..."
                   className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500 outline-none"
                 />
-                <span className="text-[10px] text-slate-400">S'utilitzarà automàticament en crear nous grups i als butlletins.</span>
+                <span className="text-[11px] text-slate-500">S'utilitzarà automàticament en crear nous grups i als butlletins.</span>
               </div>
 
               <div>
@@ -305,7 +305,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
           )}
 
           {/* Author Credits */}
-          <div className="pt-2 border-t border-slate-100 text-center text-[11px] text-slate-400">
+          <div className="pt-2 border-t border-slate-100 text-center text-[11px] text-slate-500">
             Mestral · Creat per <strong className="text-slate-600">Josep Bernat Sánchez Moner</strong>
           </div>
 

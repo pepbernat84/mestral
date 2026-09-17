@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { formatNota } from '../../../services/calculations/format';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
@@ -181,7 +182,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tancar inspector"
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-500 transition cursor-pointer"
+            className="p-1.5 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-500 transition cursor-pointer"
             title="Tancar inspector (Esc)"
           >
             <X size={18} />
@@ -214,9 +215,9 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
             {finalScore ? (
               <div className="flex flex-col items-end shrink-0">
                 <span className={`px-2.5 py-1 rounded-xl text-xs font-black border shadow-2xs ${finalScore.color}`}>
-                  {finalScore.levelCode} · {finalScore.score.toFixed(1)}
+                  {finalScore.levelCode} · {formatNota(finalScore.score, 1)}
                 </span>
-                <span className="text-[10px] text-slate-600 font-bold mt-1">
+                <span className="text-[11px] text-slate-600 font-bold mt-1">
                   {finalScore.levelLabel}
                 </span>
               </div>
@@ -268,7 +269,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                           <span>{subject.shortLabel}</span>
                         </span>
                         <span className="font-mono text-slate-700">
-                          {average !== null ? `${average.toFixed(1)} / 10` : '—'}
+                          {average !== null ? `${formatNota(average, 1)} / 10` : '—'}
                         </span>
                       </div>
                       <div className="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
@@ -277,7 +278,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                           className={`h-full ${barColor} transition-all duration-300 rounded-full`}
                         />
                       </div>
-                      <div className="mt-1 flex items-center justify-between text-[10px] text-slate-600 font-medium">
+                      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-600 font-medium">
                         <span>{gradedCount} de {activityCount} tasques</span>
                         <span>
                           {average === null ? 'Pendent' : average >= 7 ? 'Assolit' : average >= 5 ? 'Satisfactori' : 'No Assolit'}
@@ -313,7 +314,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                       <div className="text-xs font-bold text-slate-900 truncate" title={activity.title}>
                         {activity.title}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-600 font-medium">
+                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-600 font-medium">
                         <span>{activity.term}</span>
                         <span>·</span>
                         <span>{activity.date}</span>
@@ -330,7 +331,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                           normScore >= 5 ? 'bg-amber-100 text-amber-800' :
                           'bg-rose-100 text-rose-800'
                         }`}>
-                          {normScore.toFixed(1)}
+                          {formatNota(normScore, 1)}
                         </span>
                       ) : (
                         <span className="text-[11px] text-slate-600 font-mono">—</span>
@@ -349,7 +350,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                 <Edit size={14} className="text-amber-600" />
                 <span>Observacions Pedagògiques</span>
               </h4>
-              <div className="flex items-center gap-1 text-[10px] font-semibold">
+              <div className="flex items-center gap-1 text-[11px] font-semibold">
                 {isSavingNotes && (
                   <span className="text-sky-600 flex items-center gap-1 animate-pulse">
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-500" /> Desant...
@@ -374,7 +375,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               rows={4}
               className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition resize-none placeholder:text-slate-600 leading-relaxed shadow-2xs"
             />
-            <p className="mt-1 text-[10px] text-slate-600 italic">
+            <p className="mt-1 text-[11px] text-slate-600 italic">
               Aquestes notes es guarden a la base de dades local i s'inclouen automàticament als informes per a les famílies.
             </p>
           </div>

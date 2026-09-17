@@ -62,8 +62,8 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const sizeClasses = {
-    xs: 'w-6 h-6 text-[9px]',
-    sm: 'w-7 h-7 text-[10px]',
+    xs: 'w-6 h-6 text-[11px]',
+    sm: 'w-7 h-7 text-[11px]',
     md: 'w-8 h-8 text-xs',
     lg: 'w-12 h-12 text-sm',
   }[size];
@@ -112,7 +112,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
         title={editable ? `Canviar foto de ${student.fullName}` : student.fullName}
       >
         {isUploading ? (
-          <div className="animate-spin text-sky-600 text-[10px]">⏳</div>
+          <div className="animate-spin text-sky-600 text-[11px]">⏳</div>
         ) : student.avatarUrl ? (
           <img
             src={student.avatarUrl}

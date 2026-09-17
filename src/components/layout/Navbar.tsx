@@ -110,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span className="text-base font-black text-slate-900 tracking-tight">Mestral</span>
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-500 " title="Local-First Actiu" />
                 </div>
-                <span className="block text-[10px] font-bold text-sky-700 uppercase tracking-widest -mt-0.5">
+                <span className="block text-[11px] font-bold text-sky-700 uppercase tracking-widest -mt-0.5">
                   Quadern Docent
                 </span>
               </div>
@@ -364,7 +364,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span className="text-xs font-bold text-slate-800 leading-tight max-w-[110px] truncate" title={currentUser.name}>
                     {currentUser.name}
                   </span>
-                  <span className="text-[10px] text-slate-500 font-medium max-w-[110px] truncate" title={currentUser.email}>
+                  <span className="text-[11px] text-slate-500 font-medium max-w-[110px] truncate" title={currentUser.email}>
                     {currentUser.email}
                   </span>
                 </div>
@@ -378,7 +378,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             ) : isLocalMode ? (
               <div className="flex items-center space-x-1.5 pl-2 border-l border-slate-200">
-                <span className="text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full hidden sm:inline-block">
+                <span className="text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full hidden sm:inline-block">
                   Mode Local
                 </span>
                 {onPromptSignIn && (

@@ -254,7 +254,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
       <button
         onClick={() => onDismiss(t.id)}
         aria-label="Tancar notificació"
-        className="shrink-0 p-0.5 text-slate-400 hover:text-slate-700 rounded-md transition"
+        className="shrink-0 p-0.5 text-slate-500 hover:text-slate-700 rounded-md transition"
       >
         ✕
       </button>

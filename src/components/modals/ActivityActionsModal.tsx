@@ -81,7 +81,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
             </h3>
             <p className="text-[11px] text-slate-500 font-medium">Opcions de la columna</p>
           </div>
-          <button onClick={onClose} aria-label="Tancar" className="text-slate-400 hover:text-slate-600 transition p-1 rounded-lg">
+          <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -189,7 +189,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                     <div className="text-xs font-bold text-slate-700">
                       Sobreescriure notes existents
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">
+                    <div className="text-[11px] text-slate-500 mt-0.5">
                       Si ho marques, els alumnes que ja tinguin una nota la perdran. Si no, només s'ompliran les cel·les buides.
                     </div>
                   </div>

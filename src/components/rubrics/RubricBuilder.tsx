@@ -99,7 +99,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
           </div>
           <div>
             <h4 className="font-bold text-xs text-sky-950">Dissenyador de Rúbrica</h4>
-            <p className="text-[10px] text-slate-500">{criteria.length} criteris configurats</p>
+            <p className="text-[11px] text-slate-500">{criteria.length} criteris configurats</p>
           </div>
         </div>
 
@@ -165,7 +165,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
         <div className="bg-white rounded-xl p-4 border border-sky-200/80 shadow-2xs space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Títol del Criteri #{activeCriterionIndex + 1}
               </label>
               <input
@@ -191,7 +191,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
 
           {/* 4 Performance Level Descriptors */}
           <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
               Nivells d'Assoliment i Descriptors
             </label>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
@@ -211,7 +211,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
                         onChange={e => handleUpdateLevel(activeCriterionIndex, lIdx, 'points', parseFloat(e.target.value) || 0)}
                         className="w-8 text-center text-xs font-bold bg-white border border-slate-300 rounded py-0.5"
                       />
-                      <span className="text-[10px] text-slate-400 font-bold">p</span>
+                      <span className="text-[11px] text-slate-500 font-bold">p</span>
                     </div>
                   </div>
 

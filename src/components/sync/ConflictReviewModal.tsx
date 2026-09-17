@@ -105,7 +105,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
               </p>
             </div>
           </div>
-          <button aria-label="Tancar" onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0">
+          <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-600 cursor-pointer shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -129,29 +129,29 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
               <div key={entry.id} className="p-3 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-800 truncate">{entry.entityName}</span>
-                  <span className="text-[10px] text-slate-400 shrink-0">{formatMoment(entry.detectedAt)}</span>
+                  <span className="text-[11px] text-slate-500 shrink-0">{formatMoment(entry.detectedAt)}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <div className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide mb-0.5">
+                    <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide mb-0.5">
                       S'ha conservat
                     </div>
                     <div className="font-mono font-bold text-emerald-900 text-sm truncate">{entry.keptSummary}</div>
-                    <div className="text-[10px] text-emerald-700/80 mt-0.5 truncate">
+                    <div className="text-[11px] text-emerald-700/80 mt-0.5 truncate">
                       {formatMoment(entry.keptUpdatedAt)}
                       {entry.keptBy ? ` · ${entry.keptBy}` : ''}
                     </div>
                   </div>
 
                   <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg">
-                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">
+                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">
                       {entry.discardedWasLocal ? 'La teva versió (descartada)' : 'Versió descartada'}
                     </div>
                     <div className="font-mono font-bold text-slate-700 text-sm truncate line-through decoration-slate-400">
                       {entry.discardedSummary}
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+                    <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                       {formatMoment(entry.discardedUpdatedAt)}
                     </div>
                   </div>

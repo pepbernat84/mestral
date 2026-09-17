@@ -18,6 +18,7 @@ import {
 import { Activity, GradeValue, QualitativeLevelOption } from '../src/types/models';
 import { currentAcademicYear } from '../src/services/academic-year';
 import { GroupScorer } from '../src/services/calculations/group-scoring';
+import { formatNota } from '../src/services/calculations/format';
 
 // ==========================================
 // Fórmules amb percentatges
@@ -204,3 +205,13 @@ const cyclicScorer = new GroupScorer({ activities: cyclic, resolveGradeValue: ()
 const cyclicResult = cyclicScorer.evaluateCalculated('s1', cyclic[0]);
 check('una referència circular no penja el càlcul i retorna null', cyclicResult.score === null);
 check('i la nota final tampoc', cyclicScorer.finalScore('s1') === null);
+
+// ==========================================
+// Format de xifres (format.ts)
+// ==========================================
+// A la mateixa fila hi havia «8,5» i «9.00»: coma a les cel·les, punt a les
+// columnes calculades. Una sola funció per a tot.
+check('coma decimal i sense zeros finals', formatNota(9) === '9' && formatNota(7.5) === '7,5');
+check('màxim dos decimals per defecte', formatNota(7.126) === '7,13');
+check('decimals fixos quan cal alinear', formatNota(9, 2, true) === '9,00');
+check('sense valor mostra un guió', formatNota(null) === '—' && formatNota(NaN) === '—');

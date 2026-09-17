@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { formatNota } from '../../services/calculations/format';
 import {
   Student,
   Activity,
@@ -58,7 +59,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         className="w-full min-h-[105px] rounded-2xl border border-transparent bg-slate-50/20 select-none flex items-center justify-center opacity-30"
         title={`Passadís (Fila ${row + 1}, Columna ${col + 1})`}
       >
-        <span className="text-slate-300 text-xs font-mono">·</span>
+        <span className="text-slate-400 text-xs font-mono">·</span>
       </div>
     );
   }
@@ -70,7 +71,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         data-testid="empty-desk"
         className="relative w-full min-h-[105px] rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-400 bg-white/70 hover:bg-sky-50/40 transition p-2.5 flex flex-col items-center justify-center text-center group"
       >
-        <span className="text-slate-300 text-xs font-mono mb-1">
+        <span className="text-slate-400 text-xs font-mono mb-1">
           T{row + 1}.{col + 1}
         </span>
         <button
@@ -84,18 +85,18 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         {/* Dropdown to assign an unassigned student */}
         {isAssignMenuOpen && (
           <div className="absolute z-30 top-full mt-1 left-1/2 -translate-x-1/2 w-48 max-h-56 overflow-y-auto bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 text-left text-xs animate-fadeIn">
-            <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase border-b border-slate-100 flex items-center justify-between">
+            <div className="px-2 py-1 text-[11px] font-bold text-slate-500 uppercase border-b border-slate-100 flex items-center justify-between">
               <span>Alumnes lliures ({unassignedStudents.length})</span>
               <button
                 type="button"
                 onClick={() => setIsAssignMenuOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-slate-500 hover:text-slate-700"
               >
                 ✕
               </button>
             </div>
             {unassignedStudents.length === 0 ? (
-              <div className="p-3 text-center text-[11px] text-slate-400">Tots els alumnes tenen taula.</div>
+              <div className="p-3 text-center text-[11px] text-slate-500">Tots els alumnes tenen taula.</div>
             ) : (
               unassignedStudents.map(s => (
                 <button
@@ -125,7 +126,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
       className="relative w-full min-h-[105px] bg-white rounded-2xl border border-slate-200 hover:border-slate-300 shadow-2xs hover:shadow transition p-2.5 flex flex-col justify-between group"
     >
       {/* Top row: Desk Coordinate & Unassign Button */}
-      <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+      <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono">
         <span>T{row + 1}.{col + 1}</span>
         <button
           type="button"
@@ -144,7 +145,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
           <div className="font-bold text-xs text-slate-900 truncate leading-tight" title={student.fullName}>
             {student.name} {student.firstSurname.charAt(0)}.
           </div>
-          <div className="text-[10px] text-slate-500 truncate">
+          <div className="text-[11px] text-slate-500 truncate">
             {student.firstSurname}
           </div>
         </div>
@@ -174,13 +175,13 @@ export const DeskCard: React.FC<DeskCardProps> = ({
               )}
               {gradeValue?.type === 'RUBRIC' && (
                 <span className="text-sky-900 font-mono font-bold">
-                  {gradeValue.totalScore.toFixed(1)}p
+                  {formatNota(gradeValue.totalScore, 1)}p
                 </span>
               )}
               {!gradeValue && (
-                <span className="text-slate-400 font-normal text-[11px]">Sense nota</span>
+                <span className="text-slate-500 font-normal text-[11px]">Sense nota</span>
               )}
-              <Edit className="w-3 h-3 text-slate-400" />
+              <Edit className="w-3 h-3 text-slate-500" />
             </button>
 
             {isSaving && (
@@ -192,13 +193,13 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         ) : (
           /* Show student's final grade if no specific activity selected */
           <div className="w-full flex items-center justify-between text-xs">
-            <span className="text-[10px] text-slate-500 font-medium">Nota Final:</span>
+            <span className="text-[11px] text-slate-500 font-medium">Nota Final:</span>
             {finalScore ? (
               <span className={`px-1.5 py-0.2 rounded font-mono font-black text-[11px] border ${finalScore.color}`}>
-                {finalScore.score.toFixed(1)} {finalScore.levelCode}
+                {formatNota(finalScore.score, 1)} {finalScore.levelCode}
               </span>
             ) : (
-              <span className="text-slate-300 font-mono text-xs">-</span>
+              <span className="text-slate-400 font-mono text-xs">-</span>
             )}
           </div>
         )}
@@ -212,7 +213,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
             <button
               type="button"
               onClick={() => setIsGradingMenuOpen(false)}
-              className="text-slate-400 hover:text-slate-700"
+              className="text-slate-500 hover:text-slate-700"
             >
               ✕
             </button>
@@ -244,7 +245,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                   onSaveGrade(student.id, selectedActivity.id, null);
                   setIsGradingMenuOpen(false);
                 }}
-                className="col-span-2 py-1 text-[10px] text-slate-400 hover:text-rose-600 transition cursor-pointer text-center"
+                className="col-span-2 py-1 text-[11px] text-slate-500 hover:text-rose-600 transition cursor-pointer text-center"
               >
                 Esborrar nota
               </button>

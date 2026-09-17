@@ -104,22 +104,22 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                         <div className="inline-flex bg-slate-100 rounded-xl p-1 gap-1 shadow-inner">
                           <button 
                             onClick={() => handleSetStatus(student.id, act.id, 'PRESENT')}
-                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'PRESENT' ? 'bg-white shadow-sm text-emerald-600 border border-emerald-200' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200'}`}
+                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'PRESENT' ? 'bg-white shadow-sm text-emerald-600 border border-emerald-200' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}
                             title="Present"
                           >✓</button>
                           <button 
                             onClick={() => handleSetStatus(student.id, act.id, 'ABSENT')}
-                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'ABSENT' ? 'bg-rose-500 shadow-sm text-white' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200'}`}
+                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'ABSENT' ? 'bg-rose-500 shadow-sm text-white' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}
                             title="Falta"
                           >F</button>
                           <button 
                             onClick={() => handleSetStatus(student.id, act.id, 'LATE')}
-                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'LATE' ? 'bg-amber-400 shadow-sm text-amber-950' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200'}`}
+                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'LATE' ? 'bg-amber-400 shadow-sm text-amber-950' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}
                             title="Retard"
                           >R</button>
                           <button 
                             onClick={() => handleSetStatus(student.id, act.id, 'EXCUSED')}
-                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'EXCUSED' ? 'bg-sky-400 shadow-sm text-sky-950' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200'}`}
+                            className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'EXCUSED' ? 'bg-sky-400 shadow-sm text-sky-950' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}
                             title="Justificat"
                           >J</button>
                         </div>

@@ -421,7 +421,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
               <div className={`absolute bg-[#4a3023] rounded-full ${isVert ? (boardPos === 'left' ? '-right-1.5 top-2 bottom-2 w-1' : '-left-1.5 top-2 bottom-2 w-1') : '-bottom-1.5 left-1 right-1 h-1'}`}></div>
               
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>
-              <span className={`font-black uppercase tracking-[0.25em] text-slate-200/90 drop-shadow-sm ${isVert ? 'text-[10px] [writing-mode:vertical-rl] rotate-180' : 'text-xs md:text-sm'}`}>
+              <span className={`font-black uppercase tracking-[0.25em] text-slate-200/90 drop-shadow-sm ${isVert ? 'text-[11px] [writing-mode:vertical-rl] rotate-180' : 'text-xs md:text-sm'}`}>
                 Pissarra
               </span>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>

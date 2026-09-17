@@ -59,7 +59,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
             </div>
             <h3 className="text-lg font-bold text-slate-800">Crear Nou Grup / Classe</h3>
           </div>
-          <button aria-label="Tancar" onClick={onClose} className="text-slate-400 hover:text-slate-600 transition cursor-pointer">
+          <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-600 transition cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>

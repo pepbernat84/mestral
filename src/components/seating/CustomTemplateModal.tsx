@@ -125,7 +125,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
           <button aria-label="Tancar"
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-200/50 transition cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-700 rounded-xl hover:bg-slate-200/50 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -139,7 +139,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
             className={`pb-2.5 border-b-2 transition cursor-pointer ${
               activeTab === 'BUILDER'
                 ? 'border-sky-600 text-sky-700'
-                : 'border-transparent text-slate-400 hover:text-slate-700'
+                : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
             Dissenyar Taules
@@ -150,11 +150,11 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
             className={`pb-2.5 border-b-2 transition cursor-pointer flex items-center space-x-1.5 ${
               activeTab === 'SAVED'
                 ? 'border-sky-600 text-sky-700'
-                : 'border-transparent text-slate-400 hover:text-slate-700'
+                : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
             <span>Les Meves Plantilles</span>
-            <span className="px-1.5 py-0.2 bg-slate-100 rounded-full text-[10px] text-slate-600">
+            <span className="px-1.5 py-0.2 bg-slate-100 rounded-full text-[11px] text-slate-600">
               {savedTemplates.length}
             </span>
           </button>
@@ -204,7 +204,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
 
                 {/* Preset quick buttons */}
                 <div className="flex items-center space-x-1 text-[11px] font-semibold">
-                  <span className="text-slate-400 mr-1">Plantilles ràpides:</span>
+                  <span className="text-slate-500 mr-1">Plantilles ràpides:</span>
                   <button
                     type="button"
                     onClick={() => handleApplyPreset('GRID')}
@@ -266,14 +266,14 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                           className={`h-12 rounded-xl flex flex-col items-center justify-center font-bold text-xs transition cursor-pointer active:scale-95 touch-manipulation select-none border-2 ${
                             isActive
                               ? 'bg-sky-50 text-sky-900 border-sky-400 shadow-xs'
-                              : 'bg-white/40 text-slate-300 border-dashed border-slate-300 hover:border-slate-400 hover:text-slate-400'
+                              : 'bg-white/40 text-slate-400 border-dashed border-slate-300 hover:border-slate-400 hover:text-slate-500'
                           }`}
                           title={`Posició Fila ${r + 1}, Col ${c + 1}: Clic per activar/desactivar`}
                         >
                           {isActive ? (
                             <>
                               <Armchair className="w-3 h-3" />
-                              <span className="text-[9px] font-mono leading-none">T{r + 1}.{c + 1}</span>
+                              <span className="text-[11px] font-mono leading-none">T{r + 1}.{c + 1}</span>
                             </>
                           ) : (
                             <span className="text-xs font-mono">·</span>
@@ -359,7 +359,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeleteTemplate(tmpl.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                        className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
                         title="Esborrar plantilla"
                       >
                         <Trash2 className="w-4 h-4" />
