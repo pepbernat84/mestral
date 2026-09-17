@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useRef } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2, UserPlus, RefreshCw, X, Clipboard } from '../icons/Icons';
 import { parseGestibTextContent, MAX_IMPORT_BYTES } from '../../services/gestib/native-parser';
 import { upsertGestibStudents } from '../../db/operations';
@@ -110,7 +111,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
   const existingCount = parsedList.filter(s => s.isExisting).length;
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <ModalOverlay onClose={handleClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -123,7 +124,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
               <p className="text-xs text-slate-500">Grup: <span className="font-semibold text-slate-700">{groupName}</span></p>
             </div>
           </div>
-          <button
+          <button aria-label="Tancar"
             onClick={handleClose}
             className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 transition cursor-pointer"
           >
@@ -302,6 +303,6 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

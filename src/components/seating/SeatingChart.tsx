@@ -274,10 +274,10 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
           <button
             type="button"
             onClick={() => setIsDecorModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-bold transition cursor-pointer shadow-2xs"
+            className="flex items-center space-x-1.5 px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-xl text-xs font-bold transition cursor-pointer shadow-2xs"
             title="Personalitza on són les portes i finestres de l'aula"
           >
-            <Edit className="w-3.5 h-3.5 text-indigo-600" />
+            <Edit className="w-3.5 h-3.5 text-sky-700" />
             <span className="hidden sm:inline">Decoració</span>
             <span className="sm:hidden">Decor.</span>
           </button>

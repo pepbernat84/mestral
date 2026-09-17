@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import {
   Group,
   Student,
@@ -332,7 +333,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-2 sm:p-4 animate-fadeIn font-sans text-slate-800">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-2 sm:p-4 animate-fadeIn font-sans text-slate-800">
       <div
         className={`bg-white rounded-3xl shadow-2xl w-full flex flex-col overflow-hidden border border-slate-200 transition-all ${
           isPresentationMode
@@ -389,7 +390,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
             </button>
 
             {/* Close Button */}
-            <button
+            <button aria-label="Tancar"
               type="button"
               onClick={onClose}
               className={`p-2 rounded-xl transition cursor-pointer ${
@@ -682,7 +683,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
 
       {/* New Project Set Dialog */}
       {isNewSetModalOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-4">
+        <ModalOverlay onClose={() => setIsNewSetModalOpen(false)} className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-4">
           <form
             onSubmit={handleCreateNewSet}
             className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 max-w-md w-full space-y-4"
@@ -715,8 +716,8 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               </button>
             </div>
           </form>
-        </div>
+        </ModalOverlay>
       )}
-    </div>
+    </ModalOverlay>
   );
 };

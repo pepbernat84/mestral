@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check } from '../icons/Icons';
 import { SeatingChartDecorations } from '../../types/models';
 
@@ -23,8 +24,8 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="decor-modal-title" className="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden">
         
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <h3 id="decor-modal-title" className="font-bold text-slate-800">
@@ -128,6 +129,6 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

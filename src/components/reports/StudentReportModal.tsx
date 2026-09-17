@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { X, MestralLogo, Printer } from '../icons/Icons';
@@ -94,7 +95,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 print:p-0 print:bg-white">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 print:p-0 print:bg-white">
       <div className="bg-white rounded-3xl shadow-2xl max-w-5xl w-full h-[92vh] flex flex-col overflow-hidden border border-slate-200 print:h-auto print:border-none print:shadow-none print:max-w-none">
         {/* Header - Screen only */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 print:hidden">
@@ -114,7 +115,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
             >
               <Printer className="w-4 h-4" /><span>Imprimir / Desar en PDF</span>
             </button>
-            <button onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer">
+            <button aria-label="Tancar" onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -325,7 +326,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                         );
                                       })()}
                                       {val?.type === 'RUBRIC' && (
-                                        <span className="text-purple-900 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                                        <span className="text-sky-900 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
                                           {val.percentage}% ({val.totalScore}/{val.maxTotalScore}p)
                                         </span>
                                       )}
@@ -373,6 +374,6 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
           })}
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

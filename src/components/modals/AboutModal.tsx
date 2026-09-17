@@ -5,6 +5,7 @@
  */
 
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, BookOpen, Award, Sparkles, Shield, Cloud, MestralLogo, Download } from '../icons/Icons';
 import { APP_VERSION } from '../../version';
 
@@ -20,7 +21,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
   if (!isOpen) return null;
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full h-[88vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-900 via-sky-950 to-cyan-950 text-white">
@@ -39,7 +40,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
             </div>
           </div>
 
-          <button
+          <button aria-label="Tancar"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
           >
@@ -104,8 +105,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100 space-y-1.5">
-                  <div className="p-2 bg-indigo-100 text-indigo-800 rounded-xl w-fit">
+                <div className="p-4 rounded-2xl bg-sky-50/60 border border-sky-100 space-y-1.5">
+                  <div className="p-2 bg-sky-100 text-sky-900 rounded-xl w-fit">
                     <Cloud className="w-5 h-5" />
                   </div>
                   <h5 className="font-bold text-slate-900 text-xs">Sincronització Visible</h5>
@@ -114,8 +115,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-100 space-y-1.5">
-                  <div className="p-2 bg-purple-100 text-purple-800 rounded-xl w-fit">
+                <div className="p-4 rounded-2xl bg-sky-50/60 border border-sky-100 space-y-1.5">
+                  <div className="p-2 bg-sky-100 text-sky-900 rounded-xl w-fit">
                     <Award className="w-5 h-5" />
                   </div>
                   <h5 className="font-bold text-slate-900 text-xs">Avaluació Competencial</h5>
@@ -267,9 +268,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-purple-50/70 rounded-xl border border-purple-200 space-y-1">
-                  <span className="font-bold text-purple-950 text-xs">2. Generador d'Equips Cooperatius & Rols:</span>
-                  <p className="text-purple-900 text-[11px]">
+                <div className="p-3.5 bg-sky-50/70 rounded-xl border border-sky-200 space-y-1">
+                  <span className="font-bold text-sky-950 text-xs">2. Generador d'Equips Cooperatius & Rols:</span>
+                  <p className="text-sky-900 text-[11px]">
                     Crea equips heterogenis equilibrats (mètode Pujolàs/Kagan), assigna els 4 rols cooperatius oficials (Coordinador/a, Secretari/ària, Portaveu i Material), imprimeix targetes d'equip per a les taules i aplica els grups directament al plànol d'aula amb un sol clic.
                   </p>
                 </div>
@@ -332,10 +333,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-indigo-50 rounded-xl border border-indigo-200 space-y-1">
-                  <span className="font-bold text-indigo-950 text-xs">Dades Dins dels Comptes Corporatius del Professorat</span>
-                  <p className="text-indigo-900 text-[11px] leading-relaxed">
-                    Si activeu la sincronització de seguretat o la co-tutoria, la informació es gestiona directament i exclusivament dins de la unitat de Google Drive del <strong>compte corporatiu oficial del professorat</strong> (ex: <code className="bg-indigo-100/80 px-1 py-0.5 rounded font-mono">@educaib.eu</code> o compte de centre). L'aplicació no té servidors propis ni bases de dades al núvol.
+                <div className="p-3.5 bg-sky-50 rounded-xl border border-sky-200 space-y-1">
+                  <span className="font-bold text-sky-950 text-xs">Dades Dins dels Comptes Corporatius del Professorat</span>
+                  <p className="text-sky-900 text-[11px] leading-relaxed">
+                    Si activeu la sincronització de seguretat o la co-tutoria, la informació es gestiona directament i exclusivament dins de la unitat de Google Drive del <strong>compte corporatiu oficial del professorat</strong> (ex: <code className="bg-sky-100/80 px-1 py-0.5 rounded font-mono">@educaib.eu</code> o compte de centre). L'aplicació no té servidors propis ni bases de dades al núvol.
                   </p>
                 </div>
 
@@ -390,6 +391,6 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           </div>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

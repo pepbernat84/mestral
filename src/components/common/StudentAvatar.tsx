@@ -20,8 +20,8 @@ interface StudentAvatarProps {
 function getAvatarGradient(name: string): { bg: string; text: string } {
   const gradients = [
     { bg: 'from-emerald-100 to-teal-100 border-emerald-300', text: 'text-emerald-800' },
-    { bg: 'from-blue-100 to-indigo-100 border-blue-300', text: 'text-indigo-800' },
-    { bg: 'from-purple-100 to-pink-100 border-purple-300', text: 'text-purple-800' },
+    { bg: 'from-blue-100 to-sky-100 border-blue-300', text: 'text-sky-900' },
+    { bg: 'from-sky-100 to-pink-100 border-sky-300', text: 'text-sky-900' },
     { bg: 'from-amber-100 to-orange-100 border-amber-300', text: 'text-amber-900' },
     { bg: 'from-rose-100 to-red-100 border-rose-300', text: 'text-rose-800' },
     { bg: 'from-cyan-100 to-sky-100 border-cyan-300', text: 'text-sky-800' },

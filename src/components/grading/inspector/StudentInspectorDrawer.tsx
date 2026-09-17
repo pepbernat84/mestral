@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { ModalOverlay } from '../../common/ModalOverlay';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { X, FileText, Check, Award, BookOpen, Edit, KeyIcon } from '../../icons/Icons';
@@ -159,7 +160,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   if (!isOpen || !student) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
@@ -167,7 +168,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
       />
 
       {/* Drawer Panel */}
-      <div role="dialog" aria-modal="true" aria-labelledby="inspector-title" className="fixed inset-y-0 right-0 w-full sm:w-[430px] bg-white shadow-2xl border-l border-slate-200 flex flex-col z-50 animate-in slide-in-from-right duration-300">
+      <div className="fixed inset-y-0 right-0 w-full sm:w-[430px] bg-white shadow-2xl border-l border-slate-200 flex flex-col z-50 animate-in slide-in-from-right duration-300">
         {/* Drawer Header */}
         <div className="p-4 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between">
           <div className="flex items-center space-x-2">
@@ -293,7 +294,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                <Award size={14} className="text-purple-600" />
+                <Award size={14} className="text-sky-700" />
                 <span>Darreres Activitats</span>
               </h4>
               <span className="text-[11px] text-slate-600 font-semibold">
@@ -404,6 +405,6 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

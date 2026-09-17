@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
@@ -95,11 +96,8 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div 
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div
         className="bg-white rounded-2xl shadow-xl w-full max-w-3xl flex flex-col max-h-[90vh]"
       >
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -240,6 +238,6 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
           </div>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

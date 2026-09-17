@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Search, Download, Upload, Trash2, Check, MestralLogo } from '../icons/Icons';
 import { RubricTemplate, RubricCriterionConfig } from '../../types/models';
 import { DEFAULT_RUBRIC_TEMPLATES } from '../../services/rubrics/default-templates';
@@ -146,7 +147,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full h-[88vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/90">
@@ -155,7 +156,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-base font-bold text-slate-800">Banc & Repositori de Rúbriques</h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900">
                   {allTemplates.length} plantilles
                 </span>
               </div>
@@ -172,7 +173,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
               <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
             </label>
 
-            <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+            <button aria-label="Tancar" onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -198,7 +199,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                 onClick={() => setActiveCategory(tab.id)}
                 className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${
                   activeCategory === tab.id
-                    ? 'bg-purple-600 text-white shadow-2xs'
+                    ? 'bg-sky-700 text-white shadow-2xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                 }`}
               >
@@ -213,7 +214,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Cercar rúbrica..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-purple-400"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-sky-500"
             />
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           </div>
@@ -236,7 +237,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                     onClick={() => setSelectedTemplateId(tmpl.id)}
                     className={`p-3 rounded-2xl border text-left cursor-pointer transition flex flex-col justify-between space-y-1.5 ${
                       isSelected
-                        ? 'bg-purple-50/80 border-purple-400 shadow-2xs ring-1 ring-purple-300'
+                        ? 'bg-sky-50/80 border-sky-500 shadow-2xs ring-1 ring-sky-300'
                         : 'bg-white border-slate-200/80 hover:bg-slate-100/60'
                     }`}
                   >
@@ -245,7 +246,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                         {tmpl.title}
                       </h4>
                       {tmpl.isDefault ? (
-                        <span className="px-1.5 py-0.2 bg-purple-100 text-purple-800 text-[9px] font-extrabold rounded shrink-0">
+                        <span className="px-1.5 py-0.2 bg-sky-100 text-sky-900 text-[9px] font-extrabold rounded shrink-0">
                           Model
                         </span>
                       ) : (
@@ -280,7 +281,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <h3 className="text-lg font-black text-slate-900">{selectedTemplate.title}</h3>
                       {selectedTemplate.isDefault && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-900">
                           Plantilla Model
                         </span>
                       )}
@@ -294,7 +295,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleExportJson(selectedTemplate)}
-                      className="p-2 text-slate-500 hover:text-purple-700 hover:bg-purple-50 rounded-xl border border-slate-200 transition"
+                      className="p-2 text-slate-500 hover:text-sky-800 hover:bg-sky-50 rounded-xl border border-slate-200 transition"
                       title="Descarregar fitxer JSON d'aquesta rúbrica"
                     >
                       <Download className="w-4 h-4" />
@@ -349,7 +350,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                             >
                               <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
                                 <span>{lvl.title}</span>
-                                <span className="text-purple-700">{lvl.points}p</span>
+                                <span className="text-sky-800">{lvl.points}p</span>
                               </div>
                               <p className="text-[11px] text-slate-600 leading-snug">
                                 {lvl.description}
@@ -375,7 +376,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                     onSelectRubric(JSON.parse(JSON.stringify(selectedTemplate.criteria)));
                     onClose();
                   }}
-                  className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center space-x-2 transition"
+                  className="px-6 py-2.5 bg-gradient-to-r from-sky-700 to-sky-700 hover:from-sky-800 hover:to-sky-800 text-white font-bold text-xs rounded-xl shadow-md flex items-center space-x-2 transition"
                 >
                   <Check className="w-4 h-4" />
                   <span>Aplicar aquesta Rúbrica a l'Activitat</span>
@@ -385,6 +386,6 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

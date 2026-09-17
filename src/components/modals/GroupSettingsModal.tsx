@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { Group, SUBJECT_OPTIONS, SubjectOption, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
@@ -149,7 +150,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]">
         
         {/* Header */}
@@ -161,7 +162,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
               <p className="text-xs text-slate-500">{group.name} ({group.academicYear})</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition">
+          <button aria-label="Tancar" onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition">
             <X size={20} />
           </button>
         </div>
@@ -410,7 +411,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

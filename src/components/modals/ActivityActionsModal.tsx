@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Edit, Zap, Hash, Tag } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 
@@ -69,8 +70,8 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="action-modal-title" className="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden flex flex-col">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden flex flex-col">
         
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -216,6 +217,6 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

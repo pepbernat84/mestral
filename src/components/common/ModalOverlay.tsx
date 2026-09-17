@@ -1,0 +1,112 @@
+/**
+ * src/components/common/ModalOverlay.tsx
+ *
+ * Contenidor comú de tots els modals: fons fosc, centrat i, sobretot, el
+ * comportament que cap dels vint modals tenia:
+ *
+ *  - Escape el tanca.
+ *  - En obrir-se, el focus entra al diàleg (primer camp o control); en
+ *    tancar-se, torna al botó que l'havia obert.
+ *  - Tab i Shift+Tab no surten del diàleg (focus trap).
+ *  - Té nom accessible: el primer títol (h1-h4) que hi hagi dins, o `label`.
+ *
+ * PER QUÈ EXISTEIX AQUEST FITXER: un docent amb teclat no podia tancar cap
+ * modal sense el ratolí, i els lectors de pantalla anunciaven «diàleg» sense
+ * dir quin. Cada modal conserva el seu contingut; només canvia l'embolcall.
+ */
+
+import React, { useEffect, useId, useRef } from 'react';
+
+interface ModalOverlayProps {
+  onClose?: () => void;
+  /** Nom accessible si el modal no té cap títol (h1-h4) a dins. */
+  label?: string;
+  /** Classes del contenidor de fons (per defecte: centrat, fosc, desenfocat). */
+  className?: string;
+  /** Clic al fons tanca el modal (per defecte no: evita perdre un formulari a mig omplir). */
+  closeOnBackdrop?: boolean;
+  children: React.ReactNode;
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export const ModalOverlay: React.FC<ModalOverlayProps> = ({
+  onClose,
+  label,
+  className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4',
+  closeOnBackdrop = false,
+  children,
+}) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const [labelledBy, setLabelledBy] = React.useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const opener = document.activeElement as HTMLElement | null;
+
+    // Nom accessible: el primer títol del modal.
+    const heading = root.querySelector<HTMLElement>('h1, h2, h3, h4');
+    if (heading) {
+      if (!heading.id) heading.id = titleId;
+      setLabelledBy(heading.id);
+    }
+
+    // Focus inicial: el que ho demani, si no el primer control, si no el diàleg.
+    const preferred =
+      root.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ??
+      root.querySelector<HTMLElement>(FOCUSABLE);
+    setTimeout(() => (preferred ?? root).focus(), 0);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (!onClose) return;
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+          el => el.offsetParent !== null
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey && (active === first || !root.contains(active))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    root.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      root.removeEventListener('keydown', handleKeyDown);
+      // Torna el focus a qui va obrir el modal, si encara hi és.
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, [onClose, titleId]);
+
+  return (
+    <div
+      ref={rootRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : label}
+      tabIndex={-1}
+      className={`${className} outline-none`}
+      onMouseDown={e => {
+        if (closeOnBackdrop && onClose && e.target === e.currentTarget) onClose();
+      }}
+    >
+      {children}
+    </div>
+  );
+};

@@ -9,6 +9,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { Cloud, RefreshCw, LogIn, LogOut, CheckCircle, AlertTriangle, ShieldAlert } from '../icons/Icons';
 import { GoogleAuthService } from '../../services/gdrive/auth';
 import { SyncEngine } from '../../services/gdrive/synchronizer';
@@ -46,7 +47,7 @@ const CloudConsentDialog: React.FC<{
   onCancel: () => void;
   onConfirm: () => void;
 }> = ({ groupName, isBusy, onCancel, onConfirm }) => (
-  <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <ModalOverlay onClose={onCancel} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-4 text-slate-800">
       <div className="p-3 bg-sky-100 text-sky-700 rounded-xl w-fit">
         <Cloud className="w-6 h-6" />
@@ -108,7 +109,7 @@ const CloudConsentDialog: React.FC<{
         </button>
       </div>
     </div>
-  </div>
+  </ModalOverlay>
 );
 
 export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
@@ -453,7 +454,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
 
       {/* SECURE PURGE CONFIRMATION MODAL */}
       {isPurgeModalOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <ModalOverlay onClose={() => setIsPurgeModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-4 text-slate-800">
             <div className="p-3 bg-rose-100 text-rose-700 rounded-xl w-fit">
               <ShieldAlert className="w-6 h-6" />
@@ -486,7 +487,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

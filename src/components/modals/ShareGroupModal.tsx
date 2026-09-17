@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, RefreshCw } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleDriveClient, DrivePermission } from '../../services/gdrive/client';
@@ -109,7 +110,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -122,7 +123,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
               <p className="text-[11px] text-slate-500 font-medium">{group.name} ({group.academicYear})</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <button aria-label="Tancar" onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -232,7 +233,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         perm.role === 'owner'
-                          ? 'bg-purple-100 text-purple-800'
+                          ? 'bg-sky-100 text-sky-900'
                           : perm.role === 'writer'
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-blue-100 text-blue-800'
@@ -269,6 +270,6 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

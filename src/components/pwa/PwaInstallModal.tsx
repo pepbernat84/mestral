@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, MestralLogo, AppleShare, PlusSquare, Smartphone, Download, Check } from '../icons/Icons';
 
 interface PwaInstallModalProps {
@@ -25,7 +26,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
       <div
         className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
@@ -179,7 +180,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
               </div>
 
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-left">
-                <div className="text-indigo-600 font-bold text-[11px] flex items-center gap-1 mb-1">
+                <div className="text-sky-700 font-bold text-[11px] flex items-center gap-1 mb-1">
                   <Check size={13} />
                   <span>Privadesa total</span>
                 </div>
@@ -202,6 +203,6 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

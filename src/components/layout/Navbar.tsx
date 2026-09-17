@@ -108,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div>
                 <div className="flex items-center space-x-1.5">
                   <span className="text-base font-black text-slate-900 tracking-tight">Mestral</span>
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" title="Local-First Actiu" />
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-500 " title="Local-First Actiu" />
                 </div>
                 <span className="block text-[10px] font-bold text-sky-700 uppercase tracking-widest -mt-0.5">
                   Quadern Docent
@@ -197,7 +197,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {onOpenCooperativeGroups && (
                     <button
                       onClick={onOpenCooperativeGroups}
-                      className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 text-purple-900 border border-purple-200 hover:bg-purple-100 shadow-2xs transition ml-1 cursor-pointer"
+                      className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100 shadow-2xs transition ml-1 cursor-pointer"
                       title="Generador de Grups de Treball Cooperatiu, rols i avaluació d'equip"
                     >
                       <Users className="w-3.5 h-3.5" />
@@ -247,10 +247,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Rubric Repository Access */}
             <button
               onClick={onOpenRubricRepository}
-              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200/80 rounded-xl shadow-2xs transition cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-xl shadow-2xs transition cursor-pointer"
               title="Explorar i gestionar el banc de rúbriques oficials i pròpies"
             >
-              <Award className="w-4 h-4 text-purple-600" />
+              <Award className="w-4 h-4 text-sky-700" />
               <span className="hidden lg:inline">Banc de Rúbriques</span>
             </button>
 

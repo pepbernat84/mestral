@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
                   <span className="text-base font-black tracking-tight text-white">Mestral</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" title="Local-First Actiu" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 " title="Local-First Actiu" />
                 </div>
                 <span className="block text-[10px] font-bold text-sky-400 uppercase tracking-widest -mt-0.5">
                   Quadern Docent
@@ -138,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
 
           {/* Mobile close button */}
-          <button
+          <button aria-label="Tancar"
             type="button"
             onClick={onCloseMobile}
             className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
@@ -324,7 +324,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
                 title="Generador d'Equips Cooperatius i Rols"
               >
-                <Users size={18} className="text-purple-400 shrink-0" />
+                <Users size={18} className="text-sky-500 shrink-0" />
                 {!isCollapsed && <span>Equips Cooperatius</span>}
               </button>
             )}
@@ -338,7 +338,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
               title="Banc de Rúbriques i Criteris d'Avaluació"
             >
-              <Award size={18} className="text-amber-400 shrink-0" />
+              <Award size={18} className="shrink-0" />
               {!isCollapsed && <span>Banc de Rúbriques</span>}
             </button>
 
@@ -351,7 +351,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
               title="Generar Butlletins d'Avaluació per a Famílies (PDF)"
             >
-              <FileText size={18} className="text-emerald-400 shrink-0" />
+              <FileText size={18} className="shrink-0" />
               {!isCollapsed && <span>Butlletins (PDF)</span>}
             </button>
           </nav>
@@ -405,7 +405,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
               title="Importar alumnes des de GestIB (CSV/Text)"
             >
-              <FileSpreadsheet size={16} className="text-emerald-400 shrink-0" />
+              <FileSpreadsheet size={16} className="shrink-0" />
               {!isCollapsed && <span>Importar GestIB</span>}
             </button>
 
@@ -434,7 +434,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
                 title="Compartir classe amb co-tutors"
               >
-                <Users size={16} className="text-indigo-400 shrink-0" />
+                <Users size={16} className="text-sky-500 shrink-0" />
                 {!isCollapsed && <span>Co-tutoria</span>}
               </button>
             )}
@@ -450,7 +450,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               } ${isCollapsed ? 'justify-center px-0' : ''}`}
               title="Guia d'Ús i Tutorials"
             >
-              <BookOpen size={16} className="text-sky-400 shrink-0" />
+              <BookOpen size={16} className="shrink-0" />
               {!isCollapsed && <span>Guia & Tutorials</span>}
             </button>
 

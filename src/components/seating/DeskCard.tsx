@@ -173,7 +173,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                 </span>
               )}
               {gradeValue?.type === 'RUBRIC' && (
-                <span className="text-purple-900 font-mono font-bold">
+                <span className="text-sky-900 font-mono font-bold">
                   {gradeValue.totalScore.toFixed(1)}p
                 </span>
               )}

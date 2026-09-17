@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { ModalOverlay } from '../../common/ModalOverlay';
 import { X, Award, Check, Trash2 } from '../../icons/Icons';
 import { RubricGradeValue, RubricCriterionConfig, RubricCriterionScore } from '../../../types/models';
 
@@ -124,12 +125,12 @@ export const RubricModal: React.FC<RubricModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="rubric-modal-title" className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center space-x-3">
-            <div className="p-2 bg-purple-100 text-purple-700 rounded-lg">
+            <div className="p-2 bg-sky-100 text-sky-800 rounded-lg">
               <Award className="w-6 h-6" />
             </div>
             <div>
@@ -140,7 +141,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Tancar"
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-purple-500 transition"
+            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-600 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -157,7 +158,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
                     {cIdx + 1}. {crit.title}
                   </h4>
                   {selected && (
-                    <span className="text-xs font-semibold text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs font-semibold text-sky-800 bg-sky-100 px-2.5 py-0.5 rounded-full">
                       {selected.points} / {selected.maxPoints} punts
                     </span>
                   )}
@@ -173,13 +174,13 @@ export const RubricModal: React.FC<RubricModalProps> = ({
                         onClick={() => handleSelectLevel(crit, lIdx)}
                         className={`p-3 rounded-lg text-left text-xs border transition flex flex-col justify-between ${
                           isSelected
-                            ? 'border-purple-500 bg-purple-50/80 ring-2 ring-purple-400/40 text-purple-950 font-medium shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-purple-300 hover:bg-purple-50/20 text-slate-700'
+                            ? 'border-sky-600 bg-sky-50/80 ring-2 ring-sky-500/40 text-sky-950 font-medium shadow-sm'
+                            : 'border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/20 text-slate-700'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="font-bold text-xs">{lvl.title}</span>
-                          {isSelected && <Check className="w-4 h-4 text-purple-600 shrink-0" />}
+                          {isSelected && <Check className="w-4 h-4 text-sky-700 shrink-0" />}
                         </div>
                         <p className="text-[11px] text-slate-600 leading-snug">{lvl.description}</p>
                       </button>
@@ -232,7 +233,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               disabled={!isFullyEvaluated}
               className={`px-5 py-2 text-sm font-medium rounded-lg shadow-sm transition flex items-center space-x-2 ${
                 isFullyEvaluated
-                  ? 'text-white bg-purple-600 hover:bg-purple-700 cursor-pointer'
+                  ? 'text-white bg-sky-700 hover:bg-sky-800 cursor-pointer'
                   : 'text-slate-400 bg-slate-200 cursor-not-allowed'
               }`}
               title={isFullyEvaluated ? "Desar valoració de la rúbrica" : `Queden ${pendingCount} criteris per seleccionar`}
@@ -243,6 +244,6 @@ export const RubricModal: React.FC<RubricModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

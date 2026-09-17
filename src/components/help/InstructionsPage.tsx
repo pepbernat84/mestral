@@ -270,7 +270,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'AVALUACIO',
         category: 'AVALUACIO',
         badge: 'Pas 3 · Qualificació',
-        badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        badgeColor: 'bg-sky-100 text-sky-900 border-sky-200',
         icon: Award,
         title: "3. Creació d'Activitats, Tipus de Nota i Càlcul Ponderat",
         subtitle: 'Tasques numèriques, qualitatives LOMLOE (AE, AN, AS, NA) o rúbriques amb pesos ponderats.',
@@ -319,9 +319,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </p>
               </div>
 
-              <div className="p-4 bg-purple-50/60 rounded-2xl border border-purple-200 space-y-1.5">
-                <span className="font-bold text-purple-950 text-xs">3. Rúbrica Competencial</span>
-                <p className="text-purple-900 text-[11px] leading-relaxed">
+              <div className="p-4 bg-sky-50/60 rounded-2xl border border-sky-200 space-y-1.5">
+                <span className="font-bold text-sky-950 text-xs">3. Rúbrica Competencial</span>
+                <p className="text-sky-900 text-[11px] leading-relaxed">
                   Avaluació formativa multicriteri basada en descriptors detallats. Calcula automàticament el
                   percentatge i la nota final de la tasca en temps real.
                 </p>
@@ -489,7 +489,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'RUBRIQUES',
         category: 'RUBRIQUES',
         badge: 'Pas 5 · Rúbriques',
-        badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+        badgeColor: 'bg-sky-100 text-sky-900 border-sky-200',
         icon: Award,
         title: '5. Utilitzar i Crear Rúbriques al Repositori Oficial',
         subtitle: '8 plantilles d’àrees clau, avaluació per descriptors i compartició entre mestres de cicle.',
@@ -562,7 +562,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'PLANOL',
         category: 'PLANOL',
         badge: 'Nou · Gestió d’Aula',
-        badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        badgeColor: 'bg-sky-100 text-sky-900 border-sky-200',
         icon: LayoutDashboard,
         title: "6. Plànol d'Aula i Disposició de Taules (Seating Chart)",
         subtitle: 'Organització de taules (files, parelles, illes de 4, U), notes visuals i impressió per a substituts.',
@@ -625,8 +625,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </div>
             </div>
 
-            <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-indigo-900 text-[11px] flex items-start space-x-2">
-              <FileText className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-sky-50 rounded-xl border border-sky-200 text-sky-900 text-[11px] flex items-start space-x-2">
+              <FileText className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
               <span>
                 <strong>Impressió per a substituts:</strong> Podeu imprimir el plànol d'aula amb les fotos i noms
                 dels alumnes en format A4 per deixar a la carpeta de tutoria o al docent de substitució.
@@ -641,7 +641,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'COOPERATIU',
         category: 'COOPERATIU',
         badge: 'Nou · Metodologia',
-        badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+        badgeColor: 'bg-sky-100 text-sky-900 border-sky-200',
         icon: Users,
         title: '7. Equips de Treball Cooperatiu, Rols i Targetes d’Equip',
         subtitle: 'Generador automàtic d’equips equilibrats, rols Kagan/Pujolàs i connexió amb el plànol d’aula.',
@@ -684,9 +684,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </ol>
               </div>
 
-              <div className="p-4 bg-purple-50/70 rounded-2xl border border-purple-200 space-y-2">
-                <span className="font-bold text-purple-950 text-xs block">Rols Cooperatius Oficials:</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-purple-900">
+              <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-2">
+                <span className="font-bold text-sky-950 text-xs block">Rols Cooperatius Oficials:</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-sky-900">
                   <div>👑 <strong>Coordinador/a:</strong> Condueix l'activitat i controla el temps.</div>
                   <div>✍️ <strong>Secretari/ària:</strong> Anota les conclusions i lliuraments.</div>
                   <div>📢 <strong>Portaveu:</strong> Comunica les preguntes i resultats al mestre/a.</div>
@@ -769,7 +769,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
                   <span className="font-bold text-slate-900 text-xs">Exemple 2: Descartar la nota més baixa</span>
-                  <code className="text-[11px] font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-purple-800">
+                  <code className="text-[11px] font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-900">
                     MAX(A1, A2, A3)
                   </code>
                   <p className="text-slate-600 text-[10px]">
@@ -963,9 +963,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </p>
               </div>
 
-              <div className="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-200 space-y-1">
-                <span className="font-bold text-indigo-950 text-xs">Fusió intel·ligent sense pèrdua de dades:</span>
-                <p className="text-indigo-900 text-[11px] leading-relaxed">
+              <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
+                <span className="font-bold text-sky-950 text-xs">Fusió intel·ligent sense pèrdua de dades:</span>
+                <p className="text-sky-900 text-[11px] leading-relaxed">
                   Si el tutor i l'especialista estan posant notes alhora a activitats diferents, l'algorisme de
                   resolució natiu integra les dues feines de manera harmoniosa sense sobreescriure ni perdre cap
                   qualificació.
@@ -1092,7 +1092,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs flex items-center space-x-1.5">
-                  <Upload className="w-4 h-4 text-indigo-600" />
+                  <Upload className="w-4 h-4 text-sky-700" />
                   <span>Restaurar Còpia en un altre ordinador</span>
                 </span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
@@ -1306,14 +1306,14 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         </div>
 
         {/* Targeta de Privadesa RGPD */}
-        <div className="bg-white rounded-3xl p-6 border border-indigo-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-sky-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center shadow-xs">
-                <Shield className="w-6 h-6 text-indigo-600" />
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-sky-800 flex items-center justify-center shadow-xs">
+                <Shield className="w-6 h-6 text-sky-700" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-sky-800 uppercase tracking-wider block">
                   Privadesa, Seguretat i RGPD
                 </span>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -1326,12 +1326,12 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <strong>Cap dada d'alumnat no s'envia mai a servidors privats de tercers.</strong> Tot es guarda
               localment al vostre dispositiu (<code className="text-[10px] bg-slate-100 px-1 py-0.5 rounded font-mono">IndexedDB</code>)
               i, si activau la sincronització, a la vostra pròpia unitat de Google Drive del compte oficial del
-              professorat (ex: <code className="text-[10px] bg-indigo-50 text-indigo-700 px-1 py-0.5 rounded font-mono">@educaib.eu</code>).
+              professorat (ex: <code className="text-[10px] bg-sky-50 text-sky-800 px-1 py-0.5 rounded font-mono">@educaib.eu</code>).
             </p>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
-            <span className="flex items-center space-x-1 text-indigo-800 font-bold">
+            <span className="flex items-center space-x-1 text-sky-900 font-bold">
               <Check className="w-3.5 h-3.5 text-emerald-600" />
               <span>Compliment de la LOPDGDD i el RGPD Escolar</span>
             </span>

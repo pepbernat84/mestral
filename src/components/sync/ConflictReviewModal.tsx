@@ -9,6 +9,7 @@
  */
 
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { AlertTriangle, RefreshCw, CheckCircle, X } from '../icons/Icons';
 import { nativeDb } from '../../db/native-db';
 import { Grade } from '../../types/models';
@@ -88,7 +89,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200 text-slate-800">
         {/* Capçalera */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between bg-amber-50">
@@ -104,7 +105,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0">
+          <button aria-label="Tancar" onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -204,6 +205,6 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

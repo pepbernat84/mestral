@@ -242,10 +242,10 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
       <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <FileSpreadsheet size={13} className="text-purple-600" />
+            <FileSpreadsheet size={13} className="text-sky-700" />
             Activitats & Càrrega
           </span>
-          <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
             {filteredActivities.reduce((acc, a) => acc + (a.weight || 1), 0)}x Pes
           </span>
         </div>
@@ -257,8 +257,8 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
             </span>
             <span className="text-xs text-slate-600 font-semibold">tasques visibles</span>
           </div>
-          <div className="flex items-center gap-1 text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-1 rounded-lg border border-purple-100">
-            <Check size={11} className="text-purple-600" />
+          <div className="flex items-center gap-1 text-[10px] font-semibold text-sky-800 bg-sky-50 px-2 py-1 rounded-lg border border-sky-100">
+            <Check size={11} className="text-sky-700" />
             <span>Ponderat</span>
           </div>
         </div>

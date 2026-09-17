@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus } from '../icons/Icons';
 import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getGroupSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
@@ -153,8 +154,8 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="edit-activity-title" className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div className="flex items-center space-x-2.5">
@@ -288,12 +289,12 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 onClick={() => setEvaluationType('RUBRIC')}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'RUBRIC'
-                    ? 'border-purple-500 bg-purple-50/70 text-purple-900 ring-2 ring-purple-400/30 font-bold shadow-2xs'
+                    ? 'border-sky-600 bg-sky-50/70 text-sky-900 ring-2 ring-sky-500/30 font-bold shadow-2xs'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >
                 <div className="flex items-center space-x-1.5">
-                  <Award className="w-4 h-4 text-purple-600" />
+                  <Award className="w-4 h-4 text-sky-700" />
                   <span className="font-bold text-xs">Rúbrica</span>
                 </div>
                 <span className="text-[10px] text-slate-500">Matriu multicriteri a mida</span>
@@ -487,6 +488,6 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

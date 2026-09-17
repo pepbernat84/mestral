@@ -290,7 +290,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       case 'QUALITATIVE':
         return <Tag className="w-3.5 h-3.5 text-emerald-600" />;
       case 'RUBRIC':
-        return <Award className="w-3.5 h-3.5 text-purple-600" />;
+        return <Award className="w-3.5 h-3.5 text-sky-700" />;
       case 'CALCULATED':
         return <Calculator className="w-3.5 h-3.5 text-cyan-600" />;
     }
@@ -666,7 +666,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                         isCalculated
                           ? 'bg-cyan-50/70 hover:bg-cyan-100/80'
                           : isColActive
-                          ? 'bg-indigo-100/70 text-indigo-950 border-indigo-300'
+                          ? 'bg-sky-100/70 text-sky-950 border-sky-300'
                           : 'bg-slate-50 hover:bg-sky-50'
                       }`}
                       onMouseEnter={() => setHoveredColId(activity.id)}
@@ -753,7 +753,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   <tr
                     key={student.id}
                     style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${virtualRow.start}px)`, gridTemplateColumns }}
-                    className={`grid transition-colors ${isRowHovered ? 'bg-indigo-50/40' : 'hover:bg-slate-50/30'}`}
+                    className={`grid transition-colors ${isRowHovered ? 'bg-sky-50/40' : 'hover:bg-slate-50/30'}`}
                     onMouseEnter={() => setHoveredRowId(student.id)}
                     onMouseLeave={() => setHoveredRowId(null)}
                   >
@@ -761,7 +761,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     <td
                       onClick={() => setInspectedStudent(student)}
                       className={`p-2.5 sticky left-0 z-20 border-r border-slate-200 font-medium cursor-pointer transition-colors ${
-                        isRowHovered ? 'bg-indigo-50/90 text-indigo-950 shadow-xs' : 'bg-white text-slate-800 hover:bg-slate-50'
+                        isRowHovered ? 'bg-sky-50/90 text-sky-950 shadow-xs' : 'bg-white text-slate-800 hover:bg-slate-50'
                       }`}
                       title="Fes clic per obrir l'Inspector d'Alumne"
                     >
@@ -770,7 +770,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <span className="text-[10px] text-slate-400 w-4 font-mono select-none font-semibold">{sIdx + 1}.</span>
                           <StudentAvatar student={student} size="md" />
                           <div className="truncate min-w-0">
-                            <div className="font-extrabold text-sm text-slate-900 truncate leading-tight group-hover:text-indigo-700 transition" title={student.fullName}>
+                            <div className="font-extrabold text-sm text-slate-900 truncate leading-tight group-hover:text-sky-800 transition" title={student.fullName}>
                               {student.fullName}
                             </div>
                             {student.gestibId && (
@@ -828,9 +828,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             isCellSaving
                               ? 'bg-emerald-50/80 ring-2 ring-emerald-400/70 z-10'
                               : isCrosshair
-                              ? 'bg-indigo-100/80 ring-2 ring-indigo-400/50 z-10'
+                              ? 'bg-sky-100/80 ring-2 ring-sky-500/50 z-10'
                               : isCrosshairBeam
-                              ? 'bg-indigo-50/50'
+                              ? 'bg-sky-50/50'
                               : isCalculated
                               ? 'bg-cyan-50/20'
                               : ''
@@ -881,14 +881,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                                   },
                                 })
                               }
-                              className="w-full h-full flex items-center justify-center p-1 hover:bg-purple-50 transition rounded-lg"
+                              className="w-full h-full flex items-center justify-center p-1 hover:bg-sky-50 transition rounded-lg"
                             >
                               {val?.type === 'RUBRIC' ? (
-                                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-800 border border-purple-200">
+                                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-900 border border-sky-200">
                                   {val.percentage}% ({val.totalScore}/{val.maxTotalScore})
                                 </span>
                               ) : (
-                                <span className="text-slate-300 text-xs hover:text-purple-600 font-medium">
+                                <span className="text-slate-300 text-xs hover:text-sky-700 font-medium">
                                   + Rúbrica
                                 </span>
                               )}

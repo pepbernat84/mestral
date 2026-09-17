@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { ClassroomTemplate } from '../../types/models';
 import {
   getCustomClassroomTemplates,
@@ -108,7 +109,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fadeIn font-sans text-slate-800">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fadeIn font-sans text-slate-800">
       <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -121,7 +122,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
               <p className="text-xs text-slate-500">Dissenya i desa la teva plantilla de taules a mida</p>
             </div>
           </div>
-          <button
+          <button aria-label="Tancar"
             type="button"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-200/50 transition cursor-pointer"
@@ -391,6 +392,6 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

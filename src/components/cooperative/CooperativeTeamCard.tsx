@@ -145,7 +145,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                   value={teamName}
                   onChange={e => setTeamName(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSaveName()}
-                  className="px-2 py-1 text-xs font-black rounded-lg border border-indigo-400 bg-white text-slate-800 outline-none w-full"
+                  className="px-2 py-1 text-xs font-black rounded-lg border border-sky-500 bg-white text-slate-800 outline-none w-full"
                   autoFocus
                 />
                 <button

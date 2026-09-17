@@ -369,13 +369,13 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenRubric(currentStudent, activity)}
-                      className="w-full flex items-center justify-between p-2.5 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl text-xs font-bold text-purple-900 transition cursor-pointer active:scale-98 touch-manipulation"
+                      className="w-full flex items-center justify-between p-2.5 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl text-xs font-bold text-sky-900 transition cursor-pointer active:scale-98 touch-manipulation"
                     >
                       <div className="flex items-center space-x-2">
-                        <Award className="w-4 h-4 text-purple-600" />
+                        <Award className="w-4 h-4 text-sky-700" />
                         <span>Avaluar per Rúbrica</span>
                       </div>
-                      <div className="font-mono font-black text-sm text-purple-950">
+                      <div className="font-mono font-black text-sm text-sky-950">
                         {gradeVal?.type === 'RUBRIC' ? `${gradeVal.totalScore.toFixed(2)} pts` : 'Pendent'}
                       </div>
                     </button>

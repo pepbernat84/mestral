@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Download, Upload, Trash2, MestralLogo, User, Settings, Shield } from '../icons/Icons';
 import { AppSettings, getStoredAppSettings, saveStoredAppSettings, EvaluationType } from '../../types/models';
 import { BackupService } from '../../services/backup/backup-service';
@@ -92,10 +93,10 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header with Brand Logo */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-sky-50/80 via-white to-indigo-50/80">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-sky-50/80 via-white to-sky-50/80">
           <div className="flex items-center space-x-3">
             <MestralLogo size={36} className="shadow-xs" />
             <div>
@@ -110,7 +111,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Tancar"
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition cursor-pointer"
           >
@@ -338,6 +339,6 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
