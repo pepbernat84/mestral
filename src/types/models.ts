@@ -48,7 +48,7 @@ export const SUBJECT_OPTIONS: SubjectOption[] = [
 // 2. EVALUATION TYPES & POLYMORPHIC VALUES
 // ==========================================
 
-export type EvaluationType = 'NUMERIC' | 'QUALITATIVE' | 'RUBRIC' | 'CALCULATED';
+export type EvaluationType = 'NUMERIC' | 'QUALITATIVE' | 'RUBRIC' | 'CALCULATED' | 'ATTENDANCE';
 
 export type QualitativeScaleLevel = 'AE' | 'AN' | 'AS' | 'NA'; // Assolit Excel·lent, Notable, Satisfactori, No Assolit
 
@@ -117,11 +117,20 @@ export interface CalculatedGradeValue {
   breakdown?: string; // Evaluation text e.g. "(8.5 * 0.4) + (7.0 * 0.6) = 7.60"
 }
 
+/**
+ * 2.5 Attendance (control d'assistència diari; no és una qualificació)
+ */
+export interface AttendanceGradeValue {
+  type: 'ATTENDANCE';
+  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+}
+
 export type GradeValue =
   | NumericGradeValue
   | QualitativeGradeValue
   | RubricGradeValue
-  | CalculatedGradeValue;
+  | CalculatedGradeValue
+  | AttendanceGradeValue;
 
 // ==========================================
 // 3. ACTIVITY & RUBRIC CONFIGURATION SCHEMAS
@@ -211,6 +220,13 @@ export interface ClassroomTemplate {
   createdAt: string;
 }
 
+export interface SeatingChartDecorations {
+  doorPosition?: 'none' | 'left-top' | 'left-bottom' | 'right-top' | 'right-bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  windowPosition?: 'none' | 'left' | 'right' | 'top' | 'bottom';
+  boardPosition?: 'none' | 'top' | 'bottom' | 'left' | 'right';
+  teacherDeskPosition?: 'none' | 'top' | 'bottom' | 'left' | 'right';
+}
+
 export interface SeatingChartConfig {
   rows: number;
   cols: number;
@@ -218,6 +234,7 @@ export interface SeatingChartConfig {
   assignments: Record<string, string>; // "row_col" -> studentId
   templateId?: string;
   templateName?: string;
+  decorations?: SeatingChartDecorations;
 }
 
 // ==========================================

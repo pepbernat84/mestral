@@ -57,8 +57,15 @@ self.addEventListener('fetch', event => {
   // directe a la xarxa, sense passar pel worker ni desar-se enlloc.
   if (new URL(request.url).origin !== self.location.origin) return;
 
+  // Si la xarxa tarda més de 2,5 s (wifi d'aula deficient o portal captiu
+  // penjat), recorrem directament a la memòria cau sense fer esperar el docent.
+  const networkTimeoutMs = 2500;
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('NetworkTimeout')), networkTimeoutMs)
+  );
+
   event.respondWith(
-    fetch(request)
+    Promise.race([fetch(request), timeoutPromise])
       .then(response => {
         if (response && response.ok) {
           const copy = response.clone();

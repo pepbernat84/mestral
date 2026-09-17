@@ -158,3 +158,22 @@ for (const [what, re] of [
 ] as [string, RegExp][]) {
   check(`DESPLEGAMENT.md explica: ${what}`, re.test(deployDoc));
 }
+
+// ------------------------------------ Purga d'ordinadors compartits (RGPD)
+// `GoogleAuthService.signOut()` sense argument recarrega la pàgina. Cridat abans
+// de `purgeAllLocalData()`, la recàrrega matava la transacció d'IndexedDB i les
+// dades de l'alumnat es quedaven a l'ordinador de la sala de professors.
+for (const file of [
+  ['src', 'components', 'sync', 'SyncStatusBadge.tsx'],
+  ['src', 'components', 'modals', 'AppSettingsModal.tsx'],
+]) {
+  const source = read(...file).replace(/\/\/.*$/gm, '');
+  const name = file[file.length - 1];
+  const purgeAt = source.indexOf('await purgeAllLocalData()');
+  const reloadAt = source.indexOf('window.location.reload()', purgeAt);
+
+  check(`${name}: la purga s'espera (await) abans de recarregar`,
+    purgeAt !== -1 && reloadAt !== -1 && purgeAt < reloadAt);
+  check(`${name}: cap signOut() amb recàrrega implícita abans de la purga`,
+    !/GoogleAuthService\.signOut\(\s*\)/.test(source.slice(0, purgeAt)));
+}

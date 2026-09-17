@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
-import { X, Check, Plus, Trash2, Edit } from '../icons/Icons';
+import { X, Check, Plus, Trash2, Edit, Users } from '../icons/Icons';
 import { v4 as uuidv4 } from 'uuid';
 
 interface StudentListModalProps {
@@ -136,7 +136,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
-              {students.sort((a, b) => a.fullName.localeCompare(b.fullName)).map(st => (
+              {[...students].sort((a, b) => a.fullName.localeCompare(b.fullName, 'ca')).map(st => (
                 <div key={st.id} className={`flex items-center justify-between p-3 rounded-lg border transition cursor-pointer ${editingStudent?.id === st.id ? 'bg-white border-sky-300 shadow-xs' : 'border-transparent hover:bg-slate-100'}`} onClick={() => handleEditClick(st)}>
                   <div className="truncate pr-4">
                     <div className="font-semibold text-sm text-slate-800 truncate">{st.fullName}</div>

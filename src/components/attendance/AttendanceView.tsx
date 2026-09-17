@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Student, Activity, GradeValue, Group, AttendanceGradeValue } from '../../types/models';
 import { StudentAvatar } from '../common/StudentAvatar';
+import { Calendar } from '../icons/Icons';
 import { createActivity, saveGrade } from '../../db/operations';
 import { useToast } from '../common/Toast';
 
@@ -26,8 +27,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   }, [activities]);
 
   const handleCreateToday = async () => {
-    const todayStr = new Date().toLocaleDateString('ca-ES');
-    await createActivity(group.id, `Assistència ${todayStr}`, 'ALTRES', new Date().toISOString().split('T')[0], 'ALL', 0, 'ATTENDANCE');
+    const today = new Date();
+    const todayStr = today.toLocaleDateString('ca-ES');
+    const term: Activity['term'] = today.getMonth() >= 8 || today.getMonth() === 0 ? 'T1' : today.getMonth() <= 3 ? 'T2' : 'T3';
+    // L'assistència és una activitat amb pes 0: mai entra a la nota final ni a la graella.
+    await createActivity(group.id, {
+      title: `Assistència ${todayStr}`,
+      subject: 'ALTRES',
+      date: today.toISOString().split('T')[0],
+      term,
+      weight: 0,
+      evaluationType: 'ATTENDANCE',
+    });
     success('Llista creada', `S'ha creat el control d'assistència per avui.`);
   };
 
@@ -40,7 +51,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     <div className="space-y-4 max-w-5xl mx-auto pb-12 pt-2">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-gradient-to-r from-emerald-50 to-teal-50 p-5 rounded-3xl border border-emerald-200/60 shadow-sm gap-4">
         <div className="flex items-start gap-4">
-          <span className="text-3xl mt-1">📅</span>
+          <Calendar className="w-7 h-7 mt-1 text-emerald-700" />
           <div>
             <h2 className="text-emerald-900 font-bold text-lg mb-1">Control d'Assistència</h2>
             <p className="text-emerald-800 text-sm leading-relaxed max-w-xl">

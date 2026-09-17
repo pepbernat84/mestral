@@ -6,7 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, KeyIcon, Armchair } from '../icons/Icons';
+import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, KeyIcon, Armchair, Calendar } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
@@ -19,6 +19,9 @@ import { saveGrade } from '../../db/operations';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
+import { ActivityActionsModal } from '../modals/ActivityActionsModal';
+import { ObservationsView } from '../observations/ObservationsView';
+import { AttendanceView } from '../attendance/AttendanceView';
 import { StudentCardView } from './mobile/StudentCardView';
 import { SeatingChart } from '../seating/SeatingChart';
 import { SeatingChartConfig } from '../../types/models';
@@ -36,8 +39,8 @@ interface GradingGridProps {
   userEmail?: string;
   onOpenCooperativeGroups?: () => void;
   onOpenGestibImport?: () => void;
-  externalViewMode?: 'GRID' | 'CARDS' | 'SEATING';
-  onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING') => void;
+  externalViewMode?: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE';
+  onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE') => void;
 }
 
 export const GradingGrid: React.FC<GradingGridProps> = ({
@@ -52,7 +55,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   externalViewMode,
   onViewModeChange,
 }) => {
-  const { error: toastError } = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>('ALL');
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -60,8 +63,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
   const [hoveredColId, setHoveredColId] = useState<string | null>(null);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [actionActivity, setActionActivity] = useState<Activity | null>(null);
   const [reportModalStudentId, setReportModalStudentId] = useState<string | null | undefined>(undefined);
-  const [viewMode, setViewMode] = useState<'GRID' | 'CARDS' | 'SEATING'>(externalViewMode || 'GRID');
+  const [viewMode, setViewMode] = useState<'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE'>(externalViewMode || 'GRID');
 
   useEffect(() => {
     if (externalViewMode && externalViewMode !== viewMode) {
@@ -69,7 +73,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     }
   }, [externalViewMode]);
 
-  const handleSetViewMode = (mode: 'GRID' | 'CARDS' | 'SEATING') => {
+  const handleSetViewMode = (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE') => {
     setViewMode(mode);
     onViewModeChange?.(mode);
   };
@@ -85,6 +89,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   // Filter activities by selected term and subject
   const filteredActivities = activities.filter(a => {
     if (a.isDeleted) return false;
+    if (a.evaluationType === 'ATTENDANCE') return false; // l'assistència té la seva vista, no va a la graella
     if (selectedTerm !== 'ALL' && a.term !== selectedTerm) return false;
     if (selectedSubject !== 'ALL' && a.subject !== selectedSubject) return false;
     return true;
@@ -212,14 +217,27 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const handleSaveGrade = async (
     studentId: string,
     activityId: string,
-    value: GradeValue | null
+    value: GradeValue | null,
+    isUndo = false
   ) => {
     const key = `${studentId}_${activityId}`;
+    const previousValue = resolveGradeValue(studentId, activityId) ?? null;
+    if (JSON.stringify(previousValue) === JSON.stringify(value)) return; // res a canviar
 
     setSavingKeys(prev => new Set(prev).add(key));
     setOptimisticGrades(prev => new Map(prev).set(key, value));
     try {
       await saveGrade(studentId, activityId, group.id, value, undefined, userEmail);
+      // «Desfer» només quan la nota s'esborra o se sobreescriu una d'existent:
+      // en posar-ne una de nova ja hi ha el tick verd, i un avís per cada tecla
+      // seria soroll.
+      if (!isUndo && previousValue !== null) {
+        toastSuccess(
+          value === null ? 'Nota esborrada' : 'Nota substituïda',
+          undefined,
+          { label: 'Desfer', onClick: () => handleSaveGrade(studentId, activityId, previousValue, true) }
+        );
+      }
     } catch (err: any) {
       // Abans l'error només anava a la consola i el valor optimista es quedava a
       // la graella: el docent veia una nota que mai s'havia desat. Ara es desfà
@@ -243,6 +261,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         });
       }, 1200);
     }
+  };
+
+  /** Avaluació massiva d'una columna (des del modal d'accions d'activitat). */
+  const handleBulkGrade = (activityId: string, value: GradeValue, overrideExisting: boolean) => {
+    students.forEach(s => {
+      const existing = resolveGradeValue(s.id, activityId);
+      if (overrideExisting || existing === null || existing === undefined) {
+        handleSaveGrade(s.id, activityId, value);
+      }
+    });
   };
 
   const getSubjectInfo = (subCode?: SubjectType) => {
@@ -405,7 +433,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Cercar alumne/a..."
+              id="student-search-input"
+              placeholder="Cercar alumne/a... (Alt+F)"
               className="text-xs pl-7 pr-6 py-1.5 bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white text-slate-800 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 outline-none w-36 sm:w-44 transition shadow-2xs font-medium placeholder:text-slate-400"
             />
             {searchQuery && (
@@ -470,6 +499,34 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             <span className="hidden sm:inline">Plànol Aula</span>
             <span className="sm:hidden">Plànol</span>
           </button>
+          <button
+            type="button"
+            onClick={() => handleSetViewMode('OBSERVATIONS')}
+            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
+              viewMode === 'OBSERVATIONS'
+                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+            title="Diari d'aula i observacions (Alt+M per canviar de vista)"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Diari d'aula</span>
+            <span className="sm:hidden">Diari</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSetViewMode('ATTENDANCE')}
+            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
+              viewMode === 'ATTENDANCE'
+                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+            title="Control d'assistència"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Assistència</span>
+            <span className="sm:hidden">Llista</span>
+          </button>
         </div>
 
         {/* Right: Actions (Report cards button and Weight summary) */}
@@ -516,6 +573,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           calculateStudentFinalScore={calculateStudentFinalScore}
           onUpdateGroupSeating={handleUpdateGroupSeating}
         />
+      ) : viewMode === 'OBSERVATIONS' ? (
+        <ObservationsView students={students} />
+      ) : viewMode === 'ATTENDANCE' ? (
+        <AttendanceView students={students} activities={activities} group={group} resolveGradeValue={resolveGradeValue} />
       ) : viewMode === 'CARDS' ? (
         <StudentCardView
           students={students}
@@ -600,7 +661,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   return (
                     <th
                       key={activity.id}
-                      onClick={() => setEditingActivity(activity)}
+                      onClick={() => setActionActivity(activity)}
                       className={`p-2.5 text-center font-semibold border-r border-slate-200 cursor-pointer transition-colors group relative ${
                         isCalculated
                           ? 'bg-cyan-50/70 hover:bg-cyan-100/80'
@@ -959,6 +1020,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             }}
           />
         )}
+
+        {/* Accions d'activitat (avaluació massiva / editar) */}
+        <ActivityActionsModal
+          isOpen={!!actionActivity}
+          onClose={() => setActionActivity(null)}
+          activity={actionActivity}
+          group={group}
+          onOpenEdit={(act) => { setActionActivity(null); setEditingActivity(act); }}
+          onBulkGrade={handleBulkGrade}
+        />
 
         {/* Edit Activity & Subject Modal */}
         {editingActivity && (

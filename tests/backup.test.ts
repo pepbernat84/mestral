@@ -4,7 +4,7 @@
  */
 
 import { check, test, assert } from './helpers';
-import { validateBackupPayload } from '../src/services/backup/backup-schema';
+import { validateBackupPayload, validateSyncPayload } from '../src/services/backup/backup-schema';
 import {
   encryptBackup,
   decryptBackup,
@@ -88,11 +88,83 @@ if (result.success) {
     (group as any).customQualitativeLevels?.[0]?.minScoreThreshold === 9.0);
 }
 
+// El correu ve tal qual de GestIB i és informatiu: un valor que no sigui un
+// correu RFC ("-", "sense correu") rebutjava la còpia SENCERA, i el docent es
+// quedava amb un fitxer xifrat que no podia restaurar.
+const withOddEmails = {
+  ...payload,
+  data: {
+    ...payload.data,
+    students: [
+      { ...payload.data.students[0], id: 's-guio', email: '-' },
+      { ...payload.data.students[0], id: 's-text', email: 'sense correu' },
+      { ...payload.data.students[0], id: 's-buit', email: '' },
+    ],
+  },
+};
+const oddEmailResult = validateBackupPayload(withOddEmails);
+check('un correu d\'alumne mal format NO invalida la còpia sencera',
+  oddEmailResult.success, oddEmailResult.success ? '' : (oddEmailResult as any).errors.join(' | '));
+
+// Funcions noves (assistència, decoració del plànol): si no són a l'esquema,
+// o la còpia es rebutja sencera o el camp desapareix en silenci en restaurar.
+const withNewFeatures = {
+  ...payload,
+  data: {
+    ...payload.data,
+    groups: [{ ...payload.data.groups[0], seatingChart: { ...payload.data.groups[0].seatingChart, decorations: { doorPosition: 'right-bottom', windowPosition: 'left' } } }],
+    activities: [...payload.data.activities,
+      { id: 'att1', groupId: 'g-1', title: 'Assistència 17/09/2026', date: '2026-09-17', term: 'T1', weight: 0,
+        evaluationType: 'ATTENDANCE', createdAt: now, updatedAt: now }],
+    grades: [...payload.data.grades,
+      { id: 'gr-att', studentId: 's1', activityId: 'att1', groupId: 'g-1', value: { type: 'ATTENDANCE', status: 'LATE' }, createdAt: now, updatedAt: now }],
+  },
+};
+const newFeaturesResult = validateBackupPayload(withNewFeatures);
+check('una còpia amb control d\'assistència es valida',
+  newFeaturesResult.success, newFeaturesResult.success ? '' : (newFeaturesResult as any).errors.join(' | '));
+if (newFeaturesResult.success) {
+  check("l'estat d'assistència es conserva",
+    (newFeaturesResult.data.data.grades.find(g => g.id === 'gr-att')?.value as any)?.status === 'LATE');
+  check('la decoració del plànol es conserva',
+    (newFeaturesResult.data.data.groups[0].seatingChart as any)?.decorations?.doorPosition === 'right-bottom');
+}
+
 check('una còpia malmesa segueix sent rebutjada',
   !validateBackupPayload({
     version: '1', app: 'Mestral',
     data: { groups: [{ id: 'x' }], students: [], activities: [], grades: [] },
   }).success);
+
+// ==========================================
+// Fitxer de sincronització de Google Drive
+// ==========================================
+// Pot venir compartit per un altre docent o haver estat alterat a Drive: abans
+// s'escrivia a IndexedDB tal qual, sense mirar-lo.
+
+const syncPayload = {
+  version: 1,
+  groupId: 'g-1', groupName: '6è A', academicYear: '2025-2026',
+  lastSyncedAt: now, syncedBy: 'mestre@educaib.eu', deviceOrigin: 'device_abc',
+  entities: {
+    group: payload.data.groups[0],
+    students: payload.data.students,
+    activities: payload.data.activities,
+    grades: payload.data.grades,
+  },
+};
+const syncOk = validateSyncPayload(syncPayload);
+check('un fitxer de Drive ben format es valida',
+  syncOk.success, syncOk.success ? '' : (syncOk as any).errors.join(' | '));
+
+check('un fitxer de Drive amb entitats malformades es rebutja',
+  !validateSyncPayload({ ...syncPayload, entities: { ...syncPayload.entities, students: [{ id: 42 }] } }).success);
+check('una foto que no sigui una imatge (p. ex. javascript:) es rebutja',
+  !validateSyncPayload({
+    ...syncPayload,
+    entities: { ...syncPayload.entities, students: [{ ...payload.data.students[0], avatarUrl: 'javascript:alert(1)' }] },
+  }).success);
+check('un fitxer que no és de Mestral es rebutja', !validateSyncPayload({ hello: 'world' }).success);
 
 // ==========================================
 // Xifrat

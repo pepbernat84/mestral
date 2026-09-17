@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Edit, Zap, Check, Hash, Tag, Award } from '../icons/Icons';
+import { X, Edit, Zap, Hash, Tag } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 
 interface ActivityActionsModalProps {

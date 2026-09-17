@@ -159,7 +159,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   if (!isOpen || !student) return null;
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
@@ -167,19 +167,20 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
       />
 
       {/* Drawer Panel */}
-      <div className="fixed inset-y-0 right-0 w-full sm:w-[430px] bg-white shadow-2xl border-l border-slate-200 flex flex-col z-50 animate-in slide-in-from-right duration-300">
+      <div role="dialog" aria-modal="true" aria-labelledby="inspector-title" className="fixed inset-y-0 right-0 w-full sm:w-[430px] bg-white shadow-2xl border-l border-slate-200 flex flex-col z-50 animate-in slide-in-from-right duration-300">
         {/* Drawer Header */}
         <div className="p-4 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <span className="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block animate-pulse" />
-            <h2 className="text-xs font-black uppercase tracking-widest text-slate-600">
+            <h2 id="inspector-title" className="text-xs font-black uppercase tracking-widest text-slate-600">
               Inspector d'Alumne
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
+            aria-label="Tancar inspector"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-500 transition cursor-pointer"
             title="Tancar inspector (Esc)"
           >
             <X size={18} />
@@ -365,6 +366,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
             </div>
 
             <textarea
+              aria-label="Observacions pedagògiques"
               value={notes}
               onChange={handleNotesChange}
               placeholder="Afegeix notes de seguiment, observacions d'acompanyament tutorial, adaptacions o comentaris per a la junta d'avaluació..."

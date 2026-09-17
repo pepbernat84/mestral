@@ -17,7 +17,8 @@ import {
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { EmptyState } from '../../common/EmptyState';
 import { NumericCell } from '../cells/NumericCell';
-import { FileText, Award, Calculator, Check, KeyIcon } from '../../icons/Icons';
+import { FileText, Award, Calculator, Check, KeyIcon, TrendingUp } from '../../icons/Icons';
+import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 interface StudentCardViewProps {
   students: Student[];
@@ -165,6 +166,48 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Evolució de qualificacions (mini gràfic de barres, escala 0-10 normalitzada) */}
+        {(() => {
+          const scoreData = activities
+            .filter(a => a.evaluationType !== 'CALCULATED' && a.evaluationType !== 'ATTENDANCE' && !a.isDeleted)
+            .map(a => ({
+              code: activityCodeMap.get(a.id) || '',
+              title: a.title,
+              score: normalizeGradeScore(resolveGradeValue(currentStudent.id, a.id), a),
+            }))
+            .filter((d): d is { code: string; title: string; score: number } => d.score !== null);
+
+          if (scoreData.length < 2) return null;
+
+          return (
+            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col h-32 relative">
+              <h4 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5 text-sky-600" />
+                Evolució de qualificacions
+              </h4>
+              <div className="flex-1 flex items-end justify-between gap-1 sm:gap-2 relative">
+                <div className="absolute inset-0 pointer-events-none opacity-30">
+                  <div className="border-t border-slate-300 w-full h-1/2"></div>
+                  <div className="border-t border-slate-300 w-full h-1/2"></div>
+                </div>
+                {scoreData.map((d, i) => {
+                  const height = Math.max(5, (d.score / 10) * 100);
+                  const isPass = d.score >= 5;
+                  return (
+                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1 group relative z-10" title={`${d.title}: ${d.score.toFixed(1)}`}>
+                      <div
+                        className={`w-full max-w-[40px] rounded-t-sm transition-all duration-300 ${isPass ? 'bg-sky-500' : 'bg-rose-400'}`}
+                        style={{ height: `${Math.min(height, 100)}%` }}
+                      />
+                      <div className="text-[11px] text-slate-500 truncate w-full text-center font-medium">{d.code}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* 2. Vertical Activity Grade Cards List */}

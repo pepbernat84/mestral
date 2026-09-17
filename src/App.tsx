@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { nativeDb, useNativeLiveQuery } from './db/native-db';
-import { seedCompleteDemoData } from './db/demo-data';
+import { seedCompleteDemoData, DEMO_GROUP_ID } from './db/demo-data';
 import { ensureActivityCodes, saveGrade } from './db/operations';
 import { Group, Student, Activity, Grade } from './types/models';
 import { GoogleAuthService, GoogleUserInfo } from './services/gdrive/auth';
@@ -31,6 +31,7 @@ import { GradeValue, CooperativeGroupSet, CooperativeTeam } from './types/models
 import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphone } from './components/icons/Icons';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
+import { PasswordDialogHost } from './components/common/PasswordDialog';
 
 
 // ==========================================
@@ -102,10 +103,8 @@ const AppInner: React.FC = () => {
       toastError('Error de Base de Dades Local', msg);
     };
     window.addEventListener('mestral-db-error', handleDbError);
-    window.addEventListener('notes-catilena-db-error', handleDbError);
     return () => {
       window.removeEventListener('mestral-db-error', handleDbError);
-      window.removeEventListener('notes-catilena-db-error', handleDbError);
     };
   }, [toastError]);
 
@@ -135,8 +134,12 @@ const AppInner: React.FC = () => {
   // ---- Backup handlers with Toast feedback ----
   const handleExportBackup = useCallback(async () => {
     try {
-      await BackupService.exportBackup();
-      success('Còpia de seguretat exportada', 'El fitxer xifrat s\'ha descarregat correctament.');
+      // En cancel·lar el diàleg de contrasenya no s'ha descarregat res: abans
+      // es mostrava igualment «exportada correctament», cosa que enganyava el docent.
+      const exported = await BackupService.exportBackup();
+      if (exported) {
+        success('Còpia de seguretat exportada', 'El fitxer xifrat s\'ha descarregat correctament.');
+      }
     } catch (err: any) {
       toastError('Error en exportar la còpia', err?.message);
     }
@@ -203,16 +206,10 @@ const AppInner: React.FC = () => {
   }, [selectedGroupId]);
 
   
-  // Auto-seed for presentation if db is empty.
-  // Només quan la consulta ha resolt de veritat (isDbReady): en cas contrari el primer
-  // render, on `groups` encara és buit per definició, sembraria la demo sobre dades reals.
-  useEffect(() => {
-    if (isDbReady && groups.length === 0 && !localStorage.getItem('hasAutoSeeded')) {
-      localStorage.setItem('hasAutoSeeded', 'true');
-      handleSeedDemoData();
-    }
-  }, [isDbReady, groups]);
-
+  // La classe de demostració només es carrega quan el docent ho demana des de
+  // la pantalla de benvinguda. Abans es sembrava sola al primer accés i un
+  // docent nou es trobava una classe amb alumnes inventats, on podia començar
+  // a posar notes de veritat.
   const handleSeedDemoData = async () => {
     const demoGroupId = await seedCompleteDemoData();
     setSelectedGroupId(demoGroupId);
@@ -224,7 +221,7 @@ const AppInner: React.FC = () => {
    * les notes que el docent hagi posat dins la demo sí que es perden.
    */
   const handleReloadDemoData = async () => {
-    const hasDemoGroup = groups.some(g => g.id === 'demo-group-1');
+    const hasDemoGroup = groups.some(g => g.id === DEMO_GROUP_ID);
     if (
       hasDemoGroup &&
       !window.confirm(
@@ -407,6 +404,9 @@ const AppInner: React.FC = () => {
         <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 print:p-0 print:m-0 print:overflow-visible">
           {currentView === 'INSTRUCTIONS' ? (
             <InstructionsPage onBackToGrading={() => setCurrentView('GRADING')} />
+          ) : !isDbReady ? (
+            // IndexedDB encara no ha respost: ni benvinguda (semblaria buida) ni graella.
+            <div className="flex items-center justify-center h-full text-xs text-slate-400">Carregant el quadern...</div>
           ) : groups.length === 0 ? (
             <div className="max-w-xl mx-auto mt-16 bg-white rounded-3xl p-8 border border-slate-200 shadow-xl text-center space-y-6 relative overflow-hidden">
               {/* Decorative accent top line */}
@@ -449,6 +449,12 @@ const AppInner: React.FC = () => {
                 </button>
               </div>
             </div>
+          ) : !currentGroup ? (
+            // Hi ha grups però encara no n'hi ha cap de seleccionat: passa en el
+            // primer render després de recarregar (F5), abans que l'efecte de dalt
+            // triï el primer grup. Abans es renderitzava la graella amb
+            // `group={currentGroup!}` i l'app petava amb la pantalla en blanc.
+            <div className="flex items-center justify-center h-full text-xs text-slate-400">Carregant el quadern...</div>
           ) : (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -470,14 +476,16 @@ const AppInner: React.FC = () => {
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  <button
-                    onClick={handleReloadDemoData}
-                    className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition shadow-2xs"
-                    title="Recarregar la classe de demostració 6è A (no afecta les teves altres classes)"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Recarregar Demo 6è A</span>
-                  </button>
+                  {currentGroup.id === DEMO_GROUP_ID && (
+                    <button
+                      onClick={handleReloadDemoData}
+                      className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition shadow-2xs"
+                      title="Recarregar la classe de demostració 6è A (no afecta les teves altres classes)"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Recarregar Demo 6è A</span>
+                    </button>
+                  )}
 
                   {students.length > 0 && (
                     <button
@@ -492,7 +500,7 @@ const AppInner: React.FC = () => {
               </div>
 
               <GradingGrid
-                group={currentGroup!}
+                group={currentGroup}
                 students={students}
                 activities={activities}
                 grades={grades}
@@ -631,6 +639,8 @@ const AppInner: React.FC = () => {
 export const App: React.FC = () => (
   <ToastProvider>
     <AppInner />
+    {/* Diàleg de contrasenya de les còpies xifrades: sempre muntat, l'usen els serveis */}
+    <PasswordDialogHost />
   </ToastProvider>
 );
 

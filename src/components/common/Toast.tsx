@@ -35,14 +35,16 @@ export interface ToastMessage {
   title: string;
   description?: string;
   durationMs?: number; // default 5000
+  /** Botó d'acció opcional (p. ex. «Desfer») */
+  action?: { label: string; onClick: () => void };
 }
 
 interface ToastContextValue {
   toast: (msg: Omit<ToastMessage, 'id'>) => void;
-  success: (title: string, description?: string) => void;
-  error:   (title: string, description?: string) => void;
-  warning: (title: string, description?: string) => void;
-  info:    (title: string, description?: string) => void;
+  success: (title: string, description?: string, action?: ToastMessage['action']) => void;
+  error:   (title: string, description?: string, action?: ToastMessage['action']) => void;
+  warning: (title: string, description?: string, action?: ToastMessage['action']) => void;
+  info:    (title: string, description?: string, action?: ToastMessage['action']) => void;
 }
 
 // ==========================================
@@ -67,7 +69,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toast = useCallback((msg: Omit<ToastMessage, 'id'>) => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const duration = msg.durationMs ?? (msg.variant === 'error' ? 8000 : 5000);
+    const duration = msg.durationMs ?? (msg.variant === 'error' ? 8000 : (msg.action ? 10000 : 5000));
 
     setToasts(prev => {
       // Limit visible stack to 5 toasts
@@ -79,14 +81,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     timers.current.set(id, timer);
   }, [dismiss]);
 
-  const success = useCallback((title: string, description?: string) =>
-    toast({ variant: 'success', title, description }), [toast]);
-  const error   = useCallback((title: string, description?: string) =>
-    toast({ variant: 'error',   title, description }), [toast]);
-  const warning = useCallback((title: string, description?: string) =>
-    toast({ variant: 'warning', title, description }), [toast]);
-  const info    = useCallback((title: string, description?: string) =>
-    toast({ variant: 'info',    title, description }), [toast]);
+  const success = useCallback((title: string, description?: string, action?: ToastMessage['action']) =>
+    toast({ variant: 'success', title, description, action }), [toast]);
+  const error   = useCallback((title: string, description?: string, action?: ToastMessage['action']) =>
+    toast({ variant: 'error',   title, description, action }), [toast]);
+  const warning = useCallback((title: string, description?: string, action?: ToastMessage['action']) =>
+    toast({ variant: 'warning', title, description, action }), [toast]);
+  const info    = useCallback((title: string, description?: string, action?: ToastMessage['action']) =>
+    toast({ variant: 'info',    title, description, action }), [toast]);
 
   // ---- Global unhandled error capture ----
   useEffect(() => {
@@ -232,6 +234,20 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
           <p className="text-[11px] text-slate-600 leading-snug break-words">
             {t.description}
           </p>
+        )}
+        {t.action && (
+          <div className="pt-1.5 pb-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                t.action!.onClick();
+                onDismiss(t.id);
+              }}
+              className="text-[11px] font-bold uppercase tracking-wider text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg transition"
+            >
+              {t.action.label}
+            </button>
+          </div>
         )}
       </div>
 

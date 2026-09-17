@@ -124,8 +124,8 @@ export const RubricModal: React.FC<RubricModalProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="rubric-modal-title" className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center space-x-3">
@@ -133,13 +133,14 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-800">{activityTitle}</h3>
+              <h3 id="rubric-modal-title" className="text-lg font-bold text-slate-800">{activityTitle}</h3>
               <p className="text-xs text-slate-500">Alumne/a: <span className="font-semibold text-slate-800">{studentName}</span></p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 transition"
+            aria-label="Tancar"
+            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-purple-500 transition"
           >
             <X className="w-5 h-5" />
           </button>

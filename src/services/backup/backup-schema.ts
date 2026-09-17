@@ -20,7 +20,7 @@ const termSchema    = z.enum(['T1', 'T2', 'T3']);
 // ⚠️ IMPORTANT: aquest fitxer ha de reflectir EXACTAMENT src/types/models.ts.
 // Zod elimina les claus que no estiguin declarades: qualsevol camp nou del model
 // que no s'afegeixi aquí desapareixerà en silenci en restaurar una còpia de seguretat.
-const evalTypeSchema = z.enum(['NUMERIC', 'QUALITATIVE', 'RUBRIC', 'CALCULATED']);
+const evalTypeSchema = z.enum(['NUMERIC', 'QUALITATIVE', 'RUBRIC', 'CALCULATED', 'ATTENDANCE']);
 
 
 const subjectSchema = z.string().max(64).optional();
@@ -45,6 +45,13 @@ const seatingChartSchema = z.object({
   assignments:  z.record(z.string().max(32), z.string().max(128)),
   templateId:   z.string().max(128).optional(),
   templateName: z.string().max(256).optional(),
+  // Porta, finestres, pissarra i taula del docent (Group.seatingChart.decorations)
+  decorations: z.object({
+    doorPosition:        z.string().max(16).optional(),
+    windowPosition:      z.string().max(16).optional(),
+    boardPosition:       z.string().max(16).optional(),
+    teacherDeskPosition: z.string().max(16).optional(),
+  }).optional(),
 });
 
 // Equips cooperatius (Group.cooperativeSets)
@@ -193,11 +200,17 @@ const calculatedGradeValueSchema = z.object({
   breakdown: z.string().max(2048).optional(),
 });
 
+const attendanceGradeValueSchema = z.object({
+  type:   z.literal('ATTENDANCE'),
+  status: z.enum(['PRESENT', 'ABSENT', 'LATE', 'EXCUSED']),
+});
+
 const gradeValueSchema = z.discriminatedUnion('type', [
   numericGradeValueSchema,
   qualitativeGradeValueSchema,
   rubricGradeValueSchema,
   calculatedGradeValueSchema,
+  attendanceGradeValueSchema,
 ]);
 
 export const gradeSchema = baseEntitySchema.extend({

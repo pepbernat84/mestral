@@ -3,6 +3,7 @@ import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
 import { StudentAvatar } from '../common/StudentAvatar';
+import { FileText } from '../icons/Icons';
 
 interface ObservationsViewProps {
   students: Student[];
@@ -52,7 +53,7 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students }) 
   return (
     <div className="space-y-4 max-w-4xl mx-auto pb-12 pt-2">
       <div className="bg-gradient-to-r from-amber-50 to-orange-50 p-5 rounded-3xl border border-amber-200/60 shadow-sm flex items-start gap-4">
-        <span className="text-3xl mt-1">📝</span>
+        <FileText className="w-7 h-7 mt-1 text-amber-700" />
         <div>
           <h2 className="text-amber-900 font-bold text-lg mb-1">Diari d'Aula i Observacions</h2>
           <p className="text-amber-800 text-sm leading-relaxed">

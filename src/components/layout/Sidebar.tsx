@@ -24,6 +24,7 @@ import {
   LogIn,
   X,
   Armchair,
+  Calendar,
 } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleUserInfo } from '../../services/gdrive/auth';
@@ -34,8 +35,8 @@ export interface SidebarProps {
   groups: Group[];
   selectedGroupId: string | null;
   currentView: 'GRADING' | 'INSTRUCTIONS';
-  activeSection?: 'GRID' | 'SEATING' | 'CARDS';
-  onSectionChange?: (section: 'GRID' | 'SEATING' | 'CARDS') => void;
+  activeSection?: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE';
+  onSectionChange?: (section: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE') => void;
   onViewChange: (view: 'GRADING' | 'INSTRUCTIONS') => void;
   onSelectGroup: (id: string) => void;
   onOpenNewGroup: () => void;
@@ -277,6 +278,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Armchair className="w-[18px] h-[18px] shrink-0" />
               {!isCollapsed && <span>Plànol d'Aula</span>}
+            </button>
+            {/* Diari d'aula (observacions) */}
+            <button
+              type="button"
+              onClick={() => {
+                onViewChange('GRADING');
+                onSectionChange?.('OBSERVATIONS');
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                currentView === 'GRADING' && activeSection === 'OBSERVATIONS'
+                  ? 'bg-sky-600 text-white shadow-md'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+              } ${isCollapsed ? 'justify-center px-0' : ''}`}
+              title="Diari d'aula i observacions"
+            >
+              <FileText size={18} className="shrink-0" />
+              {!isCollapsed && <span>Diari d'aula</span>}
+            </button>
+            {/* Assistència */}
+            <button
+              type="button"
+              onClick={() => {
+                onViewChange('GRADING');
+                onSectionChange?.('ATTENDANCE');
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                currentView === 'GRADING' && activeSection === 'ATTENDANCE'
+                  ? 'bg-sky-600 text-white shadow-md'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+              } ${isCollapsed ? 'justify-center px-0' : ''}`}
+              title="Control d'assistència"
+            >
+              <Calendar size={18} className="shrink-0" />
+              {!isCollapsed && <span>Assistència</span>}
             </button>
 
             {/* Equips Cooperatius */}

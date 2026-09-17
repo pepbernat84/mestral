@@ -7,6 +7,7 @@ import { nativeDb } from './native-db';
 import { Group, Student, Activity, Grade, GradeValue } from '../types/models';
 import { GestibParsedStudent } from '../types/gestib';
 import { nextActivityCode, activitiesNeedingCode } from '../services/calculations/activity-codes';
+import { gradeCellKey } from '../services/gdrive/grade-dedupe';
 
 // Helper for standard ISO timestamps
 const nowISO = () => new Date().toISOString();
@@ -189,7 +190,10 @@ export async function saveGrade(
           isDeleted: false,
         }
       : {
-          id: generateUUID(),
+          // Id determinista per cel·la: si dos dispositius creen la mateixa nota
+          // abans de sincronitzar, el motor de fusió la veu com UNA entitat i
+          // aplica LWW en lloc de xocar amb l'índex únic `student_activity`.
+          id: gradeCellKey(studentId, activityId),
           studentId,
           activityId,
           groupId,
