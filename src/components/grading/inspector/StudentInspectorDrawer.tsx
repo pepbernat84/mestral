@@ -319,7 +319,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                         <span>·</span>
                         <span>{activity.date}</span>
                         <span>·</span>
-                        <span>x{activity.weight || 1}</span>
+                        <span>x{activity.weight ?? 1}</span>
                       </div>
                     </div>
 

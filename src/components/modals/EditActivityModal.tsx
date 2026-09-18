@@ -35,7 +35,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   const [subject, setSubject] = useState<SubjectType>(activity.subject || 'MATES');
   const [date, setDate] = useState(activity.date);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(activity.term || 'T1');
-  const [weight, setWeight] = useState<number>(activity.weight || 1);
+  const [weight, setWeight] = useState<number>(activity.weight ?? 1); // `??`: un pes 0 (columna calculada) no ha de tornar a 1 en editar
   const [evaluationType, setEvaluationType] = useState<EvaluationType>(activity.evaluationType || 'NUMERIC');
   const [maxScore, setMaxScore] = useState<number>(activity.config?.numericConfig?.maxScore || 10);
   const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>(() =>
@@ -58,7 +58,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       setSubject(activity.subject || 'MATES');
       setDate(activity.date);
       setTerm(activity.term || 'T1');
-      setWeight(activity.weight || 1);
+      setWeight(activity.weight ?? 1);
       setEvaluationType(activity.evaluationType || 'NUMERIC');
       setMaxScore(activity.config?.numericConfig?.maxScore || 10);
       setFormula(activity.config?.calculatedConfig?.formula || '');

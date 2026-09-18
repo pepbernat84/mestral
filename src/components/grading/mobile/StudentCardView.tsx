@@ -252,7 +252,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                       <span>{sub.shortLabel}</span>
                     </span>
                     <span className="text-[11px] font-semibold text-slate-600">
-                      · {activity.term} · x{activity.weight || 1}
+                      · {activity.term} · x{activity.weight ?? 1}
                     </span>
                   </div>
 

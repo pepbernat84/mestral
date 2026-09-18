@@ -16,6 +16,7 @@ interface NewActivityModalProps {
   isOpen: boolean;
   onClose: () => void;
   group: Group;
+  /** Si no es passa, es dedueix de la data d'avui (setembre-desembre T1, gener-març T2, abril-agost T3). */
   defaultTerm?: 'T1' | 'T2' | 'T3';
   defaultSubject?: SubjectType;
   existingActivities?: Activity[];
@@ -26,7 +27,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   isOpen,
   onClose,
   group,
-  defaultTerm = 'T2',
+  defaultTerm,
   defaultSubject = 'MATES',
   existingActivities = [],
   onCreated,
@@ -34,7 +35,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState<SubjectType>(defaultSubject);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(defaultTerm);
+  const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(defaultTerm ?? termForDate(new Date()));
   const [weight, setWeight] = useState<number>(1);
   const [evaluationType, setEvaluationType] = useState<EvaluationType>('NUMERIC');
   const [maxScore, setMaxScore] = useState<number>(10);
@@ -50,9 +51,25 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      // Cada obertura comença de zero: abans el modal recordava el tipus «Rúbrica»
+      // (i la seva configuració) de l'activitat anterior i confonia el docent.
       setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))));
+      setEvaluationType('NUMERIC');
+      setWeight(1);
+      setFormula('');
+      setDate(new Date().toISOString().split('T')[0]);
+      setTerm(defaultTerm ?? termForDate(new Date()));
     }
-  }, [isOpen, group]);
+  }, [isOpen, group, defaultTerm]);
+
+  // Les columnes calculades no entren a la nota final per defecte: ja combinen
+  // altres columnes, i amb pes 1 es comptaven dues vegades (la nota i les que
+  // la formen). El docent pot posar-hi pes si vol que sí que hi compti.
+  const handleTypeChange = (type: EvaluationType) => {
+    setEvaluationType(type);
+    if (type === 'CALCULATED' && weight === 1) setWeight(0);
+    if (type !== 'CALCULATED' && weight === 0) setWeight(1);
+  };
 
   // Tokens per a les fórmules, amb els MATEIXOS codis estables que la graella.
   const availableTokens: AvailableActivityToken[] = useMemo(() => {
@@ -139,6 +156,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
               <input
                 type="text"
                 required
+                data-autofocus
                 placeholder="Ex: Control de Fraccions, Projecte Medi, Nota Mitjana..."
                 value={title}
                 onChange={e => setTitle(e.target.value)}
@@ -190,6 +208,11 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                 />
                 <span className="text-[11px] text-slate-500 font-semibold shrink-0">x{weight}</span>
               </div>
+              {evaluationType === 'CALCULATED' && (
+                <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                  Pes 0: la columna es mostra però no entra a la nota final (les activitats que combina ja hi compten).
+                </p>
+              )}
             </div>
 
             <div>
@@ -208,7 +231,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 type="button"
-                onClick={() => setEvaluationType('NUMERIC')}
+                onClick={() => handleTypeChange('NUMERIC')}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'NUMERIC'
                     ? 'border-blue-500 bg-blue-50/70 text-blue-900 ring-2 ring-blue-400/30 font-bold'
@@ -224,7 +247,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
               <button
                 type="button"
-                onClick={() => setEvaluationType('QUALITATIVE')}
+                onClick={() => handleTypeChange('QUALITATIVE')}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'QUALITATIVE'
                     ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 ring-2 ring-emerald-400/30 font-bold'
@@ -240,7 +263,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
               <button
                 type="button"
-                onClick={() => setEvaluationType('RUBRIC')}
+                onClick={() => handleTypeChange('RUBRIC')}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'RUBRIC'
                     ? 'border-sky-600 bg-sky-50/70 text-sky-900 ring-2 ring-sky-500/30 font-bold'
@@ -256,7 +279,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
               <button
                 type="button"
-                onClick={() => setEvaluationType('CALCULATED')}
+                onClick={() => handleTypeChange('CALCULATED')}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'CALCULATED'
                     ? 'border-cyan-500 bg-cyan-50/70 text-cyan-900 ring-2 ring-cyan-400/30 font-bold'
@@ -436,3 +459,11 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
     </ModalOverlay>
   );
 };
+
+/** Trimestre vigent segons la data (curs de setembre a juny). */
+export function termForDate(d: Date): 'T1' | 'T2' | 'T3' {
+  const m = d.getMonth(); // 0 = gener
+  if (m >= 8 || m === 0) return 'T1';   // setembre-desembre (i primers dies de gener)
+  if (m <= 2) return 'T2';              // febrer-març (gener ja és T1 fins a l'avaluació)
+  return 'T3';                          // abril-agost
+}

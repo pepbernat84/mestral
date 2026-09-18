@@ -16,7 +16,7 @@ interface QualitativeCellProps {
   onSave: (val: QualitativeGradeValue | null) => void;
   isSaving?: boolean;
   isFocused?: boolean;
-  onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => void;
+  onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => boolean | void;
 }
 
 export const QualitativeCell: React.FC<QualitativeCellProps> = ({
@@ -100,13 +100,11 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
     setIsOpen(false);
   };
 
-  const navigateNext = (direction: 'down' | 'up' | 'next' | 'prev') => {
+  /** Retorna false si no hi ha cel·la de destí. */
+  const navigateNext = (direction: 'down' | 'up' | 'next' | 'prev'): boolean => {
     if (onNavigate) {
-      if (direction === 'down') onNavigate('down');
-      else if (direction === 'up') onNavigate('up');
-      else if (direction === 'prev') onNavigate('left');
-      else if (direction === 'next') onNavigate('right');
-      return;
+      const map = { down: 'down', up: 'up', prev: 'left', next: 'right' } as const;
+      return onNavigate(map[direction]) !== false;
     }
 
     const currentCell = containerRef.current?.closest('td, th');
@@ -136,7 +134,9 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
           trigger.click();
         }
       }, 50);
+      return true;
     }
+    return false;
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -199,9 +199,9 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
       setIsOpen(false);
       navigateNext('up');
     } else if (e.key === 'Tab') {
-      e.preventDefault();
       setIsOpen(false);
-      navigateNext(e.shiftKey ? 'prev' : 'next');
+      // Sense destí, el Tab natiu surt de la graella (abans quedava atrapat).
+      if (navigateNext(e.shiftKey ? 'prev' : 'next')) e.preventDefault();
     }
   };
 

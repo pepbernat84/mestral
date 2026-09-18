@@ -3,7 +3,7 @@
  * Interactive Classroom Seating Chart Canvas with Custom Templates and In-Place Grading
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Student,
   Activity,
@@ -22,6 +22,7 @@ import {
 import { StudentAvatar } from '../common/StudentAvatar';
 import { Settings, Edit, EyeOff, Eye, Shuffle, ArrowDownAZ, Eraser } from '../icons/Icons';
 import { useToast } from '../common/Toast';
+import { reseatOnTemplateChange } from '../../services/seating/team-placement';
 
 interface SeatingChartProps {
   group: Group;
@@ -62,6 +63,16 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
       decorations: { doorPosition: 'right-bottom', windowPosition: 'left' }
     };
   });
+
+  // Si el plànol del grup canvia des de fora (equips enviats al plànol, una
+  // sincronització amb el co-tutor), l'estat local s'hi posa al dia. Abans es
+  // quedava amb la còpia inicial i les taules semblaven buides fins a recarregar.
+  useEffect(() => {
+    if (group.seatingChart && group.seatingChart !== seatingConfig) {
+      setSeatingConfig(group.seatingChart);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group.seatingChart]);
 
   const [selectedActivityId, setSelectedActivityId] = useState<string>('FINAL');
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
@@ -216,24 +227,26 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   // 6. Apply a template
   const handleApplyTemplate = (tmpl: ClassroomTemplate) => {
     setAvailableTemplates(getAllClassroomTemplates());
-    // Keep assignments that are still in active desks
-    const validAssignments: Record<string, string> = {};
-    const newActiveSet = new Set(tmpl.activeDesks);
-
-    Object.entries(seatingConfig.assignments).forEach(([k, sId]) => {
-      if (newActiveSet.has(k)) {
-        validAssignments[k] = sId;
-      }
-    });
+    // Abans, qui seia en una taula que la plantilla nova no tenia desapareixia
+    // del plànol sense avisar. Ara es reubica a les primeres taules lliures.
+    const { assignments, unseated } = reseatOnTemplateChange(tmpl.activeDesks, seatingConfig.assignments);
 
     updateAndSaveSeating({
+      ...seatingConfig,
       rows: tmpl.rows,
       cols: tmpl.cols,
       activeDesks: tmpl.activeDesks,
-      assignments: validAssignments,
+      assignments,
       templateId: tmpl.id,
       templateName: tmpl.name,
     });
+
+    if (unseated.length > 0) {
+      toastSuccess(
+        'Plantilla aplicada',
+        `${unseated.length} alumne${unseated.length === 1 ? '' : 's'} no ha${unseated.length === 1 ? '' : 'n'} cabut a les taules noves i ${unseated.length === 1 ? 'queda' : 'queden'} a la safata de pendents.`
+      );
+    }
   };
 
   return (
@@ -313,7 +326,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
             <option value="FINAL">Nota final ponderada</option>
             {activities.map(a => (
               <option key={a.id} value={a.id}>
-                {a.title} ({a.term} · x{a.weight || 1})
+                {a.title} ({a.term} · x{a.weight ?? 1})
               </option>
             ))}
           </select>

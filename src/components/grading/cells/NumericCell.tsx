@@ -17,7 +17,10 @@ interface NumericCellProps {
   isEditing?: boolean;
   onStartEdit?: () => void;
   onCloseEdit?: () => void;
-  onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => void;
+  /** Retorna false si no hi ha cel·la de destí (el Tab natiu continua). */
+  onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => boolean | void;
+  /** Avís al docent quan el valor no és vàlid (fora de rang, no numèric). */
+  onInvalid?: (message: string) => void;
 }
 
 export const NumericCell: React.FC<NumericCellProps> = ({
@@ -31,6 +34,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
   onStartEdit,
   onCloseEdit,
   onNavigate,
+  onInvalid,
 }) => {
   const [localIsEditing, setLocalIsEditing] = useState(false);
   const isEditing = controlledIsEditing !== undefined ? controlledIsEditing : localIsEditing;
@@ -39,7 +43,9 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     gradeValue?.score !== undefined ? String(gradeValue.score) : ''
   );
   const inputRef = useRef<HTMLInputElement>(null);
+  const cellRef = useRef<HTMLDivElement>(null);
   const committedRef = useRef(false);
+  const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
@@ -58,24 +64,37 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     }
   }, [isEditing, gradeValue]);
 
-  const commitValue = () => {
+  /**
+   * Desa el valor. Retorna false si NO és vàlid: la cel·la es queda oberta,
+   * marcada en vermell, i el focus no se'n va. Abans, «85» en lloc de «8,5»
+   * es descartava en silenci i el cursor baixava a l'alumne següent: el docent
+   * creia que havia posat la nota.
+   */
+  const commitValue = (): boolean => {
     committedRef.current = true;
     const trimmed = inputValue.trim();
     if (trimmed === '') {
       if (gradeValue !== null) {
         onSave(null);
       }
-      return;
+      return true;
     }
 
     // Support comma or dot as decimal separator
     const parsed = parseFloat(trimmed.replace(',', '.'));
     if (isNaN(parsed) || parsed < 0 || parsed > maxScore) {
-      // Invalid, reset to original score
-      setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
-      return;
+      committedRef.current = false;
+      const message = isNaN(parsed)
+        ? `«${trimmed}» no és un nombre.`
+        : `La nota ha d'estar entre 0 i ${maxScore}.`;
+      setInvalidMessage(message);
+      onInvalid?.(message);
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      return false;
     }
 
+    setInvalidMessage(null);
     const newScore = Math.round(parsed * 100) / 100;
     if (gradeValue?.score !== newScore) {
       onSave({
@@ -84,6 +103,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         maxScore,
       });
     }
+    return true;
   };
 
   const handleBlur = () => {
@@ -91,53 +111,46 @@ export const NumericCell: React.FC<NumericCellProps> = ({
       committedRef.current = false;
       return;
     }
-    commitValue();
+    // En sortir amb el ratolí, un valor invàlid es descarta (torna a l'original).
+    if (!commitValue()) {
+      setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
+      setInvalidMessage(null);
+    }
     setLocalIsEditing(false);
     onCloseEdit?.();
   };
 
+  /** Tanca l'edició i navega; si no hi ha destí, deixa passar l'esdeveniment natiu. */
+  const commitAndMove = (e: React.KeyboardEvent, direction: 'up' | 'down' | 'left' | 'right', alwaysPrevent: boolean) => {
+    if (!commitValue()) {
+      e.preventDefault();
+      return;
+    }
+    setLocalIsEditing(false);
+    onCloseEdit?.();
+    const moved = onNavigate?.(direction);
+    if (alwaysPrevent || moved !== false) e.preventDefault();
+    // Sense destí (última fila), el focus es queda a la cel·la en lloc de
+    // perdre's al <body>: el docent pot continuar amb les fletxes.
+    if (moved === false && alwaysPrevent) setTimeout(() => cellRef.current?.focus(), 0);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
-      e.preventDefault();
-      commitValue();
-      setLocalIsEditing(false);
-      onCloseEdit?.();
-      if (e.shiftKey) {
-        onNavigate?.('up');
-      } else {
-        onNavigate?.('down');
-      }
+      commitAndMove(e, e.shiftKey ? 'up' : 'down', true);
       return;
     }
-
     if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      commitValue();
-      setLocalIsEditing(false);
-      onCloseEdit?.();
-      onNavigate?.('down');
+      commitAndMove(e, 'down', true);
       return;
     }
-
     if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      commitValue();
-      setLocalIsEditing(false);
-      onCloseEdit?.();
-      onNavigate?.('up');
+      commitAndMove(e, 'up', true);
       return;
     }
-
     if (e.key === 'Tab') {
-      e.preventDefault();
-      commitValue();
-      setLocalIsEditing(false);
-      onCloseEdit?.();
-      if (e.shiftKey) {
-        onNavigate?.('left');
-      } else {
-        onNavigate?.('right');
-      }
+      // Sense destí, el Tab natiu surt de la graella (abans quedava atrapat).
+      commitAndMove(e, e.shiftKey ? 'left' : 'right', false);
       return;
     }
 
@@ -159,12 +172,17 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         inputMode="decimal"
         enterKeyHint="next"
         value={inputValue}
-        onChange={e => setInputValue(e.target.value)}
+        onChange={e => { setInputValue(e.target.value); if (invalidMessage) setInvalidMessage(null); }}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         aria-label={`Nota numèrica per a ${studentName} a l'activitat ${activityTitle}`}
-        title={`Nota numèrica per a ${studentName} a l'activitat ${activityTitle} (Enter = Següent alumne, Fletxes = Moure's)`}
-        className="w-full h-full text-center text-sm font-extrabold font-mono tabular-nums bg-sky-50 text-sky-950 border-2 border-sky-500 ring-2 ring-sky-500/30 rounded-lg outline-none p-0 touch-manipulation shadow-xs"
+        aria-invalid={invalidMessage ? true : undefined}
+        title={invalidMessage ?? `Nota numèrica per a ${studentName} a l'activitat ${activityTitle} (Enter = Següent alumne, Fletxes = Moure's)`}
+        className={`w-full h-full text-center text-sm font-extrabold font-mono tabular-nums rounded-lg outline-none p-0 touch-manipulation shadow-xs border-2 ring-2 ${
+          invalidMessage
+            ? 'bg-rose-50 text-rose-900 border-rose-500 ring-rose-500/30'
+            : 'bg-sky-50 text-sky-950 border-sky-500 ring-sky-500/30'
+        }`}
       />
     );
   }
@@ -174,6 +192,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
 
   return (
     <div
+      ref={cellRef}
       onClick={() => {
         if (onStartEdit) {
           onStartEdit();

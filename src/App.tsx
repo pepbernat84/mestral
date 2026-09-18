@@ -32,6 +32,7 @@ import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphon
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 import { PasswordDialogHost } from './components/common/PasswordDialog';
+import { placeTeamsOnDesks } from './services/seating/team-placement';
 
 
 // ==========================================
@@ -277,20 +278,13 @@ const AppInner: React.FC = () => {
       assignments: {},
     };
 
-    const newAssignments: Record<string, string> = { ...currentSeating.assignments };
-    let deskIdx = 0;
-    const activeList = currentSeating.activeDesks && currentSeating.activeDesks.length > 0
-      ? currentSeating.activeDesks
-      : [];
-
-    teams.forEach(team => {
-      team.members.forEach(member => {
-        if (deskIdx < activeList.length) {
-          newAssignments[activeList[deskIdx]] = member.studentId;
-          deskIdx++;
-        }
-      });
-    });
+    // Cada equip a una illa de taules que es toquin (abans s'omplien en fila
+    // índia, i un equip de 4 quedava repartit per mitja classe).
+    const newAssignments = placeTeamsOnDesks(
+      currentSeating.activeDesks ?? [],
+      currentSeating.assignments ?? {},
+      teams.map(t => ({ id: t.id, memberIds: t.members.map(m => m.studentId) }))
+    );
 
     const updatedGroup: Group = {
       ...currentGroup,

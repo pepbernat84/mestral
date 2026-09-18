@@ -102,15 +102,18 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
     let newFormula = '';
 
     if (type === 'weighted') {
-      if (codes.length === 1) {
-        newFormula = codes[0];
-      } else if (codes.length === 2) {
-        newFormula = `${codes[0]} * 0.4 + ${codes[1]} * 0.6`;
-      } else if (codes.length === 3) {
-        newFormula = `${codes[0]} * 0.3 + ${codes[1]} * 0.3 + ${codes[2]} * 0.4`;
+      // Amb els pesos REALS de cada activitat, normalitzats perquè sumin 1.
+      // Abans repartia 1/n a totes (0,11 a cadascuna amb nou activitats),
+      // fossin quins fossin els pesos: la «mitjana ponderada» no ponderava.
+      const weighted = availableActivities.map(a => ({ code: a.code, w: a.weight ?? 1 }));
+      const total = weighted.reduce((acc, a) => acc + a.w, 0);
+      if (weighted.length === 1 || total === 0) {
+        newFormula = weighted.length === 1 ? codes[0] : `MITJANA(${codes.join(', ')})`;
       } else {
-        const weightEach = (1 / codes.length).toFixed(2);
-        newFormula = codes.map(c => `${c} * ${weightEach}`).join(' + ');
+        newFormula = weighted
+          .filter(a => a.w > 0)
+          .map(a => `${a.code} * ${Math.round((a.w / total) * 1000) / 1000}`)
+          .join(' + ');
       }
     } else if (type === 'average') {
       newFormula = `MITJANA(${codes.join(', ')})`;

@@ -19,6 +19,8 @@ import { Activity, GradeValue, QualitativeLevelOption } from '../src/types/model
 import { currentAcademicYear } from '../src/services/academic-year';
 import { GroupScorer } from '../src/services/calculations/group-scoring';
 import { formatNota } from '../src/services/calculations/format';
+import { clusterDesks, placeTeamsOnDesks, reseatOnTemplateChange } from '../src/services/seating/team-placement';
+import { generatePresetDesks } from '../src/services/seating/seating-templates';
 
 // ==========================================
 // Fórmules amb percentatges
@@ -215,3 +217,28 @@ check('coma decimal i sense zeros finals', formatNota(9) === '9' && formatNota(7
 check('màxim dos decimals per defecte', formatNota(7.126) === '7,13');
 check('decimals fixos quan cal alinear', formatNota(9, 2, true) === '9,00');
 check('sense valor mostra un guió', formatNota(null) === '—' && formatNota(NaN) === '—');
+
+// ==========================================
+// Plànol d'aula: equips per illes i canvi de plantilla (team-placement.ts)
+// ==========================================
+// «Enviar equips al plànol» omplia les taules en fila índia; canviar de
+// plantilla feia desaparèixer els alumnes de les taules que ja no existien.
+
+const islands = generatePresetDesks('GROUPS', 5, 6); // illes de 2x2
+check('les illes de 4 es detecten com a grups de taules', clusterDesks(islands).every(c => c.length === 4) && clusterDesks(islands).length === 4);
+check('una plantilla en files és una sola illa', clusterDesks(generatePresetDesks('GRID', 5, 6)).length === 1);
+
+const placed = placeTeamsOnDesks(islands, {}, [
+  { id: 't1', memberIds: ['a', 'b', 'c', 'd'] },
+  { id: 't2', memberIds: ['e', 'f', 'g'] },
+]);
+const deskOf = (s: string) => Object.entries(placed).find(([, id]) => id === s)![0];
+const sameIsland = (s1: string, s2: string) => clusterDesks(islands).some(c => c.includes(deskOf(s1)) && c.includes(deskOf(s2)));
+check("un equip de 4 seu a la mateixa illa", sameIsland('a', 'b') && sameIsland('a', 'c') && sameIsland('a', 'd'));
+check("l'equip de 3 seu a una altra illa, junts", sameIsland('e', 'g') && !sameIsland('a', 'e'));
+check("qui no és de cap equip conserva la taula",
+  placeTeamsOnDesks(islands, { '0_0': 'z' }, [{ id: 't', memberIds: ['a', 'b'] }])['0_0'] === 'z');
+
+const reseat = reseatOnTemplateChange(['0_0', '0_1', '0_3'], { '0_0': 'a', '2_5': 'b', '4_4': 'c', '4_5': 'd' });
+check('en canviar de plantilla ningú no desapareix mentre hi hagi taula',
+  reseat.assignments['0_0'] === 'a' && Object.values(reseat.assignments).length === 3 && reseat.unseated.length === 1);

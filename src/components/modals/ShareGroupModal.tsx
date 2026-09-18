@@ -11,6 +11,7 @@ import { GoogleDriveClient, DrivePermission } from '../../services/gdrive/client
 import { SyncEngine } from '../../services/gdrive/synchronizer';
 import { isCloudSyncEnabled } from '../../services/gdrive/sync-policy';
 import { nativeDb } from '../../db/native-db';
+import { CloudConsentDialog } from '../sync/CloudConsentDialog';
 
 interface ShareGroupModalProps {
   isOpen: boolean;
@@ -31,6 +32,9 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  // Convidar algú és pujar la classe a Drive: si el docent encara no ho ha
+  // autoritzat, primer veu el mateix diàleg de consentiment que al badge.
+  const [isConsentOpen, setIsConsentOpen] = useState(false);
 
   const loadPermissions = async () => {
     if (!group.driveFileId) return;
@@ -58,6 +62,26 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
     const cleanEmail = email.trim();
     if (!cleanEmail) return;
 
+    // Abans se saltava el consentiment i s'obria Google directament, sense dir
+    // què es pujaria ni on. Ara el docent ho ha de confirmar primer.
+    if (!isCloudSyncEnabled(group)) {
+      setIsConsentOpen(true);
+      return;
+    }
+    await inviteAfterConsent(cleanEmail);
+  };
+
+  const handleConsentConfirmed = async () => {
+    setIsConsentOpen(false);
+    await nativeDb.put('groups', {
+      ...group,
+      syncEnabled: true,
+      updatedAt: new Date().toISOString(),
+    });
+    await inviteAfterConsent(email.trim());
+  };
+
+  const inviteAfterConsent = async (cleanEmail: string) => {
     setIsSubmitting(true);
     setMessage(null);
 
@@ -65,15 +89,6 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
       // 1. If not yet synced, sync first
       let fileId = group.driveFileId;
       if (!fileId) {
-        // Convidar un co-tutor és consentiment explícit per pujar la classe a Drive:
-        // ho deixam registrat al grup abans de sincronitzar, perquè el motor ho exigeix.
-        if (!isCloudSyncEnabled(group)) {
-          await nativeDb.put('groups', {
-            ...group,
-            syncEnabled: true,
-            updatedAt: new Date().toISOString(),
-          });
-        }
         const syncRes = await SyncEngine.syncGroup(group.id);
         fileId = syncRes.driveFileId;
       }
@@ -270,6 +285,14 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           </button>
         </div>
       </div>
+      {isConsentOpen && (
+        <CloudConsentDialog
+          groupName={group.name}
+          isBusy={isSubmitting}
+          onCancel={() => setIsConsentOpen(false)}
+          onConfirm={handleConsentConfirmed}
+        />
+      )}
     </ModalOverlay>
   );
 };

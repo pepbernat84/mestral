@@ -8,7 +8,7 @@ import { formatNota } from '../../services/calculations/format';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, KeyIcon, Armchair, Calendar } from '../icons/Icons';
-import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels } from '../../types/models';
+import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
 import { RubricModal } from './cells/RubricModal';
@@ -99,7 +99,19 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   // Mapa estable act.id -> 'A1', 'A2'... (mai posicional: vegeu activity-codes.ts)
   const activityCodeMap = useMemo(() => resolveActivityCodes(activities), [activities]);
 
-  const gridTemplateColumns = `240px repeat(${filteredActivities.length}, 140px) 130px 50px`;
+  // Densitat («Còmoda» / «Compacta») des d'Ajustos. Abans l'opció es desava
+  // però no s'aplicava enlloc. A secundària, amb 25 activitats per trimestre,
+  // les columnes de 140 px feien que la nota final quedés a tres pantalles.
+  const [density, setDensity] = useState<AppSettings['gridDensity']>(() => getStoredAppSettings().gridDensity);
+  useEffect(() => {
+    const onSettings = (e: Event) => setDensity((e as CustomEvent<AppSettings>).detail.gridDensity);
+    window.addEventListener('mestral-settings-change', onSettings);
+    return () => window.removeEventListener('mestral-settings-change', onSettings);
+  }, []);
+  const isCompact = density === 'compact';
+  const rowHeight = isCompact ? 44 : 56;
+  const columnWidth = isCompact ? 104 : 132;
+  const gridTemplateColumns = `240px repeat(${filteredActivities.length}, ${columnWidth}px) 130px 50px`;
 
   const [activeRubricModal, setActiveRubricModal] = useState<{
     student: Student;
@@ -123,7 +135,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const rowVirtualizer = useVirtualizer({
     count: filteredStudents.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 56, // estimated row height in px
+    estimateSize: () => rowHeight,
     overscan: 5,
   });
 
@@ -133,40 +145,46 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     activityId: string;
   } | null>(null);
 
+  /**
+   * Mou l'edició a la cel·la veïna. Retorna false si no hi ha destí (última
+   * fila o columna): la cel·la ho fa servir per deixar passar el Tab natiu en
+   * lloc de capturar-lo per sempre (abans, Tab a l'última columna no sortia
+   * mai de la graella: trampa de teclat).
+   */
   const handleCellNavigate = (
     currentStudentIdx: number,
     currentActivityId: string,
     direction: 'up' | 'down' | 'left' | 'right'
-  ) => {
+  ): boolean => {
+    const editable = filteredActivities.filter(a => a.evaluationType !== 'CALCULATED');
     if (direction === 'down') {
       const nextIdx = currentStudentIdx + 1;
       if (nextIdx < filteredStudents.length) {
         rowVirtualizer.scrollToIndex(nextIdx, { align: 'auto' });
         setEditingCell({ studentIndex: nextIdx, activityId: currentActivityId });
-      } else {
-        setEditingCell(null);
+        return true;
       }
-    } else if (direction === 'up') {
+      setEditingCell(null);
+      return false;
+    }
+    if (direction === 'up') {
       const prevIdx = currentStudentIdx - 1;
       if (prevIdx >= 0) {
         rowVirtualizer.scrollToIndex(prevIdx, { align: 'auto' });
         setEditingCell({ studentIndex: prevIdx, activityId: currentActivityId });
-      } else {
-        setEditingCell(null);
+        return true;
       }
-    } else if (direction === 'right') {
-      const actIdx = filteredActivities.findIndex(a => a.id === currentActivityId);
-      if (actIdx >= 0 && actIdx < filteredActivities.length - 1) {
-        const nextAct = filteredActivities[actIdx + 1];
-        setEditingCell({ studentIndex: currentStudentIdx, activityId: nextAct.id });
-      }
-    } else if (direction === 'left') {
-      const actIdx = filteredActivities.findIndex(a => a.id === currentActivityId);
-      if (actIdx > 0) {
-        const prevAct = filteredActivities[actIdx - 1];
-        setEditingCell({ studentIndex: currentStudentIdx, activityId: prevAct.id });
-      }
+      setEditingCell(null);
+      return false;
     }
+    const actIdx = editable.findIndex(a => a.id === currentActivityId);
+    const target = direction === 'right' ? editable[actIdx + 1] : editable[actIdx - 1];
+    if (actIdx >= 0 && target) {
+      setEditingCell({ studentIndex: currentStudentIdx, activityId: target.id });
+      return true;
+    }
+    setEditingCell(null);
+    return false;
   };
 
   const activeRowStudentId = editingCell !== null ? filteredStudents[editingCell.studentIndex]?.id : null;
@@ -532,9 +550,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
         {/* Right: Actions (Report cards button and Weight summary) */}
         <div className="flex items-center space-x-3">
-          <div className="text-[11px] text-slate-500 font-medium hidden sm:block">
-            Pes actiu: <strong>{filteredActivities.reduce((acc, a) => acc + (a.weight || 1), 0)}x</strong>
-          </div>
 
           {onOpenCooperativeGroups && (
             <button
@@ -706,7 +721,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                         <div className="flex items-center space-x-1 text-[11px] text-slate-600 font-medium">
                           <span className="px-1.5 py-0.2 bg-slate-200/80 rounded font-bold text-slate-600">
-                            {activity.term} · x{activity.weight || 1}
+                            {activity.term} · x{activity.weight ?? 1}
                           </span>
                           <span className="truncate">{activity.date}</span>
                         </div>
@@ -716,7 +731,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 })}
 
                 {/* CALCULATED FINAL GRADE COLUMN HEADER (Item 3) */}
-                <th className="p-2.5 text-center border-r-2 border-emerald-300 bg-emerald-100/80 text-emerald-950 shadow-inner">
+                <th className="p-2.5 text-center border-l-2 border-emerald-300 bg-emerald-100 text-emerald-950 sticky right-[50px] z-40">
                   <div className="flex flex-col items-center space-y-0.5">
                     <span className="uppercase tracking-wider text-[11px] font-black text-emerald-900">
                       Nota Final
@@ -728,7 +743,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 </th>
 
                 {/* Add Activity Action Button */}
-                <th className="p-2 text-center bg-slate-50">
+                <th className="p-2 text-center bg-slate-50 sticky right-0 z-40">
                   <button
                     type="button"
                     onClick={onAddActivity}
@@ -753,7 +768,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 return (
                   <tr
                     key={student.id}
-                    style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${virtualRow.start}px)`, gridTemplateColumns }}
+                    style={{ position: "absolute", top: 0, left: 0, width: "100%", height: `${rowHeight}px`, transform: `translateY(${virtualRow.start}px)`, gridTemplateColumns }}
                     className={`grid transition-colors ${isRowHovered ? 'bg-sky-50/40' : 'hover:bg-slate-50/30'}`}
                     onMouseEnter={() => setHoveredRowId(student.id)}
                     onMouseLeave={() => setHoveredRowId(null)}
@@ -851,6 +866,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                                 if (isCellEditing) setEditingCell(null);
                               }}
                               onNavigate={direction => handleCellNavigate(sIdx, activity.id, direction)}
+                              onInvalid={message => toastError('Nota no vàlida', message)}
                             />
                           )}
 
@@ -934,8 +950,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     })}
 
                     {/* CALCULATED FINAL GRADE VALUE CELL (Item 3 & Item 4) */}
-                    <td className={`p-1.5 border-r-2 border-emerald-200/80 text-center font-mono transition-colors ${
-                      isRowHovered ? 'bg-emerald-100/60' : 'bg-emerald-50/40'
+                    <td className={`p-1.5 border-l-2 border-emerald-200 text-center font-mono transition-colors sticky right-[50px] z-20 ${
+                      isRowHovered ? 'bg-emerald-100' : 'bg-emerald-50'
                     }`}>
                       {finalGrade ? (
                         <div className="flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-emerald-200/70">
@@ -951,7 +967,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       )}
                     </td>
 
-                    <td className="p-1 bg-slate-50/20"></td>
+                    <td className="p-1 bg-white sticky right-0 z-20"></td>
                   </tr>
                 );
               })}
@@ -977,7 +993,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     </td>
                   );
                 })}
-                <td className="p-2 bg-emerald-100/70 border-r-2 border-emerald-300 text-center font-mono text-xs font-black text-emerald-950 tabular-nums">
+                <td className="p-2 bg-emerald-100 border-l-2 border-emerald-300 text-center font-mono text-xs font-black text-emerald-950 tabular-nums sticky right-[50px] z-30">
                   {(() => {
                     let totalFinalSum = 0;
                     let count = 0;
@@ -991,7 +1007,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     return count > 0 ? formatNota(totalFinalSum / count, 2) : '-';
                   })()}
                 </td>
-                <td className="p-2 bg-slate-50"></td>
+                <td className="p-2 bg-slate-50 sticky right-0 z-30"></td>
               </tr>
             </tfoot>
           </table>
