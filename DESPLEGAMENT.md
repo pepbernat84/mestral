@@ -10,7 +10,7 @@ npm test           # 150+ proves: fusió amb Drive, còpies xifrades, parser de 
 npm run build      # tsc + vite: genera dist/
 ```
 
-Publica el contingut de `dist/` com a lloc estàtic.
+Publica el contingut de `dist/` com a lloc estàtic (a producció ho fa el `Dockerfile`, apartat 4).
 
 > **Si el projecte viu dins OneDrive:** exclou `node_modules/` de la sincronització (o
 > treu el projecte de la carpeta). OneDrive converteix els enllaços simbòlics de
@@ -47,7 +47,8 @@ i cada docent el pot substituir pel seu des de Configuració.
 ## 3. Capçaleres del servidor
 
 L'HTML ja porta la CSP en un `<meta>` com a xarxa de seguretat, però **`frame-ancestors`
-s'ignora quan la CSP arriba per `<meta>`**. Serveix-la també com a capçalera HTTP:
+s'ignora quan la CSP arriba per `<meta>`**. Serveix-la també com a capçalera HTTP
+(`nginx-security-headers.conf` ja ho fa; HSTS la posa Caddy):
 
 ```
 Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com https://accounts.google.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
@@ -69,14 +70,76 @@ val la pena, perquè és el que dona sentit real a la resta de la política.
 - Un `sw.js` guardat a la memòria cau és pitjor encara: l'app queda encallada en una
   versió vella.
 
-## 4. En publicar una versió nova
+## 4. Producció: Mac mini + OrbStack + mestral.online
+
+Tot va amb Docker Compose: **`caddy`** (TLS automàtic de Let's Encrypt, ports 80/443)
+davant de **`mestral`** (nginx amb el `dist/` compilat pel `Dockerfile`). Només Caddy
+és visible des de fora. Fitxers: `docker-compose.yml`, `Caddyfile`, `Dockerfile`,
+`nginx.conf`, `nginx-security-headers.conf`.
+
+### Una sola vegada
+
+1. **DNS.** Al registrador de `mestral.online`, un registre `A` per a `mestral.online`
+   i un altre per a `www` apuntant a la **IP pública** del Mac mini (la que surt a
+   https://ifconfig.me). Si la IP canvia sovint, activa un DNS dinàmic.
+2. **Router.** Redirigeix els ports **80 i 443** (TCP; 443 també UDP si ho permet) a la
+   IP local del Mac mini, i reserva-li aquesta IP al DHCP perquè no canviï.
+   > Si l'operador fa CG-NAT (la IP pública que veu el router comença per `100.64`–`100.127`
+   > o no coincideix amb ifconfig.me), no es poden obrir ports. Alternativa: un
+   > *Cloudflare Tunnel* (vegeu més avall).
+3. **Mac mini.** OrbStack amb «Start at login» i, a Configuració del sistema → Energia,
+   evitar que es posi en repòs. Cal que `.env` (amb `VITE_GOOGLE_CLIENT_ID`) existeixi
+   al projecte: el Dockerfile el llegeix en compilar.
+4. **Google Cloud Console.** Afegeix `https://mestral.online` a «Authorized JavaScript
+   origins» del client OAuth (apartat 2).
+5. Arrenca:
+
+   ```bash
+   cd ~/Projectes/mestral && docker compose up -d --build
+   ```
+
+   Caddy demana el certificat en la primera petició; triga uns segons. Comprova-ho:
+
+   ```bash
+   curl -sI https://mestral.online | grep -i -E "HTTP/|content-security|strict-transport|cache-control"
+   ```
+
+   Has de veure `HTTP/2 200`, la CSP, `strict-transport-security` i `cache-control: no-cache`.
+   Si alguna cosa falla: `docker compose logs -f caddy`.
+
+### Cada versió nova
 
 1. Puja `version` a `package.json`. És l'única font: surt a «Quant a», a la pantalla
    d'accés i dins les còpies de seguretat (`src/version.ts`).
-2. Canvia `CACHE_NAME` a [`public/sw.js`](public/sw.js) (`mestral-v3` → `mestral-v4`...).
+2. Canvia `CACHE_NAME` a [`public/sw.js`](public/sw.js) (`mestral-v4` → `mestral-v5`...).
    Sense això, els navegadors que ja tenen el service worker instal·lat poden servir la
    versió anterior des de la memòria cau.
-3. `npm test && npm run build`, i publica `dist/`.
+3. `npm test`, commit i `git push`.
+4. Al Mac mini:
+
+   ```bash
+   cd ~/Projectes/mestral && git pull && docker compose up -d --build
+   ```
+
+   La imatge es recompila (Node + Vite dins Docker) i nginx es reinicia amb el nou
+   `dist/`. Caddy no es toca i el certificat es manté.
+
+### Alternativa sense obrir ports: Cloudflare Tunnel
+
+Posa el domini a Cloudflare, crea un túnel (Zero Trust → Networks → Tunnels) amb el
+*public hostname* `mestral.online` → `http://mestral:80`, i substitueix el servei
+`caddy` del `docker-compose.yml` per:
+
+```yaml
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel run --token EL_TOKEN_DEL_TUNEL
+    depends_on:
+      - mestral
+```
+
+Cloudflare fa el TLS; afegeix HSTS des del seu tauler (SSL/TLS → Edge Certificates).
 
 ---
 

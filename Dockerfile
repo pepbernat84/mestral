@@ -1,7 +1,7 @@
 # ==========================================
 # 1. ESTADI DE COMPILACIÓ (Node.js)
 # ==========================================
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -24,6 +24,7 @@ FROM nginx:alpine
 
 # Copiem la configuració optimitzada d'Nginx
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx-security-headers.conf /etc/nginx/security-headers.conf
 
 # Copiem els fitxers estàtics generats per Vite
 COPY --from=builder /app/dist /usr/share/nginx/html

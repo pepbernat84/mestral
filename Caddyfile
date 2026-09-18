@@ -1,0 +1,15 @@
+# Caddy: TLS automàtic (Let's Encrypt) per a mestral.online i redirecció de www.
+# Fa de porta d'entrada; els fitxers els serveix el contenidor «mestral» (nginx).
+#
+# Requisits: el DNS de mestral.online ha d'apuntar a la IP pública del Mac mini
+# i els ports 80 i 443 del router han d'arribar-hi (vegeu DESPLEGAMENT.md).
+
+mestral.online {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    reverse_proxy mestral:80
+}
+
+www.mestral.online {
+    redir https://mestral.online{uri} permanent
+}

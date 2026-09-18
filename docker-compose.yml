@@ -1,3 +1,9 @@
+# Mestral a producció amb OrbStack/Docker:
+#   docker compose up -d --build
+#
+# Dos contenidors: «caddy» (TLS de mestral.online, ports 80/443) i «mestral»
+# (nginx amb el dist/ compilat pel Dockerfile). Només Caddy és accessible des de fora.
+
 services:
   mestral:
     build:
@@ -5,5 +11,26 @@ services:
       dockerfile: Dockerfile
     container_name: mestral
     restart: unless-stopped
+    # Només per comprovar-ho en local sense domini: http://localhost:8080
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: mestral-caddy
+    restart: unless-stopped
+    depends_on:
+      - mestral
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificats: si es perd aquest volum, Caddy en demana de nous (hi ha límit setmanal)
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
