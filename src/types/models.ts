@@ -390,7 +390,10 @@ export interface Student extends BaseEntity {
   fullName: string; // "García Pons, Marc"
   avatarUrl?: string; // Data URI / Base64 compressed image
   email?: string;
+  /** Diari d'aula (ús intern del docent) */
   notes?: string;
+  /** Observació personal que surt al butlletí per a la família */
+  reportComment?: string;
 }
 
 /**

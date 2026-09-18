@@ -35,8 +35,8 @@ export interface SidebarProps {
   groups: Group[];
   selectedGroupId: string | null;
   currentView: 'GRADING' | 'INSTRUCTIONS';
-  activeSection?: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE';
-  onSectionChange?: (section: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE') => void;
+  activeSection?: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS';
+  onSectionChange?: (section: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS') => void;
   onViewChange: (view: 'GRADING' | 'INSTRUCTIONS') => void;
   onSelectGroup: (id: string) => void;
   onOpenNewGroup: () => void;

@@ -6,10 +6,10 @@
 import React, { useState } from 'react';
 import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { X, MestralLogo, Printer } from '../icons/Icons';
-import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
+import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels } from '../../types/models';
+import { nativeDb } from '../../db/native-db';
 import { StudentAvatar } from '../common/StudentAvatar';
 
 interface StudentReportModalProps {
@@ -36,9 +36,20 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   const [selectedStudentId, setSelectedStudentId] = useState<string>(initialStudentId || 'ALL');
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>(initialTerm);
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
-  const [generalComment, setGeneralComment] = useState<string>(
-    'Ha mostrat una actitud positiva i participativa durant aquest trimestre, assolint els objectius competencials programats.'
-  );
+  const [generalComment, setGeneralComment] = useState<string>('');
+  // El butlletí per a famílies porta la nota per àrea; el detall d'activitats
+  // (amb dates i fórmules) és opcional, per a la reunió amb la família.
+  const [includeDetail, setIncludeDetail] = useState(false);
+  const [savingCommentFor, setSavingCommentFor] = useState<string | null>(null);
+
+  const saveReportComment = async (student: Student, text: string) => {
+    setSavingCommentFor(student.id);
+    try {
+      await nativeDb.put('students', { ...student, reportComment: text || undefined, updatedAt: new Date().toISOString() });
+    } finally {
+      setSavingCommentFor(null);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -91,6 +102,22 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
     ? students
     : students.filter(s => s.id === selectedStudentId);
 
+  const termLabel = { ALL: 'Curs complet', T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm];
+
+  /** Nota final de cada àrea amb activitats avaluables al filtre (la que va al GestIB). */
+  const subjectFinals = (studentId: string) => {
+    const evaluable = filteredActivities.filter(a => a.evaluationType !== 'ATTENDANCE');
+    const present = new Set(evaluable.map(a => a.subject ?? 'ALTRES'));
+    return getGroupSubjects(group)
+      .filter(sub => present.has(sub.code))
+      .map(sub => ({ subject: sub, final: scorer.finalScore(studentId, evaluable.filter(a => (a.subject ?? 'ALTRES') === sub.code)) }));
+  };
+
+  const formatDate = (iso: string) => {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? iso : d.toLocaleDateString('ca-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  };
+
   const handlePrint = () => {
     window.print();
   };
@@ -103,8 +130,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
           <div className="flex items-center space-x-3">
             <MestralLogo size={36} />
             <div>
-              <h3 className="text-base font-bold text-slate-800">Generador de Butlletins d'Avaluació (PDF)</h3>
-              <p className="text-[11px] text-slate-500 font-medium">Informes individuals per a reunions de tutoria i famílies</p>
+              <h3 className="text-base font-bold text-slate-800">Butlletins per a famílies</h3>
+              <p className="text-[11px] text-slate-500 font-medium">Nota per àrea i observació de la tutoria. Imprimeix o desa en PDF.</p>
             </div>
           </div>
 
@@ -167,14 +194,18 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Observació per defecte</label>
+            <label className="block font-bold text-slate-700 mb-1">Observació comuna (si un alumne no en té de pròpia)</label>
             <input
               type="text"
               value={generalComment}
               onChange={e => setGeneralComment(e.target.value)}
               className="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs outline-none"
-              placeholder="Comentari pedagògic de tutoria..."
+              placeholder="Ex: Bon trimestre. Cal continuar amb l'hàbit de lectura diària."
             />
+            <label className="mt-2 flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer">
+              <input type="checkbox" checked={includeDetail} onChange={e => setIncludeDetail(e.target.checked)} />
+              Incloure el detall d'activitats
+            </label>
           </div>
         </div>
 
@@ -182,6 +213,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
         <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-12 bg-slate-100/50 print:bg-white print:p-0 print:overflow-visible">
           {studentsToPrint.map((student, sIdx) => {
             const finalGrade = calculateStudentFinal(student.id);
+            const bySubject = subjectFinals(student.id);
 
             return (
               <div
@@ -193,169 +225,144 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                   pageBreakInside: 'avoid',
                 }}
               >
-                {/* Official School Header */}
+                {/* Capçalera del centre */}
                 <div className="flex items-center justify-between border-b-2 border-slate-900 pb-4">
                   <div className="flex items-center space-x-3.5">
                     <MestralLogo size={36} />
                     <div className="space-y-0.5">
-                      <h2 className="text-base font-black text-slate-900 uppercase tracking-tight">
-                        {group.reportHeader || "Informe d'Avaluació Competencial"}
+                      <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                        {group.reportHeader || 'Butlletí de notes'}
                       </h2>
-                      <p className="text-xs text-slate-600 font-medium">
-                        {group.schoolName || 'Centre Escolar'} · {group.name} ({group.academicYear})
+                      <p className="text-xs text-slate-600">
+                        {group.schoolName || 'Centre educatiu'} · {group.name} · Curs {group.academicYear}
                       </p>
                     </div>
                   </div>
-
-                  <div className="text-right">
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-900 border border-sky-200">
-                      {selectedTerm === 'ALL' ? 'Avaluació Global' : `${selectedTerm} Trimestre`}
-                    </span>
+                  <div className="text-right text-xs font-semibold text-slate-700">
+                    {termLabel}
                   </div>
                 </div>
 
-                {/* Student Profile Card */}
+                {/* Alumne */}
                 <div className="flex items-center space-x-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
                   <StudentAvatar student={student} size="lg" />
                   <div className="flex-1">
-                    <h3 className="text-base font-black text-slate-900">{student.fullName}</h3>
-                    <div className="flex items-center space-x-3 text-xs text-slate-500 font-mono mt-0.5">
-                      {student.gestibId && <span>ID: {student.gestibId}</span>}
-                      <span>·</span>
-                      <span>Grup: {group.name}</span>
-                    </div>
+                    <h3 className="text-base font-bold text-slate-900">{student.fullName}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">{group.name}</p>
                   </div>
-
-                  {finalGrade && (
+                  {finalGrade && selectedSubject === 'ALL' && bySubject.length > 1 && (
                     <div className="text-right pl-4 border-l border-slate-200">
-                      <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Qualificació Final</div>
-                      <div className="flex items-center space-x-2 justify-end mt-0.5">
-                        <span className="text-lg font-black text-slate-900 font-mono">{finalGrade.score}</span>
-                        {finalGrade.code && (
-                          <span className={`px-2 py-0.5 rounded text-xs font-black border ${finalGrade.color}`}>
-                            {finalGrade.code}
-                          </span>
-                        )}
-                      </div>
+                      <div className="text-[11px] uppercase tracking-wider font-medium text-slate-500">Mitjana global</div>
+                      <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">{finalGrade.score}</div>
                     </div>
                   )}
                 </div>
 
-                {/* Activities Breakdown Table */}
+                {/* Notes per àrea: el que la família necessita */}
                 <div className="space-y-2">
-                  <h4 className="font-bold text-xs text-slate-800 uppercase tracking-wider">
-                    Activitats i Tasques Avaluades ({filteredActivities.length})
-                  </h4>
-
+                  <h4 className="font-semibold text-xs text-slate-800 uppercase tracking-wider">Qualificacions per àrea</h4>
                   <div className="border border-slate-200 rounded-2xl overflow-hidden text-xs">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                          <th className="p-2.5">Àrea / Matèria</th>
-                          <th className="p-2.5">Tasca / Activitat</th>
-                          <th className="p-2.5 text-center">Data</th>
-                          <th className="p-2.5 text-center">Pes</th>
+                        <tr className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                          <th className="p-2.5">Àrea</th>
                           <th className="p-2.5 text-right">Qualificació</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {filteredActivities.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="p-4 text-center text-slate-500">
-                              No hi ha activitats registrades per a aquests criteris.
-                            </td>
-                          </tr>
+                        {bySubject.length === 0 ? (
+                          <tr><td colSpan={2} className="p-4 text-center text-slate-500">Sense qualificacions en aquest període.</td></tr>
                         ) : (
-                          filteredActivities.map(act => {
-                            const sub = getSubjectInfo(act.subject);
-                            const grade = gradeMap.get(`${student.id}_${act.id}`);
-                            const val = grade?.value;
-
-                            return (
-                              <tr key={act.id} className="hover:bg-slate-50/60">
-                                <td className="p-2.5 font-semibold text-slate-700">
-                                  <span className="inline-flex items-center space-x-1">
-                                    <span>{sub.shortLabel}</span>
-                                  </span>
-                                </td>
-                                <td className="p-2.5 font-bold text-slate-900">
-                                  <div className="flex items-center space-x-1.5">
-                                    <span>{act.title}</span>
-                                    {act.evaluationType === 'CALCULATED' && (
-                                      <span className="px-1.5 py-0.2 bg-cyan-100 text-cyan-800 border border-cyan-200 rounded font-mono font-black text-[11px]">
-                                        calculada
+                          bySubject.map(({ subject: sub, final }) => (
+                            <tr key={sub.code}>
+                              <td className="p-2.5 font-medium text-slate-800">{sub.label}</td>
+                              <td className="p-2.5 text-right">
+                                {final ? (
+                                  <span className="inline-flex items-center gap-2">
+                                    <span className="font-semibold tabular-nums">{formatNota(final.score, 1)}</span>
+                                    {final.levelCode && (
+                                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${final.color}`}>
+                                        {final.levelCode} · {final.levelLabel}
                                       </span>
                                     )}
-                                  </div>
-                                </td>
-                                <td className="p-2.5 text-center text-slate-500 text-[11px]">
-                                  {act.date}
-                                </td>
-                                <td className="p-2.5 text-center text-slate-600 font-bold">
-                                  x{(act.weight !== undefined && act.weight !== null) ? act.weight : 1}
-                                </td>
-                                <td className="p-2.5 text-right font-mono font-bold">
-                                  {act.evaluationType === 'CALCULATED' ? (() => {
-                                    const calc = evaluateStudentCalculation(student.id, act);
-                                    const decimals = act.config?.calculatedConfig?.decimalPlaces ?? 2;
-                                    if (calc.score === null) {
-                                      return <span className="text-slate-500 font-mono">-</span>;
-                                    }
-                                    const levelBadge = showsQualitativeLevels(group)
-                                      ? scoreToQualitativeLevel(calc.score, getGroupQualitativeLevels(group))
-                                      : null;
-
-                                    return (
-                                      <div className="inline-flex items-center space-x-1.5 bg-cyan-50 text-cyan-950 px-2 py-0.5 rounded border border-cyan-200 font-mono">
-                                        <span>{formatNota(calc.score, decimals)}</span>
-                                        {levelBadge && (
-                                          <span className={`px-1 py-0.2 rounded text-[11px] font-black border ${levelBadge.color || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
-                                            {levelBadge.code}
-                                          </span>
-                                        )}
-                                      </div>
-                                    );
-                                  })() : (
-                                    <>
-                                      {val?.type === 'NUMERIC' && (
-                                        <span className="text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                                          {val.score} / {val.maxScore || 10}
-                                        </span>
-                                      )}
-                                      {val?.type === 'QUALITATIVE' && (() => {
-                                        const actLevels = act.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group);
-                                        const matchedLvl = actLevels.find(l => l.code === val.level);
-                                        return (
-                                          <span className={`px-2 py-0.5 rounded text-[11px] font-black border ${matchedLvl?.color || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
-                                            {val.level} ({val.label || matchedLvl?.label || val.level})
-                                          </span>
-                                        );
-                                      })()}
-                                      {val?.type === 'RUBRIC' && (
-                                        <span className="text-sky-900 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
-                                          {val.percentage}% ({val.totalScore}/{val.maxTotalScore}p)
-                                        </span>
-                                      )}
-                                      {!val && <span className="text-slate-400">-</span>}
-                                    </>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400">Sense nota</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))
                         )}
                       </tbody>
                     </table>
                   </div>
                 </div>
 
-                {/* Teacher Pedagogical Comments */}
+                {/* Detall d'activitats (opcional) */}
+                {includeDetail && (
+                  <div className="space-y-2">
+                    <h4 className="font-semibold text-xs text-slate-800 uppercase tracking-wider">Detall d'activitats</h4>
+                    <div className="border border-slate-200 rounded-2xl overflow-hidden text-xs">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                            <th className="p-2.5">Àrea</th>
+                            <th className="p-2.5">Activitat</th>
+                            <th className="p-2.5 text-center">Data</th>
+                            <th className="p-2.5 text-right">Qualificació</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {filteredActivities
+                            .filter(act => act.evaluationType !== 'ATTENDANCE')
+                            .map(act => {
+                              const sub = getSubjectInfo(act.subject);
+                              const val = gradeMap.get(`${student.id}_${act.id}`)?.value;
+                              const calc = act.evaluationType === 'CALCULATED' ? evaluateStudentCalculation(student.id, act) : null;
+                              // Activitats sense nota: no surten al butlletí (un guió no diu res a la família).
+                              if (!val && (calc === null || calc.score === null)) return null;
+                              return (
+                                <tr key={act.id}>
+                                  <td className="p-2.5 text-slate-700">{sub.shortLabel}</td>
+                                  <td className="p-2.5 font-medium text-slate-900">{act.title}</td>
+                                  <td className="p-2.5 text-center text-slate-500">{formatDate(act.date)}</td>
+                                  <td className="p-2.5 text-right font-semibold tabular-nums">
+                                    {calc ? formatNota(calc.score, act.config?.calculatedConfig?.decimalPlaces ?? 2) : null}
+                                    {val?.type === 'NUMERIC' && formatNota(val.score, 2)}
+                                    {val?.type === 'QUALITATIVE' && (() => {
+                                      const actLevels = act.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group);
+                                      const matched = actLevels.find(l => l.code === val.level);
+                                      return `${val.level} · ${val.label || matched?.label || ''}`;
+                                    })()}
+                                    {val?.type === 'RUBRIC' && `${Math.round(val.percentage)} %`}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Observació de la tutoria: pròpia de l'alumne, editable en pantalla */}
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-                  <span className="block font-bold text-xs text-slate-800 uppercase tracking-wider">
-                    Observacions Pedagògiques de la Tutoria
+                  <span className="block font-semibold text-xs text-slate-800 uppercase tracking-wider">
+                    Observacions de la tutoria
                   </span>
-                  <p className="text-xs text-slate-700 leading-relaxed italic">
-                    "{generalComment}"
+                  <textarea
+                    className="print:hidden w-full text-xs text-slate-700 leading-relaxed bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                    rows={3}
+                    defaultValue={student.reportComment ?? ''}
+                    placeholder={generalComment || "Escriu una observació per a aquest alumne/a (si es deixa buit, s'usa l'observació comuna)."}
+                    aria-label={`Observació per a ${student.fullName}`}
+                    onBlur={e => {
+                      if ((e.target.value || '') !== (student.reportComment || '')) saveReportComment(student, e.target.value.trim());
+                    }}
+                  />
+                  {savingCommentFor === student.id && <span className="print:hidden text-[11px] text-slate-500">Desant...</span>}
+                  <p className="hidden print:block text-xs text-slate-700 leading-relaxed">
+                    {student.reportComment || generalComment || '—'}
                   </p>
                 </div>
 

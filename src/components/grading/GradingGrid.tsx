@@ -7,7 +7,7 @@ import { formatNota } from '../../services/calculations/format';
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, KeyIcon, Armchair, Calendar } from '../icons/Icons';
+import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, KeyIcon, Armchair, Calendar, BarChart2 } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
@@ -23,6 +23,7 @@ import { GroupScorer } from '../../services/calculations/group-scoring';
 import { ActivityActionsModal } from '../modals/ActivityActionsModal';
 import { ObservationsView } from '../observations/ObservationsView';
 import { AttendanceView } from '../attendance/AttendanceView';
+import { SubjectSummaryView } from './summary/SubjectSummaryView';
 import { StudentCardView } from './mobile/StudentCardView';
 import { SeatingChart } from '../seating/SeatingChart';
 import { SeatingChartConfig } from '../../types/models';
@@ -40,8 +41,8 @@ interface GradingGridProps {
   userEmail?: string;
   onOpenCooperativeGroups?: () => void;
   onOpenGestibImport?: () => void;
-  externalViewMode?: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE';
-  onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE') => void;
+  externalViewMode?: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS';
+  onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS') => void;
 }
 
 export const GradingGrid: React.FC<GradingGridProps> = ({
@@ -66,7 +67,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [actionActivity, setActionActivity] = useState<Activity | null>(null);
   const [reportModalStudentId, setReportModalStudentId] = useState<string | null | undefined>(undefined);
-  const [viewMode, setViewMode] = useState<'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE'>(externalViewMode || 'GRID');
+  const [viewMode, setViewMode] = useState<'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS'>(externalViewMode || 'GRID');
 
   useEffect(() => {
     if (externalViewMode && externalViewMode !== viewMode) {
@@ -74,7 +75,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     }
   }, [externalViewMode]);
 
-  const handleSetViewMode = (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE') => {
+  const handleSetViewMode = (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS') => {
     setViewMode(mode);
     onViewModeChange?.(mode);
   };
@@ -186,6 +187,28 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     setEditingCell(null);
     return false;
   };
+
+  // Dreceres globals (Alt+N nova activitat, Alt+F cercar, Alt+M canviar de vista).
+  // Amb Alt no xoquen amb l'edició de cel·les ni amb les dreceres del navegador.
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'n') {
+        e.preventDefault();
+        onAddActivity();
+      } else if (key === 'f') {
+        e.preventDefault();
+        document.getElementById('student-search-input')?.focus();
+      } else if (key === 'm') {
+        e.preventDefault();
+        const order: Array<typeof viewMode> = ['GRID', 'SUBJECTS', 'CARDS', 'SEATING', 'OBSERVATIONS', 'ATTENDANCE'];
+        handleSetViewMode(order[(order.indexOf(viewMode) + 1) % order.length]);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [onAddActivity, viewMode]);
 
   const activeRowStudentId = editingCell !== null ? filteredStudents[editingCell.studentIndex]?.id : null;
   const activeColActivityId = editingCell !== null ? editingCell.activityId : null;
@@ -547,6 +570,20 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             <span className="hidden sm:inline">Assistència</span>
             <span className="sm:hidden">Llista</span>
           </button>
+          <button
+            type="button"
+            onClick={() => handleSetViewMode('SUBJECTS')}
+            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
+              viewMode === 'SUBJECTS'
+                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+            title="Nota final per àrea i trimestre (la que va al GestIB)"
+          >
+            <BarChart2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Per àrea</span>
+            <span className="sm:hidden">Àrees</span>
+          </button>
         </div>
 
         {/* Right: Actions (Report cards button and Weight summary) */}
@@ -589,6 +626,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           savingKeys={savingKeys}
           calculateStudentFinalScore={calculateStudentFinalScore}
           onUpdateGroupSeating={handleUpdateGroupSeating}
+        />
+      ) : viewMode === 'SUBJECTS' ? (
+        <SubjectSummaryView
+          group={group}
+          students={filteredStudents}
+          activities={activities.filter(a => !a.isDeleted && (selectedTerm === 'ALL' || a.term === selectedTerm))}
+          scorer={scorer}
+          termLabel={selectedTerm === 'ALL' ? 'tot el curs' : { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm]}
         />
       ) : viewMode === 'OBSERVATIONS' ? (
         <ObservationsView students={students} />
@@ -732,13 +777,20 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 })}
 
                 {/* CALCULATED FINAL GRADE COLUMN HEADER (Item 3) */}
-                <th className="p-2.5 text-center border-l-2 border-emerald-300 bg-emerald-100 text-emerald-950 sticky right-[50px] z-40">
+                <th
+                  className="p-2.5 text-center border-l-2 border-emerald-300 bg-emerald-100 text-emerald-950 sticky right-[50px] z-40"
+                  title={
+                    selectedSubject === 'ALL'
+                      ? "Mitjana de TOTES les àrees del filtre. La nota per àrea (la que va al GestIB) és a la vista «Per àrea»."
+                      : `Mitjana ponderada de ${getSubjectInfo(selectedSubject as any).label}`
+                  }
+                >
                   <div className="flex flex-col items-center space-y-0.5">
                     <span className="uppercase tracking-wider text-[11px] font-black text-emerald-900">
-                      Nota Final
+                      {selectedSubject === 'ALL' ? 'Mitjana global' : 'Nota final'}
                     </span>
                     <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-200/60 px-1.5 py-0.2 rounded-full">
-                      {selectedSubject !== 'ALL' ? getSubjectInfo(selectedSubject as any).shortLabel : selectedTerm === 'ALL' ? 'Global' : selectedTerm}
+                      {selectedSubject !== 'ALL' ? getSubjectInfo(selectedSubject as any).shortLabel : selectedTerm === 'ALL' ? 'totes les àrees' : `${selectedTerm} · totes les àrees`}
                     </span>
                   </div>
                 </th>

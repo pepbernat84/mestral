@@ -1,0 +1,173 @@
+/**
+ * src/components/grading/summary/SubjectSummaryView.tsx
+ *
+ * Nota final per àrea i trimestre: alumnes × matèries.
+ *
+ * PER QUÈ EXISTEIX AQUEST FITXER: la columna «Nota final» de la graella fa la
+ * mitjana de TOTES les activitats del filtre, barrejant Mates amb Català. El
+ * que el docent ha de traslladar al GestIB és una nota per àrea i trimestre.
+ * Aquesta vista la calcula amb el mateix motor (GroupScorer) i la deixa
+ * copiar en format de full de càlcul.
+ */
+
+import React, { useMemo, useState } from 'react';
+import { Activity, Group, Student, getGroupSubjects, showsQualitativeLevels } from '../../../types/models';
+import { GroupScorer } from '../../../services/calculations/group-scoring';
+import { formatNota } from '../../../services/calculations/format';
+import { Clipboard, Check, Printer } from '../../icons/Icons';
+import { StudentAvatar } from '../../common/StudentAvatar';
+
+interface SubjectSummaryViewProps {
+  group: Group;
+  students: Student[];
+  /** Activitats del trimestre seleccionat (sense filtrar per matèria). */
+  activities: Activity[];
+  scorer: GroupScorer;
+  termLabel: string;
+}
+
+export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel }) => {
+  const [copied, setCopied] = useState(false);
+  const withLevels = showsQualitativeLevels(group);
+
+  // Només les matèries que tenen alguna activitat avaluable en aquest filtre.
+  const subjects = useMemo(() => {
+    const present = new Set(
+      activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE').map(a => a.subject ?? 'ALTRES')
+    );
+    return getGroupSubjects(group).filter(s => present.has(s.code));
+  }, [activities, group]);
+
+  const rows = useMemo(
+    () =>
+      students.map(student => ({
+        student,
+        bySubject: subjects.map(sub => scorer.finalScore(student.id, activities.filter(a => (a.subject ?? 'ALTRES') === sub.code))),
+        global: scorer.finalScore(student.id, activities),
+      })),
+    [students, subjects, activities, scorer]
+  );
+
+  const classAverage = (index: number | 'global') => {
+    const values = rows
+      .map(r => (index === 'global' ? r.global : r.bySubject[index]))
+      .filter((v): v is NonNullable<typeof v> => v !== null)
+      .map(v => v.score);
+    if (values.length === 0) return null;
+    return values.reduce((a, b) => a + b, 0) / values.length;
+  };
+
+  const handleCopy = async () => {
+    // TSV: s'enganxa directament a un full de càlcul (i al GestIB, cel·la a cel·la).
+    const header = ['Alumne/a', ...subjects.map(s => s.label), 'Global'].join('\t');
+    const lines = rows.map(r =>
+      [
+        r.student.fullName,
+        ...r.bySubject.map(v => (v ? formatNota(v.score, 2) + (withLevels && v.levelCode ? ` ${v.levelCode}` : '') : '')),
+        r.global ? formatNota(r.global.score, 2) : '',
+      ].join('\t')
+    );
+    try {
+      await navigator.clipboard.writeText([header, ...lines].join('\n'));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* el navegador ha denegat el porta-retalls: el botó simplement no canvia */
+    }
+  };
+
+  const cell = (v: ReturnType<GroupScorer['finalScore']>) =>
+    v ? (
+      <span className="inline-flex items-center gap-1.5 tabular-nums">
+        <span className={`font-semibold ${v.score < 5 ? 'text-rose-700' : 'text-slate-900'}`}>{formatNota(v.score, 2)}</span>
+        {withLevels && v.levelCode && (
+          <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${v.color}`}>{v.levelCode}</span>
+        )}
+      </span>
+    ) : (
+      <span className="text-slate-400">—</span>
+    );
+
+  if (subjects.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+        No hi ha activitats avaluables en aquest trimestre.
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden print:border-0 print:shadow-none">
+      <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3 print:hidden">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-800">Nota final per àrea · {termLabel}</h2>
+          <p className="text-[11px] text-slate-500">
+            Mitjana ponderada de les activitats de cada matèria. És la nota que va al GestIB.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition"
+            title="Copiar la taula per enganxar-la a un full de càlcul"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Clipboard className="w-3.5 h-3.5" />}
+            <span>{copied ? 'Copiat' : 'Copiar taula'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition"
+            title="Imprimir"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Imprimir</span>
+          </button>
+        </div>
+      </div>
+
+      <h2 className="hidden print:block text-base font-bold px-4 pt-4">{group.name} · Nota final per àrea · {termLabel}</h2>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs border-collapse">
+          <caption className="sr-only">Nota final per àrea i alumne, {termLabel}</caption>
+          <thead>
+            <tr className="bg-slate-50 text-slate-600">
+              <th scope="col" className="text-left px-4 py-2.5 font-semibold sticky left-0 bg-slate-50 z-10 min-w-[200px]">Alumne/a</th>
+              {subjects.map(s => (
+                <th key={s.code} scope="col" className="px-3 py-2.5 font-semibold text-center whitespace-nowrap">{s.shortLabel}</th>
+              ))}
+              <th scope="col" className="px-3 py-2.5 font-semibold text-center border-l border-slate-200">Global</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map(r => (
+              <tr key={r.student.id} className="hover:bg-slate-50/60">
+                <th scope="row" className="text-left px-4 py-2 font-medium text-slate-800 sticky left-0 bg-white z-10">
+                  <span className="flex items-center gap-2">
+                    <StudentAvatar student={r.student} size="xs" />
+                    {r.student.fullName}
+                  </span>
+                </th>
+                {r.bySubject.map((v, i) => (
+                  <td key={subjects[i].code} className="px-3 py-2 text-center">{cell(v)}</td>
+                ))}
+                <td className="px-3 py-2 text-center border-l border-slate-200 bg-slate-50/50">{cell(r.global)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="bg-slate-50 text-slate-700 font-semibold border-t-2 border-slate-200">
+              <th scope="row" className="text-left px-4 py-2 sticky left-0 bg-slate-50 z-10 uppercase tracking-wider text-[11px]">Mitjana de classe</th>
+              {subjects.map((s, i) => (
+                <td key={s.code} className="px-3 py-2 text-center tabular-nums">{formatNota(classAverage(i), 1)}</td>
+              ))}
+              <td className="px-3 py-2 text-center tabular-nums border-l border-slate-200">{formatNota(classAverage('global'), 1)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  );
+};

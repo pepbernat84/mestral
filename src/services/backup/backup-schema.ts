@@ -115,6 +115,7 @@ export const studentSchema = baseEntitySchema.extend({
   // sencera per això deixava el docent amb un fitxer xifrat que no podia obrir.
   email:        z.string().max(256).optional(),
   notes:        z.string().max(2048).optional(),
+  reportComment: z.string().max(2048).optional(),
 });
 
 const rubricLevelSchema = z.object({
