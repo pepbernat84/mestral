@@ -1134,7 +1134,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         <StudentInspectorDrawer
           isOpen={!!inspectedStudent}
           onClose={() => setInspectedStudent(null)}
-          student={inspectedStudent}
+          // La còpia desada a l'estat es queda antiga quan la fitxa desa alguna cosa
+          // (observacions, entrevistes): es passa sempre la versió viva de la llista.
+          student={inspectedStudent ? students.find(s => s.id === inspectedStudent.id) ?? inspectedStudent : null}
           group={group}
           activities={activities}
           grades={grades}

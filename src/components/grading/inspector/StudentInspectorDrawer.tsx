@@ -12,6 +12,7 @@ import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../type
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { X, FileText, Check, Award, BookOpen, Edit, KeyIcon } from '../../icons/Icons';
 import { nativeDb } from '../../../db/native-db';
+import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 
 export interface StudentInspectorDrawerProps {
   isOpen: boolean;
@@ -378,9 +379,12 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition resize-none placeholder:text-slate-600 leading-relaxed shadow-2xs"
             />
             <p className="mt-1 text-[11px] text-slate-600 italic">
-              Aquestes notes es guarden a la base de dades local i s'inclouen automàticament als informes per a les famílies.
+              Ús intern del docent: no surten al butlletí. L'observació per a la família s'escriu al butlletí mateix.
             </p>
           </div>
+
+          {/* Secció 4: Entrevistes amb la família */}
+          <FamilyMeetingsSection student={student} />
         </div>
 
         {/* Drawer Footer Actions */}

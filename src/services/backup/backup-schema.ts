@@ -116,6 +116,13 @@ export const studentSchema = baseEntitySchema.extend({
   email:        z.string().max(256).optional(),
   notes:        z.string().max(2048).optional(),
   reportComment: z.string().max(2048).optional(),
+  familyMeetings: z.array(z.object({
+    id:         uuidLike,
+    date:       isoDateString,
+    attendees:  z.string().max(256).optional(),
+    summary:    z.string().max(4000),
+    agreements: z.string().max(4000).optional(),
+  })).max(200).optional(),
 });
 
 const rubricLevelSchema = z.object({

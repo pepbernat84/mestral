@@ -378,6 +378,18 @@ export interface Group extends BaseEntity {
 }
 
 
+/** Entrevista o contacte amb la família d'un alumne (registre del tutor/a). */
+export interface FamilyMeeting {
+  id: string;
+  date: string; // YYYY-MM-DD
+  /** Qui hi ha assistit (pare, mare, tutor legal, orientador...) */
+  attendees?: string;
+  /** De què s'ha parlat */
+  summary: string;
+  /** Acords presos i seguiment */
+  agreements?: string;
+}
+
 /**
  * Student with Photo / Avatar support
  */
@@ -394,6 +406,8 @@ export interface Student extends BaseEntity {
   notes?: string;
   /** Observació personal que surt al butlletí per a la família */
   reportComment?: string;
+  /** Registre d'entrevistes amb la família (ús intern del tutor/a) */
+  familyMeetings?: FamilyMeeting[];
 }
 
 /**

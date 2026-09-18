@@ -130,6 +130,24 @@ if (newFeaturesResult.success) {
     (newFeaturesResult.data.data.groups[0].seatingChart as any)?.decorations?.doorPosition === 'right-bottom');
 }
 
+// Entrevistes amb la família i observació del butlletí: camps nous de l'alumne.
+const withMeetings = {
+  ...payload,
+  data: {
+    ...payload.data,
+    students: [{
+      ...payload.data.students[0],
+      reportComment: 'Bon trimestre.',
+      familyMeetings: [{ id: 'fm1', date: '2026-10-02', attendees: 'Mare', summary: 'Adaptació al curs', agreements: 'Revisar al desembre' }],
+    }],
+  },
+};
+const meetingsResult = validateBackupPayload(withMeetings);
+check('les entrevistes amb la família i l\'observació del butlletí es conserven a la còpia',
+  meetingsResult.success &&
+  meetingsResult.data.data.students[0].familyMeetings?.[0]?.agreements === 'Revisar al desembre' &&
+  meetingsResult.data.data.students[0].reportComment === 'Bon trimestre.');
+
 check('una còpia malmesa segueix sent rebutjada',
   !validateBackupPayload({
     version: '1', app: 'Mestral',
