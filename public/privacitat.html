@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privadesa · Mestral</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #f8fafc; color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px; line-height: 1.6;
+    }
+    header { background: #0c2440; color: #fff; padding: 28px 16px; }
+    header .wrap { display: flex; align-items: center; gap: 12px; }
+    header img { width: 40px; height: 40px; }
+    header h1 { font-size: 1.15rem; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: #93c5fd; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+    main { padding: 32px 0 48px; }
+    h2 { font-size: 1.05rem; margin: 32px 0 8px; color: #0c2440; }
+    p, li { margin: 0 0 10px; }
+    ul { padding-left: 22px; }
+    .key {
+      background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 12px;
+      padding: 14px 16px; font-weight: 600; color: #0c4a6e;
+    }
+    footer { border-top: 1px solid #e2e8f0; padding: 20px 16px; font-size: 0.8rem; color: #64748b; text-align: center; }
+    a { color: #0369a1; }
+    code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <img src="./favicon.svg" alt="">
+      <div>
+        <h1>Política de privadesa</h1>
+        <p>Mestral · Quadern Docent · <a href="./" style="color:#93c5fd">mestral.online</a></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="key">
+      Mestral no té servidor de dades. Tota la informació de l'alumnat que hi introdueixes es desa
+      únicament al teu navegador i, si tu ho decideixes, al teu propi Google Drive. Ningú més hi té accés.
+    </p>
+
+    <h2>1. Qui hi ha darrere</h2>
+    <p>
+      Mestral és una eina gratuïta per a docents de les Illes Balears, desenvolupada i mantinguda per
+      Pep Bernat. Contacte: <a href="mailto:pepbernat@gmail.com">pepbernat@gmail.com</a>.
+    </p>
+
+    <h2>2. On són les dades</h2>
+    <ul>
+      <li><strong>Al teu navegador.</strong> Classes, alumnes, notes, observacions i plànols d'aula es desen
+        a la base de dades local del navegador (IndexedDB) de l'ordinador o mòbil que fas servir.
+        El servidor de <code>mestral.online</code> només lliura els fitxers de l'aplicació: no rep, no
+        emmagatzema ni pot veure cap dada d'alumnat.</li>
+      <li><strong>Al teu Google Drive (opcional).</strong> Si actives la sincronització, l'app desa un fitxer
+        per classe a la carpeta «Mestral» del teu Drive. Aquest fitxer és teu: el pots veure, moure o
+        esborrar des de Drive com qualsevol altre.</li>
+      <li><strong>A les còpies de seguretat (opcional).</strong> Les còpies que exportes es xifren amb la
+        contrasenya que tries (AES-256-GCM). Sense la contrasenya no es poden obrir. La contrasenya no
+        es desa enlloc.</li>
+    </ul>
+
+    <h2>3. Què demana l'app a Google i per què</h2>
+    <p>Iniciar sessió amb Google és opcional (pots usar l'app en mode local). Si ho fas, Mestral demana:</p>
+    <ul>
+      <li><strong>Correu i perfil bàsic</strong> (nom, foto): per mostrar qui té la sessió oberta i per identificar
+        els canvis quan comparteixes una classe amb un altre docent.</li>
+      <li><strong>Accés a Drive limitat als fitxers creats per Mestral</strong> (permís <code>drive.file</code>):
+        l'app no pot veure ni tocar cap altre fitxer del teu Drive.</li>
+    </ul>
+    <p>
+      Aquestes dades es fan servir només dins del teu navegador i per parlar directament amb Google.
+      No passen per cap servidor nostre. L'ús que Mestral fa de la informació rebuda de les API de Google
+      s'ajusta a la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">
+      Google API Services User Data Policy</a>, inclosos els requisits d'ús limitat (<em>Limited Use</em>).
+    </p>
+    <p>
+      Pots retirar el permís en qualsevol moment des de
+      <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.
+    </p>
+
+    <h2>4. Compartir una classe amb un co-tutor</h2>
+    <p>
+      Si comparteixes una classe, ets tu qui dona accés al fitxer de Drive a un altre compte de Google
+      concret, i pots revocar-lo des de Drive. Els dos docents veuen i editen les mateixes dades.
+    </p>
+
+    <h2>5. Què no fem</h2>
+    <ul>
+      <li>No hi ha comptes d'usuari ni base de dades nostra.</li>
+      <li>No hi ha galetes de seguiment, analítica ni publicitat.</li>
+      <li>No venem, cedim ni analitzem cap dada.</li>
+      <li>El servidor web guarda els registres tècnics habituals (adreça IP, data i fitxer sol·licitat)
+        durant un temps limitat, només per detectar errors i abusos.</li>
+    </ul>
+
+    <h2>6. Les teves responsabilitats com a docent</h2>
+    <p>
+      Les dades de l'alumnat que introdueixes són responsabilitat del centre educatiu i teva, dins
+      el marc de la normativa de protecció de dades (RGPD i LOPDGDD). Recomanacions:
+    </p>
+    <ul>
+      <li>En un ordinador compartit, fes servir el botó de <strong>purga</strong> en acabar: qui obri
+        l'app després veuria les teves classes.</li>
+      <li>Introdueix només les dades necessàries per a l'avaluació i el seguiment.</li>
+      <li>Fes còpies de seguretat: si esborres les dades del navegador, es perden.</li>
+    </ul>
+
+    <h2>7. Esborrar-ho tot</h2>
+    <p>
+      Dins l'app, <em>Configuració → Esborrar totes les dades d'aquest ordinador</em>. Si has usat Drive,
+      esborra també la carpeta «Mestral» del teu Drive. Amb això no en queda cap rastre, perquè no hi ha
+      cap altre lloc on hagin estat.
+    </p>
+
+    <h2>8. Canvis</h2>
+    <p>Si aquesta política canvia, s'actualitzarà en aquesta mateixa pàgina amb la data de revisió.</p>
+    <p><em>Darrera revisió: 18 de setembre de 2026.</em></p>
+  </main>
+
+  <footer>Mestral · Quadern Docent · <a href="./">Tornar a l'aplicació</a></footer>
+</body>
+</html>
