@@ -11,3 +11,5 @@ design
 .claude
 Caddyfile
 docker-compose.yml
+goaccess.conf
+stats.env*

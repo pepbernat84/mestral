@@ -125,6 +125,26 @@ davant de **`mestral`** (nginx amb el `dist/` compilat pel `Dockerfile`). Només
    La imatge es recompila (Node + Vite dins Docker) i nginx es reinicia amb el nou
    `dist/`. Caddy no es toca i el certificat es manté.
 
+### Estadístiques d'ús (stats.mestral.online)
+
+Mestral no té analítica al client (ho promet la política de privadesa). El recompte
+surt del **registre d'accés de Caddy** (IP, data, fitxer; 30 dies) processat per
+**GoAccess**: visitants únics per dia, dispositius, hores. Sense noms. Una IP de
+centre pot amagar molts docents: és una estimació a la baixa.
+
+Posada en marxa (una vegada):
+
+1. DNS: registre `A` `stats` → la mateixa IP pública.
+2. Credencials, al Mac mini (el fitxer `stats.env` no va al repositori):
+
+   ```bash
+   cd ~/Projectes/mestral && docker run --rm caddy:2-alpine caddy hash-password --plaintext 'LA_TEVA_CONTRASENYA'
+   ```
+
+   Crea `stats.env` a partir de `stats.env.example` amb l'usuari i el hash
+   **entre cometes simples** (conté `$`).
+3. `docker compose up -d` i obre https://stats.mestral.online.
+
 ### Alternativa sense obrir ports: Cloudflare Tunnel
 
 Posa el domini a Cloudflare, crea un túnel (Zero Trust → Networks → Tunnels) amb el

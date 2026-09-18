@@ -14,3 +14,4 @@ _arxiu/
 
 # Dependències i sortides
 .claude/launch.json
+stats.env

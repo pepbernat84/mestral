@@ -1,15 +1,49 @@
 # Caddy: TLS automàtic (Let's Encrypt) per a mestral.online i redirecció de www.
 # Fa de porta d'entrada; els fitxers els serveix el contenidor «mestral» (nginx).
 #
-# Requisits: el DNS de mestral.online ha d'apuntar a la IP pública del Mac mini
-# i els ports 80 i 443 del router han d'arribar-hi (vegeu DESPLEGAMENT.md).
+# Requisits: el DNS de mestral.online (i stats.mestral.online) ha d'apuntar a la
+# IP pública del Mac mini i els ports 80 i 443 del router han d'arribar-hi
+# (vegeu DESPLEGAMENT.md).
 
 mestral.online {
     encode zstd gzip
     header Strict-Transport-Security "max-age=31536000; includeSubDomains"
     reverse_proxy mestral:80
+
+    # Registre d'accés per a les estadístiques (GoAccess). Es conserva 30 dies,
+    # tal com diu la política de privadesa («registres tècnics habituals»).
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 50MiB
+            roll_keep 5
+            roll_keep_for 720h
+        }
+        format json
+    }
 }
 
 www.mestral.online {
     redir https://mestral.online{uri} permanent
+}
+
+# Tauler d'estadístiques, només amb usuari i contrasenya (stats.env).
+stats.mestral.online {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    header X-Robots-Tag "noindex, nofollow"
+
+    basic_auth {
+        {$STATS_USER} {$STATS_PASSWORD_HASH}
+    }
+
+    # Actualitzacions en temps real del tauler (WebSocket de GoAccess)
+    handle /ws* {
+        reverse_proxy goaccess:7890
+    }
+
+    handle {
+        root * /srv/stats
+        header Cache-Control "no-cache"
+        file_server
+    }
 }
