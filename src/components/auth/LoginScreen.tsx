@@ -10,6 +10,7 @@ import { nativeDb } from '../../db/native-db';
 import { Group } from '../../types/models';
 import { DEMO_GROUP_ID } from '../../db/demo-data';
 import { APP_VERSION } from '../../version';
+import { AboutModal } from '../modals/AboutModal';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: GoogleUserInfo) => void;
@@ -23,6 +24,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
   /**
    * El botó «Configuració tècnica» (canviar el Client ID de Google) confonia els
    * docents: només el necessita qui vulgui usar Mestral amb el seu propi projecte
@@ -258,9 +260,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       {/* Footer Disclaimer */}
       <div className="w-full max-w-md mx-auto text-center text-[11px] text-slate-400 font-medium py-2">
         Mestral · Quadern Docent v{APP_VERSION} · Illes Balears ·{' '}
-        <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
+        <button type="button" onClick={() => setIsAboutOpen(true)} className="underline hover:text-slate-300 cursor-pointer">
+          Quant a
+        </button>{' '}
+        · <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
         <a href="./condicions.html" className="underline hover:text-slate-300">Condicions</a>
       </div>
+
+      <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
     </div>
   );
 };
