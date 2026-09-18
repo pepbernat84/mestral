@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { requestConfirm, showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import {
   Group,
@@ -319,12 +320,18 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
   };
 
   // 12. Delete Set
-  const handleDeleteSet = (setId: string) => {
+  const handleDeleteSet = async (setId: string) => {
     if (cooperativeSets.length <= 1) {
-      alert('Has de mantenir com a mínim un conjunt de grups.');
+      showNotice({ title: 'Cal mantenir com a mínim un conjunt d\'equips', tone: 'warning' });
       return;
     }
-    if (confirm('Segur que vols esborrar aquest projecte de grups cooperatius?')) {
+    const ok = await requestConfirm({
+      title: 'Esborrar aquest projecte d\'equips?',
+      message: 'Els equips i els rols d\'aquest projecte es perdran.',
+      confirmLabel: 'Esborrar el projecte',
+      danger: true,
+    });
+    if (ok) {
       const filtered = cooperativeSets.filter(s => s.id !== setId);
       setCooperativeSets(filtered);
       onUpdateGroupCooperativeSets(filtered);

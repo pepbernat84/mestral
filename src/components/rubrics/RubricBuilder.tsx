@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { requestText } from '../common/ConfirmDialog';
 import { Plus, Trash2, Award, Check, BookOpen, Save } from '../icons/Icons';
 import { RubricCriterionConfig, RubricTemplate } from '../../types/models';
 import { RubricRepositoryModal } from './RubricRepositoryModal';
@@ -67,8 +68,13 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
   };
 
   const handleSaveToRepository = async () => {
-    const title = prompt('Nom per desar aquesta rúbrica al teu banc (Ex: Rúbrica de Medi 6è):');
-    if (!title || !title.trim()) return;
+    const title = await requestText({
+      title: 'Desar la rúbrica al banc',
+      message: 'Posa-li un nom per trobar-la després.',
+      placeholder: 'Ex: Rúbrica d\'exposició oral 6è',
+      confirmLabel: 'Desar al banc',
+    });
+    if (!title) return;
 
     const newTemplate: RubricTemplate = {
       id: 'tmpl-user-' + Math.random().toString(36).substring(2, 9),

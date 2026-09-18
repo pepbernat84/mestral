@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { requestConfirm } from '../common/ConfirmDialog';
 import {
   Student,
   Activity,
@@ -175,8 +176,9 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   };
 
   // 3. Clear all desks
-  const handleClearAllDesks = () => {
-    if (confirm('Vols alliberar totes les taules de l\'aula?')) {
+  const handleClearAllDesks = async () => {
+    const ok = await requestConfirm({ title: 'Buidar totes les taules?', message: 'Tots els alumnes passaran a la safata de pendents.', confirmLabel: 'Buidar', danger: true });
+    if (ok) {
       updateAndSaveSeating({
         ...seatingConfig,
         assignments: {},
@@ -185,8 +187,8 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   };
 
   // 4. Shuffle at random (Atzar)
-  const handleShuffleRandom = () => {
-    if (!confirm('Vols asseure els alumnes restants a l\'atzar?')) return;
+  const handleShuffleRandom = async () => {
+    if (!(await requestConfirm({ title: 'Asseure els alumnes pendents a l\'atzar?', confirmLabel: 'Barrejar' }))) return;
     const shuffledStudents = [...unassignedStudents].sort(() => Math.random() - 0.5);
     const newAssignments = { ...seatingConfig.assignments };
     let studentIndex = 0;
@@ -205,8 +207,8 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   };
 
   // 5. Fill alphabetically (Ordre alfabètic)
-  const handleFillAlphabetical = () => {
-    if (!confirm('Vols asseure els alumnes restants per ordre alfabètic?')) return;
+  const handleFillAlphabetical = async () => {
+    if (!(await requestConfirm({ title: 'Asseure els alumnes pendents per ordre alfabètic?', confirmLabel: 'Ordenar' }))) return;
     const sortedStudents = [...unassignedStudents].sort((a, b) => a.fullName.localeCompare(b.fullName, 'ca'));
     const newAssignments = { ...seatingConfig.assignments };
     let studentIndex = 0;

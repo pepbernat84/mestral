@@ -4,6 +4,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useToast } from '../common/Toast';
+import { requestConfirm } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Search, Download, Upload, Trash2, Check, MestralLogo } from '../icons/Icons';
 import { RubricTemplate, RubricCriterionConfig } from '../../types/models';
@@ -21,6 +23,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
   onClose,
   onSelectRubric,
 }) => {
+  const { success, error } = useToast();
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
@@ -111,12 +114,12 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
           };
           await nativeDb.put('rubric_templates', newTemplate);
           setSelectedTemplateId(newTemplate.id);
-          alert(`Rúbrica "${newTemplate.title}" importada amb èxit!`);
+          success('Rúbrica importada', `«${newTemplate.title}» ja és al teu banc.`);
         } else {
-          alert('El fitxer seleccionat no té el format de rúbrica vàlid.');
+          error('Fitxer no reconegut', 'El fitxer seleccionat no té el format de rúbrica de Mestral.');
         }
       } catch (err) {
-        alert('Error en llegir el fitxer JSON.');
+        error('No s\'ha pogut llegir el fitxer', 'Comprova que és un JSON vàlid.');
       }
     };
     reader.readAsText(file);
@@ -124,7 +127,8 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
   };
 
   const handleDeleteCustomTemplate = async (templateId: string) => {
-    if (!confirm('Vols eliminar aquesta plantilla del teu repositori?')) return;
+    const ok = await requestConfirm({ title: 'Eliminar aquesta rúbrica del teu banc?', confirmLabel: 'Eliminar', danger: true });
+    if (!ok) return;
     await nativeDb.delete('rubric_templates', templateId);
     setSelectedTemplateId(DEFAULT_RUBRIC_TEMPLATES[0].id);
   };

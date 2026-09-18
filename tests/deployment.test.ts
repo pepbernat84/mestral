@@ -177,3 +177,22 @@ for (const file of [
   check(`${name}: cap signOut() amb recàrrega implícita abans de la purga`,
     !/GoogleAuthService\.signOut\(\s*\)/.test(source.slice(0, purgeAt)));
 }
+
+// ------------------------------------------------ Cap diàleg natiu del navegador
+// alert()/confirm()/prompt() no es poden estilar, en una PWA d'iOS o un WebView
+// poden quedar bloquejats i retornar «cancel·lat» sense explicació. Tot passa
+// pels diàlegs propis (ConfirmDialog, PasswordDialog).
+let nativeDialogs: string[] = [];
+const scanDialogs = (dir: string) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) scanDialogs(p);
+    else if (/\.(ts|tsx)$/.test(entry.name)) {
+      const text = read(path.relative(ROOT, p)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      // `prompt(): Promise<void>` és la signatura del BeforeInstallPromptEvent (PWA), no un diàleg.
+      if (/(?<![\w.])(window\.)?(alert|confirm|prompt)\s*\((?!\)\s*:)/.test(text)) nativeDialogs.push(path.relative(ROOT, p));
+    }
+  }
+};
+scanDialogs(path.join(ROOT, 'src'));
+check('cap component usa alert(), confirm() ni prompt() natius', nativeDialogs.length === 0, nativeDialogs.join(', '));

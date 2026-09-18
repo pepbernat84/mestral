@@ -4,6 +4,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useToast } from '../common/Toast';
+import { requestConfirm, showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Download, Upload, Trash2, MestralLogo, User, Settings, Shield } from '../icons/Icons';
 import { AppSettings, getStoredAppSettings, saveStoredAppSettings, EvaluationType } from '../../types/models';
@@ -26,6 +28,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
   onSettingsSaved,
   onInstallPwa,
 }) => {
+  const { success, error } = useToast();
   const [settings, setSettings] = useState<AppSettings>(getStoredAppSettings());
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -54,9 +57,10 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
 
   const handleExportBackup = async () => {
     try {
-      await BackupService.exportBackup();
+      const exported = await BackupService.exportBackup();
+      if (exported) success('Còpia de seguretat exportada', 'El fitxer xifrat s\'ha descarregat.');
     } catch (err: any) {
-      alert('Error en exportar la còpia de seguretat: ' + err.message);
+      error('Error en exportar la còpia', err.message);
     }
   };
 
@@ -64,32 +68,39 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!confirm('Vols restaurar aquesta còpia de seguretat? Les dades existents es combinaran amb les de la còpia.')) {
+    const ok = await requestConfirm({
+      title: 'Restaurar aquesta còpia de seguretat?',
+      message: 'Les dades de la còpia es combinaran amb les que ja hi ha en aquest ordinador. Si una nota existeix als dos llocs, mana la de la còpia.',
+      confirmLabel: 'Restaurar',
+    });
+    if (!ok) {
       e.target.value = '';
       return;
     }
 
     try {
       const res = await BackupService.restoreBackupFromFile(file);
-      alert(`Còpia restaurada amb èxit: ${res.groupsCount} grups i ${res.studentsCount} alumnes importats.`);
+      await showNotice({ title: 'Còpia restaurada', message: `${res.groupsCount} grups i ${res.studentsCount} alumnes importats. L'aplicació es recarregarà.` });
       window.location.reload();
     } catch (err: any) {
-      alert('Error en restaurar la còpia de seguretat: ' + err.message);
+      await showNotice({ title: 'No s\'ha pogut restaurar la còpia', message: err.message, tone: 'error' });
     } finally {
       e.target.value = '';
     }
   };
 
   const handlePurgeData = async () => {
-    const confirm1 = confirm('ATENCIÓ: Estàs a punt d\'esborrar TOTES les dades locals de Mestral (grups, alumnes, notes i rúbriques).\n\nAquesta acció és irreversible si no tens una còpia de seguretat descarregada.\n\nVols continuar?');
-    if (!confirm1) return;
-
-    const confirm2 = prompt('Escriu "ELIMINAR" en majúscules per confirmar la purga total de dades:');
-    if (confirm2 === 'ELIMINAR') {
-      await purgeAllLocalData();
-      alert('Totes les dades locals s\'han esborrat correctament. L\'aplicació es reiniciarà.');
-      window.location.reload();
-    }
+    const ok = await requestConfirm({
+      title: 'Esborrar totes les dades d\'aquest ordinador?',
+      message: 'S\'esborraran TOTS els grups, alumnes, notes i rúbriques d\'aquest navegador. És irreversible si no tens una còpia de seguretat descarregada.',
+      confirmLabel: 'Esborrar-ho tot',
+      danger: true,
+      requireText: 'ELIMINAR',
+    });
+    if (!ok) return;
+    await purgeAllLocalData();
+    await showNotice({ title: 'Dades esborrades', message: 'Totes les dades locals s\'han esborrat. L\'aplicació es reiniciarà.' });
+    window.location.reload();
   };
 
   return (

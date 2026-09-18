@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { requestConfirm } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
@@ -78,7 +79,13 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
   };
 
   const handleDeleteStudent = async (id: string, fullName: string) => {
-    if (!window.confirm(`Segur que vols eliminar l'alumne ${fullName}? Aquesta acció no es pot desfer.`)) return;
+    const ok = await requestConfirm({
+      title: `Eliminar ${fullName} de la classe?`,
+      message: 'Les seves notes es conserven a l\'històric però deixarà de sortir a la graella i als butlletins.',
+      confirmLabel: 'Eliminar l\'alumne',
+      danger: true,
+    });
+    if (!ok) return;
 
     try {
       // Get the student and mark as soft-deleted for CRDT sync

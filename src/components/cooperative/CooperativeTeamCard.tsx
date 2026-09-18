@@ -5,6 +5,7 @@
  */
 
 import React, { useState } from 'react';
+import { requestConfirm } from '../common/ConfirmDialog';
 import {
   Student,
   Activity,
@@ -191,10 +192,14 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
             {!isPresentationMode && (
               <button
                 type="button"
-                onClick={() => {
-                  if (confirm(`Vols esborrar l'equip "${team.name}"? Els alumnes passaran a la safata de no assignats.`)) {
-                    onDeleteTeam(team.id);
-                  }
+                onClick={async () => {
+                  const ok = await requestConfirm({
+                    title: `Esborrar l'equip «${team.name}»?`,
+                    message: 'Els alumnes passaran a la safata de no assignats.',
+                    confirmLabel: "Esborrar l'equip",
+                    danger: true,
+                  });
+                  if (ok) onDeleteTeam(team.id);
                 }}
                 className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
                 title="Eliminar equip"

@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Plus, Hash, Tag, Award, Calculator, Trash2 } from '../icons/Icons';
 import { EvaluationType, RubricCriterionConfig, SubjectType, Group, getGroupSubjects, Activity, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
@@ -91,7 +92,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
     if (!title.trim()) return;
 
     if (evaluationType === 'CALCULATED' && !formula.trim()) {
-      alert('Si us plau, introdueix una fórmula per a la columna calculada.');
+      showNotice({ title: 'Falta la fórmula', message: 'Una nota combinada necessita una fórmula (p. ex. MITJANA(A1, A2)).', tone: 'warning' });
       return;
     }
 

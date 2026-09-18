@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { requestConfirm } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, RefreshCw } from '../icons/Icons';
 import { Group } from '../../types/models';
@@ -113,7 +114,13 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
 
   const handleRevokePermission = async (permId: string, emailAddr: string) => {
     if (!group.driveFileId) return;
-    if (!confirm(`Vols revocar l'accés de co-tutoria a ${emailAddr}?`)) return;
+    const ok = await requestConfirm({
+      title: `Revocar l'accés a ${emailAddr}?`,
+      message: 'Deixarà de veure i editar aquesta classe al seu Mestral. Els canvis que ja havia fet es conserven.',
+      confirmLabel: "Revocar l'accés",
+      danger: true,
+    });
+    if (!ok) return;
 
     try {
       await GoogleDriveClient.removeFilePermission(group.driveFileId, permId);

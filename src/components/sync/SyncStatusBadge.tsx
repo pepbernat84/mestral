@@ -9,6 +9,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { CloudConsentDialog } from './CloudConsentDialog';
 import { Cloud, RefreshCw, LogIn, LogOut, CheckCircle, AlertTriangle, ShieldAlert } from '../icons/Icons';
@@ -247,10 +248,11 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       window.location.reload();
     } catch (err) {
       console.error('Purge failed:', err);
-      alert(
-        "No s'han pogut esborrar totes les dades locals. No tanquis el navegador " +
-        "sense tornar-ho a provar des de Configuració."
-      );
+      await showNotice({
+        title: "No s'han pogut esborrar totes les dades",
+        message: "No tanquis el navegador sense tornar-ho a provar des d'Ajustos.",
+        tone: 'error',
+      });
     }
   };
 

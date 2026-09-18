@@ -32,6 +32,7 @@ import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphon
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 import { PasswordDialogHost } from './components/common/PasswordDialog';
+import { DialogHost, requestConfirm } from './components/common/ConfirmDialog';
 import { placeTeamsOnDesks } from './services/seating/team-placement';
 
 
@@ -223,15 +224,14 @@ const AppInner: React.FC = () => {
    */
   const handleReloadDemoData = async () => {
     const hasDemoGroup = groups.some(g => g.id === DEMO_GROUP_ID);
-    if (
-      hasDemoGroup &&
-      !window.confirm(
-        'Vols recarregar la classe de demostració "6è Primària A"?\n\n' +
-        'Les notes i activitats que hagis afegit DINS la demo es perdran i tornaran ' +
-        'als valors d\'exemple originals.\n\nLes teves altres classes no es tocaran.'
-      )
-    ) {
-      return;
+    if (hasDemoGroup) {
+      const ok = await requestConfirm({
+        title: 'Restaurar la classe de demostració?',
+        message: 'Les notes i activitats que hagis afegit dins la demo «6è Primària A» es perdran i tornaran als valors d\'exemple. Les teves altres classes no es toquen.',
+        confirmLabel: 'Restaurar la demo',
+        danger: true,
+      });
+      if (!ok) return;
     }
     try {
       await handleSeedDemoData();
@@ -633,8 +633,9 @@ const AppInner: React.FC = () => {
 export const App: React.FC = () => (
   <ToastProvider>
     <AppInner />
-    {/* Diàleg de contrasenya de les còpies xifrades: sempre muntat, l'usen els serveis */}
+    {/* Diàlegs imperatius (confirmacions, textos, contrasenya): sempre muntats, els usen serveis i components */}
     <PasswordDialogHost />
+    <DialogHost />
   </ToastProvider>
 );
 

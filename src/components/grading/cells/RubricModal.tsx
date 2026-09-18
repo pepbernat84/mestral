@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { showNotice } from '../../common/ConfirmDialog';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { X, Award, Check, Trash2 } from '../../icons/Icons';
 import { RubricGradeValue, RubricCriterionConfig, RubricCriterionScore } from '../../../types/models';
@@ -105,7 +106,11 @@ export const RubricModal: React.FC<RubricModalProps> = ({
 
   const handleSave = () => {
     if (!isFullyEvaluated) {
-      alert(`Atenció: Queden ${pendingCount} criteri${pendingCount > 1 ? 's' : ''} per avaluar. Si us plau, selecciona un nivell per a cada fila abans de desar.`);
+      showNotice({
+        title: `Queden ${pendingCount} criteri${pendingCount > 1 ? 's' : ''} per avaluar`,
+        message: 'Tria un nivell a cada fila abans de desar la rúbrica.',
+        tone: 'warning',
+      });
       return;
     }
     const rubricValue: RubricGradeValue = {

@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { showNotice, requestConfirm } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus } from '../icons/Icons';
 import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getGroupSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
@@ -99,7 +100,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
     if (!title.trim()) return;
 
     if (evaluationType === 'CALCULATED' && !formula.trim()) {
-      alert('Si us plau, introdueix una fórmula per a la columna calculada.');
+      showNotice({ title: 'Falta la fórmula', message: 'Una nota combinada necessita una fórmula (p. ex. MITJANA(A1, A2)).', tone: 'warning' });
       return;
     }
 
@@ -135,9 +136,13 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Estàs segur que vols eliminar l'activitat "${activity.title}"? Les notes existents es conservaran a l'històric.`)) {
-      return;
-    }
+    const ok = await requestConfirm({
+      title: `Eliminar l'activitat «${activity.title}»?`,
+      message: 'Les notes existents es conservaran a l\'històric, però la columna desapareixerà de la graella.',
+      confirmLabel: "Eliminar l'activitat",
+      danger: true,
+    });
+    if (!ok) return;
 
     try {
       const softDeleted: Activity = {
