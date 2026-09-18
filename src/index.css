@@ -33,6 +33,15 @@ html, body {
   padding-bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
 }
 
+/* Franja de color de marca de l'alçada de la barra d'estat d'iOS. Amb
+   `black-translucent` el contingut passa per sota de la barra (text blanc):
+   les superfícies clares a pantalla completa hi posen aquesta franja a dalt. */
+.safe-top-band {
+  height: env(safe-area-inset-top, 0px);
+  background-color: #0c2440;
+  flex-shrink: 0;
+}
+
 /* Ensure smooth inertial scrolling on iOS / touch devices */
 .scrollbar-thin, .overflow-x-auto, .overflow-y-auto {
   -webkit-overflow-scrolling: touch;

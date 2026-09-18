@@ -96,7 +96,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-navy-950 via-slate-900 to-sky-950 flex flex-col justify-between p-4 sm:p-6 text-slate-100 font-sans">
+    <div
+      className="min-h-screen bg-gradient-to-br from-navy-950 via-slate-900 to-sky-950 flex flex-col justify-between p-4 sm:p-6 text-slate-100 font-sans"
+      style={{ paddingTop: 'max(1rem, env(safe-area-inset-top, 0px))' }}
+    >
       {/* Top Bar with Minimal Branding */}
       <div className="w-full max-w-6xl mx-auto flex items-center justify-between py-2">
         <div className="flex items-center space-x-3">

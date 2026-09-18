@@ -171,6 +171,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
 
       {/* Drawer Panel */}
       <div className="fixed inset-y-0 right-0 w-full sm:w-[430px] bg-white shadow-2xl border-l border-slate-200 flex flex-col z-50 animate-in slide-in-from-right duration-300">
+      <div className="safe-top-band sm:hidden" />
         {/* Drawer Header */}
         <div className="p-4 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between">
           <div className="flex items-center space-x-2">

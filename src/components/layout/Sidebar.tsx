@@ -106,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }`}
     >
       {/* 1. Header / Logo Brand */}
-      <div className="p-4 border-b border-slate-800/80">
+      <div className="p-4 border-b border-slate-800/80" style={{ paddingTop: 'max(1rem, env(safe-area-inset-top, 0px))' }}>
         <div className="flex items-center justify-between">
           <div
             onClick={() => onViewChange('GRADING')}

@@ -344,7 +344,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
       <div
         className={`bg-white rounded-3xl shadow-2xl w-full flex flex-col overflow-hidden border border-slate-200 transition-all ${
           isPresentationMode
-            ? 'fixed inset-0 rounded-none max-w-none max-h-none h-screen p-4 sm:p-8 bg-slate-900 text-white overflow-y-auto'
+            ? 'fixed inset-0 rounded-none max-w-none max-h-none h-screen p-4 sm:p-8 pt-[max(1rem,env(safe-area-inset-top,0px))] bg-slate-900 text-white overflow-y-auto'
             : 'max-w-6xl max-h-[94vh] h-full'
         }`}
       >
