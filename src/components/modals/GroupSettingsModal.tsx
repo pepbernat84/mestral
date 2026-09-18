@@ -340,7 +340,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                         }
                       }}
                       className="w-full bg-white px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                      placeholder="Ex: Assolit Excel·lent, Notable, Excel·lent..."
+                      placeholder="Ex: Assoliment excel·lent"
                     />
                   </div>
 

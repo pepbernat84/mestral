@@ -479,7 +479,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
-            title="Vista de Graella d'Excel"
+            title="Graella de notes"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -779,7 +779,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       className={`p-2.5 sticky left-0 z-20 border-r border-slate-200 font-medium cursor-pointer transition-colors ${
                         isRowHovered ? 'bg-sky-50/90 text-sky-950 shadow-xs' : 'bg-white text-slate-800 hover:bg-slate-50'
                       }`}
-                      title="Fes clic per obrir l'Inspector d'Alumne"
+                      title="Obrir la fitxa de l'alumne"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2.5 truncate">
@@ -803,7 +803,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             type="button"
                             onClick={() => setInspectedStudent(student)}
                             className="p-1 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
-                            title="Obrir fitxa i observacions de l'alumne (Inspector)"
+                            title="Fitxa i observacions de l'alumne"
                           >
                             <Edit className="w-3.5 h-3.5" />
                           </button>

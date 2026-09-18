@@ -281,7 +281,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                     <span>{act.title}</span>
                                     {act.evaluationType === 'CALCULATED' && (
                                       <span className="px-1.5 py-0.2 bg-cyan-100 text-cyan-800 border border-cyan-200 rounded font-mono font-black text-[11px]">
-                                        fx càlcul
+                                        calculada
                                       </span>
                                     )}
                                   </div>

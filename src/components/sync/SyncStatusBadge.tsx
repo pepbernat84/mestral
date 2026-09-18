@@ -284,7 +284,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
         title="Connectar amb Google Drive per activar el guardat continu al núvol"
       >
         <LogIn className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-        {!isCollapsed && <span>Connectar Drive</span>}
+        {!isCollapsed && <span>Activar còpia al Drive</span>}
       </button>
     );
   }

@@ -544,7 +544,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {currentUser?.name || 'Josep Bernat'}
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
-                  {currentUser?.email || (isLocalMode ? 'Mode Local (Offline)' : 'Conselleria d\'Educació')}
+                  {currentUser?.email || (isLocalMode ? 'Dades només en aquest dispositiu' : 'Conselleria d\'Educació')}
                 </div>
               </div>
             )}

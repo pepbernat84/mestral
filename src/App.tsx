@@ -477,7 +477,7 @@ const AppInner: React.FC = () => {
                       title="Recarregar la classe de demostració 6è A (no afecta les teves altres classes)"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Recarregar Demo 6è A</span>
+                      <span>Restaurar la classe de demostració</span>
                     </button>
                   )}
 
@@ -487,7 +487,7 @@ const AppInner: React.FC = () => {
                       className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition shadow-2xs"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5 text-sky-600" />
-                      <span>Actualitzar des de GestIB</span>
+                      <span>Importar alumnat del GestIB</span>
                     </button>
                   )}
                 </div>

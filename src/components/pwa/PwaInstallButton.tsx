@@ -56,7 +56,7 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
         title="Instal·lar Mestral al telèfon o ordinador"
       >
         <Smartphone size={15} className="text-emerald-400 shrink-0" />
-        <span className="truncate">Instal·lar com a App</span>
+        <span className="truncate">Instal·lar Mestral</span>
       </button>
     );
   }

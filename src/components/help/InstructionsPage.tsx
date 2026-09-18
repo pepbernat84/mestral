@@ -217,7 +217,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                     <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[11px]">
                       Ctrl+V
                     </kbd>{' '}
-                    i premeu <strong>"Analitzar i Importar"</strong>.
+                    i premeu <strong>«Processar text»</strong>.
                   </li>
                 </ol>
               </div>
@@ -611,7 +611,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">3. Mode Lliure i Personalitzat</span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Amb el botó <strong>"Configuració de Taules"</strong> podeu afegir noves taules, moure-les
+                  Amb el botó <strong>«Forma aula»</strong> podeu afegir noves taules, moure-les
                   lliurement per la pantalla o eliminar-ne per adaptar-vos a columnes o aules singulars.
                 </p>
               </div>
@@ -797,7 +797,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         badge: 'Nou · Seguiment',
         badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
         icon: User,
-        title: "9. Inspector d'Alumne, Seguiment Individual i Mode Mòbil/Tauleta",
+        title: "9. Fitxa de l'alumne, seguiment individual i mode mòbil/tauleta",
         subtitle: "Calaix lateral d'historial, evolució de notes, anotacions privades i vista tàctil per a iPad o mòbil.",
         keywords: [
           'inspector',
@@ -823,7 +823,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="font-bold text-slate-900 text-xs block">Inspector d'Alumne (Calaix Lateral)</span>
+                <span className="font-bold text-slate-900 text-xs block">Fitxa de l'alumne (calaix lateral)</span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
                   Feu clic damunt la foto o el nom de qualsevol nin/a a la graella. S'obrirà un calaix lateral amb:
                 </p>
@@ -1394,7 +1394,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             { id: 'PLANOL', label: '🪑 6. Plànol Aula' },
             { id: 'COOPERATIU', label: '👥 7. Cooperatiu' },
             { id: 'FORMULES', label: '🧮 8. Fórmules' },
-            { id: 'INSPECTOR', label: '👤 9. Inspector/Mòbil' },
+            { id: 'INSPECTOR', label: '9. Fitxa/Mòbil' },
             { id: 'INFORMES', label: '📄 10. Butlletins' },
             { id: 'COTUTORIA', label: '🤝 11. Co-tutoria' },
             { id: 'SEGURETAT', label: '💾 12. Núvol & Backups' },

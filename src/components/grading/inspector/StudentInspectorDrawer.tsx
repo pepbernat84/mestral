@@ -175,7 +175,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
           <div className="flex items-center space-x-2">
             <span className="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block animate-pulse" />
             <h2 id="inspector-title" className="text-xs font-black uppercase tracking-widest text-slate-600">
-              Inspector d'Alumne
+              Fitxa de l'alumne
             </h2>
           </div>
           <button
@@ -281,7 +281,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                       <div className="mt-1 flex items-center justify-between text-[11px] text-slate-600 font-medium">
                         <span>{gradedCount} de {activityCount} tasques</span>
                         <span>
-                          {average === null ? 'Pendent' : average >= 7 ? 'Assolit' : average >= 5 ? 'Satisfactori' : 'No Assolit'}
+                          {average === null ? 'Pendent' : average >= 7 ? 'Assolit' : average >= 5 ? 'Satisfactori' : 'No assolit'}
                         </span>
                       </div>
                     </div>

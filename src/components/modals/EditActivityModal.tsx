@@ -222,7 +222,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Pes / Ponderació</label>
+              <label className="block font-semibold text-slate-700 mb-1">Pes (quant compta a la nota final)</label>
               <div className="flex items-center space-x-1.5">
                 <input
                   type="number"
@@ -311,9 +311,9 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               >
                 <div className="flex items-center space-x-1.5">
                   <Calculator className="w-4 h-4 text-cyan-600" />
-                  <span className="font-bold text-xs">Càlcul / Fórmula</span>
+                  <span className="font-bold text-xs">Nota combinada</span>
                 </div>
-                <span className="text-[11px] text-slate-500">Columna calculada a mida</span>
+                <span className="text-[11px] text-slate-500">Calculada a partir d'altres activitats</span>
               </button>
             </div>
           </div>

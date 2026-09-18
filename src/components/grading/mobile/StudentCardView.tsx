@@ -218,7 +218,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             Activitats ({activities.length})
           </h3>
           <span className="text-[11px] text-slate-600 font-bold">
-            Toca per avaluar
+            Tria una nota per a cada activitat
           </span>
         </div>
 

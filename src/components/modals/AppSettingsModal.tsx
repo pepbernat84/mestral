@@ -282,7 +282,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                 title="Esborrar totes les dades locals del navegador"
               >
                 <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                <span>Reiniciar dades locals</span>
+                <span>Esborrar totes les dades d'aquest ordinador</span>
               </button>
             </div>
           </div>

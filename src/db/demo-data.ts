@@ -57,15 +57,15 @@ export const seedCompleteDemoData = async (): Promise<string> => {
     {
       id: 'a2', groupId, code: 'A2', title: 'Expressió Escrita', subject: 'CATALA', date: today,
       term: 'T1', weight: 1, evaluationType: 'QUALITATIVE', config: { qualitativeConfig: { allowedLevels: [
-        { code: 'AE', label: 'Assoliment Excel·lent', shortLabel: 'AE', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-        { code: 'AN', label: 'Assoliment Notable', shortLabel: 'AN', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-        { code: 'AS', label: 'Assoliment Satisfactori', shortLabel: 'AS', color: 'bg-amber-50 text-amber-700 border-amber-200' },
-        { code: 'NA', label: 'No Assolit', shortLabel: 'NA', color: 'bg-rose-50 text-rose-700 border-rose-200' }
+        { code: 'AE', label: 'Assoliment excel·lent', shortLabel: 'AE', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        { code: 'AN', label: 'Assoliment notable', shortLabel: 'AN', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        { code: 'AS', label: 'Assoliment satisfactori', shortLabel: 'AS', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+        { code: 'NA', label: 'No assolit', shortLabel: 'NA', color: 'bg-rose-50 text-rose-700 border-rose-200' }
       ]}},
       createdAt: now, updatedAt: now
     },
     {
-      id: 'a3', groupId, code: 'A3', title: 'Mitjana Global (Calc)', subject: 'MATES', date: today,
+      id: 'a3', groupId, code: 'A3', title: 'Mitjana de Mates (calculada)', subject: 'MATES', date: today,
       term: 'T1', weight: 0, evaluationType: 'CALCULATED', config: {
         calculatedConfig: {
           formula: 'MITJANA(A1, A2)',
@@ -78,15 +78,15 @@ export const seedCompleteDemoData = async (): Promise<string> => {
 
   const grades: Grade[] = [
     { id: 'g1', studentId: 's1', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 8.5, maxScore: 10 }, createdAt: now, updatedAt: now },
-    { id: 'g2', studentId: 's1', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AE', label: 'Assoliment Excel·lent' }, createdAt: now, updatedAt: now },
+    { id: 'g2', studentId: 's1', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AE', label: 'Assoliment excel·lent' }, createdAt: now, updatedAt: now },
     { id: 'g3', studentId: 's2', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 4.5, maxScore: 10 }, createdAt: now, updatedAt: now },
-    { id: 'g4', studentId: 's2', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'NA', label: 'No Assolit' }, createdAt: now, updatedAt: now },
+    { id: 'g4', studentId: 's2', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'NA', label: 'No assolit' }, createdAt: now, updatedAt: now },
     { id: 'g5', studentId: 's3', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 9.75, maxScore: 10 }, createdAt: now, updatedAt: now },
-    { id: 'g6', studentId: 's3', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AE', label: 'Assoliment Excel·lent' }, createdAt: now, updatedAt: now },
+    { id: 'g6', studentId: 's3', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AE', label: 'Assoliment excel·lent' }, createdAt: now, updatedAt: now },
     { id: 'g7', studentId: 's4', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 6.0, maxScore: 10 }, createdAt: now, updatedAt: now },
-    { id: 'g8', studentId: 's4', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AS', label: 'Assoliment Satisfactori' }, createdAt: now, updatedAt: now },
+    { id: 'g8', studentId: 's4', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AS', label: 'Assoliment satisfactori' }, createdAt: now, updatedAt: now },
     { id: 'g9', studentId: 's5', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 7.25, maxScore: 10 }, createdAt: now, updatedAt: now },
-    { id: 'g10', studentId: 's5', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AN', label: 'Assoliment Notable' }, createdAt: now, updatedAt: now },
+    { id: 'g10', studentId: 's5', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AN', label: 'Assoliment notable' }, createdAt: now, updatedAt: now },
   ];
 
   await resetDemoGroupData(groupId);

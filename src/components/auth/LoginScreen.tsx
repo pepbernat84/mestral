@@ -108,7 +108,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           title="Configuració tècnica de Google OAuth"
         >
           <Settings className="w-3.5 h-3.5" />
-          <span>Configuració Google</span>
+          <span>Configuració tècnica</span>
         </button>
       </div>
 
@@ -200,8 +200,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           <div className="mt-6 pt-5 border-t border-slate-100 flex items-start space-x-2.5 text-slate-500 text-[11px] leading-relaxed">
             <Shield className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <strong className="text-slate-700 font-semibold">Arquitectura Local-First (RGPD): </strong>
-              Les qualificacions i dades de l'alumnat es desen directament al teu navegador (IndexedDB). Google només s'utilitza per a la teva identificació i la sincronització opcional amb Google Drive.
+              <strong className="text-slate-700 font-semibold">Les dades queden només en aquest ordinador. </strong>
+              Les notes i les dades de l'alumnat es desen al navegador d'aquest equip, no en cap servidor. El compte de Google només serveix per identificar-te i, si ho actives, per desar una còpia al teu Google Drive.
             </div>
           </div>
 
