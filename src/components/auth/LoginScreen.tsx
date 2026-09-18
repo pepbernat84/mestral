@@ -258,7 +258,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       {/* Footer Disclaimer */}
       <div className="w-full max-w-md mx-auto text-center text-[11px] text-slate-400 font-medium py-2">
         Mestral · Quadern Docent v{APP_VERSION} · Illes Balears ·{' '}
-        <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a>
+        <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
+        <a href="./condicions.html" className="underline hover:text-slate-300">Condicions</a>
       </div>
     </div>
   );
