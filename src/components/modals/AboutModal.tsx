@@ -6,8 +6,8 @@
 
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, BookOpen, Award, Sparkles, Shield, Cloud, MestralLogo, Download } from '../icons/Icons';
-import { APP_VERSION } from '../../version';
+import { X, BookOpen, Award, Sparkles, Shield, Cloud, MestralLogo, Download, Heart } from '../icons/Icons';
+import { APP_VERSION, DONATION_URL } from '../../version';
 
 interface AboutModalProps {
   isOpen: boolean;
@@ -54,7 +54,19 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
             <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
             <span>Desenvolupada per <strong>Josep Bernat Sánchez Moner</strong></span>
           </div>
-          <span className="text-[11px] text-sky-800/80 font-medium">Eina gratuïta i autònoma per a la comunitat educativa</span>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] text-sky-800/80 font-medium hidden sm:inline">Gratuïta per a tota la comunitat educativa</span>
+            {DONATION_URL && (
+              <a
+                href={DONATION_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] transition"
+              >
+                <Heart className="w-3.5 h-3.5" /> Fer una aportació
+              </a>
+            )}
+          </div>
         </div>
 
         {/* Tab Navigation */}
@@ -135,6 +147,27 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                   <li><strong>Arquitectura</strong>: Zero dependències d'execució, React 19 + IndexedDB natiu + Google Drive API v3</li>
                   <li><strong>Llicència & Ús</strong>: Ús lliure per a docents i centres educatius</li>
                 </ul>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-100 space-y-1.5">
+                <h5 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                  <Heart className="w-4 h-4 text-rose-600" /> Mestral és gratuïta
+                </h5>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  L'ha feta un docent en el seu temps lliure i no té publicitat, subscripcions ni funcions de pagament.
+                  Mantenir-la té un cost (domini, servidor, hores). Si t'és útil i vols donar-hi suport, pots fer una
+                  aportació voluntària; no canvia res del que pots fer amb l'app.
+                </p>
+                {DONATION_URL && (
+                  <a
+                    href={DONATION_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] transition"
+                  >
+                    <Heart className="w-3.5 h-3.5" /> Fer una aportació
+                  </a>
+                )}
               </div>
             </div>
           )}

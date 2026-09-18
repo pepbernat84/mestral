@@ -9,7 +9,7 @@ import { GoogleAuthService, GoogleUserInfo } from '../../services/gdrive/auth';
 import { nativeDb } from '../../db/native-db';
 import { Group } from '../../types/models';
 import { DEMO_GROUP_ID } from '../../db/demo-data';
-import { APP_VERSION } from '../../version';
+import { APP_VERSION, DONATION_URL } from '../../version';
 import { AboutModal } from '../modals/AboutModal';
 
 interface LoginScreenProps {
@@ -262,6 +262,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
       {/* Footer Disclaimer */}
       <div className="w-full max-w-md mx-auto text-center text-[11px] text-slate-400 font-medium py-2">
+        <p className="mb-1.5 text-slate-500">
+          App gratuïta, feta per un docent.
+          {DONATION_URL && (
+            <>
+              {' '}Si t'és útil,{' '}
+              <a href={DONATION_URL} target="_blank" rel="noopener noreferrer" className="underline text-rose-300 hover:text-rose-200">
+                pots fer-hi una aportació
+              </a>
+              .
+            </>
+          )}
+        </p>
         Mestral · Quadern Docent v{APP_VERSION} · Illes Balears ·{' '}
         <button type="button" onClick={() => setIsAboutOpen(true)} className="underline hover:text-slate-300 cursor-pointer">
           Quant a
