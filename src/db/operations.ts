@@ -4,7 +4,7 @@
  */
 
 import { nativeDb } from './native-db';
-import { Group, Student, Activity, Grade, GradeValue } from '../types/models';
+import { Group, Student, Activity, Grade, GradeValue, EducationStage, GradingMode } from '../types/models';
 import { GestibParsedStudent } from '../types/gestib';
 import { nextActivityCode, activitiesNeedingCode } from '../services/calculations/activity-codes';
 import { gradeCellKey } from '../services/gdrive/grade-dedupe';
@@ -28,12 +28,19 @@ const generateUUID = (): string => {
 // 1. GROUP OPERATIONS
 // ==========================================
 
-export async function createGroup(name: string, academicYear: string, description?: string): Promise<Group> {
+export async function createGroup(
+  name: string,
+  academicYear: string,
+  description?: string,
+  options: { stage?: EducationStage; gradingMode?: GradingMode } = {}
+): Promise<Group> {
   const group: Group = {
     id: generateUUID(),
     name,
     academicYear,
     description,
+    stage: options.stage,
+    gradingMode: options.gradingMode,
     createdAt: nowISO(),
     updatedAt: nowISO(),
     isDeleted: false,

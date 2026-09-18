@@ -22,6 +22,8 @@ export interface ClassKpiBarProps {
   filteredActivities: Activity[];
   getStudentScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string } | null;
   getActivityAverage: (activity: Activity) => number | null;
+  /** false en grups numèrics: es mostra «aprovats» en lloc de la distribució AE/AN/AS/NA */
+  withLevels?: boolean;
   className?: string;
 }
 
@@ -37,6 +39,7 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
   filteredActivities,
   getStudentScore,
   getActivityAverage,
+  withLevels = true,
   className = '',
 }) => {
   // Plegat per defecte a mòbil (el docent hi va a posar notes, no a mirar estadístiques).
@@ -47,20 +50,23 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
     let graded = 0;
     const counts = { AE: 0, AN: 0, AS: 0, NA: 0 };
 
+    let passedNumeric = 0;
+
     students.forEach(s => {
       const res = getStudentScore(s.id);
       if (res !== null && !isNaN(res.score)) {
         totalScore += res.score;
         graded++;
+        if (res.score >= 5) passedNumeric++;
         const code = (['AE', 'AN', 'AS'].includes(res.levelCode) ? res.levelCode : 'NA') as keyof typeof counts;
         counts[code]++;
       }
     });
 
     const average = graded > 0 ? totalScore / graded : null;
-    const passed = counts.AE + counts.AN + counts.AS;
+    const passed = withLevels ? counts.AE + counts.AN + counts.AS : passedNumeric;
     return { average, graded, counts, passed };
-  }, [students, getStudentScore]);
+  }, [students, getStudentScore, withLevels]);
 
   const sparkline = useMemo(() => {
     const points = filteredActivities
@@ -126,13 +132,16 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
         {/* Assoliment */}
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Assoliment</span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{withLevels ? 'Assoliment' : 'Aprovats'}</span>
             <span className="text-[11px] font-semibold text-slate-700">
-              {stats.graded > 0 ? `${stats.passed} de ${stats.graded} assoleixen` : 'Sense notes'}
+              {stats.graded > 0 ? `${stats.passed} de ${stats.graded} ${withLevels ? 'assoleixen' : 'aproven'}` : 'Sense notes'}
             </span>
           </div>
-          <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex" role="img" aria-label="Distribució AE/AN/AS/NA">
-            {stats.graded > 0 &&
+          <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex" role="img" aria-label={withLevels ? 'Distribució AE/AN/AS/NA' : 'Proporció d\'aprovats'}>
+            {stats.graded > 0 && !withLevels && (
+              <div style={{ width: `${(stats.passed / stats.graded) * 100}%` }} className="bg-sky-500 transition-all duration-500" />
+            )}
+            {stats.graded > 0 && withLevels &&
               LEVELS.map(l => (
                 <div
                   key={l.code}
@@ -142,13 +151,13 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
                 />
               ))}
           </div>
-          <div className="flex items-center justify-between text-[11px] font-semibold">
+          {withLevels && <div className="flex items-center justify-between text-[11px] font-semibold">
             {LEVELS.map(l => (
               <span key={l.code} className={`${l.text} flex items-center gap-1`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${l.bar}`} /> {l.code} {stats.counts[l.code]}
               </span>
             ))}
-          </div>
+          </div>}
         </div>
       </div>
     </div>

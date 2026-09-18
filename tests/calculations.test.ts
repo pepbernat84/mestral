@@ -15,7 +15,7 @@ import {
   qualitativeLevelScore,
   scoreToQualitativeLevel,
 } from '../src/services/calculations/grade-normalization';
-import { Activity, GradeValue, QualitativeLevelOption } from '../src/types/models';
+import { Activity, GradeValue, QualitativeLevelOption, Group, showsQualitativeLevels, getGroupSubjects } from '../src/types/models';
 import { currentAcademicYear } from '../src/services/academic-year';
 import { GroupScorer } from '../src/services/calculations/group-scoring';
 import { formatNota } from '../src/services/calculations/format';
@@ -242,3 +242,20 @@ check("qui no és de cap equip conserva la taula",
 const reseat = reseatOnTemplateChange(['0_0', '0_1', '0_3'], { '0_0': 'a', '2_5': 'b', '4_4': 'c', '4_5': 'd' });
 check('en canviar de plantilla ningú no desapareix mentre hi hagi taula',
   reseat.assignments['0_0'] === 'a' && Object.values(reseat.assignments).length === 3 && reseat.unseated.length === 1);
+
+// ==========================================
+// Grups numèrics (secundària): sense nivells AE/AN/AS/NA
+// ==========================================
+const numericGroup: Group = { id: 'g', name: '3r ESO A', academicYear: '2026-2027', stage: 'ESO', createdAt: '', updatedAt: '' };
+const primaryGroup: Group = { id: 'g', name: '5è A', academicYear: '2026-2027', stage: 'EP', createdAt: '', updatedAt: '' };
+check("un grup d'ESO és numèric per defecte", showsQualitativeLevels(numericGroup) === false);
+check('un grup de primària mostra nivells', showsQualitativeLevels(primaryGroup) === true);
+check('un grup antic sense etapa es comporta com fins ara (nivells)', showsQualitativeLevels({ ...primaryGroup, stage: undefined }) === true);
+check("el mode explícit mana per damunt de l'etapa", showsQualitativeLevels({ ...numericGroup, gradingMode: 'QUALITATIVE' }) === true);
+check("les matèries d'ESO inclouen Física i Química", getGroupSubjects(numericGroup).some(s => s.code === 'FISQUIM'));
+check('les de primària inclouen Coneixement del Medi', getGroupSubjects(primaryGroup).some(s => s.code === 'MEDI'));
+
+const numericScorer = new GroupScorer({ group: numericGroup, activities: scoringActivities, resolveGradeValue: (s, a) => scoringGrades[`${s}_${a}`] ?? null });
+const numericFinal = numericScorer.finalScore('s1');
+check('en un grup numèric la nota final no duu nivell', numericFinal !== null && numericFinal.levelCode === '' && numericFinal.levelLabel === '');
+check('...però la puntuació és la mateixa', numericFinal !== null && Math.abs(numericFinal.score - 7.25) < 1e-9);

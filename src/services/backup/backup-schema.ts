@@ -83,6 +83,8 @@ export const groupSchema = baseEntitySchema.extend({
   description:  z.string().max(512).optional(),
   driveFileId:  z.string().max(256).optional(),
   syncEnabled:  z.boolean().optional(),
+  stage:        z.enum(['EP', 'ESO', 'BATX', 'ALTRE']).optional(),
+  gradingMode:  z.enum(['QUALITATIVE', 'NUMERIC']).optional(),
   schoolName:   z.string().max(256).optional(),
   reportHeader: z.string().max(1024).optional(),
   customSubjects: z.array(z.any()).optional(),

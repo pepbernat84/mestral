@@ -9,7 +9,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { X, MestralLogo, Printer } from '../icons/Icons';
-import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels } from '../../types/models';
+import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
 import { StudentAvatar } from '../common/StudentAvatar';
 
 interface StudentReportModalProps {
@@ -231,9 +231,11 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                       <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Qualificació Final</div>
                       <div className="flex items-center space-x-2 justify-end mt-0.5">
                         <span className="text-lg font-black text-slate-900 font-mono">{finalGrade.score}</span>
-                        <span className={`px-2 py-0.5 rounded text-xs font-black border ${finalGrade.color}`}>
-                          {finalGrade.code}
-                        </span>
+                        {finalGrade.code && (
+                          <span className={`px-2 py-0.5 rounded text-xs font-black border ${finalGrade.color}`}>
+                            {finalGrade.code}
+                          </span>
+                        )}
                       </div>
                     </div>
                   )}
@@ -299,15 +301,18 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                     if (calc.score === null) {
                                       return <span className="text-slate-500 font-mono">-</span>;
                                     }
-                                    const groupLevels = getGroupQualitativeLevels(group);
-                                    const levelBadge = scoreToQualitativeLevel(calc.score, groupLevels);
+                                    const levelBadge = showsQualitativeLevels(group)
+                                      ? scoreToQualitativeLevel(calc.score, getGroupQualitativeLevels(group))
+                                      : null;
 
                                     return (
                                       <div className="inline-flex items-center space-x-1.5 bg-cyan-50 text-cyan-950 px-2 py-0.5 rounded border border-cyan-200 font-mono">
                                         <span>{formatNota(calc.score, decimals)}</span>
-                                        <span className={`px-1 py-0.2 rounded text-[11px] font-black border ${levelBadge.color || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
-                                          {levelBadge.code}
-                                        </span>
+                                        {levelBadge && (
+                                          <span className={`px-1 py-0.2 rounded text-[11px] font-black border ${levelBadge.color || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
+                                            {levelBadge.code}
+                                          </span>
+                                        )}
                                       </div>
                                     );
                                   })() : (

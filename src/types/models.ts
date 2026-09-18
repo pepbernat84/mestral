@@ -44,6 +44,29 @@ export const SUBJECT_OPTIONS: SubjectOption[] = [
   { code: 'ALTRES', label: 'Altres Àrees', shortLabel: 'Altres', icon: 'folder', color: 'bg-slate-50 text-slate-800 border-slate-200' },
 ];
 
+/** Matèries de secundària (ESO). Les de primària són SUBJECT_OPTIONS. */
+export const SUBJECT_OPTIONS_ESO: SubjectOption[] = [
+  { code: 'MATES', label: 'Matemàtiques', shortLabel: 'Mates', icon: 'calculator', color: 'bg-blue-50 text-blue-900 border-blue-200' },
+  { code: 'CATALA', label: 'Llengua Catalana i Literatura', shortLabel: 'Català', icon: 'book-open', color: 'bg-amber-50 text-amber-950 border-amber-200' },
+  { code: 'CASTELLA', label: 'Llengua Castellana i Literatura', shortLabel: 'Castellà', icon: 'book-open', color: 'bg-orange-50 text-orange-950 border-orange-200' },
+  { code: 'ANGLES', label: 'Llengua Estrangera (Anglès)', shortLabel: 'Anglès', icon: 'languages', color: 'bg-indigo-50 text-indigo-900 border-indigo-200' },
+  { code: 'BIOGEO', label: 'Biologia i Geologia', shortLabel: 'Bio-Geo', icon: 'flask', color: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
+  { code: 'FISQUIM', label: 'Física i Química', shortLabel: 'Fís-Quím', icon: 'flask', color: 'bg-teal-50 text-teal-900 border-teal-200' },
+  { code: 'GEOHIST', label: 'Geografia i Història', shortLabel: 'Geo-Hist', icon: 'globe', color: 'bg-yellow-50 text-yellow-900 border-yellow-200' },
+  { code: 'TECNO', label: 'Tecnologia i Digitalització', shortLabel: 'Tecno', icon: 'puzzle', color: 'bg-slate-50 text-slate-800 border-slate-200' },
+  { code: 'EF', label: 'Educació Física', shortLabel: 'Ed. Física', icon: 'activity', color: 'bg-teal-50 text-teal-900 border-teal-200' },
+  { code: 'EPVA', label: 'Educació Plàstica, Visual i Audiovisual', shortLabel: 'Plàstica', icon: 'palette', color: 'bg-purple-50 text-purple-900 border-purple-200' },
+  { code: 'MUSICA', label: 'Música', shortLabel: 'Música', icon: 'palette', color: 'bg-pink-50 text-pink-900 border-pink-200' },
+  { code: 'VALORS_RELIGIO', label: 'Valors Cívics i Ètics / Religió', shortLabel: 'Valors', icon: 'star', color: 'bg-sky-50 text-sky-900 border-sky-200' },
+  { code: 'OPTATIVA', label: 'Optativa', shortLabel: 'Optativa', icon: 'lightbulb', color: 'bg-rose-50 text-rose-900 border-rose-200' },
+  { code: 'ALTRES', label: 'Altres matèries', shortLabel: 'Altres', icon: 'folder', color: 'bg-slate-50 text-slate-800 border-slate-200' },
+];
+
+/** Matèries per defecte segons l'etapa del grup. */
+export function defaultSubjectsForStage(stage?: EducationStage): SubjectOption[] {
+  return stage === 'ESO' || stage === 'BATX' ? SUBJECT_OPTIONS_ESO : SUBJECT_OPTIONS;
+}
+
 // ==========================================
 // 2. EVALUATION TYPES & POLYMORPHIC VALUES
 // ==========================================
@@ -304,10 +327,40 @@ export interface CooperativeGroupSet {
   unassignedStudentIds?: string[];
 }
 
+/** Etapa educativa del grup: determina les matèries per defecte i el mode de qualificació. */
+export type EducationStage = 'EP' | 'ESO' | 'BATX' | 'ALTRE';
+
+export const STAGE_OPTIONS: Array<{ code: EducationStage; label: string }> = [
+  { code: 'EP', label: 'Educació Primària' },
+  { code: 'ESO', label: 'ESO' },
+  { code: 'BATX', label: 'Batxillerat' },
+  { code: 'ALTRE', label: 'Altres (FP, adults...)' },
+];
+
+/**
+ * Com es mostren les notes del grup.
+ *  - QUALITATIVE: cada nota numèrica va acompanyada del nivell AE/AN/AS/NA (primària).
+ *  - NUMERIC: només nombres; els nivells no apareixen enlloc (secundària).
+ */
+export type GradingMode = 'QUALITATIVE' | 'NUMERIC';
+
+export function defaultGradingModeForStage(stage?: EducationStage): GradingMode {
+  return stage === 'EP' || stage === undefined ? 'QUALITATIVE' : 'NUMERIC';
+}
+
+/** true si el grup mostra els nivells d'assoliment al costat de les notes. */
+export function showsQualitativeLevels(group?: Group): boolean {
+  return (group?.gradingMode ?? defaultGradingModeForStage(group?.stage)) === 'QUALITATIVE';
+}
+
 export interface Group extends BaseEntity {
   name: string; // e.g., "6è A"
   academicYear: string; // e.g., "2025-2026"
   description?: string;
+  /** Etapa (EP per defecte, per compatibilitat amb els grups existents). */
+  stage?: EducationStage;
+  /** Mode de qualificació; si no es diu, depèn de l'etapa. */
+  gradingMode?: GradingMode;
   driveFileId?: string;
   /**
    * Autorització explícita per pujar aquesta classe a Google Drive.
@@ -377,16 +430,17 @@ export interface Grade extends BaseEntity {
  * merging defaults with any custom subjects configured.
  */
 export function getGroupSubjects(group?: Group): SubjectOption[] {
-  if (!group || !group.customSubjects) return SUBJECT_OPTIONS;
-  
+  const defaults = defaultSubjectsForStage(group?.stage);
+  if (!group || !group.customSubjects) return defaults;
+
   const custom = group.customSubjects;
-  const merged = SUBJECT_OPTIONS.map(def => {
+  const merged = defaults.map(def => {
     const override = custom.find(c => c.code === def.code);
     return override || def;
   });
-  
+
   // Add custom ones that don't match any default code
-  const added = custom.filter(c => !SUBJECT_OPTIONS.some(def => def.code === c.code));
+  const added = custom.filter(c => !defaults.some(def => def.code === c.code));
   return [...merged, ...added];
 }
 

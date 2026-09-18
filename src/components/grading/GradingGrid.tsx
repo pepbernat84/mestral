@@ -8,7 +8,7 @@ import { formatNota } from '../../services/calculations/format';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, KeyIcon, Armchair, Calendar } from '../icons/Icons';
-import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings } from '../../types/models';
+import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
 import { RubricModal } from './cells/RubricModal';
@@ -369,6 +369,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       <ClassKpiBar
         students={students}
         filteredActivities={filteredActivities}
+        withLevels={showsQualitativeLevels(group)}
         getStudentScore={calculateStudentFinalScore}
         getActivityAverage={act => {
           const avg = computeColumnAverage(act);
@@ -918,7 +919,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             const score = calc.score;
 
                             let levelBadge: { code: string; color: string } | null = null;
-                            if (score !== null) {
+                            if (score !== null && showsQualitativeLevels(group)) {
                               const lvl = scoreToQualitativeLevel(score, getGroupQualitativeLevels(group));
                               levelBadge = { code: lvl.code, color: lvl.color || 'bg-cyan-100 text-cyan-800 border-cyan-300' };
                             }
@@ -958,9 +959,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <span className="font-black text-sm text-emerald-950 tabular-nums">
                             {formatNota(finalGrade.score, 2)}
                           </span>
-                          <span className={`px-1.5 py-0.2 rounded text-[11px] font-bold border ${finalGrade.color}`}>
-                            {finalGrade.levelCode}
-                          </span>
+                          {finalGrade.levelCode && (
+                            <span className={`px-1.5 py-0.2 rounded text-[11px] font-bold border ${finalGrade.color}`}>
+                              {finalGrade.levelCode}
+                            </span>
+                          )}
                         </div>
                       ) : (
                         <span className="text-slate-400 text-xs font-mono">-</span>

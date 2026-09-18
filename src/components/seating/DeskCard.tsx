@@ -196,7 +196,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
             <span className="text-[11px] text-slate-500 font-medium">Nota Final:</span>
             {finalScore ? (
               <span className={`px-1.5 py-0.2 rounded font-mono font-black text-[11px] border ${finalScore.color}`}>
-                {formatNota(finalScore.score, 1)} {finalScore.levelCode}
+                {formatNota(finalScore.score, 1)}{finalScore.levelCode ? ` ${finalScore.levelCode}` : ''}
               </span>
             ) : (
               <span className="text-slate-400 font-mono text-xs">-</span>

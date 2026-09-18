@@ -215,11 +215,13 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
             {finalScore ? (
               <div className="flex flex-col items-end shrink-0">
                 <span className={`px-2.5 py-1 rounded-xl text-xs font-black border shadow-2xs ${finalScore.color}`}>
-                  {finalScore.levelCode} · {formatNota(finalScore.score, 1)}
+                  {finalScore.levelCode ? `${finalScore.levelCode} · ` : ''}{formatNota(finalScore.score, 1)}
                 </span>
-                <span className="text-[11px] text-slate-600 font-bold mt-1">
-                  {finalScore.levelLabel}
-                </span>
+                {finalScore.levelLabel && (
+                  <span className="text-[11px] text-slate-600 font-bold mt-1">
+                    {finalScore.levelLabel}
+                  </span>
+                )}
               </div>
             ) : (
               <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">

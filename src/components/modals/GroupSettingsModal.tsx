@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { Group, SUBJECT_OPTIONS, SubjectOption, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption } from '../../types/models';
+import { Group, SubjectOption, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
 import { X, Check, Plus, Trash2, MestralLogo, KeyIcon, ICON_BY_KEY, ICON_KEY_LABELS } from '../icons/Icons';
@@ -19,6 +19,8 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const [academicYear, setAcademicYear] = useState('');
   const [schoolName, setSchoolName] = useState('');
   const [reportHeader, setReportHeader] = useState('');
+  const [stage, setStage] = useState<EducationStage>('EP');
+  const [gradingMode, setGradingMode] = useState<GradingMode>('QUALITATIVE');
   
   // Combine default subjects and custom ones for editing
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
@@ -32,15 +34,18 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       setAcademicYear(group.academicYear);
       setSchoolName(group.schoolName || '');
       setReportHeader(group.reportHeader || '');
-      
-      // Merge default subjects with custom ones
+      setStage(group.stage ?? 'EP');
+      setGradingMode(group.gradingMode ?? defaultGradingModeForStage(group.stage));
+
+      // Merge default subjects (segons l'etapa) with custom ones
+      const defaults = defaultSubjectsForStage(group.stage);
       const custom = group.customSubjects || [];
-      const merged = SUBJECT_OPTIONS.map(def => {
+      const merged = defaults.map(def => {
         const override = custom.find(c => c.code === def.code);
         return override || def;
       });
       // Add custom ones that don't match any default code
-      const added = custom.filter(c => !SUBJECT_OPTIONS.some(def => def.code === c.code));
+      const added = custom.filter(c => !defaults.some(def => def.code === c.code));
       setSubjects([...merged, ...added]);
 
       // Load qualitative levels
@@ -56,8 +61,9 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
     try {
       // Find which subjects were modified or added compared to default
+      const defaults = defaultSubjectsForStage(stage);
       const customSubjects: SubjectOption[] = subjects.filter(s => {
-        const def = SUBJECT_OPTIONS.find(d => d.code === s.code);
+        const def = defaults.find(d => d.code === s.code);
         if (!def) return true; // new
         // check if modified
         return def.label !== s.label || def.shortLabel !== s.shortLabel || def.icon !== s.icon;
@@ -70,6 +76,8 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         ...group,
         name,
         academicYear,
+        stage,
+        gradingMode,
         schoolName: schoolName.trim() || undefined,
         reportHeader: reportHeader.trim() || undefined,
         customSubjects: customSubjects.length > 0 ? customSubjects : undefined,
@@ -137,9 +145,9 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const removeSubject = (index: number) => {
     // We only allow removing completely new custom subjects (not defaults)
     const sub = subjects[index];
-    if (SUBJECT_OPTIONS.some(d => d.code === sub.code)) {
+    if (defaultSubjectsForStage(stage).some(d => d.code === sub.code)) {
       // It's a default subject, just reset it to default
-      const def = SUBJECT_OPTIONS.find(d => d.code === sub.code)!;
+      const def = defaultSubjectsForStage(stage).find(d => d.code === sub.code)!;
       const newSubjects = [...subjects];
       newSubjects[index] = { ...def };
       setSubjects(newSubjects);
@@ -188,6 +196,33 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 onChange={e => setAcademicYear(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Etapa</label>
+              <select
+                value={stage}
+                onChange={e => {
+                  const next = e.target.value as EducationStage;
+                  setStage(next);
+                  // Les matèries per defecte canvien amb l'etapa; les personalitzades es conserven.
+                  const custom = subjects.filter(s => !defaultSubjectsForStage(stage).some(d => d.code === s.code && d.label === s.label));
+                  setSubjects([...defaultSubjectsForStage(next), ...custom.filter(c => !defaultSubjectsForStage(next).some(d => d.code === c.code))]);
+                }}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+              >
+                {STAGE_OPTIONS.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Com es mostren les notes</label>
+              <select
+                value={gradingMode}
+                onChange={e => setGradingMode(e.target.value as GradingMode)}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
+              >
+                <option value="QUALITATIVE">Nombre i nivell (AE / AN / AS / NA)</option>
+                <option value="NUMERIC">Només nombres (0-10)</option>
+              </select>
             </div>
           </div>
 
@@ -259,9 +294,9 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                   <button
                     onClick={() => removeSubject(idx)}
                     className="p-2 text-slate-500 hover:text-rose-500 rounded-md hover:bg-rose-50 transition"
-                    title={SUBJECT_OPTIONS.some(d => d.code === sub.code) ? "Restablir valor per defecte" : "Eliminar matèria"}
+                    title={defaultSubjectsForStage(stage).some(d => d.code === sub.code) ? "Restablir valor per defecte" : "Eliminar matèria"}
                   >
-                    {SUBJECT_OPTIONS.some(d => d.code === sub.code) ? <RefreshCwIcon /> : <Trash2 size={16} />}
+                    {defaultSubjectsForStage(stage).some(d => d.code === sub.code) ? <RefreshCwIcon /> : <Trash2 size={16} />}
                   </button>
                 </div>
               ))}

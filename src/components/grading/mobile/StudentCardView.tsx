@@ -146,9 +146,11 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                     {formatNota(finalScore.score, 2)}
                   </div>
                 </div>
-                <span className={`px-2 py-0.5 rounded-lg text-xs font-black border ${finalScore.color}`}>
-                  {finalScore.levelCode}
-                </span>
+                {finalScore.levelCode && (
+                  <span className={`px-2 py-0.5 rounded-lg text-xs font-black border ${finalScore.color}`}>
+                    {finalScore.levelCode}
+                  </span>
+                )}
               </div>
             ) : (
               <span className="text-xs text-slate-600 font-semibold px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-xl">

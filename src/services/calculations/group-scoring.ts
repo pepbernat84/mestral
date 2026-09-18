@@ -16,7 +16,7 @@
  * de cicles (A → B → A) perquè el càlcul no es penji.
  */
 
-import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
+import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
 import { evaluateFormula } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
@@ -57,6 +57,8 @@ export class GroupScorer {
   private readonly activityById: Map<string, Activity>;
   private readonly codeById: Map<string, string>;
   private readonly levels: QualitativeLevelOption[];
+  /** false en grups numèrics: la nota final no duu nivell (levelCode buit). */
+  private readonly withLevels: boolean;
   private readonly resolveGradeValue: GroupScoringOptions['resolveGradeValue'];
 
   constructor(options: GroupScoringOptions) {
@@ -64,6 +66,7 @@ export class GroupScorer {
     this.activityById = new Map(this.activities.map(a => [a.id, a]));
     this.codeById = resolveActivityCodes(options.activities);
     this.levels = getGroupQualitativeLevels(options.group);
+    this.withLevels = showsQualitativeLevels(options.group);
     this.resolveGradeValue = options.resolveGradeValue;
   }
 
@@ -128,6 +131,15 @@ export class GroupScorer {
     if (gradedCount === 0 || totalWeight === 0) return null;
 
     const score = weightedSum / totalWeight;
+    if (!this.withLevels) {
+      // Grup numèric: cap xip AE/AN/AS/NA; el color només distingeix aprovat/suspès.
+      return {
+        score,
+        levelCode: '',
+        levelLabel: '',
+        color: score >= 5 ? 'bg-slate-100 text-slate-800 border-slate-300' : 'bg-rose-50 text-rose-800 border-rose-200',
+      };
+    }
     const lvl = scoreToQualitativeLevel(score, this.levels);
     return {
       score,
