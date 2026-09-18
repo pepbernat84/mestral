@@ -23,6 +23,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+  /**
+   * El botó «Configuració tècnica» (canviar el Client ID de Google) confonia els
+   * docents: només el necessita qui vulgui usar Mestral amb el seu propi projecte
+   * de Google Cloud. S'amaga llevat que s'obri l'app amb `?config` a l'adreça.
+   */
+  const showTechConfig = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('config');
   const [clientIdInput, setClientIdInput] = useState(GoogleAuthService.getClientId() || '');
   const [isConfigured, setIsConfigured] = useState(GoogleAuthService.isConfigured());
   /**
@@ -101,15 +107,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsConfigOpen(!isConfigOpen)}
-          className="text-xs text-slate-400 hover:text-white font-medium flex items-center space-x-1.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/80 border border-slate-700/60 transition"
-          title="Configuració tècnica de Google OAuth"
-        >
-          <Settings className="w-3.5 h-3.5" />
-          <span>Configuració tècnica</span>
-        </button>
+        {showTechConfig && (
+          <button
+            type="button"
+            onClick={() => setIsConfigOpen(!isConfigOpen)}
+            className="text-xs text-slate-400 hover:text-white font-medium flex items-center space-x-1.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/80 border border-slate-700/60 transition"
+            title="Configuració tècnica de Google OAuth"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Configuració tècnica</span>
+          </button>
+        )}
       </div>
 
       {/* Center Auth Card */}

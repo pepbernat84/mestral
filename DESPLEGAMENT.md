@@ -42,7 +42,8 @@ https://el-teu-domini.example
 
 Sense això, l'inici de sessió i la sincronització amb Drive fallen amb un error
 d'origen no autoritzat. El Client ID surt de `VITE_GOOGLE_CLIENT_ID` (fitxer `.env`),
-i cada docent el pot substituir pel seu des de Configuració.
+i qui vulgui usar-ne un altre (el seu propi projecte de Google) l'introdueix obrint l'app amb
+`?config` a l'adreça (`https://mestral.online/?config`) → «Configuració tècnica».
 
 ## 3. Capçaleres del servidor
 
