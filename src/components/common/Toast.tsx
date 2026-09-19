@@ -37,6 +37,12 @@ export interface ToastMessage {
   durationMs?: number; // default 5000
   /** Botó d'acció opcional (p. ex. «Desfer») */
   action?: { label: string; onClick: () => void };
+  /**
+   * Clau de coalescència: un toast nou amb la mateixa clau substitueix
+   * l'anterior en lloc d'apilar-s'hi (canviar cinc notes seguides = un avís,
+   * no cinc que tapen mitja graella).
+   */
+  key?: string;
 }
 
 interface ToastContextValue {
@@ -69,11 +75,18 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toast = useCallback((msg: Omit<ToastMessage, 'id'>) => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const duration = msg.durationMs ?? (msg.variant === 'error' ? 8000 : (msg.action ? 10000 : 5000));
+    const duration = msg.durationMs ?? (msg.variant === 'error' ? 8000 : (msg.action ? 6000 : 4000));
 
     setToasts(prev => {
-      // Limit visible stack to 5 toasts
-      const trimmed = prev.length >= 5 ? prev.slice(1) : prev;
+      if (msg.key) {
+        prev.filter(m => m.key === msg.key).forEach(m => {
+          const t = timers.current.get(m.id);
+          if (t) { clearTimeout(t); timers.current.delete(m.id); }
+        });
+      }
+      const rest = msg.key ? prev.filter(m => m.key !== msg.key) : prev;
+      // Màxim 3 a la pila: més ja no s'arriben a llegir i només tapen
+      const trimmed = rest.length >= 3 ? rest.slice(1) : rest;
       return [...trimmed, { ...msg, id }];
     });
 
@@ -194,7 +207,8 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) =>
       role="region"
       aria-label="Notificacions"
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end space-y-2.5 pointer-events-none"
+      className="fixed right-3 sm:right-4 z-[9999] flex flex-col items-end space-y-2 pointer-events-none"
+      style={{ top: 'max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))' }}
     >
       {toasts.map(t => (
         <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />
@@ -209,25 +223,41 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
 }) => {
   const styles = VARIANT_STYLES[t.variant];
 
+  // Sense descripció → «píndola» d'una línia (icona · text · acció · tancar):
+  // tapa el mínim. Amb descripció (errors) → targeta de dues línies.
+  const compact = !t.description;
+
+  const actionButton = t.action && (
+    <button
+      type="button"
+      onClick={() => {
+        t.action!.onClick();
+        onDismiss(t.id);
+      }}
+      className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-lg transition"
+    >
+      {t.action.label}
+    </button>
+  );
+
   return (
     <div
       role="alert"
       aria-atomic="true"
       className={`
         pointer-events-auto
-        flex items-start space-x-3
+        flex ${compact ? 'items-center space-x-2.5 px-3 py-2 max-w-xs' : 'items-start space-x-3 px-4 py-3 w-80 max-w-sm'}
         ${styles.bg} border-l-4 ${styles.border}
         rounded-2xl shadow-lg shadow-slate-900/10
-        px-4 py-3 w-80 max-w-sm
-        animate-in slide-in-from-right-4 fade-in duration-200
+        animate-in slide-in-from-top-2 fade-in duration-200
       `}
     >
-      <span className={`shrink-0 mt-0.5 ${styles.iconColor}`} aria-hidden>
-        <styles.icon className="w-5 h-5" />
+      <span className={`shrink-0 ${compact ? '' : 'mt-0.5'} ${styles.iconColor}`} aria-hidden>
+        <styles.icon className={compact ? 'w-4 h-4' : 'w-5 h-5'} />
       </span>
 
-      <div className="flex-1 min-w-0 space-y-0.5">
-        <p className={`text-xs font-bold leading-tight ${styles.titleColor}`}>
+      <div className={`flex-1 min-w-0 ${compact ? 'flex items-center gap-2.5' : 'space-y-0.5'}`}>
+        <p className={`text-xs font-bold leading-tight ${styles.titleColor} ${compact ? 'whitespace-nowrap' : ''}`}>
           {t.title}
         </p>
         {t.description && (
@@ -235,20 +265,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
             {t.description}
           </p>
         )}
-        {t.action && (
-          <div className="pt-1.5 pb-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                t.action!.onClick();
-                onDismiss(t.id);
-              }}
-              className="text-[11px] font-bold uppercase tracking-wider text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg transition"
-            >
-              {t.action.label}
-            </button>
-          </div>
-        )}
+        {t.action && (compact ? actionButton : <div className="pt-1.5 pb-0.5">{actionButton}</div>)}
       </div>
 
       <button

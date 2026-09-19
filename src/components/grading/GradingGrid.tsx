@@ -57,7 +57,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   externalViewMode,
   onViewModeChange,
 }) => {
-  const { success: toastSuccess, error: toastError } = useToast();
+  const { toast, error: toastError } = useToast();
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>('ALL');
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -274,11 +274,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       // en posar-ne una de nova ja hi ha el tick verd, i un avís per cada tecla
       // seria soroll.
       if (!isUndo && previousValue !== null) {
-        toastSuccess(
-          value === null ? 'Nota esborrada' : 'Nota substituïda',
-          undefined,
-          { label: 'Desfer', onClick: () => handleSaveGrade(studentId, activityId, previousValue, true) }
-        );
+        toast({
+          variant: 'success',
+          title: value === null ? 'Nota esborrada' : 'Nota substituïda',
+          action: { label: 'Desfer', onClick: () => handleSaveGrade(studentId, activityId, previousValue, true) },
+          key: 'grade-undo', // un sol avís encara que es canviïn diverses notes seguides
+        });
       }
     } catch (err: any) {
       // Abans l'error només anava a la consola i el valor optimista es quedava a
