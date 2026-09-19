@@ -185,9 +185,11 @@ export class GoogleAuthService {
    * `selectAccount` obliga Google a mostrar el selector de compte (inici de
    * sessió explícit); per defecte la renovació és silenciosa.
    */
-  static async getAccessToken(options: { selectAccount?: boolean } = {}): Promise<string> {
-    // 1. Testimoni vigent en memòria o restaurat de sessionStorage
-    const cached = loadToken();
+  static async getAccessToken(options: { selectAccount?: boolean; forceRenew?: boolean } = {}): Promise<string> {
+    // 1. Testimoni vigent en memòria o restaurat de localStorage
+    //    (`forceRenew`: en demanam un de nou encara que l'actual sigui vàlid,
+    //    per renovar-lo ABANS que caduqui aprofitant un clic del docent).
+    const cached = options.forceRenew ? null : loadToken();
     if (cached) {
       return cached.access_token;
     }

@@ -304,7 +304,7 @@ export function useNativeLiveQuery<T>(
 
 /**
  * Security: Wipe all local school data.
- * Uses sessionStorage (tokens) + localStorage (legacy) + IndexedDB clear.
+ * Buida localStorage (testimoni de Google, preferències), sessionStorage i IndexedDB.
  */
 export async function purgeAllLocalData(): Promise<void> {
   await nativeDb.clearAllStores();

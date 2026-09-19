@@ -167,7 +167,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       const expiresAt = peekTokenExpiry();
       if (!expiresAt || warnedFor === expiresAt) return;
       const left = expiresAt - Date.now();
-      if (left > 5 * 60_000) return;
+      if (left > 3 * 60_000) return;
       warnedFor = expiresAt;
       toast({
         variant: 'warning',
@@ -192,6 +192,35 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     const id = setInterval(check, 60_000);
     return () => clearInterval(id);
   }, [user, isSyncAllowed, toast, performSync]);
+
+  /**
+   * Renovació silenciosa aprofitant un clic qualsevol del docent. Google només
+   * deixa obrir la finestra de renovació dins d'un gest d'usuari; si la sessió
+   * està a punt de caducar, el primer clic o tecla que faci el docent la renova
+   * (la finestra s'obre i es tanca sola perquè el permís ja està donat). Cal
+   * cridar-ho de manera SÍNCRONA dins del gest: cap `await` abans.
+   */
+  useEffect(() => {
+    if (!user || !isSyncAllowed) return;
+    let lastAttempt = 0;
+    const onGesture = () => {
+      const expiresAt = peekTokenExpiry();
+      if (!expiresAt) return;
+      const left = expiresAt - Date.now();
+      if (left > 10 * 60_000) return;
+      if (Date.now() - lastAttempt < 2 * 60_000) return; // no insistir a cada clic
+      lastAttempt = Date.now();
+      GoogleAuthService.getAccessToken({ forceRenew: true })
+        .then(() => setUser(GoogleAuthService.getStoredUser()))
+        .catch(err => console.warn('[Auth] Renovació silenciosa no completada:', err?.message));
+    };
+    document.addEventListener('pointerdown', onGesture, true);
+    document.addEventListener('keydown', onGesture, true);
+    return () => {
+      document.removeEventListener('pointerdown', onGesture, true);
+      document.removeEventListener('keydown', onGesture, true);
+    };
+  }, [user, isSyncAllowed]);
 
   // CONTINUOUS AUTOMATIC SYNC LISTENER
   useEffect(() => {

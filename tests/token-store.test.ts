@@ -2,7 +2,7 @@
  * tests/token-store.test.ts
  * Persistència de la sessió de Google.
  *
- * El defecte original: el testimoni s'escrivia a sessionStorage però només es
+ * El defecte original: el testimoni s'escrivia a l'emmagatzematge però només es
  * llegia si ja n'hi havia còpia en memòria — cosa que després d'una recàrrega mai
  * és certa. El docent tornava a la pantalla d'inici de sessió a cada F5.
  */
@@ -21,13 +21,13 @@ function makeStorage() {
     length: 0,
   } as unknown as Storage;
 }
-(globalThis as any).sessionStorage = makeStorage();
+(globalThis as any).localStorage = makeStorage();
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const store = require('../src/services/gdrive/token-store') as
   typeof import('../src/services/gdrive/token-store');
 
-/** Simula un F5: el mòdul perd la memòria del procés, sessionStorage sobreviu. */
+/** Simula un F5: el mòdul perd la memòria del procés, localStorage sobreviu. */
 const reloadPage = () => store.__resetMemoryCacheForTests();
 
 const validToken = () => ({
@@ -44,7 +44,7 @@ check('el testimoni es llegeix abans de recarregar',
   store.loadToken()?.access_token === 'ya29.TESTTOKEN');
 
 reloadPage();
-check('DESPRÉS DE RECARREGAR es recupera de sessionStorage',
+check('DESPRÉS DE RECARREGAR es recupera de localStorage',
   store.loadToken()?.access_token === 'ya29.TESTTOKEN');
 check('i el compte del docent també', store.loadUser()?.email === 'mestre@educaib.eu');
 check('hasUsableToken ho confirma', store.hasUsableToken() === true);
@@ -56,7 +56,7 @@ store.storeToken({ access_token: 'CADUCAT', expires_in: 3600, expiresAt: Date.no
 reloadPage();
 check('un testimoni caducat no es retorna', store.loadToken() === null);
 check("i s'esborra del magatzem en lloc de quedar-s'hi",
-  sessionStorage.getItem('nc_gapi_token') === null);
+  localStorage.getItem('nc_gapi_token') === null);
 
 store.clearToken();
 store.storeToken({ access_token: 'GAIREBE', expires_in: 3600, expiresAt: Date.now() + 30_000 });
@@ -75,13 +75,13 @@ check('en caducar el testimoni la identitat del docent es conserva',
   store.loadUser()?.email === 'mestre@educaib.eu');
 
 store.clearToken();
-sessionStorage.setItem('nc_gapi_token', '{no és json');
+localStorage.setItem('nc_gapi_token', '{no és json');
 reloadPage();
 check('un testimoni il·legible no fa caure res', store.loadToken() === null);
-check('i també es neteja', sessionStorage.getItem('nc_gapi_token') === null);
+check('i també es neteja', localStorage.getItem('nc_gapi_token') === null);
 
 store.clearToken();
-sessionStorage.setItem('nc_gapi_token', JSON.stringify({ foo: 'bar' }));
+localStorage.setItem('nc_gapi_token', JSON.stringify({ foo: 'bar' }));
 reloadPage();
 check('un testimoni amb forma incorrecta es rebutja', store.loadToken() === null);
 
@@ -91,16 +91,16 @@ store.clearToken();
 check('clearToken buida testimoni i identitat',
   store.loadToken() === null && store.loadUser() === null);
 
-// Mode privat: sense sessionStorage en absolut
-const realStorage = (globalThis as any).sessionStorage;
-delete (globalThis as any).sessionStorage;
+// Mode privat: sense localStorage en absolut
+const realStorage = (globalThis as any).localStorage;
+delete (globalThis as any).localStorage;
 store.__resetMemoryCacheForTests();
 store.storeToken(validToken());
-check('sense sessionStorage (mode privat) encara funciona en memòria',
+check('sense localStorage (mode privat) encara funciona en memòria',
   store.loadToken()?.access_token === 'ya29.TESTTOKEN');
 
-// sessionStorage que llança en accedir-hi (quota, polítiques del navegador)
-(globalThis as any).sessionStorage = {
+// localStorage que llança en accedir-hi (quota, polítiques del navegador)
+(globalThis as any).localStorage = {
   getItem: () => { throw new Error('bloquejat'); },
   setItem: () => { throw new Error('bloquejat'); },
   removeItem: () => { throw new Error('bloquejat'); },
@@ -114,6 +114,6 @@ try {
 } catch {
   threw = true;
 }
-check('un sessionStorage que llança no trenca la sessió', threw === false);
+check('un localStorage que llança no trenca la sessió', threw === false);
 
-(globalThis as any).sessionStorage = realStorage;
+(globalThis as any).localStorage = realStorage;

@@ -12,12 +12,13 @@
  * que premia F5, enmig de posar notes.
  *
  * MODEL DE SEGURETAT (ordinadors compartits de centre):
- *  - El testimoni viu a `sessionStorage`, que el navegador ja esborra en tancar
- *    la pestanya. Aquesta és la protecció real per a la sala de professors.
- *  - A més, es comprova sempre la caducitat en llegir-lo: un testimoni de Google
- *    dura aproximadament una hora, així que una sessió restaurada (per exemple
- *    per "reobrir pestanya tancada") queda limitada a aquest marge i no es pot
- *    allargar indefinidament.
+ *  - El testimoni viu a `localStorage` perquè tancar la pestanya (o l'app
+ *    instal·lada a l'iPhone, que el sistema mata sovint) no obligui a tornar a
+ *    iniciar sessió. Abans era `sessionStorage`: cada reobertura demanava un clic.
+ *  - La protecció real és la caducitat: un testimoni de Google dura una hora
+ *    i es comprova sempre en llegir-lo. En un ordinador compartit, qui vingui
+ *    després pot com a molt sincronitzar durant els minuts que quedin, i les
+ *    dades locals ja les veia igualment: per això hi ha el botó de purga.
  *  - Un testimoni caducat no es retorna mai i s'esborra del magatzem en detectar-ho,
  *    en lloc de quedar-s'hi.
  */
@@ -41,17 +42,17 @@ const SESSION_KEY_USER = 'nc_gapi_user';
 /** Marge de seguretat: un testimoni a punt de caducar es tracta com a caducat. */
 export const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 
-// Memòria del procés: evita anar a sessionStorage a cada crida a l'API.
+// Memòria del procés: evita anar a localStorage a cada crida a l'API.
 let memToken: GoogleTokenInfo | null = null;
 let memUser: GoogleUserInfo | null = null;
 
 /**
- * Accés defensiu a sessionStorage. Comprovam l'objecte i no `window`, perquè
+ * Accés defensiu a localStorage. Comprovam l'objecte i no `window`, perquè
  * en mode privat o amb la quota exhaurida pot llançar en accedir-hi.
  */
 function session(): Storage | null {
   try {
-    return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    return typeof localStorage !== 'undefined' ? localStorage : null;
   } catch {
     return null;
   }
@@ -72,12 +73,12 @@ export function storeToken(token: GoogleTokenInfo): void {
   try {
     session()?.setItem(SESSION_KEY_TOKEN, JSON.stringify(token));
   } catch {
-    // sessionStorage no disponible: seguim només amb la còpia en memòria.
+    // localStorage no disponible: seguim només amb la còpia en memòria.
   }
 }
 
 /**
- * Retorna el testimoni vigent, rehidratant-lo de sessionStorage si cal.
+ * Retorna el testimoni vigent, rehidratant-lo de localStorage si cal.
  * Retorna null (i neteja el magatzem) si ha caducat o està malmès.
  */
 /**
