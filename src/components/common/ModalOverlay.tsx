@@ -13,9 +13,14 @@
  * PER QUÈ EXISTEIX AQUEST FITXER: un docent amb teclat no podia tancar cap
  * modal sense el ratolí, i els lectors de pantalla anunciaven «diàleg» sense
  * dir quin. Cada modal conserva el seu contingut; només canvia l'embolcall.
+ *
+ * Es renderitza amb un portal a <body>: un modal obert des de dins la barra
+ * lateral (sticky z-30) quedava atrapat en aquell context d'apilament i la
+ * capçalera fixa de la graella (z-30, més avall al DOM) se li pintava a sobre.
  */
 
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ModalOverlayProps {
   onClose?: () => void;
@@ -93,7 +98,7 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
     };
   }, [onClose, titleId]);
 
-  return (
+  return createPortal(
     <div
       ref={rootRef}
       role="dialog"
@@ -107,6 +112,7 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
       }}
     >
       {children}
-    </div>
+    </div>,
+    document.body
   );
 };
