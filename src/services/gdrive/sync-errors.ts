@@ -1,0 +1,97 @@
+/**
+ * src/services/gdrive/sync-errors.ts
+ *
+ * Tradueix els errors de la sincronització amb Google Drive a una explicació
+ * que un docent pugui entendre i, sobretot, a què pot fer per resoldre-ho.
+ *
+ * PER QUÈ EXISTEIX AQUEST FITXER: la barra lateral deia «No sincronitzat» i
+ * el motiu només sortia en passar el ratolí per sobre (a mòbil, mai). Els
+ * missatges d'origen són tècnics («Failed to update Drive file: Unauthorized»)
+ * i el docent no sap si ha de tornar a iniciar sessió, esperar, o avisar-nos.
+ */
+
+export type SyncErrorKind =
+  | 'OFFLINE'
+  | 'SESSION_EXPIRED'
+  | 'ACCESS_DENIED'
+  | 'ORIGIN_NOT_AUTHORIZED'
+  | 'POPUP_BLOCKED'
+  | 'FILE_MISSING'
+  | 'NO_PERMISSION'
+  | 'QUOTA'
+  | 'INVALID_FILE'
+  | 'CONCURRENT_EDIT'
+  | 'NOT_ENABLED'
+  | 'UNKNOWN';
+
+export interface SyncErrorExplanation {
+  kind: SyncErrorKind;
+  /** Text curt per a la barra lateral (≤ 24 caràcters). */
+  short: string;
+  /** Títol del diàleg. */
+  title: string;
+  /** Què ha passat i què pot fer el docent. */
+  hint: string;
+  /** Missatge original, per si cal demanar ajuda. */
+  technical: string;
+  /** El botó principal del diàleg hauria de tornar a iniciar sessió. */
+  needsLogin: boolean;
+}
+
+const SAFE = "Els teus canvis segueixen desats en aquest dispositiu; no s'ha perdut res.";
+
+export function explainSyncError(err: unknown, online: boolean = true): SyncErrorExplanation {
+  const technical = (err as Error)?.message ?? String(err ?? 'Error desconegut');
+  const m = technical.toLowerCase();
+  const name = (err as Error)?.name ?? '';
+
+  const make = (kind: SyncErrorKind, short: string, title: string, hint: string, needsLogin = false): SyncErrorExplanation =>
+    ({ kind, short, title, hint: `${hint} ${SAFE}`, technical, needsLogin });
+
+  if (!online || m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed') || m.includes('network')) {
+    return make('OFFLINE', 'Sense connexió', 'Sense connexió a internet',
+      "No s'ha pogut arribar a Google Drive. Quan tornis a tenir connexió, la sincronització es reprendrà sola.");
+  }
+  if (m.includes('access_denied')) {
+    return make('ACCESS_DENIED', 'Permís denegat', 'Google ha denegat el permís',
+      "El compte de Google no ha autoritzat Mestral, o encara no està a la llista de comptes admesos d'aquesta app (mode de proves). Torna a iniciar sessió i accepta els permisos; si el problema continua, escriu-nos.", true);
+  }
+  if (m.includes('origin') || m.includes('idpiframe') || m.includes('redirect_uri') || m.includes('invalid_client')) {
+    return make('ORIGIN_NOT_AUTHORIZED', 'Configuració de Google', "Aquest lloc web no està autoritzat a Google",
+      "La configuració del projecte de Google no inclou aquesta adreça web. No ho pots arreglar tu: avisa la persona que administra Mestral.");
+  }
+  if (m.includes("no s'ha completat l'inici de sessió") || m.includes('popup')) {
+    return make('POPUP_BLOCKED', 'Cal iniciar sessió', "Cal tornar a iniciar sessió amb Google",
+      "La sessió de Google ha caducat i el navegador no ha deixat obrir la finestra per renovar-la. Prem «Iniciar sessió» i, si el navegador bloqueja finestres emergents, permet-les per a mestral.online.", true);
+  }
+  if (m.includes('not authenticated') || m.includes('unauthorized') || m.includes(' 401') || m.includes('invalid credentials') || m.includes('no inicialitzat')) {
+    return make('SESSION_EXPIRED', 'Sessió caducada', 'La sessió de Google ha caducat',
+      "Google demana tornar a confirmar qui ets (passa cada cert temps). Prem «Iniciar sessió» i la sincronització continuarà.", true);
+  }
+  if (name === 'DriveFileNotFoundError' || m.includes('ja no existeix') || m.includes(' 404')) {
+    return make('FILE_MISSING', 'Fitxer no trobat', "El fitxer de la classe ja no és a Google Drive",
+      "Algú l'ha esborrat, mogut a la paperera o t'ha retirat l'accés. Si és una classe compartida, demana al tutor que la torni a compartir; si és teva, en tornar a sincronitzar se'n crearà un de nou.");
+  }
+  if (m.includes('forbidden') || m.includes(' 403') || m.includes('insufficient')) {
+    return make('NO_PERMISSION', 'Sense permís', "No tens permís per escriure en aquest fitxer",
+      "El propietari de la classe compartida t'ha deixat només com a lector, o t'ha retirat l'accés. Demana-li que et torni a donar permís d'edició.");
+  }
+  if (m.includes('quota') || m.includes('storage') || m.includes(' 429') || m.includes('rate limit')) {
+    return make('QUOTA', 'Drive ple o saturat', 'Google Drive no accepta més dades ara mateix',
+      "O bé el teu Drive és ple, o Google ha limitat temporalment les peticions. Allibera espai o torna-ho a provar d'aquí a uns minuts.");
+  }
+  if (m.includes('format que mestral no reconeix') || m.includes('no reconeix')) {
+    return make('INVALID_FILE', 'Fitxer no vàlid', "El fitxer de Drive té un format que no reconeixem",
+      "Pot ser que l'hagi modificat una altra aplicació o una versió molt antiga de Mestral. No s'ha tocat res per no perdre dades. Escriu-nos amb el detall tècnic i ho mirem.");
+  }
+  if (m.includes('un altre docent')) {
+    return make('CONCURRENT_EDIT', 'Un altre docent hi és', 'Un altre docent està desant canvis ara mateix',
+      "Coincidiu editant la mateixa classe. No cal fer res: es tornarà a enviar d'aquí a un moment.");
+  }
+  if (m.includes('no està activada')) {
+    return make('NOT_ENABLED', 'No activat', 'La còpia a Drive no està activada per a aquesta classe',
+      "Activa-la des del botó de la barra lateral si vols desar aquesta classe a Google Drive.");
+  }
+  return make('UNKNOWN', 'No sincronitzat', "No s'ha pogut sincronitzar amb Google Drive",
+    "Ha passat un error que no sabem interpretar. Torna-ho a provar; si continua, envia'ns el detall tècnic.");
+}

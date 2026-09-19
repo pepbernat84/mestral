@@ -9,7 +9,10 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { showNotice } from '../common/ConfirmDialog';
+import { showNotice, requestConfirm } from '../common/ConfirmDialog';
+import { useToast } from '../common/Toast';
+import { explainSyncError, SyncErrorExplanation } from '../../services/gdrive/sync-errors';
+import { peekTokenExpiry } from '../../services/gdrive/token-store';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { CloudConsentDialog } from './CloudConsentDialog';
 import { Cloud, RefreshCw, LogIn, LogOut, CheckCircle, AlertTriangle, ShieldAlert } from '../icons/Icons';
@@ -58,7 +61,9 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
    * creure que tenia còpia al núvol i no tenir-ne. Ara l'error es queda fins
    * que una sincronització acaba bé.
    */
-  const [lastError, setLastError] = useState<string | null>(null);
+  const [lastError, setLastError] = useState<SyncErrorExplanation | null>(null);
+  const lastToastedErrorRef = useRef<string | null>(null);
+  const { toast } = useToast();
 
   // Cal el grup sencer (no només l'id) per saber si el docent ha autoritzat pujar-lo al núvol.
   const currentGroup = useNativeLiveQuery(async () => {
@@ -101,6 +106,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       const result = await SyncEngine.syncGroup(currentGroupId);
       lastSyncTimeRef.current = Date.now();
       setLastError(null);
+      lastToastedErrorRef.current = null;
 
       if (result.conflicts && result.conflicts.length > 0) {
         setStatus('CONFLICT');
@@ -123,11 +129,22 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     } catch (err: any) {
       console.warn('[AutoSync] Sync notice:', err);
       setStatus('ERROR');
-      const isNetworkErr = err?.message?.includes('fetch') || err?.message?.includes('network') || !navigator.onLine;
-      setStatusText(isNetworkErr ? 'Sense connexió · només local' : 'No sincronitzat');
-      setLastError(err?.message ?? 'Error desconegut de sincronització.');
+      const explained = explainSyncError(err, navigator.onLine);
+      setStatusText(explained.short);
+      setLastError(explained);
       // No es torna a IDLE: l'error es queda a la vista fins que una
-      // sincronització acabi bé.
+      // sincronització acabi bé. I s'explica un cop (no a cada reintent
+      // automàtic): el detall complet és al diàleg en fer clic al botó.
+      if (lastToastedErrorRef.current !== explained.kind && explained.kind !== 'CONCURRENT_EDIT') {
+        lastToastedErrorRef.current = explained.kind;
+        toast({
+          variant: explained.kind === 'OFFLINE' ? 'warning' : 'error',
+          title: explained.title,
+          description: `${explained.hint} Fes clic a l'avís de la barra lateral per veure'n el detall.`,
+          durationMs: 12_000,
+          key: 'sync-error',
+        });
+      }
     } finally {
       // Grace period to ignore DB changes triggered by sync engine itself
       setTimeout(() => {
@@ -135,6 +152,46 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       }, 1500);
     }
   }, [currentGroupId, isSyncAllowed, onSyncComplete]);
+
+  /**
+   * Renovació de la sessió de Google ABANS que caduqui (dura 1 h). La renovació
+   * necessita una finestra emergent, i el navegador només la permet just
+   * després d'un clic del docent: si la demana la sincronització automàtica,
+   * la bloqueja i el badge passa a «Sessió caducada». Avisem uns minuts abans
+   * amb un botó, que és el clic que fa falta.
+   */
+  useEffect(() => {
+    if (!user || !isSyncAllowed) return;
+    let warnedFor: number | null = null;
+    const check = () => {
+      const expiresAt = peekTokenExpiry();
+      if (!expiresAt || warnedFor === expiresAt) return;
+      const left = expiresAt - Date.now();
+      if (left > 5 * 60_000) return;
+      warnedFor = expiresAt;
+      toast({
+        variant: 'warning',
+        title: left > 0 ? 'La sessió de Google caduca aviat' : 'La sessió de Google ha caducat',
+        description: 'Renova-la amb un clic perquè la còpia a Drive no s\'aturi. Les dades són al dispositiu igualment.',
+        durationMs: 5 * 60_000,
+        key: 'google-session',
+        action: {
+          label: 'Renovar',
+          onClick: () => {
+            GoogleAuthService.getAccessToken()
+              .then(() => { setUser(GoogleAuthService.getStoredUser()); performSync(false); })
+              .catch(err => {
+                const explained = explainSyncError(err, navigator.onLine);
+                setStatus('ERROR'); setStatusText(explained.short); setLastError(explained);
+              });
+          },
+        },
+      });
+    };
+    check();
+    const id = setInterval(check, 60_000);
+    return () => clearInterval(id);
+  }, [user, isSyncAllowed, toast, performSync]);
 
   // CONTINUOUS AUTOMATIC SYNC LISTENER
   useEffect(() => {
@@ -192,10 +249,32 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     };
   }, [user, currentGroupId, isSyncAllowed, performSync, status]);
 
-  const handleManualSyncClick = () => {
+  const handleManualSyncClick = async () => {
     if (!isSyncAllowed) {
       setIsConsentModalOpen(true);
       return;
+    }
+    // Amb error a la vista, primer s'explica què passa i què fer; el botó del
+    // diàleg torna a provar (o torna a iniciar sessió si és el que cal).
+    if (status === 'ERROR' && lastError) {
+      const ok = await requestConfirm({
+        title: lastError.title,
+        message: `${lastError.hint}\n\nDetall tècnic: ${lastError.technical}`,
+        confirmLabel: lastError.needsLogin ? 'Iniciar sessió' : 'Tornar-ho a provar',
+        cancelLabel: 'Tancar',
+      });
+      if (!ok) return;
+      if (lastError.needsLogin) {
+        try {
+          await GoogleAuthService.getAccessToken({ selectAccount: true });
+          setUser(GoogleAuthService.getStoredUser());
+        } catch (loginErr: any) {
+          const explained = explainSyncError(loginErr, navigator.onLine);
+          setLastError(explained);
+          setStatusText(explained.short);
+          return;
+        }
+      }
     }
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     performSync(false);
@@ -229,8 +308,11 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       setStatus('IDLE');
     } catch (err: any) {
       console.error('Login error:', err);
+      const explained = explainSyncError(err, navigator.onLine);
       setStatus('ERROR');
-      setStatusText('Error de connexió');
+      setStatusText(explained.short);
+      setLastError(explained);
+      toast({ variant: 'error', title: explained.title, description: explained.hint, durationMs: 12_000, key: 'sync-error' });
     }
   };
 
@@ -271,7 +353,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
   const displayText = status === 'IDLE' ? idleText : statusText;
   const buttonTitle =
     status === 'ERROR' && lastError
-      ? `No s'ha pogut sincronitzar: ${lastError}\n\nEls canvis segueixen desats en aquest dispositiu. Fes clic per tornar-ho a provar.`
+      ? `${lastError.title}. Fes clic per veure què passa i tornar-ho a provar.`
       : `Sincronització automàtica amb Google Drive activa (${idleText.toLowerCase()}). Fes clic per forçar una sincronització ara.`;
 
   // Rendering

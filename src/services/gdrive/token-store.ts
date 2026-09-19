@@ -80,6 +80,22 @@ export function storeToken(token: GoogleTokenInfo): void {
  * Retorna el testimoni vigent, rehidratant-lo de sessionStorage si cal.
  * Retorna null (i neteja el magatzem) si ha caducat o està malmès.
  */
+/**
+ * Quan caduca el testimoni actual (epoch ms), o null si no n'hi ha. No aplica
+ * el marge de seguretat: serveix per avisar ABANS que caduqui, no per usar-lo.
+ */
+export function peekTokenExpiry(): number | null {
+  const t = memToken ?? (() => {
+    try {
+      const raw = session()?.getItem(SESSION_KEY_TOKEN);
+      return raw ? (JSON.parse(raw) as GoogleTokenInfo) : null;
+    } catch {
+      return null;
+    }
+  })();
+  return t && typeof t.expiresAt === 'number' ? t.expiresAt : null;
+}
+
 export function loadToken(): GoogleTokenInfo | null {
   if (isUsable(memToken)) return memToken;
 
