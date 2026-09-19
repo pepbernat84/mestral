@@ -1,0 +1,31 @@
+# Estadístiques d'ús (opcional): GoAccess sobre el registre de Caddy, a
+# https://stats.mestral.online amb contrasenya. Cal el fitxer stats.env.
+#
+# Activació permanent al Mac mini: afegeix a .env
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.stats.yml
+# i a partir de llavors «docker compose up -d --build» ho inclou tot.
+
+services:
+  caddy:
+    env_file:
+      - stats.env
+    volumes:
+      - ./stats.caddy:/etc/caddy/sites/stats.caddy:ro
+      - goaccess_report:/srv/stats:ro
+
+  goaccess:
+    image: allinurl/goaccess:latest
+    container_name: mestral-goaccess
+    restart: unless-stopped
+    depends_on:
+      - caddy
+    command: ["--no-global-config", "--config-file=/etc/goaccess/goaccess.conf"]
+    volumes:
+      - ./goaccess.conf:/etc/goaccess/goaccess.conf:ro
+      - caddy_logs:/var/log/caddy:ro
+      - goaccess_report:/srv/stats
+      - goaccess_data:/data
+
+volumes:
+  goaccess_report:
+  goaccess_data:

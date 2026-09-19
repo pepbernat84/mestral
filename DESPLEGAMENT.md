@@ -143,7 +143,16 @@ Posada en marxa (una vegada):
 
    Crea `stats.env` a partir de `stats.env.example` amb l'usuari i el hash
    **entre cometes simples** (conté `$`).
-3. `docker compose up -d` i obre https://stats.mestral.online.
+3. Perquè el desplegament normal inclogui les estadístiques, afegeix a `.env`:
+
+   ```
+   COMPOSE_FILE=docker-compose.yml:docker-compose.stats.yml
+   ```
+
+4. `docker compose up -d` i obre https://stats.mestral.online.
+
+Sense `stats.env` ni aquesta línia, `docker compose up` continua funcionant igual
+que sempre (només web); el registre de Caddy s'escriu igualment.
 
 ### Alternativa sense obrir ports: Cloudflare Tunnel
 

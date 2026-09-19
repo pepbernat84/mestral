@@ -1,10 +1,9 @@
 # Mestral a producció amb OrbStack/Docker:
 #   docker compose up -d --build
 #
-# Tres contenidors: «caddy» (TLS de mestral.online, ports 80/443), «mestral»
-# (nginx amb el dist/ compilat pel Dockerfile) i «goaccess» (estadístiques d'ús a
-# partir del registre de Caddy, a stats.mestral.online amb contrasenya; cal stats.env).
-# Només Caddy és accessible des de fora.
+# Dos contenidors: «caddy» (TLS de mestral.online, ports 80/443) i «mestral»
+# (nginx amb el dist/ compilat pel Dockerfile). Només Caddy és accessible des de fora.
+# Les estadístiques (GoAccess) són opcionals: docker-compose.stats.yml.
 
 services:
   mestral:
@@ -27,32 +26,14 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
-    env_file:
-      - stats.env
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Certificats: si es perd aquest volum, Caddy en demana de nous (hi ha límit setmanal)
       - caddy_data:/data
       - caddy_config:/config
       - caddy_logs:/var/log/caddy
-      - goaccess_report:/srv/stats:ro
-
-  goaccess:
-    image: allinurl/goaccess:latest
-    container_name: mestral-goaccess
-    restart: unless-stopped
-    depends_on:
-      - caddy
-    command: ["--no-global-config", "--config-file=/etc/goaccess/goaccess.conf"]
-    volumes:
-      - ./goaccess.conf:/etc/goaccess/goaccess.conf:ro
-      - caddy_logs:/var/log/caddy:ro
-      - goaccess_report:/srv/stats
-      - goaccess_data:/data
 
 volumes:
   caddy_data:
   caddy_config:
   caddy_logs:
-  goaccess_report:
-  goaccess_data:

@@ -26,24 +26,5 @@ www.mestral.online {
     redir https://mestral.online{uri} permanent
 }
 
-# Tauler d'estadístiques, només amb usuari i contrasenya (stats.env).
-stats.mestral.online {
-    encode zstd gzip
-    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    header X-Robots-Tag "noindex, nofollow"
-
-    basic_auth {
-        {$STATS_USER} {$STATS_PASSWORD_HASH}
-    }
-
-    # Actualitzacions en temps real del tauler (WebSocket de GoAccess)
-    handle /ws* {
-        reverse_proxy goaccess:7890
-    }
-
-    handle {
-        root * /srv/stats
-        header Cache-Control "no-cache"
-        file_server
-    }
-}
+# Llocs opcionals (estadístiques): només si docker-compose.stats.yml els munta.
+import /etc/caddy/sites/*.caddy

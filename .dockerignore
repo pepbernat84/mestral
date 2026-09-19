@@ -13,3 +13,5 @@ Caddyfile
 docker-compose.yml
 goaccess.conf
 stats.env*
+stats.caddy
+docker-compose.stats.yml
