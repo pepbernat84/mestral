@@ -40,7 +40,31 @@ import { placeTeamsOnDesks } from './services/seating/team-placement';
 // Inner component: has access to ToastContext
 // ==========================================
 const AppInner: React.FC = () => {
-  const { success, error: toastError, info } = useToast();
+  const { success, error: toastError, info, toast } = useToast();
+
+  /**
+   * Avís de versió nova. El service worker és «xarxa primer»: qui obre l'app
+   * ja rep l'última versió. Però qui la té oberta tot el dia continua
+   * executant el codi antic fins que recarrega, i amb una classe compartida
+   * això pot barrejar versions. Quan el worker nou pren el control, avisem.
+   */
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    // Sense controlador previ és la primera instal·lació, no una actualització.
+    if (!navigator.serviceWorker.controller) return;
+    const onControllerChange = () => {
+      toast({
+        variant: 'info',
+        title: 'Hi ha una versió nova de Mestral',
+        description: 'Actualitza per tenir les últimes millores. No perdràs res: les dades són al dispositiu.',
+        durationMs: 60_000,
+        key: 'app-update',
+        action: { label: 'Actualitzar', onClick: () => window.location.reload() },
+      });
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+  }, [toast]);
   const pwa = usePwaInstall();
   const [currentUser, setCurrentUser] = useState<GoogleUserInfo | null>(() => GoogleAuthService.getStoredUser());
   const [isLocalMode, setIsLocalMode] = useState<boolean>(() => {

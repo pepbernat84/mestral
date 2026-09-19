@@ -25,8 +25,16 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
  */
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(err => {
-      console.warn('[SW] No s\'ha pogut registrar el service worker:', err);
-    });
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(registration => {
+        // El navegador només comprova sw.js en obrir l'app. Una pestanya oberta
+        // tot el dia no s'assabentaria mai d'una versió nova: ho demanem cada
+        // 30 min (App.tsx mostra l'avís «Actualitzar» quan arriba).
+        setInterval(() => registration.update().catch(() => {}), 30 * 60 * 1000);
+      })
+      .catch(err => {
+        console.warn('[SW] No s\'ha pogut registrar el service worker:', err);
+      });
   });
 }
