@@ -47,3 +47,21 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
   - Quan: si les estadístiques mostren molts docents i el clic diari d'inici de sessió
     és la queixa principal. Alternativa descartada: servidor propi amb les claus de
     Drive de tothom (barat, però trenca «cap dada al servidor»).
+
+- [ ] **Inici de sessió amb Microsoft (OneDrive)**, com a alternativa a Google. Avantatge:
+      Microsoft dona a les webs sessions de 24 h renovades en silenci (Google, 1 h).
+  - Prova feta el 19-09-2026: app de prova registrada al directori propi d'Azure
+    (compte pepbernat@gmail.com), **Application (client) ID `7f550929-7e46-4246-9d6f-1578395e5a86`**,
+    SPA, redirect `https://mestral.online`, multitenant + comptes personals.
+    Entrant amb el compte de la Conselleria (`ibeducacio.eu`) → **«Need admin approval»**:
+    el tenant no permet que els docents autoritzin apps externes; cal que un
+    administrador de la Conselleria l'aprovi (un cop per a tothom).
+  - Següent pas: demanar-ho a informàtica de la Conselleria amb l'ID, els permisos
+    (`openid profile email offline_access Files.ReadWrite.AppFolder`), l'enllaç d'aprovació
+    `https://login.microsoftonline.com/organizations/adminconsent?client_id=7f550929-7e46-4246-9d6f-1578395e5a86`
+    i la política de privadesa. Pendent també de provar amb només permisos d'identitat
+    (sense OneDrive) per saber si el bloqueig és total o només per a permisos de fitxers.
+  - Feina si s'aprova: capa de núvol amb dos proveïdors (Drive/OneDrive via Microsoft
+    Graph), dos botons a la pantalla d'accés, CSP (login.microsoftonline.com,
+    graph.microsoft.com), política de privadesa. Co-tutoria només entre docents del
+    mateix proveïdor. Opcional: restringir l'accés per domini/tenant al codi.
