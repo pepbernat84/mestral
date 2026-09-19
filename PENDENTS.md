@@ -27,3 +27,18 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       `DONATION_URL` (src/version.ts), pujar versió i `CACHE_NAME`, desplegar.
 - [ ] Repassar la política de privadesa i les condicions (`public/privacitat.html`,
       `public/condicions.html`) per si vols canviar-hi res.
+
+## A valorar més endavant (amb dades d'ús)
+
+- [ ] **App nativa perquè la sessió de Google no caduqui.** El web només pot tenir
+      testimonis d'1 h (Google no dona testimonis de renovació a pàgines web). Una app
+      instal·lada sí que pot guardar-los al lloc segur del sistema: s'entra un cop i prou.
+  - Com: embolicar el mateix codi web amb **Capacitor** (iPhone/iPad/Android) i
+    **Tauri** o **Electron** (Windows/Mac), amb l'inici de sessió nadiu de Google
+    (client OAuth de tipus «iOS», «Android» i «Escriptori» a Google Cloud).
+  - Cost: Apple Developer (99 €/any) + Google Play (25 € un cop); revisió de les
+    botigues a cada versió; signatura de l'app de Windows (certificat o Microsoft Store);
+    mantenir 3-4 distribucions a més del web.
+  - Quan: si les estadístiques mostren molts docents i el clic diari d'inici de sessió
+    és la queixa principal. Alternativa descartada: servidor propi amb les claus de
+    Drive de tothom (barat, però trenca «cap dada al servidor»).
