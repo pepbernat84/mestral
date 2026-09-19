@@ -171,6 +171,36 @@ Posa el domini a Cloudflare, crea un túnel (Zero Trust → Networks → Tunnels
 
 Cloudflare fa el TLS; afegeix HSTS des del seu tauler (SSL/TLS → Edge Certificates).
 
+
+## 5. Compatibilitat de dades entre versions
+
+Les dades dels docents viuen al seu navegador i al seu Drive, **no** al servidor: una
+versió nova no les toca en publicar-se, però sí quan l'app les llegeix. Regles perquè cap
+actualització deixi ningú sense les seves notes:
+
+1. **Els camps nous són sempre opcionals** (`camp?: tipus` a `src/types/models.ts`) i
+   l'app ha de funcionar quan no hi són. Així una classe creada fa dos anys s'obre igual.
+2. **No es renombra ni es canvia el tipus** d'un camp existent. Si un dia cal, es fa amb
+   una migració a `onupgradeneeded` (`src/db/native-db.ts`) pujant `DB_VERSION`, i es
+   prova amb una base de dades antiga real abans de publicar.
+3. **Els esquemes Zod** (`src/services/backup/backup-schema.ts`) es mantenen al dia amb
+   el model i són «loose»: un camp desconegut es conserva, no s'elimina. Això protegeix
+   el cas d'un co-tutor amb l'app encara no actualitzada que sincronitza una classe
+   compartida (abans hauria esborrat els camps nous del fitxer de Drive). Hi ha proves
+   que ho garanteixen (`tests/backup.test.ts`, «versió futura»).
+4. **Cada canvi al model porta prova de còpia de seguretat**: un fitxer amb el camp nou
+   ha de passar `validateBackupPayload` i conservar-lo.
+5. **Les còpies de seguretat antigues s'han de poder restaurar sempre.** Si una
+   validació nova pogués rebutjar fitxers vells (com va passar amb el correu
+   «mal format»), es relaxa la validació, no es rebutja el fitxer.
+6. **Service worker**: `CACHE_NAME` nou a cada versió i estratègia xarxa-primer, així
+   tots els docents tenen la versió nova en pocs minuts i el cas «versions barrejades»
+   dura poc.
+
+Prova ràpida abans de publicar: obrir la versió nova en un navegador que ja tingui
+dades de la versió anterior (sense purgar) i comprovar que tot es veu i que una còpia
+de seguretat exportada amb la versió anterior es restaura.
+
 ---
 
 ## Què han de saber els docents

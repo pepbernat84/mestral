@@ -148,6 +148,39 @@ check('les entrevistes amb la família i l\'observació del butlletí es conserv
   meetingsResult.data.data.students[0].familyMeetings?.[0]?.agreements === 'Revisar al desembre' &&
   meetingsResult.data.data.students[0].reportComment === 'Bon trimestre.');
 
+// ---- Compatibilitat entre versions ----
+// Un docent amb l'app ANTIGA (PWA no actualitzada) que restaura o sincronitza
+// dades d'una versió NOVA no ha d'esborrar els camps que encara no coneix.
+const fromTheFuture = {
+  version: '99.0.0',
+  app: 'Mestral',
+  data: {
+    groups: [{ ...payload.data.groups[0], campDelFutur: 'x', seatingChart: { rows: 1, cols: 1, activeDesks: [], assignments: {}, decoracioNova: 1 } }],
+    students: [{ ...payload.data.students[0], campDelFutur: { a: 1 }, familyMeetings: [{ id: 'm', date: '2026-10-02', summary: 's', campDelFutur: true }] }],
+    activities: [{ ...payload.data.activities[0], campDelFutur: 2, config: { campDelFutur: 3 } }],
+    grades: [{ ...payload.data.grades[0], campDelFutur: 'y' }],
+  },
+};
+const futureResult = validateBackupPayload(fromTheFuture);
+check('els camps d\'una versió futura es conserven (còpia de seguretat)',
+  futureResult.success &&
+  (futureResult.data.data.groups[0] as any).campDelFutur === 'x' &&
+  (futureResult.data.data.groups[0].seatingChart as any).decoracioNova === 1 &&
+  (futureResult.data.data.students[0] as any).campDelFutur.a === 1 &&
+  (futureResult.data.data.students[0].familyMeetings?.[0] as any).campDelFutur === true &&
+  (futureResult.data.data.activities[0] as any).campDelFutur === 2 &&
+  (futureResult.data.data.activities[0].config as any).campDelFutur === 3 &&
+  (futureResult.data.data.grades[0] as any).campDelFutur === 'y');
+const futureSync = validateSyncPayload({
+  version: 1, groupId: 'g1', groupName: 'G', academicYear: '2026-2027', lastSyncedAt: '2026-10-02T00:00:00Z',
+  syncedBy: 'a@b.c', deviceOrigin: 'test',
+  entities: { group: fromTheFuture.data.groups[0], students: fromTheFuture.data.students, activities: fromTheFuture.data.activities, grades: fromTheFuture.data.grades },
+});
+check('els camps d\'una versió futura es conserven (fitxer de Drive compartit)',
+  futureSync.success && (futureSync.data.entities.students[0] as any).campDelFutur.a === 1);
+check('un camp conegut amb un tipus incorrecte continua rebutjant-se',
+  !validateBackupPayload({ ...payload, data: { ...payload.data, groups: [{ ...payload.data.groups[0], name: 123 }] } }).success);
+
 check('una còpia malmesa segueix sent rebutjada',
   !validateBackupPayload({
     version: '1', app: 'Mestral',

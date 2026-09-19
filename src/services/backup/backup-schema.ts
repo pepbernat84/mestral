@@ -17,9 +17,13 @@ const isoDateString = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Invalid ISO date')
 const uuidLike      = z.string().min(1).max(128);
 const termSchema    = z.enum(['T1', 'T2', 'T3']);
 
-// ⚠️ IMPORTANT: aquest fitxer ha de reflectir EXACTAMENT src/types/models.ts.
-// Zod elimina les claus que no estiguin declarades: qualsevol camp nou del model
-// que no s'afegeixi aquí desapareixerà en silenci en restaurar una còpia de seguretat.
+// ⚠️ IMPORTANT: aquest fitxer ha de reflectir src/types/models.ts.
+//
+// Les entitats són «loose»: els camps que no estiguin declarats aquí es CONSERVEN
+// tal qual en lloc d'eliminar-se. Raó: un docent amb una versió antiga de l'app
+// (PWA encara no actualitzada) que sincronitza una classe compartida no ha de
+// esborrar els camps que la versió nova del co-tutor ja fa servir. Els camps
+// declarats sí que es validen (tipus, mida) per protegir IndexedDB.
 const evalTypeSchema = z.enum(['NUMERIC', 'QUALITATIVE', 'RUBRIC', 'CALCULATED', 'ATTENDANCE']);
 
 
@@ -29,7 +33,7 @@ const subjectSchema = z.string().max(64).optional();
 // ENTITY SCHEMAS
 // ==========================================
 
-const baseEntitySchema = z.object({
+const baseEntitySchema = z.looseObject({
   id:        uuidLike,
   createdAt: isoDateString.optional(),
   updatedAt: isoDateString,
@@ -38,7 +42,7 @@ const baseEntitySchema = z.object({
 });
 
 // Plànol de l'aula (Group.seatingChart)
-const seatingChartSchema = z.object({
+const seatingChartSchema = z.looseObject({
   rows:         z.number().int().min(0).max(50),
   cols:         z.number().int().min(0).max(50),
   activeDesks:  z.array(z.string().max(32)).max(2500),
@@ -46,7 +50,7 @@ const seatingChartSchema = z.object({
   templateId:   z.string().max(128).optional(),
   templateName: z.string().max(256).optional(),
   // Porta, finestres, pissarra i taula del docent (Group.seatingChart.decorations)
-  decorations: z.object({
+  decorations: z.looseObject({
     doorPosition:        z.string().max(16).optional(),
     windowPosition:      z.string().max(16).optional(),
     boardPosition:       z.string().max(16).optional(),
@@ -55,19 +59,19 @@ const seatingChartSchema = z.object({
 });
 
 // Equips cooperatius (Group.cooperativeSets)
-const cooperativeTeamMemberSchema = z.object({
+const cooperativeTeamMemberSchema = z.looseObject({
   studentId: uuidLike,
   role:      z.string().max(64).optional(),
 });
 
-const cooperativeTeamSchema = z.object({
+const cooperativeTeamSchema = z.looseObject({
   id:      uuidLike,
   name:    z.string().max(128),
   color:   z.string().max(64),
   members: z.array(cooperativeTeamMemberSchema).max(60),
 });
 
-const cooperativeGroupSetSchema = z.object({
+const cooperativeGroupSetSchema = z.looseObject({
   id:        uuidLike,
   groupId:   uuidLike,
   title:     z.string().max(256),
@@ -116,7 +120,7 @@ export const studentSchema = baseEntitySchema.extend({
   email:        z.string().max(256).optional(),
   notes:        z.string().max(2048).optional(),
   reportComment: z.string().max(2048).optional(),
-  familyMeetings: z.array(z.object({
+  familyMeetings: z.array(z.looseObject({
     id:         uuidLike,
     date:       isoDateString,
     attendees:  z.string().max(256).optional(),
@@ -139,7 +143,7 @@ const rubricCriterionConfigSchema = z.object({
   levels:      z.array(rubricLevelSchema).min(1).max(10),
 });
 
-const activityConfigSchema = z.object({
+const activityConfigSchema = z.looseObject({
   numericConfig: z.object({
     minScore: z.number(),
     maxScore: z.number().max(10000),
