@@ -6,10 +6,8 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 - [ ] **Desplegar l'última versió**: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
       (inclou el text «app gratuïta» a «Quant a» i la pantalla d'accés).
-- [ ] **Google Cloud → Branding**: nom «Mestral», correu de suport, `https://mestral.online`,
-      política `https://mestral.online/privacitat.html`, condicions `https://mestral.online/condicions.html`.
-- [ ] **Google Cloud → Audience**: deixar en *Testing* afegint *test users* (correus dels docents
-      del pilot), o **Publish app** per obrir-ho a tothom.
+- [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
+      qualsevol compte de Google hi pot entrar.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb
       Drive entre dos comptes (co-tutoria). És l'única part no verificada.
 - [ ] **Estadístiques d'ús** (`stats.mestral.online`), passos a DESPLEGAMENT.md:
