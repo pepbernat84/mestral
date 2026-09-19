@@ -211,7 +211,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
           {/* Privacy & RGPD Badge */}
           <div className="mt-6 pt-5 border-t border-slate-100 flex items-start space-x-2.5 text-slate-500 text-[11px] leading-relaxed">
-            <Shield className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <Shield className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <div>
               <strong className="text-slate-700 font-semibold">Les dades queden només en aquest ordinador. </strong>
               Les notes i les dades de l'alumnat es desen al navegador d'aquest equip, no en cap servidor. El compte de Google només serveix per identificar-te i, si ho actives, per desar una còpia al teu Google Drive.

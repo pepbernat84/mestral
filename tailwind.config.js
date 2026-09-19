@@ -6,6 +6,12 @@ export default {
   ],
   theme: {
     extend: {
+      // PALETA (regla única, vegeu design/PALETA.md):
+      //   navy    → estructura: barra lateral, capçaleres, títols
+      //   sky     → acció principal, selecció, enllaços, columnes calculades
+      //   slate   → botons secundaris, fons, vores
+      //   emerald → NOMÉS significat: AE, «desat», «sincronitzat». Mai decoració.
+      //   amber   → NOMÉS significat: AS, avís.   rose → NOMÉS significat: NA, error.
       colors: {
         brand: {
           50: '#f0f9ff',

@@ -278,12 +278,12 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 onClick={() => setEvaluationType('QUALITATIVE')}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'QUALITATIVE'
-                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 ring-2 ring-emerald-400/30 font-bold shadow-2xs'
+                    ? 'border-sky-500 bg-sky-50/70 text-sky-900 ring-2 ring-sky-400/30 font-bold shadow-2xs'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >
                 <div className="flex items-center space-x-1.5">
-                  <Tag className="w-4 h-4 text-emerald-600" />
+                  <Tag className="w-4 h-4 text-sky-600" />
                   <span className="font-bold text-xs">Qualitativa</span>
                 </div>
                 <span className="text-[11px] text-slate-500">Nivells AE, AN, AS, NA</span>
@@ -350,18 +350,18 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
           )}
 
           {evaluationType === 'QUALITATIVE' && (
-            <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-3">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-bold text-xs text-emerald-950">Categories d'Avaluació per a aquesta Activitat</h4>
-                  <p className="text-[11px] text-emerald-850/80">
+                  <h4 className="font-bold text-xs text-slate-800">Categories d'Avaluació per a aquesta Activitat</h4>
+                  <p className="text-[11px] text-slate-500">
                     Pots fer servir les categories del grup o ajustar els noms i la puntuació de càlcul (mitjanes).
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))))}
-                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline"
+                  className="text-[11px] font-bold text-sky-700 hover:text-sky-900 underline"
                 >
                   Reaplicar barem del grup
                 </button>
@@ -369,7 +369,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
 
               <div className="space-y-2">
                 {qualitativeLevels.map((lvl, idx) => (
-                  <div key={idx} className="flex items-center gap-2 bg-white p-2 rounded-xl border border-emerald-100 shadow-2xs">
+                  <div key={idx} className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
                     <input
                       type="text"
                       value={lvl.code}
@@ -437,7 +437,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                     },
                   ]);
                 }}
-                className="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center space-x-1 pt-1 cursor-pointer"
+                className="text-xs font-bold text-sky-700 hover:text-sky-900 flex items-center space-x-1 pt-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Afegir categoria a aquesta activitat</span>

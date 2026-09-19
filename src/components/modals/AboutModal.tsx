@@ -107,8 +107,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1.5">
-                  <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl w-fit">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="p-2 bg-navy-900 text-sky-200 rounded-xl w-fit">
                     <Shield className="w-5 h-5" />
                   </div>
                   <h5 className="font-bold text-slate-900 text-xs">100% Local-First</h5>
@@ -360,9 +360,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
               <h4 className="text-base font-black text-slate-900">Privadesa, Seguretat & Compliment RGPD</h4>
 
               <div className="space-y-3">
-                <div className="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1">
-                  <span className="font-bold text-emerald-950 text-xs">Emmagatzematge Local Estricte i Sense Servidors Externs</span>
-                  <p className="text-emerald-900 text-[11px] leading-relaxed">
+                <div className="p-3.5 bg-sky-50 rounded-xl border border-sky-200 space-y-1">
+                  <span className="font-bold text-sky-950 text-xs">Emmagatzematge Local Estricte i Sense Servidors Externs</span>
+                  <p className="text-slate-700 text-[11px] leading-relaxed">
                     Les dades personals dels alumnes, codis GestIB, notes i fotografies <strong>no s'envien mai a cap servidor extern ni de tercers</strong>. Queden guardades exclusivament a la base de dades local del teu propi navegador o dispositiu (<code className="bg-emerald-100/80 px-1 py-0.5 rounded font-mono">IndexedDB</code>).
                   </p>
                 </div>

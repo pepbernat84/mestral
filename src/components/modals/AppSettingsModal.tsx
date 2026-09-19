@@ -249,12 +249,12 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
               </h4>
             </div>
 
-            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-1.5">
-              <div className="flex items-center space-x-2 text-emerald-900 font-bold text-xs">
+            <div className="p-3.5 bg-sky-50/70 border border-sky-200 rounded-2xl space-y-1.5">
+              <div className="flex items-center space-x-2 text-sky-950 font-bold text-xs">
                 <Shield className="w-4 h-4" />
                 <span>On són les teves dades i qui hi accedeix</span>
               </div>
-              <p className="text-[11px] text-emerald-800/90 leading-relaxed">
+              <p className="text-[11px] text-slate-600 leading-relaxed">
                 Mestral no empra servidors privats de tercers. Totes les dades d'alumnat i qualificacions resideixen a la base de dades local del teu navegador (IndexedDB) i, si actives la sincronització, al teu compte corporatiu oficial de Google Drive (@educaib.eu) de la Conselleria d'Educació i Universitats.
               </p>
             </div>
@@ -300,12 +300,12 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
 
           {/* PWA App Installation Section */}
           {onInstallPwa && (
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50/80 to-teal-50/80 border border-emerald-200/80 space-y-3">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <div>
-                <h4 className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <span>Instal·lació de l'Aplicació (PWA)</span>
                 </h4>
-                <p className="text-[11px] text-emerald-800/90 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   Pots instal·lar Mestral al teu iPhone, iPad, Android o ordinador per fer-lo servir com una aplicació nativa a pantalla completa i sense connexió.
                 </p>
               </div>

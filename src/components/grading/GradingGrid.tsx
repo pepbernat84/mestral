@@ -331,7 +331,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       case 'NUMERIC':
         return <Hash className="w-3.5 h-3.5 text-blue-600" />;
       case 'QUALITATIVE':
-        return <Tag className="w-3.5 h-3.5 text-emerald-600" />;
+        return <Tag className="w-3.5 h-3.5 text-sky-600" />;
       case 'RUBRIC':
         return <Award className="w-3.5 h-3.5 text-sky-700" />;
       case 'CALCULATED':
@@ -607,10 +607,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           <button
             type="button"
             onClick={() => setReportModalStudentId('ALL')}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80 rounded-xl text-xs font-bold shadow-2xs transition"
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shadow-2xs transition"
             title="Generar butlletins i informes d'avaluació en PDF per a les famílies"
           >
-            <FileText className="w-3.5 h-3.5 text-emerald-700" />
+            <FileText className="w-3.5 h-3.5 text-slate-500" />
             <span>Butlletins per a famílies</span>
           </button>
         </div>
@@ -779,7 +779,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                 {/* CALCULATED FINAL GRADE COLUMN HEADER (Item 3) */}
                 <th
-                  className="p-2.5 text-center border-l-2 border-emerald-300 bg-emerald-100 text-emerald-950 sticky right-[50px] z-40"
+                  className="p-2.5 text-center border-l-2 border-sky-300 bg-sky-100 text-navy-900 sticky right-[50px] z-40"
                   title={
                     selectedSubject === 'ALL'
                       ? "Mitjana de TOTES les àrees del filtre. La nota per àrea (la que va al GestIB) és a la vista «Per àrea»."
@@ -787,10 +787,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   }
                 >
                   <div className="flex flex-col items-center space-y-0.5">
-                    <span className="uppercase tracking-wider text-[11px] font-black text-emerald-900">
+                    <span className="uppercase tracking-wider text-[11px] font-black text-navy-900">
                       {selectedSubject === 'ALL' ? 'Mitjana global' : 'Nota final'}
                     </span>
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-200/60 px-1.5 py-0.2 rounded-full">
+                    <span className="text-[11px] font-semibold text-sky-800 bg-sky-200/70 px-1.5 py-0.2 rounded-full">
                       {selectedSubject !== 'ALL' ? getSubjectInfo(selectedSubject as any).shortLabel : selectedTerm === 'ALL' ? 'totes les àrees' : `${selectedTerm} · totes les àrees`}
                     </span>
                   </div>
@@ -864,7 +864,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <button
                             type="button"
                             onClick={() => setReportModalStudentId(student.id)}
-                            className="p-1 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
+                            className="p-1 text-slate-400 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
                             title="Generar butlletí individual en PDF d'aquest alumne/a"
                           >
                             <FileText className="w-3.5 h-3.5" />
@@ -1004,12 +1004,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     })}
 
                     {/* CALCULATED FINAL GRADE VALUE CELL (Item 3 & Item 4) */}
-                    <td className={`p-1.5 border-l-2 border-emerald-200 text-center font-mono transition-colors sticky right-[50px] z-20 ${
-                      isRowHovered ? 'bg-emerald-100' : 'bg-emerald-50'
+                    <td className={`p-1.5 border-l-2 border-sky-200 text-center font-mono transition-colors sticky right-[50px] z-20 ${
+                      isRowHovered ? 'bg-sky-100' : 'bg-sky-50'
                     }`}>
                       {finalGrade ? (
-                        <div className="flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-emerald-200/70">
-                          <span className="font-black text-sm text-emerald-950 tabular-nums">
+                        <div className="flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-sky-200/70">
+                          <span className="font-black text-sm text-navy-900 tabular-nums">
                             {formatNota(finalGrade.score, 2)}
                           </span>
                           {finalGrade.levelCode && (
@@ -1049,7 +1049,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     </td>
                   );
                 })}
-                <td className="p-2 bg-emerald-100 border-l-2 border-emerald-300 text-center font-mono text-xs font-black text-emerald-950 tabular-nums sticky right-[50px] z-30">
+                <td className="p-2 bg-sky-100 border-l-2 border-sky-300 text-center font-mono text-xs font-black text-navy-900 tabular-nums sticky right-[50px] z-30">
                   {(() => {
                     let totalFinalSum = 0;
                     let count = 0;
