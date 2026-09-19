@@ -487,7 +487,27 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
         })()}
 
         {/* Desks Matrix Canvas */}
-        <div className="relative z-10 w-full h-full overflow-auto px-16 py-20 pointer-events-auto">
+        {/* El marge de cada costat depèn del que hi ha: pissarra (~56 px), taula del
+            docent (56 px) o res. Amb un marge fix, la primera fila de taules quedava
+            a sobre de la taula del docent. Mides: offset 24 + elements + 16 entre ells + 20 d'aire. */}
+        <div
+          className="relative z-10 w-full h-full overflow-auto pointer-events-auto"
+          style={(() => {
+            const boardPos = seatingConfig.decorations?.boardPosition || 'top';
+            const deskPos = seatingConfig.decorations?.teacherDeskPosition || 'top';
+            const zonePad = (zone: string, board: number, desk: number, empty: number) => {
+              const items = [boardPos === zone ? board : 0, deskPos === zone ? desk : 0].filter(Boolean);
+              if (items.length === 0) return empty;
+              return 24 + items.reduce((a, b) => a + b, 0) + 16 * (items.length - 1) + 20;
+            };
+            return {
+              paddingTop: zonePad('top', 56, 56, 40),
+              paddingBottom: zonePad('bottom', 56, 56, 40),
+              paddingLeft: zonePad('left', 60, 56, 48),
+              paddingRight: zonePad('right', 60, 56, 48),
+            };
+          })()}
+        >
           <div
             className="grid gap-3 min-w-max m-auto"
             style={{
