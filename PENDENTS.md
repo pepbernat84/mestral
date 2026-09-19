@@ -39,6 +39,11 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
   - Cost: Apple Developer (99 €/any) + Google Play (25 € un cop); revisió de les
     botigues a cada versió; signatura de l'app de Windows (certificat o Microsoft Store);
     mantenir 3-4 distribucions a més del web.
+  - Windows: oferir dues descàrregues: **Microsoft Store** (signada; passa les
+    polítiques dels ordinadors de centre, actualització automàtica) i **portable**
+    (un sol .exe sense instal·lar, opcionalment amb les dades xifrades al costat per
+    portar-lo en un llapis USB). La portable no arrenca on hi hagi política de només
+    programes aprovats, i no s'actualitza sola.
   - Quan: si les estadístiques mostren molts docents i el clic diari d'inici de sessió
     és la queixa principal. Alternativa descartada: servidor propi amb les claus de
     Drive de tothom (barat, però trenca «cap dada al servidor»).
