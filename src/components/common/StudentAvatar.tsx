@@ -16,23 +16,9 @@ interface StudentAvatarProps {
   onAvatarUpdated?: (newUrl: string | undefined) => void;
 }
 
-// Generate pastel background gradient deterministically from student name
-function getAvatarGradient(name: string): { bg: string; text: string } {
-  const gradients = [
-    { bg: 'from-emerald-100 to-teal-100 border-emerald-300', text: 'text-emerald-800' },
-    { bg: 'from-blue-100 to-sky-100 border-blue-300', text: 'text-sky-900' },
-    { bg: 'from-sky-100 to-pink-100 border-sky-300', text: 'text-sky-900' },
-    { bg: 'from-amber-100 to-orange-100 border-amber-300', text: 'text-amber-900' },
-    { bg: 'from-rose-100 to-red-100 border-rose-300', text: 'text-rose-800' },
-    { bg: 'from-cyan-100 to-sky-100 border-cyan-300', text: 'text-sky-800' },
-  ];
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const index = Math.abs(hash) % gradients.length;
-  return gradients[index];
-}
+// Un sol color per a totes les inicials (blau/turquesa de la marca). Abans cada
+// alumne tenia un color diferent i la llista semblava un mosaic sense significat.
+const AVATAR_STYLE = { bg: 'from-sky-100 to-cyan-100 border-sky-300', text: 'text-sky-900' };
 
 // Extract clean initials (e.g. "Pons Coll, Miquel" -> "MP" or "PG")
 function getInitials(fullName: string): string {
@@ -68,7 +54,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
     lg: 'w-12 h-12 text-sm',
   }[size];
 
-  const gradient = getAvatarGradient(student.fullName || student.name || 'Alumne');
+  const gradient = AVATAR_STYLE;
   const initials = getInitials(student.fullName || student.name || '');
 
   // Compress image on client-side before saving to IndexedDB

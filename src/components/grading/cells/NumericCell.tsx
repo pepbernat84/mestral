@@ -3,7 +3,7 @@
  * Numeric score cell editor with Excel-grade keyboard navigation, tabular nums, and instant save feedback
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { NumericGradeValue } from '../../../types/models';
 import { Check } from '../../icons/Icons';
 
@@ -51,16 +51,17 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
   }, [gradeValue]);
 
-  useEffect(() => {
+  // El focus s'ha de donar de manera SÍNCRONA dins del mateix toc que obre
+  // l'edició: iOS només mostra el teclat si el focus() arriba dins d'un gest
+  // d'usuari. Amb un setTimeout (com abans), a l'iPhone apareixia la casella
+  // però cap teclat, i semblava que la nota no es podia editar.
+  useLayoutEffect(() => {
     if (isEditing) {
       setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
-      const timer = setTimeout(() => {
-        if (inputRef.current) {
-          inputRef.current.focus();
-          inputRef.current.select();
-        }
-      }, 20);
-      return () => clearTimeout(timer);
+      if (inputRef.current) {
+        inputRef.current.focus();
+        inputRef.current.select();
+      }
     }
   }, [isEditing, gradeValue]);
 

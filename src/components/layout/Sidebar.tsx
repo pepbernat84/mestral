@@ -25,6 +25,7 @@ import {
   X,
   Armchair,
   Calendar,
+  Cloud,
 } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleUserInfo } from '../../services/gdrive/auth';
@@ -49,6 +50,8 @@ export interface SidebarProps {
   onOpenStudentList: () => void;
   onOpenCooperativeGroups?: () => void;
   onOpenShareModal: () => void;
+  /** Classes del Drive que no són en aquest dispositiu (només amb sessió). */
+  onOpenDriveClasses?: () => void;
   onOpenAboutModal: () => void;
   onExportBackup: () => void;
   onRestoreBackupClick: () => void;
@@ -82,6 +85,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenStudentList,
   onOpenCooperativeGroups,
   onOpenShareModal,
+  onOpenDriveClasses,
   onOpenAboutModal,
   onExportBackup,
   onRestoreBackupClick,
@@ -436,6 +440,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Users size={16} className="text-sky-500 shrink-0" />
                 {!isCollapsed && <span>Co-tutoria</span>}
+              </button>
+            )}
+
+            {/* Classes al Drive (recuperar en un dispositiu nou / rebre compartides) */}
+            {currentUser && onOpenDriveClasses && (
+              <button
+                type="button"
+                onClick={onOpenDriveClasses}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Importar classes desades al teu Google Drive (teves o compartides) que no són en aquest dispositiu"
+              >
+                <Cloud size={16} className="text-sky-500 shrink-0" />
+                {!isCollapsed && <span>Classes al Drive</span>}
               </button>
             )}
 

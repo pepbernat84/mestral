@@ -3,7 +3,7 @@
  * Master Application Container with Security Fixes, Toast Error System, and all Features
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { nativeDb, useNativeLiveQuery } from './db/native-db';
 import { seedCompleteDemoData, DEMO_GROUP_ID } from './db/demo-data';
 import { ensureActivityCodes, saveGrade } from './db/operations';
@@ -18,6 +18,8 @@ import { GestibImportModal } from './components/gestib/GestibImportModal';
 import { NewGroupModal } from './components/modals/NewGroupModal';
 import { NewActivityModal } from './components/modals/NewActivityModal';
 import { ShareGroupModal } from './components/modals/ShareGroupModal';
+import { DriveClassesModal } from './components/sync/DriveClassesModal';
+import { findImportableDriveClasses } from './services/gdrive/drive-discovery';
 import { RubricRepositoryModal } from './components/rubrics/RubricRepositoryModal';
 import { GroupSettingsModal } from "./components/modals/GroupSettingsModal";
 import { AppSettingsModal } from "./components/modals/AppSettingsModal";
@@ -28,7 +30,7 @@ import { StudentReportModal } from './components/reports/StudentReportModal';
 import { InstructionsPage } from './components/help/InstructionsPage';
 import { CooperativeGroupsModal } from './components/cooperative/CooperativeGroupsModal';
 import { GradeValue, CooperativeGroupSet, CooperativeTeam } from './types/models';
-import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphone } from './components/icons/Icons';
+import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphone, Cloud } from './components/icons/Icons';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 import { PasswordDialogHost } from './components/common/PasswordDialog';
@@ -103,6 +105,8 @@ const AppInner: React.FC = () => {
   const [isNewActivityModalOpen, setIsNewActivityModalOpen] = useState(false);
   const [isGestibImportModalOpen, setIsGestibImportModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isDriveClassesOpen, setIsDriveClassesOpen] = useState(false);
+  const driveCheckedForRef = useRef<string | null>(null);
   const [isRubricRepoOpen, setIsRubricRepoOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
@@ -192,6 +196,33 @@ const AppInner: React.FC = () => {
     return list.filter(g => !g.isDeleted);
   }, []);
   const isDbReady = groupsQuery !== undefined;
+
+  /**
+   * En iniciar sessió, mirem si al Drive hi ha classes que no tenim aquí (un
+   * ordinador nou, o una classe que ens han compartit) i ho diem. Un cop per
+   * compte; el docent sempre ho pot tornar a mirar des de «Classes al Drive».
+   */
+  useEffect(() => {
+    if (!currentUser || !isDbReady) return;
+    if (driveCheckedForRef.current === currentUser.email) return;
+    driveCheckedForRef.current = currentUser.email;
+    findImportableDriveClasses()
+      .then(result => {
+        if (result.candidates.length === 0) return;
+        const n = result.candidates.length;
+        const shared = result.candidates.filter(c => c.sharedBy).length;
+        toast({
+          variant: 'info',
+          title: n === 1 ? 'Hi ha 1 classe al teu Drive que no tens aquí' : `Hi ha ${n} classes al teu Drive que no tens aquí`,
+          description: shared > 0 ? `${shared} ${shared === 1 ? 'és compartida' : 'són compartides'} per altres docents.` : undefined,
+          durationMs: 30_000,
+          key: 'drive-classes',
+          action: { label: 'Veure', onClick: () => setIsDriveClassesOpen(true) },
+        });
+      })
+      .catch(err => console.warn('[Drive] No s\'han pogut consultar les classes del Drive:', err?.message));
+  }, [currentUser, isDbReady, toast]);
+
   const groups = groupsQuery || [];
 
   useEffect(() => {
@@ -362,6 +393,7 @@ const AppInner: React.FC = () => {
           onOpenStudentList={() => setIsStudentListOpen(true)}
           onOpenCooperativeGroups={() => setIsCooperativeModalOpen(true)}
           onOpenShareModal={() => setIsShareModalOpen(true)}
+          onOpenDriveClasses={currentUser ? () => setIsDriveClassesOpen(true) : undefined}
           onOpenAboutModal={() => setIsAboutModalOpen(true)}
           onExportBackup={handleExportBackup}
           onRestoreBackupClick={() => fileInputRef.current?.click()}
@@ -457,6 +489,17 @@ const AppInner: React.FC = () => {
                   <FolderPlus className="w-4 h-4" />
                   <span>Crear grup en blanc</span>
                 </button>
+
+                {currentUser && (
+                  <button
+                    onClick={() => setIsDriveClassesOpen(true)}
+                    className="w-full sm:w-auto px-5 py-3 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition flex items-center justify-center space-x-2 cursor-pointer"
+                    title="Recuperar classes desades al teu Google Drive"
+                  >
+                    <Cloud className="w-4 h-4 text-sky-600" />
+                    <span>Classes al meu Drive</span>
+                  </button>
+                )}
 
                 <button
                   onClick={() => setCurrentView('INSTRUCTIONS')}
@@ -574,6 +617,14 @@ const AppInner: React.FC = () => {
             }}
           />
 
+          <DriveClassesModal
+            isOpen={isDriveClassesOpen}
+            onClose={() => setIsDriveClassesOpen(false)}
+            onImported={ids => {
+              if (ids.length > 0) setSelectedGroupId(ids[0]);
+              success(ids.length === 1 ? 'Classe importada del Drive' : `${ids.length} classes importades del Drive`, 'A partir d\'ara es mantenen sincronitzades.');
+            }}
+          />
           <ShareGroupModal
             isOpen={isShareModalOpen}
             onClose={() => setIsShareModalOpen(false)}
