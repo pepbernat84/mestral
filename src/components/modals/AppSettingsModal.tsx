@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useToast } from '../common/Toast';
 import { requestConfirm, showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Check, Download, Upload, Trash2, MestralLogo, User, Settings, Shield } from '../icons/Icons';
+import { X, Check, Download, Upload, Trash2, MestralLogo, User, Settings, Shield, LogIn } from '../icons/Icons';
 import { AppSettings, getStoredAppSettings, saveStoredAppSettings, EvaluationType } from '../../types/models';
 import { BackupService } from '../../services/backup/backup-service';
 import { purgeAllLocalData } from '../../db/native-db';
@@ -20,6 +20,10 @@ interface AppSettingsModalProps {
   onClose: () => void;
   onSettingsSaved?: (newSettings: AppSettings) => void;
   onInstallPwa?: () => void;
+  /** Correu del compte amb la sessió oberta (buit en mode local). */
+  currentUserEmail?: string;
+  /** Canviar de compte de Google conservant les dades d'aquest ordinador. */
+  onSwitchAccount?: () => void;
 }
 
 export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
@@ -27,6 +31,8 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
   onClose,
   onSettingsSaved,
   onInstallPwa,
+  currentUserEmail,
+  onSwitchAccount,
 }) => {
   const { success, error } = useToast();
   const [settings, setSettings] = useState<AppSettings>(getStoredAppSettings());
@@ -297,6 +303,30 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Compte de Google */}
+          {onSwitchAccount && (
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div>
+                <h4 className="text-xs font-bold text-slate-800">Compte de Google</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                  {currentUserEmail ? (
+                    <>Sessió oberta amb <strong className="text-slate-700">{currentUserEmail}</strong>. </>
+                  ) : null}
+                  Si canvies de compte, les classes es queden en aquest ordinador i passen a desar-se al Drive del compte nou.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { onClose(); onSwitchAccount(); }}
+                className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-xs shadow-2xs transition cursor-pointer"
+                title="Tancar la sessió actual i entrar amb un altre compte sense perdre les dades"
+              >
+                <LogIn className="w-3.5 h-3.5 text-sky-700" />
+                <span>Canviar de compte</span>
+              </button>
+            </div>
+          )}
 
           {/* PWA App Installation Section */}
           {onInstallPwa && (

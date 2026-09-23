@@ -90,6 +90,65 @@ const AppInner: React.FC = () => {
     info('Mode Local Actiu', 'Estàs treballant en mode local. La sincronització al núvol romandrà desactivada.');
   };
 
+  /**
+   * Canvi de compte de Google conservant les classes d'aquest ordinador.
+   *
+   * PER QUÈ EXISTEIX: les dades viuen al navegador, no al compte, així que
+   * canviar de compte és possible, però el docent havia d'encertar quin botó de
+   * sortir prémer (el de purga esborrava tot) i les classes quedaven apuntant al
+   * fitxer del Drive antic, que el compte nou no pot llegir. Aquí es fa en ordre:
+   * còpia de seguretat opcional, desenllaç dels fitxers antics i tria de compte.
+   */
+  const handleSwitchAccount = async () => {
+    const ok = await requestConfirm({
+      title: 'Canviar de compte de Google?',
+      message:
+        'Les classes, notes i rúbriques es queden en aquest ordinador: no se n\'esborra cap.\n\n' +
+        'El que canvia és el núvol: es crearà una còpia nova al Drive del compte nou. Els fitxers del compte anterior es queden allà (els pots esborrar tu mateix quan comprovis que tot hi és).\n\n' +
+        'Si tenies classes compartides amb un co-tutor, les hauràs de tornar a compartir des del compte nou.',
+      confirmLabel: 'Continuar',
+    });
+    if (!ok) return;
+
+    const wantsBackup = await requestConfirm({
+      title: 'Vols descarregar una còpia de seguretat abans?',
+      message: 'És la manera segura de no dependre de res mentre es fa el canvi. La còpia es xifra amb una contrasenya que tries tu.',
+      confirmLabel: 'Descarregar còpia',
+      cancelLabel: 'Continuar sense còpia',
+    });
+    if (wantsBackup) {
+      const exported = await BackupService.exportBackup();
+      if (!exported) return; // ha cancel·lat la contrasenya: no seguim a mitges
+    }
+
+    // Desenllaçar les classes del fitxer del compte anterior: el compte nou no
+    // el pot llegir, i així la propera sincronització en crea un de nou net.
+    const allGroups = await nativeDb.getAll<Group>('groups');
+    for (const g of allGroups) {
+      if (!g.driveFileId && !g.lastSyncedAt) continue;
+      const { driveFileId, lastSyncedAt, ...rest } = g;
+      await nativeDb.put('groups', { ...rest, updatedAt: new Date().toISOString() } as Group);
+    }
+
+    try {
+      await GoogleAuthService.getAccessToken({ selectAccount: true, forceRenew: true });
+      const newUser = GoogleAuthService.getStoredUser();
+      setCurrentUser(newUser);
+      setIsLocalMode(false);
+      success(
+        'Compte canviat',
+        `Ara fas servir ${newUser?.email ?? 'el compte nou'}. Les classes es tornaran a desar al seu Google Drive.`
+      );
+    } catch (err: any) {
+      GoogleAuthService.signOut(false);
+      setCurrentUser(null);
+      toastError(
+        'No s\'ha completat el canvi de compte',
+        `${err?.message ?? 'Error desconegut'} Les teves classes segueixen en aquest ordinador: inicia sessió amb el compte que vulguis.`
+      );
+    }
+  };
+
   const handleSignOut = () => {
     GoogleAuthService.signOut(false);
     setCurrentUser(null);
@@ -682,6 +741,8 @@ const AppInner: React.FC = () => {
         isOpen={isAppSettingsOpen}
         onClose={() => setIsAppSettingsOpen(false)}
         onInstallPwa={!pwa.isInstalled && !pwa.isStandalone ? pwa.handleInstallClick : undefined}
+        currentUserEmail={currentUser?.email}
+        onSwitchAccount={currentUser ? handleSwitchAccount : undefined}
       />
 
       {/* PWA Guided Installation Modal (iOS Safari & Manual Install) */}
