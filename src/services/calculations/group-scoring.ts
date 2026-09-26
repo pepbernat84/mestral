@@ -17,6 +17,7 @@
  */
 
 import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
+import { areaWeight, baseWeight, isInArea } from './activity-areas';
 import { evaluateFormula } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
@@ -112,8 +113,12 @@ export class GroupScorer {
     return { score: result.value, breakdown: result.breakdown, error: result.error };
   }
 
-  /** Nota final ponderada d'un alumne sobre les columnes indicades (normalment les filtrades). */
-  finalScore(studentId: string, activities: Activity[] = this.activities): FinalScore | null {
+  /**
+   * Nota final ponderada d'un alumne sobre les columnes indicades (normalment
+   * les filtrades). Amb `area`, cada activitat hi compta amb el pes que té en
+   * aquella àrea (vegeu activity-areas.ts); sense, amb el pes general.
+   */
+  finalScore(studentId: string, activities: Activity[] = this.activities, area?: string): FinalScore | null {
     let totalWeight = 0;
     let weightedSum = 0;
     let gradedCount = 0;
@@ -122,7 +127,7 @@ export class GroupScorer {
       if (act.isDeleted) continue;
       const norm = this.normalizedScore(studentId, act);
       if (norm === null) continue;
-      const w = act.weight !== undefined && act.weight !== null ? act.weight : 1;
+      const w = area ? areaWeight(act, area) : baseWeight(act);
       weightedSum += norm * w;
       totalWeight += w;
       gradedCount++;
@@ -130,7 +135,29 @@ export class GroupScorer {
 
     if (gradedCount === 0 || totalWeight === 0) return null;
 
-    const score = weightedSum / totalWeight;
+    return this.toFinalScore(weightedSum / totalWeight);
+  }
+
+  /** Nota d'una àrea: les activitats d'aquella àrea, amb el pes que hi tenen. */
+  areaScore(studentId: string, activities: Activity[], area: string): FinalScore | null {
+    return this.finalScore(studentId, activities.filter(a => isInArea(a, area)), area);
+  }
+
+  /**
+   * Mitjana de diverses àrees: la mitjana simple de la nota de cada àrea (cada
+   * àrea pesa igual, tingui les activitats que tingui). Les àrees sense cap nota
+   * no compten.
+   */
+  combinedAreasScore(studentId: string, activities: Activity[], areas: string[]): FinalScore | null {
+    const scores = areas
+      .map(area => this.areaScore(studentId, activities, area))
+      .filter((s): s is FinalScore => s !== null)
+      .map(s => s.score);
+    if (scores.length === 0) return null;
+    return this.toFinalScore(scores.reduce((a, b) => a + b, 0) / scores.length);
+  }
+
+  private toFinalScore(score: number): FinalScore {
     if (!this.withLevels) {
       // Grup numèric: cap xip AE/AN/AS/NA; el color només distingeix aprovat/suspès.
       return {

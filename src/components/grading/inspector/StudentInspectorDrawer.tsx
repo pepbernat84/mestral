@@ -13,6 +13,7 @@ import { StudentAvatar } from '../../common/StudentAvatar';
 import { X, FileText, Check, Award, BookOpen, Edit, KeyIcon } from '../../icons/Icons';
 import { nativeDb } from '../../../db/native-db';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
+import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
 
 export interface StudentInspectorDrawerProps {
   isOpen: boolean;
@@ -114,7 +115,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
     const subjects = getGroupSubjects(group);
 
     return subjects.map(sub => {
-      const subActivities = activities.filter(a => !a.isDeleted && a.subject === sub.code);
+      const subActivities = activities.filter(a => !a.isDeleted && isInArea(a, sub.code));
       let totalWeight = 0;
       let weightedSum = 0;
       let gradedCount = 0;
@@ -122,7 +123,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
       subActivities.forEach(act => {
         const grade = studentGradeMap.get(act.id);
         const normScore = getNormalizedScore(grade?.value, act);
-        const w = (act.weight !== undefined && act.weight !== null) ? act.weight : 1;
+        const w = areaWeight(act, sub.code);
 
         if (normScore !== null) {
           weightedSum += normScore * w;

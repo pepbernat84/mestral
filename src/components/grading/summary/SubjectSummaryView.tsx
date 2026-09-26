@@ -16,6 +16,7 @@ import { GroupScorer } from '../../../services/calculations/group-scoring';
 import { formatNota } from '../../../services/calculations/format';
 import { Clipboard, Check, Printer } from '../../icons/Icons';
 import { StudentAvatar } from '../../common/StudentAvatar';
+import { activityAreas } from '../../../services/calculations/activity-areas';
 
 interface SubjectSummaryViewProps {
   group: Group;
@@ -33,7 +34,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
   // Només les matèries que tenen alguna activitat avaluable en aquest filtre.
   const subjects = useMemo(() => {
     const present = new Set(
-      activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE').map(a => a.subject ?? 'ALTRES')
+      activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE').flatMap(a => activityAreas(a))
     );
     return getGroupSubjects(group).filter(s => present.has(s.code));
   }, [activities, group]);
@@ -42,7 +43,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
     () =>
       students.map(student => ({
         student,
-        bySubject: subjects.map(sub => scorer.finalScore(student.id, activities.filter(a => (a.subject ?? 'ALTRES') === sub.code))),
+        bySubject: subjects.map(sub => scorer.areaScore(student.id, activities, sub.code)),
         global: scorer.finalScore(student.id, activities),
       })),
     [students, subjects, activities, scorer]

@@ -420,7 +420,16 @@ export interface Student extends BaseEntity {
 export interface Activity extends BaseEntity {
   groupId: string; // Foreign Key -> Group.id
   title: string; // e.g. "Projecte Medi: Els Ecosistemes"
-  subject?: SubjectType; // Matèria / Àrea curricular
+  subject?: SubjectType; // Matèria / Àrea curricular (la principal)
+  /**
+   * Àrees on compta l'activitat quan n'és més d'una (p. ex. un projecte de
+   * Català i Matemàtiques). Si hi és, mana sobre `subject`; `subject` es manté
+   * igual al primer element perquè les versions antigues de l'app continuïn
+   * veient l'activitat a l'àrea principal. Vegeu activity-areas.ts.
+   */
+  subjects?: SubjectType[];
+  /** Pes a cada àrea (codi → pes). Si una àrea no hi és, fa servir `weight`. */
+  subjectWeights?: Record<string, number>;
   description?: string;
   date: string; // YYYY-MM-DD
   term: 'T1' | 'T2' | 'T3'; // Trimestre

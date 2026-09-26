@@ -11,6 +11,7 @@ import { X, MestralLogo, Printer } from '../icons/Icons';
 import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { StudentAvatar } from '../common/StudentAvatar';
+import { activityAreas, isInArea } from '../../services/calculations/activity-areas';
 
 interface StudentReportModalProps {
   isOpen: boolean;
@@ -62,7 +63,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   const filteredActivities = activities.filter(a => {
     if (a.isDeleted) return false;
     if (selectedTerm !== 'ALL' && a.term !== selectedTerm) return false;
-    if (selectedSubject !== 'ALL' && a.subject !== selectedSubject) return false;
+    if (selectedSubject !== 'ALL' && !isInArea(a, selectedSubject)) return false;
     return true;
   });
 
@@ -107,10 +108,10 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   /** Nota final de cada àrea amb activitats avaluables al filtre (la que va al GestIB). */
   const subjectFinals = (studentId: string) => {
     const evaluable = filteredActivities.filter(a => a.evaluationType !== 'ATTENDANCE');
-    const present = new Set(evaluable.map(a => a.subject ?? 'ALTRES'));
+    const present = new Set(evaluable.flatMap(a => activityAreas(a)));
     return getGroupSubjects(group)
       .filter(sub => present.has(sub.code))
-      .map(sub => ({ subject: sub, final: scorer.finalScore(studentId, evaluable.filter(a => (a.subject ?? 'ALTRES') === sub.code)) }));
+      .map(sub => ({ subject: sub, final: scorer.areaScore(studentId, evaluable, sub.code) }));
   };
 
   const formatDate = (iso: string) => {

@@ -9,6 +9,8 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Plus, Hash, Tag, Award, Calculator, Trash2 } from '../icons/Icons';
 import { EvaluationType, RubricCriterionConfig, SubjectType, Group, getGroupSubjects, Activity, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { createActivity } from '../../db/operations';
+import { AreaWeightsEditor } from './AreaWeightsEditor';
+import { withAreas } from '../../services/calculations/activity-areas';
 import { RubricBuilder, RUBRIC_PRESETS } from '../rubrics/RubricBuilder';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
@@ -38,6 +40,8 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(defaultTerm ?? termForDate(new Date()));
   const [weight, setWeight] = useState<number>(1);
+  const [extraAreas, setExtraAreas] = useState<string[]>([]);
+  const [areaWeights, setAreaWeights] = useState<Record<string, number>>({});
   const [evaluationType, setEvaluationType] = useState<EvaluationType>('NUMERIC');
   const [maxScore, setMaxScore] = useState<number>(10);
   const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>(() =>
@@ -57,6 +61,8 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
       setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))));
       setEvaluationType('NUMERIC');
       setWeight(1);
+      setExtraAreas([]);
+      setAreaWeights({});
       setFormula('');
       setDate(new Date().toISOString().split('T')[0]);
       setTerm(defaultTerm ?? termForDate(new Date()));
@@ -99,12 +105,13 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
     setIsSubmitting(true);
     try {
       const parsedWeight = parseFloat(String(weight));
-      await createActivity(group.id, {
+      const baseWeight = !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : 1;
+      await createActivity(group.id, withAreas({
         title: title.trim(),
         subject,
         date,
         term,
-        weight: !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : 1,
+        weight: baseWeight,
         evaluationType,
         config: {
           numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
@@ -112,7 +119,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
           rubricConfig: evaluationType === 'RUBRIC' ? { criteria: rubricCriteria } : undefined,
           calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
         },
-      });
+      }, [subject, ...extraAreas], areaWeights));
       setTitle('');
       setFormula('');
       setWeight(1);
@@ -169,17 +176,30 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
               <label className="block font-bold text-slate-700 mb-1">Àrea / Matèria</label>
               <select
                 value={subject}
-                onChange={e => setSubject(e.target.value as any)}
+                onChange={e => {
+                  const next = e.target.value as SubjectType;
+                  setSubject(next);
+                  setExtraAreas(prev => prev.filter(a => a !== next));
+                }}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
               >
                 {getGroupSubjects(group).map(s => (
                   <option key={s.code} value={s.code}>
-                    {s.icon} {s.label}
+                    {s.label}
                   </option>
                 ))}
               </select>
             </div>
           </div>
+
+          <AreaWeightsEditor
+            group={group}
+            mainArea={subject}
+            extraAreas={extraAreas}
+            weights={areaWeights}
+            baseWeight={weight}
+            onChange={(areas, weights) => { setExtraAreas(areas); setAreaWeights(weights); }}
+          />
 
           <div className="grid grid-cols-3 gap-3">
             <div>

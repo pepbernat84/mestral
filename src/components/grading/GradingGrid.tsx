@@ -31,6 +31,8 @@ import { nativeDb } from '../../db/native-db';
 import { ClassKpiBar } from './analytics/ClassKpiBar';
 import { StudentInspectorDrawer } from './inspector/StudentInspectorDrawer';
 import { useToast } from '../common/Toast';
+import { AreaFilter } from './AreaFilter';
+import { activityAreas, isInAnyArea } from '../../services/calculations/activity-areas';
 
 interface GradingGridProps {
   group: Group;
@@ -59,7 +61,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 }) => {
   const { toast, error: toastError } = useToast();
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>('ALL');
-  const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
+  /** Àrees triades al filtre (buit = totes). */
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
+  const selectedSubject = selectedSubjects.length === 1 ? selectedSubjects[0] : 'ALL';
+  /** Amb dues o més àrees, una columna de nota per àrea a més de la conjunta. */
+  const areaColumns = selectedSubjects.length >= 2 ? selectedSubjects : [];
+  const AREA_COL_WIDTH = 96;
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [inspectedStudent, setInspectedStudent] = useState<Student | null>(null);
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
@@ -93,7 +100,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     if (a.isDeleted) return false;
     if (a.evaluationType === 'ATTENDANCE') return false; // l'assistència té la seva vista, no va a la graella
     if (selectedTerm !== 'ALL' && a.term !== selectedTerm) return false;
-    if (selectedSubject !== 'ALL' && a.subject !== selectedSubject) return false;
+    if (!isInAnyArea(a, selectedSubjects)) return false;
     return true;
   });
 
@@ -112,7 +119,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const isCompact = density === 'compact';
   const rowHeight = isCompact ? 44 : 56;
   const columnWidth = isCompact ? 104 : 132;
-  const gridTemplateColumns = `240px repeat(${filteredActivities.length}, ${columnWidth}px) 130px 50px`;
+  const gridTemplateColumns = `240px repeat(${filteredActivities.length}, ${columnWidth}px)${areaColumns.map(() => ` ${AREA_COL_WIDTH}px`).join('')} 130px 50px`;
+  /** Posició fixa (des de la dreta) de la columna de cada àrea: davant de la conjunta (130) i del «+» (50). */
+  const areaColumnRight = (index: number) => 50 + 130 + AREA_COL_WIDTH * (areaColumns.length - 1 - index);
 
   const [activeRubricModal, setActiveRubricModal] = useState<{
     student: Student;
@@ -360,7 +369,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
    * Calculates the weighted final score for a student across filtered activities
    */
   const calculateStudentFinalScore = (studentId: string) =>
-    scorer.finalScore(studentId, filteredActivities);
+    selectedSubjects.length === 0
+      ? scorer.finalScore(studentId, filteredActivities)
+      : selectedSubjects.length === 1
+      ? scorer.areaScore(studentId, filteredActivities, selectedSubjects[0])
+      : scorer.combinedAreasScore(studentId, filteredActivities, selectedSubjects);
 
   const computeColumnAverage = (activity: Activity) => {
     const avg = scorer.columnAverage(activity, students.map(s => s.id));
@@ -456,18 +469,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           {/* Subject Filter Dropdown */}
           <div className="flex items-center space-x-1.5">
             <span className="text-[11px] font-bold text-slate-500 pl-1">Matèria:</span>
-            <select
-              value={selectedSubject}
-              onChange={e => setSelectedSubject(e.target.value)}
-              className="text-xs font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-800 rounded-xl px-3 py-1.5 border border-slate-200 outline-none cursor-pointer shadow-2xs"
-            >
-              <option value="ALL">Totes les àrees</option>
-              {getGroupSubjects(group).map(s => (
-                <option key={s.code} value={s.code}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <AreaFilter group={group} value={selectedSubjects} onChange={setSelectedSubjects} />
           </div>
 
           {/* Quick Student Search */}
@@ -675,12 +677,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             icon: <Plus className="w-4 h-4" />,
           }}
           secondaryAction={
-            selectedTerm !== 'ALL' || selectedSubject !== 'ALL'
+            selectedTerm !== 'ALL' || selectedSubjects.length > 0
               ? {
                   label: "Restablir Filtres",
                   onClick: () => {
                     setSelectedTerm('ALL');
-                    setSelectedSubject('ALL');
+                    setSelectedSubjects([]);
                   },
                 }
               : undefined
@@ -755,7 +757,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             </span>
                           )}
                           <span className="text-[11px] text-slate-500 font-bold ml-1">
-                            <KeyIcon icon={sub.icon} className="w-3 h-3 shrink-0" /> {sub.shortLabel}
+                            <KeyIcon icon={sub.icon} className="w-3 h-3 shrink-0" /> {activityAreas(activity).map(code => getSubjectInfo(code as any).shortLabel).join(' + ')}
                           </span>
                         </div>
 
@@ -777,21 +779,44 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   );
                 })}
 
+                {/* Una columna per àrea quan se'n filtren dues o més */}
+                {areaColumns.map((area, i) => (
+                  <th
+                    key={`area-h-${area}`}
+                    className="p-2 text-center border-l border-sky-200 bg-sky-50 text-navy-900 sticky z-40"
+                    style={{ right: areaColumnRight(i) }}
+                    title={`Nota de ${getSubjectInfo(area as any).label}: les seves activitats, amb el pes que hi tenen`}
+                  >
+                    <div className="flex flex-col items-center space-y-0.5">
+                      <span className="uppercase tracking-wider text-[11px] font-black text-navy-900 truncate max-w-full">
+                        {getSubjectInfo(area as any).shortLabel}
+                      </span>
+                      <span className="text-[11px] font-semibold text-sky-700">nota àrea</span>
+                    </div>
+                  </th>
+                ))}
+
                 {/* CALCULATED FINAL GRADE COLUMN HEADER (Item 3) */}
                 <th
                   className="p-2.5 text-center border-l-2 border-sky-300 bg-sky-100 text-navy-900 sticky right-[50px] z-40"
                   title={
-                    selectedSubject === 'ALL'
+                    selectedSubjects.length === 0
                       ? "Mitjana de TOTES les àrees del filtre. La nota per àrea (la que va al GestIB) és a la vista «Per àrea»."
-                      : `Mitjana ponderada de ${getSubjectInfo(selectedSubject as any).label}`
+                      : selectedSubjects.length === 1
+                      ? `Mitjana ponderada de ${getSubjectInfo(selectedSubject as any).label}`
+                      : `Mitjana de les notes de ${selectedSubjects.map(a => getSubjectInfo(a as any).label).join(' i ')} (cada àrea compta igual)`
                   }
                 >
                   <div className="flex flex-col items-center space-y-0.5">
                     <span className="uppercase tracking-wider text-[11px] font-black text-navy-900">
-                      {selectedSubject === 'ALL' ? 'Mitjana global' : 'Nota final'}
+                      {selectedSubjects.length === 0 ? 'Mitjana global' : selectedSubjects.length === 1 ? 'Nota final' : 'Mitjana àrees'}
                     </span>
-                    <span className="text-[11px] font-semibold text-sky-800 bg-sky-200/70 px-1.5 py-0.2 rounded-full">
-                      {selectedSubject !== 'ALL' ? getSubjectInfo(selectedSubject as any).shortLabel : selectedTerm === 'ALL' ? 'totes les àrees' : `${selectedTerm} · totes les àrees`}
+                    <span className="text-[11px] font-semibold text-sky-800 bg-sky-200/70 px-1.5 py-0.2 rounded-full truncate max-w-full">
+                      {selectedSubjects.length === 1
+                        ? getSubjectInfo(selectedSubject as any).shortLabel
+                        : selectedSubjects.length >= 2
+                        ? selectedSubjects.map(a => getSubjectInfo(a as any).shortLabel).join(' + ')
+                        : selectedTerm === 'ALL' ? 'totes les àrees' : `${selectedTerm} · totes les àrees`}
                     </span>
                   </div>
                 </th>
@@ -1003,6 +1028,30 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       );
                     })}
 
+                    {areaColumns.map((area, i) => {
+                      const areaGrade = scorer.areaScore(student.id, filteredActivities, area);
+                      return (
+                        <td
+                          key={`area-c-${area}`}
+                          className={`p-1.5 border-l border-sky-100 text-center font-mono transition-colors sticky z-20 ${isRowHovered ? 'bg-sky-50' : 'bg-white'}`}
+                          style={{ right: areaColumnRight(i) }}
+                        >
+                          {areaGrade ? (
+                            <div className="flex items-center justify-center gap-1">
+                              <span className={`font-bold text-sm tabular-nums ${areaGrade.score < 5 ? 'text-rose-700' : 'text-slate-800'}`}>
+                                {formatNota(areaGrade.score, 2)}
+                              </span>
+                              {areaGrade.levelCode && (
+                                <span className={`px-1 rounded text-[10px] font-bold border ${areaGrade.color}`}>{areaGrade.levelCode}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 text-xs">-</span>
+                          )}
+                        </td>
+                      );
+                    })}
+
                     {/* CALCULATED FINAL GRADE VALUE CELL (Item 3 & Item 4) */}
                     <td className={`p-1.5 border-l-2 border-sky-200 text-center font-mono transition-colors sticky right-[50px] z-20 ${
                       isRowHovered ? 'bg-sky-100' : 'bg-sky-50'
@@ -1046,6 +1095,21 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       ) : (
                         <span className="text-slate-400">-</span>
                       )}
+                    </td>
+                  );
+                })}
+                {areaColumns.map((area, i) => {
+                  const values = students
+                    .map(s => scorer.areaScore(s.id, filteredActivities, area))
+                    .filter((v): v is NonNullable<typeof v> => v !== null)
+                    .map(v => v.score);
+                  return (
+                    <td
+                      key={`area-f-${area}`}
+                      className="p-2 bg-sky-50 border-l border-sky-200 text-center font-mono text-xs font-bold text-navy-900 tabular-nums sticky z-30"
+                      style={{ right: areaColumnRight(i) }}
+                    >
+                      {values.length > 0 ? formatNota(values.reduce((a, b) => a + b, 0) / values.length, 2) : '-'}
                     </td>
                   );
                 })}

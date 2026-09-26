@@ -165,6 +165,8 @@ export const activitySchema = baseEntitySchema.extend({
   groupId:        uuidLike,
   title:          z.string().min(1).max(256),
   subject:        subjectSchema,
+  subjects:       z.array(z.string().max(64)).max(20).optional(),
+  subjectWeights: z.record(z.string().max(64), z.number().min(0).max(100)).optional(),
   description:    z.string().max(1024).optional(),
   // Normalment YYYY-MM-DD, però les còpies antigues poden dur un ISO complet:
   // no anclam el final per no rebutjar el fitxer sencer per aquest detall.

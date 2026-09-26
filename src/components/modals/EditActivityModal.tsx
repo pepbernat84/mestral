@@ -12,6 +12,8 @@ import { nativeDb } from '../../db/native-db';
 import { RubricBuilder, RUBRIC_PRESETS } from '../rubrics/RubricBuilder';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
+import { AreaWeightsEditor } from './AreaWeightsEditor';
+import { activityAreas, withAreas } from '../../services/calculations/activity-areas';
 
 interface EditActivityModalProps {
   isOpen: boolean;
@@ -37,6 +39,8 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   const [date, setDate] = useState(activity.date);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(activity.term || 'T1');
   const [weight, setWeight] = useState<number>(activity.weight ?? 1); // `??`: un pes 0 (columna calculada) no ha de tornar a 1 en editar
+  const [extraAreas, setExtraAreas] = useState<string[]>(() => activityAreas(activity).slice(1));
+  const [areaWeights, setAreaWeights] = useState<Record<string, number>>(() => ({ ...(activity.subjectWeights ?? {}) }));
   const [evaluationType, setEvaluationType] = useState<EvaluationType>(activity.evaluationType || 'NUMERIC');
   const [maxScore, setMaxScore] = useState<number>(activity.config?.numericConfig?.maxScore || 10);
   const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>(() =>
@@ -56,7 +60,9 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   useEffect(() => {
     if (isOpen && activity) {
       setTitle(activity.title);
-      setSubject(activity.subject || 'MATES');
+      setSubject((activityAreas(activity)[0] as SubjectType) || activity.subject || 'MATES');
+      setExtraAreas(activityAreas(activity).slice(1));
+      setAreaWeights({ ...(activity.subjectWeights ?? {}) });
       setDate(activity.date);
       setTerm(activity.term || 'T1');
       setWeight(activity.weight ?? 1);
@@ -107,7 +113,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
     setIsSaving(true);
     try {
       const parsedWeight = parseFloat(String(weight));
-      const updated: Activity = {
+      const updated: Activity = withAreas({
         ...activity,
         title: title.trim(),
         subject,
@@ -123,7 +129,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
           calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
         },
         updatedAt: new Date().toISOString(),
-      };
+      }, [subject, ...extraAreas], areaWeights);
 
       await nativeDb.put('activities', updated);
       if (onUpdated) onUpdated();
@@ -199,17 +205,30 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               <select
                 id="activity-subject"
                 value={subject}
-                onChange={e => setSubject(e.target.value as any)}
+                onChange={e => {
+                  const next = e.target.value as SubjectType;
+                  setSubject(next);
+                  setExtraAreas(prev => prev.filter(a => a !== next));
+                }}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
               >
                 {getGroupSubjects(group).map(s => (
                   <option key={s.code} value={s.code}>
-                    {s.icon} {s.label}
+                    {s.label}
                   </option>
                 ))}
               </select>
             </div>
           </div>
+
+          <AreaWeightsEditor
+            group={group}
+            mainArea={subject}
+            extraAreas={extraAreas}
+            weights={areaWeights}
+            baseWeight={weight}
+            onChange={(areas, weights) => { setExtraAreas(areas); setAreaWeights(weights); }}
+          />
 
           {/* Term, Weight, and Date */}
           <div className="grid grid-cols-3 gap-3">
