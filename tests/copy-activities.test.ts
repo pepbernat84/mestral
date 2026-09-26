@@ -1,0 +1,46 @@
+/**
+ * tests/copy-activities.test.ts
+ * Copiar activitats d'una classe a una altra (5è A → 5è B).
+ */
+import { check } from './helpers';
+import { planActivityCopy, remapFormula, isLikelyDuplicate } from '../src/services/activities/copy-activities';
+import { Activity, Group } from '../src/types/models';
+
+const g = (id: string, extra: Partial<Group> = {}): Group => ({ id, name: id, academicYear: '2026-2027', updatedAt: '', createdAt: '', ...extra } as Group);
+const act = (id: string, code: string, extra: Partial<Activity> = {}): Activity => ({
+  id, groupId: 'A', code, title: id, date: '2026-10-01', term: 'T1', weight: 1, subject: 'MATES',
+  evaluationType: 'NUMERIC', createdAt: '', updatedAt: '', ...extra,
+} as Activity);
+
+const sourceGroup = g('A', { customSubjects: [{ code: 'CUSTOM_ROBOT', label: 'Robòtica', shortLabel: 'Robòtica', icon: 'folder', color: '' }] });
+const targetGroup = g('B');
+const source = [
+  act('control', 'A1'),
+  act('dictat', 'A2', { subject: 'CATALA' }),
+  act('mitjana', 'A3', { evaluationType: 'CALCULATED', weight: 0, config: { calculatedConfig: { formula: 'MITJANA(A1, [a2])' } } }),
+  act('robot', 'A4', { subject: 'CUSTOM_ROBOT' as any }),
+  act('assistencia', 'A5', { evaluationType: 'ATTENDANCE' }),
+];
+const target = [act('ja-hi-era', 'A1', { groupId: 'B' }), act('altra', 'A2', { groupId: 'B' })];
+let n = 0;
+const plan = planActivityCopy({
+  sourceGroup, sourceActivities: source, selectedIds: ['mitjana', 'robot', 'assistencia'],
+  targetGroup, targetActivities: target, now: '2026-10-05T00:00:00Z', newId: () => `new${++n}`,
+});
+
+const titles = plan.toCreate.map(a => a.title);
+check("una nota combinada s'emporta les activitats que fa servir", titles.includes('control') && titles.includes('dictat'));
+check("s'avisa de les activitats afegides per dependència", plan.addedDependencies.sort().join() === 'control,dictat');
+check("l'assistència no es copia", !titles.includes('assistencia'));
+check('els codis nous continuen els de la classe destí, en ordre',
+  plan.toCreate.map(a => `${a.title}:${a.code}`).join() === 'control:A3,dictat:A4,mitjana:A5,robot:A6');
+check('la fórmula es reescriu amb els codis nous (també [a2] en minúscula)',
+  plan.toCreate.find(a => a.title === 'mitjana')?.config?.calculatedConfig?.formula === 'MITJANA(A3, [A4])');
+check('ids i classe nous; cap nota ni autor copiat',
+  plan.toCreate.every(a => a.groupId === 'B' && a.id.startsWith('new') && a.updatedBy === undefined));
+check("l'origen no es modifica", source[2].config?.calculatedConfig?.formula === 'MITJANA(A1, [a2])' && source[0].groupId === 'A');
+check('les matèries personalitzades que falten es proposen per afegir',
+  plan.subjectsToAdd.map(s => s.code).join() === 'CUSTOM_ROBOT');
+check("remapFormula no toca funcions ni codis que no s'han copiat", remapFormula('MAX(A1, A9) * 2', new Map([['A1', 'A7']])) === 'MAX(A7, A9) * 2');
+check('detecta duplicats pel títol i el trimestre',
+  isLikelyDuplicate(act('Ja hi era ', 'A9'), target) && !isLikelyDuplicate(act('ja-hi-era', 'A9', { term: 'T2' }), target));

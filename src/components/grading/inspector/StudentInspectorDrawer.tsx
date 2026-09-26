@@ -10,7 +10,7 @@ import { formatNota } from '../../../services/calculations/format';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
-import { X, FileText, Check, Award, BookOpen, Edit, KeyIcon } from '../../icons/Icons';
+import { X, FileText, Check, Award, BookOpen, Edit } from '../../icons/Icons';
 import { nativeDb } from '../../../db/native-db';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
@@ -270,7 +270,6 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                     <div key={subject.code} className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70">
                       <div className="flex items-center justify-between text-xs font-bold mb-1">
                         <span className="flex items-center gap-1.5 text-slate-800">
-                          <KeyIcon icon={subject.icon} className="w-3 h-3 shrink-0" />
                           <span>{subject.shortLabel}</span>
                         </span>
                         <span className="font-mono text-slate-700">

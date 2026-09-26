@@ -7,7 +7,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Plus, Hash, Tag, Award, Calculator, Trash2 } from '../icons/Icons';
-import { EvaluationType, RubricCriterionConfig, SubjectType, Group, getGroupSubjects, Activity, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
+import { EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, Activity, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { createActivity } from '../../db/operations';
 import { AreaWeightsEditor } from './AreaWeightsEditor';
 import { withAreas } from '../../services/calculations/activity-areas';
@@ -183,7 +183,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                 }}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
               >
-                {getGroupSubjects(group).map(s => (
+                {getSelectableSubjects(group).map(s => (
                   <option key={s.code} value={s.code}>
                     {s.label}
                   </option>

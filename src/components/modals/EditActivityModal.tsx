@@ -7,7 +7,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { showNotice, requestConfirm } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus } from '../icons/Icons';
-import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getGroupSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
+import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { RubricBuilder, RUBRIC_PRESETS } from '../rubrics/RubricBuilder';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
@@ -212,7 +212,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 }}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
               >
-                {getGroupSubjects(group).map(s => (
+                {getSelectableSubjects(group, [subject]).map(s => (
                   <option key={s.code} value={s.code}>
                     {s.label}
                   </option>

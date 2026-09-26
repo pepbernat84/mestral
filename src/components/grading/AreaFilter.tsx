@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Group, getGroupSubjects } from '../../types/models';
+import { Group, getSelectableSubjects } from '../../types/models';
 import { Check } from '../icons/Icons';
 
 interface AreaFilterProps {
@@ -15,12 +15,14 @@ interface AreaFilterProps {
   /** Buit = totes les àrees. */
   value: string[];
   onChange: (areas: string[]) => void;
+  /** Obre l'editor de matèries de la classe. */
+  onManage?: () => void;
 }
 
-export const AreaFilter: React.FC<AreaFilterProps> = ({ group, value, onChange }) => {
+export const AreaFilter: React.FC<AreaFilterProps> = ({ group, value, onChange, onManage }) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const subjects = getGroupSubjects(group);
+  const subjects = getSelectableSubjects(group, value);
 
   useEffect(() => {
     if (!open) return;
@@ -101,6 +103,18 @@ export const AreaFilter: React.FC<AreaFilterProps> = ({ group, value, onChange }
           <p className="px-2.5 pt-1.5 pb-1 text-[11px] text-slate-500 leading-snug">
             Amb dues o més àrees, la graella mostra la nota de cada àrea i la mitjana de totes.
           </p>
+          {onManage && (
+            <>
+              <div className="my-1 border-t border-slate-100" />
+              <button
+                type="button"
+                onClick={() => { setOpen(false); onManage(); }}
+                className="w-full px-2.5 py-2 rounded-xl text-xs font-bold text-sky-700 hover:bg-sky-50 text-left"
+              >
+                Gestionar matèries (canviar noms, afegir, amagar)…
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

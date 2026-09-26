@@ -92,6 +92,7 @@ export const groupSchema = baseEntitySchema.extend({
   schoolName:   z.string().max(256).optional(),
   reportHeader: z.string().max(1024).optional(),
   customSubjects: z.array(z.any()).optional(),
+  hiddenSubjects: z.array(z.string().max(64)).max(100).optional(),
   customQualitativeLevels: z.array(z.any()).optional(),
   lastSyncedAt: isoDateString.optional(),
   seatingChart: seatingChartSchema.optional(),

@@ -335,7 +335,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                       const matched = actLevels.find(l => l.code === val.level);
                                       return `${val.level} · ${val.label || matched?.label || ''}`;
                                     })()}
-                                    {val?.type === 'RUBRIC' && `${Math.round(val.percentage)} %`}
+                                    {val?.type === 'RUBRIC' && `${formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)} (${Math.round(val.percentage)} %)`}
                                   </td>
                                 </tr>
                               );

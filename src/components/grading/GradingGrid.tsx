@@ -7,7 +7,7 @@ import { formatNota } from '../../services/calculations/format';
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, KeyIcon, Armchair, Calendar, BarChart2 } from '../icons/Icons';
+import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, Armchair, Calendar, BarChart2, ChevronDown } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
@@ -43,6 +43,11 @@ interface GradingGridProps {
   userEmail?: string;
   onOpenCooperativeGroups?: () => void;
   onOpenGestibImport?: () => void;
+  /** Obre l'editor de matèries de la classe (Ajustos de la classe). */
+  onManageSubjects?: () => void;
+  /** La part de dalt (capçalera, indicadors i filtres) està plegada per deixar més espai a la graella. */
+  topCollapsed?: boolean;
+  onToggleTop?: () => void;
   externalViewMode?: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS';
   onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS') => void;
 }
@@ -56,6 +61,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   userEmail,
   onOpenCooperativeGroups,
   onOpenGestibImport,
+  onManageSubjects,
+  topCollapsed = false,
+  onToggleTop,
   externalViewMode,
   onViewModeChange,
 }) => {
@@ -402,8 +410,30 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
   return (
     <div className="space-y-3">
+      {/* Part de dalt plegada: una sola línia amb la classe i els filtres actius */}
+      {topCollapsed && (
+        <button
+          type="button"
+          onClick={onToggleTop}
+          className="w-full flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200/80 shadow-2xs text-left transition print:hidden"
+          title="Mostrar la capçalera, els indicadors i els filtres"
+          aria-expanded={false}
+        >
+          <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+          <span className="text-xs font-black text-slate-900 truncate">{group.name}</span>
+          <span className="text-[11px] text-slate-500 truncate">
+            · {({ ALL: 'Tots els trimestres', T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' } as Record<string, string>)[selectedTerm]}
+            {' · '}
+            {selectedSubjects.length === 0 ? 'Totes les àrees' : selectedSubjects.map(a => getSubjectInfo(a as any).shortLabel).join(' + ')}
+            {searchQuery ? ` · «${searchQuery}»` : ''}
+            {' · '}{filteredActivities.length} activitats
+          </span>
+          <span className="ml-auto text-[11px] font-semibold text-sky-700 shrink-0">Mostrar filtres</span>
+        </button>
+      )}
+
       {/* Executive Class Analytics KPI Bar */}
-      <ClassKpiBar
+      {!topCollapsed && <ClassKpiBar
         students={students}
         filteredActivities={filteredActivities}
         withLevels={showsQualitativeLevels(group)}
@@ -412,10 +442,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           const avg = computeColumnAverage(act);
           return avg !== null ? parseFloat(avg) : null;
         }}
-      />
+      />}
 
       {/* Term & Subject Filters Bar with Student Search */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+      <div className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs ${topCollapsed ? 'hidden' : ''}`}>
         {/* Left: Term Tabs, Subject Selector and Student Search */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Term Tabs */}
@@ -469,7 +499,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           {/* Subject Filter Dropdown */}
           <div className="flex items-center space-x-1.5">
             <span className="text-[11px] font-bold text-slate-500 pl-1">Matèria:</span>
-            <AreaFilter group={group} value={selectedSubjects} onChange={setSelectedSubjects} />
+            <AreaFilter group={group} value={selectedSubjects} onChange={setSelectedSubjects} onManage={onManageSubjects} />
           </div>
 
           {/* Quick Student Search */}
@@ -615,6 +645,19 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             <FileText className="w-3.5 h-3.5 text-slate-500" />
             <span>Butlletins per a famílies</span>
           </button>
+
+          {onToggleTop && (
+            <button
+              type="button"
+              onClick={onToggleTop}
+              className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl border border-slate-200 transition shrink-0"
+              title="Plegar la capçalera i els filtres per veure més graella"
+              aria-label="Plegar la capçalera i els filtres"
+              aria-expanded={true}
+            >
+              <ChevronDown className="w-4 h-4 rotate-180" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -718,7 +761,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                 {/* Activity Columns Header */}
                 {filteredActivities.map(activity => {
-                  const sub = getSubjectInfo(activity.subject);
                   const code = activityCodeMap.get(activity.id) || 'A';
                   const isCalculated = activity.evaluationType === 'CALCULATED';
                   const isColActive = hoveredColId === activity.id || activeColActivityId === activity.id;
@@ -757,7 +799,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             </span>
                           )}
                           <span className="text-[11px] text-slate-500 font-bold ml-1">
-                            <KeyIcon icon={sub.icon} className="w-3 h-3 shrink-0" /> {activityAreas(activity).map(code => getSubjectInfo(code as any).shortLabel).join(' + ')}
+                            {activityAreas(activity).map(code => getSubjectInfo(code as any).shortLabel).join(' + ')}
                           </span>
                         </div>
 
@@ -980,8 +1022,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                               className="w-full h-full flex items-center justify-center p-1 hover:bg-sky-50 transition rounded-lg"
                             >
                               {val?.type === 'RUBRIC' ? (
-                                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-900 border border-sky-200">
-                                  {val.percentage}% ({val.totalScore}/{val.maxTotalScore})
+                                <span
+                                  className="inline-flex items-baseline gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 tabular-nums"
+                                  title={`${formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)} sobre 10 · ${val.percentage} % · ${val.totalScore}/${val.maxTotalScore} punts`}
+                                >
+                                  <span className={`text-sm font-black ${(val.maxTotalScore > 0 ? val.totalScore / val.maxTotalScore : val.percentage / 100) < 0.5 ? 'text-rose-700' : ''}`}>
+                                    {formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)}
+                                  </span>
+                                  <span className="text-[10px] font-semibold text-sky-700">{val.percentage}%</span>
                                 </span>
                               ) : (
                                 <span className="text-slate-400 text-xs hover:text-sky-700 font-medium">

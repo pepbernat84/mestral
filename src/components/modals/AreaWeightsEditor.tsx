@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { Group, getGroupSubjects } from '../../types/models';
+import { Group, getGroupSubjects, getSelectableSubjects } from '../../types/models';
 import { Plus, X } from '../icons/Icons';
 
 interface AreaWeightsEditorProps {
@@ -29,8 +29,9 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
   onChange,
 }) => {
   const all = getGroupSubjects(group);
+  const selectable = getSelectableSubjects(group, [mainArea, ...extraAreas]);
   const used = new Set([mainArea, ...extraAreas]);
-  const available = all.filter(s => !used.has(s.code));
+  const available = selectable.filter(s => !used.has(s.code));
   const label = (code: string) => all.find(s => s.code === code)?.label ?? code;
   const weightOf = (code: string) => (typeof weights[code] === 'number' ? weights[code] : baseWeight);
 
@@ -96,7 +97,7 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
             className="min-w-0 flex-1 px-2 py-1 border border-slate-300 rounded-lg text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
             aria-label="Àrea addicional"
           >
-            {all.filter(s => s.code === code || !used.has(s.code)).map(s => (
+            {selectable.filter(s => s.code === code || !used.has(s.code)).map(s => (
               <option key={s.code} value={s.code}>{s.label}</option>
             ))}
           </select>

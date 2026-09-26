@@ -1,18 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { Group, SubjectOption, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage } from '../../types/models';
+import { Group, SubjectOption, Activity, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
-import { X, Check, Plus, Trash2, MestralLogo, KeyIcon, ICON_BY_KEY, ICON_KEY_LABELS } from '../icons/Icons';
+import { X, Check, Plus, Trash2, MestralLogo, Eye, EyeOff } from '../icons/Icons';
+import { showNotice } from '../common/ConfirmDialog';
+import { isInArea } from '../../services/calculations/activity-areas';
 import { v4 as uuidv4 } from 'uuid';
 
 interface GroupSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   group: Group | undefined;
+  /** Obrir directament a una secció (p. ex. des del filtre de la graella). */
+  focusSection?: 'subjects';
 }
 
-export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, onClose, group }) => {
+export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, onClose, group, focusSection }) => {
   const { success, error } = useToast();
 
   const [name, setName] = useState('');
@@ -24,6 +28,9 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   
   // Combine default subjects and custom ones for editing
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
+  /** Matèries amagades: no s'ofereixen en crear activitats ni al filtre. */
+  const [hidden, setHidden] = useState<string[]>([]);
+  const subjectsRef = useRef<HTMLDivElement>(null);
   
   // Qualitative levels & evaluation scale
   const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>([]);
@@ -47,6 +54,10 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       // Add custom ones that don't match any default code
       const added = custom.filter(c => !defaults.some(def => def.code === c.code));
       setSubjects([...merged, ...added]);
+      setHidden(group.hiddenSubjects ?? []);
+      if (focusSection === 'subjects') {
+        setTimeout(() => subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      }
 
       // Load qualitative levels
       const levels = group.customQualitativeLevels || DEFAULT_QUALITATIVE_LEVELS;
@@ -81,6 +92,9 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         schoolName: schoolName.trim() || undefined,
         reportHeader: reportHeader.trim() || undefined,
         customSubjects: customSubjects.length > 0 ? customSubjects : undefined,
+        hiddenSubjects: hidden.filter(code => subjects.some(s => s.code === code)).length > 0
+          ? hidden.filter(code => subjects.some(s => s.code === code))
+          : undefined,
         customQualitativeLevels: isCustomScale ? qualitativeLevels : undefined,
         updatedAt: new Date().toISOString()
       };
@@ -142,9 +156,23 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
     setSubjects([...subjects, newSub]);
   };
 
-  const removeSubject = (index: number) => {
+  const removeSubject = async (index: number) => {
     // We only allow removing completely new custom subjects (not defaults)
     const sub = subjects[index];
+    const isDefault = defaultSubjectsForStage(stage).some(d => d.code === sub.code);
+    if (!isDefault && group) {
+      // Esborrar una matèria amb activitats les deixaria sense àrea: millor amagar-la.
+      const acts = await nativeDb.queryByIndex<Activity>('activities', 'groupId', group.id);
+      const used = acts.filter(a => !a.isDeleted && isInArea(a, sub.code)).length;
+      if (used > 0) {
+        await showNotice({
+          title: `«${sub.label}» té ${used} ${used === 1 ? 'activitat' : 'activitats'}`,
+          message: 'No es pot esborrar sense deixar-les sense àrea. Amaga-la (icona de l\'ull): no sortirà en crear activitats, però les notes que ja té es mantenen.',
+          tone: 'warning',
+        });
+        return;
+      }
+    }
     if (defaultSubjectsForStage(stage).some(d => d.code === sub.code)) {
       // It's a default subject, just reset it to default
       const def = defaultSubjectsForStage(stage).find(d => d.code === sub.code)!;
@@ -250,9 +278,14 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 scroll-mt-4" ref={subjectsRef}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Matèries i Àrees</h3>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Matèries i Àrees</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5 normal-case">
+                  Canvia'n el nom, afegeix-ne o amaga les que no fas en aquesta classe (l'ull). Amagar-ne una no esborra cap nota.
+                </p>
+              </div>
               <button
                 onClick={addSubject}
                 className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition cursor-pointer"
@@ -263,20 +296,17 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
             </div>
             <div className="space-y-2">
               {subjects.map((sub, idx) => (
-                <div key={idx} className="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                  <div className="flex items-center space-x-1 shrink-0">
-                    <KeyIcon icon={sub.icon} className="w-4 h-4 text-slate-500" />
-                    <select
-                      value={ICON_BY_KEY[sub.icon] ? sub.icon : 'folder'}
-                      onChange={e => updateSubject(idx, 'icon', e.target.value)}
-                      className="text-xs bg-white px-1.5 py-1.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
-                      title="Icona de la matèria"
-                    >
-                      {Object.entries(ICON_KEY_LABELS).map(([key, label]) => (
-                        <option key={key} value={key}>{label}</option>
-                      ))}
-                    </select>
-                  </div>
+                <div key={idx} className={`flex items-center space-x-2 p-2 rounded-lg border transition ${hidden.includes(sub.code) ? 'bg-slate-100/60 border-slate-100 opacity-60' : 'bg-slate-50 border-slate-100'}`}>
+                  <button
+                    type="button"
+                    onClick={() => setHidden(prev => prev.includes(sub.code) ? prev.filter(c => c !== sub.code) : [...prev, sub.code])}
+                    className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-md transition shrink-0"
+                    title={hidden.includes(sub.code) ? 'Amagada: no surt en crear activitats. Fes clic per mostrar-la.' : 'Visible. Fes clic per amagar-la en aquesta classe.'}
+                    aria-label={hidden.includes(sub.code) ? `Mostrar ${sub.label}` : `Amagar ${sub.label}`}
+                    aria-pressed={!hidden.includes(sub.code)}
+                  >
+                    {hidden.includes(sub.code) ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                   <input
                     type="text"
                     value={sub.label}

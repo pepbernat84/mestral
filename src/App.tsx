@@ -170,6 +170,16 @@ const AppInner: React.FC = () => {
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
   const [isGroupSettingsOpen, setIsGroupSettingsOpen] = useState(false);
+  const [groupSettingsFocus, setGroupSettingsFocus] = useState<'subjects' | undefined>(undefined);
+  /** Capçalera, indicadors i filtres plegats per deixar més espai a la graella (es recorda). */
+  const [isTopCollapsed, setIsTopCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem('mestral_top_collapsed') === '1'; } catch { return false; }
+  });
+  const toggleTopCollapsed = () =>
+    setIsTopCollapsed(prev => {
+      try { localStorage.setItem('mestral_top_collapsed', prev ? '0' : '1'); } catch { /* sense emmagatzematge: només aquesta sessió */ }
+      return !prev;
+    });
   const [isAppSettingsOpen, setIsAppSettingsOpen] = useState(false);
   const [isStudentListOpen, setIsStudentListOpen] = useState(false);
   const [isCooperativeModalOpen, setIsCooperativeModalOpen] = useState(false);
@@ -576,8 +586,8 @@ const AppInner: React.FC = () => {
             // `group={currentGroup!}` i l'app petava amb la pantalla en blanc.
             <div className="flex items-center justify-center h-full text-xs text-slate-400">Carregant el quadern...</div>
           ) : (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <div className={isTopCollapsed ? 'space-y-2' : 'space-y-4'}>
+              <div className={`flex items-center justify-between ${isTopCollapsed ? 'hidden' : ''}`}>
                 <div className="flex items-center space-x-3.5">
                   <div className="p-1.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
                     <MestralLogo size={32} />
@@ -628,6 +638,9 @@ const AppInner: React.FC = () => {
                 userEmail={GoogleAuthService.getStoredUser()?.email}
                 onOpenCooperativeGroups={() => setIsCooperativeModalOpen(true)}
                 onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
+                onManageSubjects={() => { setGroupSettingsFocus('subjects'); setIsGroupSettingsOpen(true); }}
+                topCollapsed={isTopCollapsed}
+                onToggleTop={toggleTopCollapsed}
                 externalViewMode={activeSection}
                 onViewModeChange={setActiveSection}
               />
@@ -638,8 +651,9 @@ const AppInner: React.FC = () => {
 
       <GroupSettingsModal
         isOpen={isGroupSettingsOpen}
-        onClose={() => setIsGroupSettingsOpen(false)}
+        onClose={() => { setIsGroupSettingsOpen(false); setGroupSettingsFocus(undefined); }}
         group={currentGroup}
+        focusSection={groupSettingsFocus}
       />
       <StudentListModal
         isOpen={isStudentListOpen}

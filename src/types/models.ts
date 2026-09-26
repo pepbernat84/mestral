@@ -375,6 +375,12 @@ export interface Group extends BaseEntity {
   schoolName?: string;
   reportHeader?: string;
   customSubjects?: SubjectOption[];
+  /**
+   * Matèries amagades en aquesta classe (codis). No s'ofereixen en crear
+   * activitats ni al filtre, però les activitats que ja les fan servir es
+   * continuen veient i comptant.
+   */
+  hiddenSubjects?: string[];
   customQualitativeLevels?: QualitativeLevelOption[];
   lastSyncedAt?: string;
   seatingChart?: SeatingChartConfig;
@@ -472,6 +478,15 @@ export function getGroupSubjects(group?: Group): SubjectOption[] {
   // Add custom ones that don't match any default code
   const added = custom.filter(c => !defaults.some(def => def.code === c.code));
   return [...merged, ...added];
+}
+
+/**
+ * Matèries que es poden triar en aquesta classe (sense les amagades).
+ * `keep` s'hi afegeix encara que estigui amagada (l'àrea actual d'una activitat).
+ */
+export function getSelectableSubjects(group?: Group, keep: string[] = []): SubjectOption[] {
+  const hidden = new Set(group?.hiddenSubjects ?? []);
+  return getGroupSubjects(group).filter(s => !hidden.has(s.code) || keep.includes(s.code));
 }
 
 /**

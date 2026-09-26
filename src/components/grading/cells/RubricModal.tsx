@@ -8,6 +8,7 @@ import { showNotice } from '../../common/ConfirmDialog';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { X, Award, Check, Trash2 } from '../../icons/Icons';
 import { RubricGradeValue, RubricCriterionConfig, RubricCriterionScore } from '../../../types/models';
+import { formatNota } from '../../../services/calculations/format';
 
 interface RubricModalProps {
   isOpen: boolean;
@@ -207,6 +208,9 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               </strong>
               <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800">
                 {percentage}%
+              </span>
+              <span className="ml-2 text-xs font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-900 tabular-nums">
+                Nota: {formatNota(maxTotalScore > 0 ? (totalScore / maxTotalScore) * 10 : 0, 2)} / 10
               </span>
             </div>
             {!isFullyEvaluated && (

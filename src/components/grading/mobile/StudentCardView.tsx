@@ -18,7 +18,7 @@ import {
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { EmptyState } from '../../common/EmptyState';
 import { NumericCell } from '../cells/NumericCell';
-import { FileText, Award, Calculator, Check, KeyIcon, TrendingUp } from '../../icons/Icons';
+import { FileText, Award, Calculator, Check, TrendingUp } from '../../icons/Icons';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 interface StudentCardViewProps {
@@ -250,7 +250,6 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                       {code}
                     </span>
                     <span className="text-[11px] font-bold text-slate-700 flex items-center space-x-1">
-                      <KeyIcon icon={sub.icon} className="w-3 h-3 shrink-0" />
                       <span>{sub.shortLabel}</span>
                     </span>
                     <span className="text-[11px] font-semibold text-slate-600">

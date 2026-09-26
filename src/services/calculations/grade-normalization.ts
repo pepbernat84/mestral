@@ -137,6 +137,11 @@ export function normalizeGradeScore(
     }
 
     case 'RUBRIC':
+      // Exacte a partir dels punts: el percentatge desat va arrodonit a l'enter
+      // (25/30 = 83 %) i feia sortir un 8,3 en lloc d'un 8,33.
+      if (typeof value.totalScore === 'number' && typeof value.maxTotalScore === 'number' && value.maxTotalScore > 0) {
+        return (value.totalScore / value.maxTotalScore) * 10;
+      }
       return value.percentage !== undefined ? value.percentage / 10 : null;
 
     case 'QUALITATIVE':
