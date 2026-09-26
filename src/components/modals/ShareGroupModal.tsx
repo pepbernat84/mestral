@@ -156,7 +156,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           <div className="p-3.5 bg-sky-50/70 border border-sky-200 rounded-xl text-sky-900 leading-relaxed">
             <p className="font-semibold mb-1">Com funciona la co-tutoria?</p>
             <p className="text-[11px] text-sky-800/90">
-              Quan afegeixes un company/a de docència, en iniciar sessió a Mestral li sortirà un avís per importar aquesta classe (també la trobarà a «Classes al Drive»).
+              Quan afegeixes un company/a de docència, rebrà un correu de Google. A Mestral, l'ha d'afegir des de «Classes al Drive» → «Triar classes compartides amb mi» (Google demana que la triï ell per privadesa).
             </p>
           </div>
 

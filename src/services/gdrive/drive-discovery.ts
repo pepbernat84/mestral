@@ -16,6 +16,7 @@ import { DriveFileInfo, SyncPayload } from '../../types/sync';
 import { GoogleDriveClient } from './client';
 import { validateSyncPayload } from '../backup/backup-schema';
 import { dedupeGradesByCell } from './grade-dedupe';
+import { RUBRIC_FILE_PREFIX } from '../rubrics/rubric-share-format';
 
 export interface DriveClassCandidate {
   file: DriveFileInfo;
@@ -51,6 +52,7 @@ export async function findImportableDriveClasses(): Promise<DriveDiscoveryResult
 
   for (const file of files) {
     if (knownFileIds.has(file.id)) continue;
+    if (file.name.startsWith(RUBRIC_FILE_PREFIX)) continue; // rúbriques compartides, no classes
     try {
       const raw = await GoogleDriveClient.readJsonFile<unknown>(file.id);
       const validation = validateSyncPayload(raw);
@@ -85,6 +87,35 @@ export async function findImportableDriveClasses(): Promise<DriveDiscoveryResult
 
   candidates.sort((a, b) => b.file.modifiedTime.localeCompare(a.file.modifiedTime));
   return { candidates, skipped };
+}
+
+/**
+ * Llegeix un fitxer triat amb el selector de Drive (vegeu picker.ts) i el
+ * converteix en candidat. Retorna null si no és una classe de Mestral o si ja
+ * és en aquest dispositiu.
+ */
+export async function readDriveClassFromFile(fileId: string, fileName: string): Promise<DriveClassCandidate | null> {
+  const raw = await GoogleDriveClient.readJsonFile<unknown>(fileId);
+  const validation = validateSyncPayload(raw);
+  if (!validation.success) return null;
+  const payload = validation.data as unknown as SyncPayload;
+  const local = await nativeDb.get<Group>('groups', payload.groupId);
+  if (local && !local.isDeleted) {
+    if (local.driveFileId !== fileId) {
+      await nativeDb.put('groups', { ...local, driveFileId: fileId, syncEnabled: true });
+    }
+    return null;
+  }
+  return {
+    file: { id: fileId, name: fileName, modifiedTime: payload.lastSyncedAt, sharedWithMe: true, owners: [] },
+    groupId: payload.groupId,
+    groupName: payload.entities.group.name || payload.groupName,
+    academicYear: payload.entities.group.academicYear || payload.academicYear,
+    studentCount: payload.entities.students.filter(s => !s.isDeleted).length,
+    activityCount: payload.entities.activities.filter(a => !a.isDeleted).length,
+    sharedBy: payload.syncedBy,
+    payload,
+  };
 }
 
 /**

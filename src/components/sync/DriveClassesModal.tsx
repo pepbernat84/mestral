@@ -10,7 +10,8 @@
 import React, { useEffect, useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { Cloud, RefreshCw, X, Users, Check } from '../icons/Icons';
-import { DriveClassCandidate, findImportableDriveClasses, importDriveClass } from '../../services/gdrive/drive-discovery';
+import { DriveClassCandidate, findImportableDriveClasses, importDriveClass, readDriveClassFromFile } from '../../services/gdrive/drive-discovery';
+import { pickSharedFiles } from '../../services/gdrive/picker';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
 
 interface DriveClassesModalProps {
@@ -56,6 +57,34 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
+
+  /**
+   * Classes que un company t'ha compartit: Google no deixa que l'app les vegi
+   * fins que el docent les tria al selector de Drive (vegeu picker.ts).
+   */
+  const handlePickShared = async () => {
+    setError(null);
+    try {
+      const picked = await pickSharedFiles('Tria les classes que t\'han compartit');
+      if (picked.length === 0) return;
+      setIsLoading(true);
+      const found: DriveClassCandidate[] = [];
+      for (const f of picked) {
+        const c = await readDriveClassFromFile(f.id, f.name);
+        if (c) found.push(c);
+      }
+      if (found.length === 0) {
+        setError('Els fitxers triats no són classes de Mestral, o ja són en aquest dispositiu (en aquest cas ja queden enllaçats per sincronitzar).');
+        return;
+      }
+      setCandidates(prev => [...found, ...prev.filter(p => !found.some(f => f.groupId === p.groupId))]);
+      setSelected(prev => new Set([...prev, ...found.map(c => c.file.id)]));
+    } catch (err) {
+      setError((err as Error)?.message ?? 'No s\'ha pogut obrir el selector de Drive.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleImport = async () => {
     const chosen = candidates.filter(c => selected.has(c.file.id));
@@ -137,6 +166,16 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
                 );
               })}
             </ul>
+          )}
+
+          {!isLoading && (
+            <div className="mt-4 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+              <strong className="text-slate-800">T'han compartit una classe i no surt aquí?</strong> Per privadesa, Google només
+              deixa que Mestral vegi un fitxer compartit després que tu el triïs.{' '}
+              <button type="button" onClick={handlePickShared} className="font-bold text-sky-700 hover:text-sky-900 underline">
+                Triar classes compartides amb mi
+              </button>
+            </div>
           )}
 
           {!isLoading && skipped.length > 0 && (

@@ -45,6 +45,23 @@ d'origen no autoritzat. El Client ID surt de `VITE_GOOGLE_CLIENT_ID` (fitxer `.e
 i qui vulgui usar-ne un altre (el seu propi projecte de Google) l'introdueix obrint l'app amb
 `?config` a l'adreça (`https://mestral.online/?config`) → «Configuració tècnica».
 
+### Selector de Google Drive (co-tutoria i rúbriques compartides)
+
+Mestral demana el permís `drive.file`: només veu els fitxers que ha creat per a
+aquell compte. Un fitxer que un company comparteix (una classe, una rúbrica) no
+és visible per a l'app fins que el docent el tria al **selector de Google Drive**
+(Google Picker). Per activar-lo, al mateix projecte de Google Cloud:
+
+1. *APIs & Services → Library* → **Google Picker API** → *Enable*.
+2. *APIs & Services → Credentials* → *Create credentials* → **API key**.
+   Restringeix-la: *Application restrictions* → **Websites** → `https://mestral.online/*`;
+   *API restrictions* → només **Google Picker API**.
+3. Afegeix-la al `.env` del servidor: `VITE_GOOGLE_API_KEY=...` i torna a compilar
+   (`docker compose up -d --build`).
+
+Sense la clau, compartir continua funcionant; el que no funciona és que el
+company afegeixi la classe o la rúbrica al seu Mestral.
+
 ## 3. Capçaleres del servidor
 
 L'HTML ja porta la CSP en un `<meta>` com a xarxa de seguretat, però **`frame-ancestors`
@@ -52,7 +69,7 @@ s'ignora quan la CSP arriba per `<meta>`**. Serveix-la també com a capçalera H
 (`nginx-security-headers.conf` ja ho fa; HSTS la posa Caddy):
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com https://accounts.google.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com https://accounts.google.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin

@@ -213,6 +213,10 @@ export interface RubricTemplate extends BaseEntity {
   description?: string;
   isDefault?: boolean; // true for built-in official templates
   criteria: RubricCriterionConfig[];
+  /** Fitxer de Drive on es va compartir aquesta rúbrica (qui la comparteix). */
+  driveFileId?: string;
+  /** Fitxer de Drive d'on es va importar (qui la rep): evita duplicar-la en reimportar. */
+  importedFromFileId?: string;
 }
 
 // ==========================================

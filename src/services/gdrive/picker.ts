@@ -1,0 +1,99 @@
+/**
+ * src/services/gdrive/picker.ts
+ *
+ * Selector de fitxers de Google Drive (Google Picker).
+ *
+ * PER QUÈ EXISTEIX AQUEST FITXER: Mestral demana el permís `drive.file`, que
+ * només deixa veure els fitxers que l'app ha creat PER AQUELL compte, o que el
+ * docent ha obert explícitament amb l'app. Un fitxer que un company ens
+ * comparteix (una classe en co-tutoria, una rúbrica) no compleix cap de les
+ * dues coses: l'API ens diu que no existeix. El Picker és la manera que Google
+ * preveu per a això: el docent el tria en una finestra de Google i, en fer-ho,
+ * l'app rep permís per a aquell fitxer concret. Demanar el permís `drive`
+ * sencer ho evitaria, però és un permís «restringit» que exigeix una auditoria
+ * de seguretat de Google i veure tot el Drive del docent.
+ *
+ * Requisits (DESPLEGAMENT.md): clau d'API de navegador (VITE_GOOGLE_API_KEY)
+ * amb la «Google Picker API» activada al mateix projecte que el Client ID.
+ */
+
+import { GoogleAuthService } from './auth';
+
+declare const gapi: any;
+declare const google: any;
+
+let pickerLoaded: Promise<void> | null = null;
+
+function loadPickerLibrary(): Promise<void> {
+  if (pickerLoaded) return pickerLoaded;
+  pickerLoaded = new Promise<void>((resolve, reject) => {
+    const onGapi = () => gapi.load('picker', { callback: () => resolve(), onerror: () => reject(new Error('No s\'ha pogut carregar el selector de Google Drive.')) });
+    if (typeof gapi !== 'undefined') return onGapi();
+    const script = document.createElement('script');
+    script.src = 'https://apis.google.com/js/api.js';
+    script.onload = onGapi;
+    script.onerror = () => {
+      pickerLoaded = null;
+      reject(new Error("No s'ha pogut carregar el selector de Google Drive. Comprova la connexió o desactiva bloquejadors de contingut."));
+    };
+    document.head.appendChild(script);
+  });
+  return pickerLoaded;
+}
+
+export function isPickerConfigured(): boolean {
+  return !!(import.meta as any).env?.VITE_GOOGLE_API_KEY;
+}
+
+export interface PickedFile {
+  id: string;
+  name: string;
+}
+
+/**
+ * Obre el selector mostrant els fitxers JSON compartits amb el docent i
+ * retorna els que tria (buit si cancel·la).
+ */
+export async function pickSharedFiles(title: string): Promise<PickedFile[]> {
+  const apiKey = (import.meta as any).env?.VITE_GOOGLE_API_KEY as string | undefined;
+  const clientId = GoogleAuthService.getClientId();
+  if (!apiKey || !clientId) {
+    throw new Error(
+      'El selector de Google Drive no està configurat en aquesta instal·lació de Mestral (falta la clau d\'API). ' +
+      'Avisa la persona que l\'administra.'
+    );
+  }
+  // El número de projecte és el prefix del Client ID («1234-abc.apps...»).
+  const appId = clientId.split('-')[0];
+
+  const token = await GoogleAuthService.getAccessToken();
+  await loadPickerLibrary();
+
+  return new Promise<PickedFile[]>(resolve => {
+    const view = new google.picker.DocsView(google.picker.ViewId.DOCS)
+      .setMimeTypes('application/json')
+      .setOwnedByMe(false)
+      .setIncludeFolders(false)
+      .setMode(google.picker.DocsViewMode.LIST);
+
+    const picker = new google.picker.PickerBuilder()
+      .setTitle(title)
+      .setLocale('ca')
+      .setAppId(appId)
+      .setOAuthToken(token)
+      .setDeveloperKey(apiKey)
+      .addView(view)
+      .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
+      .setCallback((data: any) => {
+        const action = data[google.picker.Response.ACTION];
+        if (action === google.picker.Action.PICKED) {
+          const docs = data[google.picker.Response.DOCUMENTS] || [];
+          resolve(docs.map((d: any) => ({ id: d[google.picker.Document.ID], name: d[google.picker.Document.NAME] })));
+        } else if (action === google.picker.Action.CANCEL) {
+          resolve([]);
+        }
+      })
+      .build();
+    picker.setVisible(true);
+  });
+}

@@ -5,9 +5,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { useToast } from '../common/Toast';
-import { requestConfirm } from '../common/ConfirmDialog';
+import { requestConfirm, requestText } from '../common/ConfirmDialog';
+import { GoogleAuthService } from '../../services/gdrive/auth';
+import { shareRubric, importSharedRubric, isValidEmail } from '../../services/rubrics/rubric-share';
+import { pickSharedFiles } from '../../services/gdrive/picker';
+import { explainSyncError } from '../../services/gdrive/sync-errors';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Search, Download, Upload, Trash2, Check, MestralLogo } from '../icons/Icons';
+import { X, Search, Download, Upload, Trash2, Check, MestralLogo, Users, Cloud } from '../icons/Icons';
 import { RubricTemplate, RubricCriterionConfig } from '../../types/models';
 import { DEFAULT_RUBRIC_TEMPLATES } from '../../services/rubrics/default-templates';
 import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
@@ -27,6 +31,8 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const isSignedIn = !!GoogleAuthService.getStoredUser();
 
   // Custom user templates from IndexedDB
   const customTemplates = useNativeLiveQuery(async () => {
@@ -72,6 +78,56 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+  };
+
+  /** Comparteix la rúbrica seleccionada amb un company a través de Drive. */
+  const handleShare = async (template: RubricTemplate) => {
+    const email = await requestText({
+      title: `Compartir «${template.title}»`,
+      message:
+        'Escriu el correu de Google del company o companya. Rebrà un correu de Google i, a Mestral, ' +
+        'la podrà afegir al seu banc des de «Rebudes per Drive».\n\nSi la modifiques més endavant, torna-la a compartir perquè li arribi la versió nova.',
+      placeholder: 'nom@educaib.eu',
+      confirmLabel: 'Compartir',
+    });
+    if (!email) return;
+    if (!isValidEmail(email)) {
+      error('Correu no vàlid', `«${email}» no té forma de correu.`);
+      return;
+    }
+    setIsSharing(true);
+    try {
+      await shareRubric(template, email);
+      success('Rúbrica compartida', `${email} ja hi té accés. Google li enviarà un correu.`);
+    } catch (err) {
+      const ex = explainSyncError(err, navigator.onLine);
+      error(ex.kind === 'UNKNOWN' ? 'No s\'ha pogut compartir' : ex.title, (err as Error)?.message && ex.kind === 'UNKNOWN' ? (err as Error).message : ex.hint);
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  /** Afegeix al banc rúbriques que altres docents han compartit amb tu. */
+  const handleImportFromDrive = async () => {
+    try {
+      const picked = await pickSharedFiles('Tria les rúbriques que t\'han compartit');
+      if (picked.length === 0) return;
+      let ok = 0;
+      const failed: string[] = [];
+      for (const f of picked) {
+        try {
+          const t = await importSharedRubric(f.id);
+          setSelectedTemplateId(t.id);
+          ok++;
+        } catch {
+          failed.push(f.name);
+        }
+      }
+      if (ok > 0) success(ok === 1 ? 'Rúbrica afegida al teu banc' : `${ok} rúbriques afegides al teu banc`);
+      if (failed.length > 0) error('Alguns fitxers no són rúbriques de Mestral', failed.join(', '));
+    } catch (err) {
+      error('No s\'ha pogut obrir el Drive', (err as Error)?.message ?? '');
+    }
   };
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -171,6 +227,17 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
           </div>
 
           <div className="flex items-center space-x-2">
+            {isSignedIn && (
+              <button
+                type="button"
+                onClick={handleImportFromDrive}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-sky-200 text-xs font-semibold text-sky-800 bg-sky-50 hover:bg-sky-100 shadow-2xs transition"
+                title="Afegir al teu banc rúbriques que altres docents t'han compartit per Google Drive"
+              >
+                <Cloud className="w-3.5 h-3.5 text-sky-600" />
+                <span>Rebudes per Drive</span>
+              </button>
+            )}
             <label className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs transition">
               <Upload className="w-3.5 h-3.5 text-slate-500" />
               <span>Importar JSON</span>
@@ -296,6 +363,18 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                   </div>
 
                   <div className="flex items-center space-x-2 shrink-0">
+                    {isSignedIn && (
+                      <button
+                        type="button"
+                        onClick={() => handleShare(selectedTemplate)}
+                        disabled={isSharing}
+                        className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition disabled:opacity-50"
+                        title="Compartir aquesta rúbrica amb un altre docent per Google Drive"
+                      >
+                        <Users className="w-4 h-4" />
+                        <span>{isSharing ? 'Compartint...' : 'Compartir'}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleExportJson(selectedTemplate)}
