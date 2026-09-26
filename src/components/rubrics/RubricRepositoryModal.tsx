@@ -10,6 +10,8 @@ import { GoogleAuthService } from '../../services/gdrive/auth';
 import { shareRubric, importSharedRubric, isValidEmail } from '../../services/rubrics/rubric-share';
 import { pickSharedFiles } from '../../services/gdrive/picker';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
+import { readXls, isXlsFile } from '../../services/import/xls-reader';
+import { rubricFromGestibSheet } from '../../services/rubrics/gestib-rubric';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Search, Download, Upload, Trash2, Check, MestralLogo, Users, Cloud } from '../icons/Icons';
 import { RubricTemplate, RubricCriterionConfig } from '../../types/models';
@@ -130,9 +132,52 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
     }
   };
 
+  /** Rúbrica exportada del GestIB (.xls): es mostra un resum i es desa al banc. */
+  const importGestibXls = async (file: File) => {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!isXlsFile(bytes)) {
+        const isXlsx = bytes[0] === 0x50 && bytes[1] === 0x4b;
+        error(
+          'Format no compatible',
+          isXlsx
+            ? 'Aquest fitxer és .xlsx (Excel modern). Exporta la rúbrica de nou des del GestIB, o a Excel desa-la com a «Llibre d\'Excel 97-2003 (.xls)».'
+            : 'No és un fitxer Excel .xls. Exporta la rúbrica des del GestIB i tria el fitxer .xls descarregat.'
+        );
+        return;
+      }
+      const sheets = readXls(bytes);
+      const sheet = sheets.find(s => s.rows.some(r => r.some(c => c !== null && c !== '')));
+      if (!sheet) throw new Error('El fitxer no té cap full amb contingut.');
+      const template = rubricFromGestibSheet(sheet, file.name.replace(/\.xls$/i, ''));
+
+      const levels = template.criteria[0].levels.map(l => l.title.replace(/ \(\d+p\)$/, '')).join(' · ');
+      const ok = await requestConfirm({
+        title: `Importar «${template.title}»?`,
+        message:
+          `${template.criteria.length} criteris amb ${template.criteria[0].levels.length} nivells (${levels}):\n\n` +
+          template.criteria.map(c => `• ${c.title}`).join('\n') +
+          '\n\nEl GestIB no exporta els noms ni la puntuació dels nivells: s\'hi posen els habituals, del millor al pitjor. Els pots canviar després editant la rúbrica.',
+        confirmLabel: 'Afegir al meu banc',
+      });
+      if (!ok) return;
+      await nativeDb.put('rubric_templates', template);
+      setActiveCategory('ALL');
+      setSelectedTemplateId(template.id);
+      success('Rúbrica del GestIB importada', `«${template.title}» ja és al teu banc.`);
+    } catch (err) {
+      error('No s\'ha pogut importar la rúbrica', (err as Error)?.message ?? '');
+    }
+  };
+
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (/\.xlsx?$/i.test(file.name)) {
+      void importGestibXls(file);
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = async evt => {
       try {
@@ -238,10 +283,19 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                 <span>Rebudes per Drive</span>
               </button>
             )}
-            <label className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs transition">
+            <label
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs transition"
+              title="Excel exportat del GestIB (.xls) o fitxer JSON de Mestral"
+            >
               <Upload className="w-3.5 h-3.5 text-slate-500" />
-              <span>Importar JSON</span>
-              <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
+              <span>Importar</span>
+              <input
+                type="file"
+                accept=".json,.xls,.xlsx,application/json,application/vnd.ms-excel"
+                onChange={handleImportJson}
+                className="hidden"
+                aria-label="Importar rúbrica: Excel exportat del GestIB (.xls) o fitxer JSON de Mestral"
+              />
             </label>
 
             <button aria-label="Tancar" onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-600 rounded-lg">
