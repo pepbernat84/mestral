@@ -44,3 +44,46 @@ check('les matèries personalitzades que falten es proposen per afegir',
 check("remapFormula no toca funcions ni codis que no s'han copiat", remapFormula('MAX(A1, A9) * 2', new Map([['A1', 'A7']])) === 'MAX(A7, A9) * 2');
 check('detecta duplicats pel títol i el trimestre',
   isLikelyDuplicate(act(' Ja-Hi-Era ', 'A9'), target) && !isLikelyDuplicate(act('ja-hi-era', 'A9', { term: 'T2' }), target));
+
+// Si la classe destí ja té l'activitat que fa servir una nota combinada, la
+// fórmula apunta a la que ja hi ha en lloc de copiar-la i duplicar-la.
+{
+  const src = [
+    act('control', 'A1', { title: 'Control fraccions' }),
+    act('dictat', 'A2', { title: 'Dictat' }),
+    act('mitjana', 'A3', { title: 'Mitjana', evaluationType: 'CALCULATED', weight: 0, config: { calculatedConfig: { formula: 'MITJANA(A1, [a2])' } } }),
+  ];
+  const dst = [
+    act('altra', 'A1', { groupId: 'B', title: 'Altra cosa' }),
+    act('control-b', 'A2', { groupId: 'B', title: ' control FRACCIONS ' }),
+  ];
+  let m = 0;
+  const p = planActivityCopy({
+    sourceGroup: g('A'), sourceActivities: src, selectedIds: ['mitjana'],
+    targetGroup, targetActivities: dst, now: '2026-10-05T00:00:00Z', newId: () => `n${++m}`,
+  });
+  const t = p.toCreate.map(a => a.title);
+  check("una dependència que ja existeix al destí no es torna a copiar", !t.includes('Control fraccions') && t.includes('Dictat') && t.includes('Mitjana'));
+  check("la fórmula apunta a l'activitat que ja hi era i a la còpia nova",
+    p.toCreate.find(a => a.title === 'Mitjana')?.config?.calculatedConfig?.formula === 'MITJANA(A2, [A3])');
+  check("s'informa de les activitats enllaçades i de les afegides",
+    p.linkedToExisting.map(l => `${l.title}:${l.code}`).join() === ' control FRACCIONS :A2' && p.addedDependencies.join() === 'Dictat');
+
+  // Si el docent la tria explícitament, sí que es copia (és la seva decisió)
+  const p2 = planActivityCopy({
+    sourceGroup: g('A'), sourceActivities: src, selectedIds: ['mitjana', 'control'],
+    targetGroup, targetActivities: dst, now: '2026-10-05T00:00:00Z', newId: () => `n${++m}`,
+  });
+  check("si el docent la marca, es copia i la fórmula fa servir la còpia",
+    p2.toCreate.some(a => a.title === 'Control fraccions') && p2.linkedToExisting.length === 0 &&
+    p2.toCreate.find(a => a.title === 'Mitjana')?.config?.calculatedConfig?.formula === 'MITJANA(A3, [A4])');
+
+  // Un altre trimestre no és la mateixa activitat
+  const p3 = planActivityCopy({
+    sourceGroup: g('A'), sourceActivities: src, selectedIds: ['mitjana'],
+    targetGroup, targetActivities: [act('control-b', 'A1', { groupId: 'B', title: 'Control fraccions', term: 'T2' })],
+    now: '2026-10-05T00:00:00Z', newId: () => `n${++m}`,
+  });
+  check("una activitat amb el mateix nom però d'un altre trimestre no s'enllaça",
+    p3.linkedToExisting.length === 0 && p3.toCreate.some(a => a.title === 'Control fraccions'));
+}

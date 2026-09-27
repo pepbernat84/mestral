@@ -25,14 +25,24 @@ export interface ActivityCopyPlan {
   toCreate: Activity[];
   /** Títols de les activitats afegides perquè les necessita una nota combinada. */
   addedDependencies: string[];
+  /**
+   * Activitats que necessita una nota combinada però que ja existeixen al destí:
+   * no es copien i la fórmula apunta a les que ja hi ha.
+   */
+  linkedToExisting: { title: string; code: string }[];
   /** Matèries personalitzades que cal afegir a la classe destí. */
   subjectsToAdd: SubjectOption[];
 }
 
+/** L'activitat del destí que sembla la mateixa (mateix títol i trimestre), si n'hi ha. */
+export function findLikelyDuplicate(activity: Activity, target: Activity[]): Activity | undefined {
+  const norm = (s: string) => s.trim().toLocaleLowerCase('ca');
+  return target.find(t => !t.isDeleted && t.term === activity.term && norm(t.title) === norm(activity.title));
+}
+
 /** Una activitat de l'origen que ja sembla existir al destí (mateix títol i trimestre). */
 export function isLikelyDuplicate(activity: Activity, target: Activity[]): boolean {
-  const norm = (s: string) => s.trim().toLocaleLowerCase('ca');
-  return target.some(t => !t.isDeleted && t.term === activity.term && norm(t.title) === norm(activity.title));
+  return findLikelyDuplicate(activity, target) !== undefined;
 }
 
 /** Activitats que es poden copiar (sense esborrades ni llistes d'assistència). */
@@ -66,9 +76,15 @@ export function planActivityCopy(options: {
     if (c) byCode.set(c.toUpperCase(), a);
   }
 
-  // Selecció + dependències de les notes combinades (transitives)
+  // Selecció + dependències de les notes combinades (transitives).
+  // Una dependència que el docent no ha triat i que ja existeix al destí
+  // (mateix títol i trimestre) no es copia: la fórmula apuntarà a la que ja hi ha.
+  const targetCodeOf = resolveActivityCodes(targetActivities);
   const chosen = new Set(selectedIds.filter(id => source.some(a => a.id === id)));
   const addedDependencies: string[] = [];
+  const linkedToExisting: { title: string; code: string }[] = [];
+  const codeMap = new Map<string, string>();
+  const linked = new Set<string>();
   const queue = [...chosen];
   while (queue.length > 0) {
     const nextId = queue.shift();
@@ -76,11 +92,18 @@ export function planActivityCopy(options: {
     if (!act || act.evaluationType !== 'CALCULATED') continue;
     for (const v of extractVariables(act.config?.calculatedConfig?.formula ?? '')) {
       const dep = byCode.get(v);
-      if (dep && !chosen.has(dep.id)) {
-        chosen.add(dep.id);
-        addedDependencies.push(dep.title);
-        queue.push(dep.id);
+      if (!dep || chosen.has(dep.id) || linked.has(dep.id)) continue;
+      const existing = findLikelyDuplicate(dep, targetActivities);
+      const existingCode = existing ? targetCodeOf.get(existing.id) : undefined;
+      if (existing && existingCode) {
+        linked.add(dep.id);
+        codeMap.set(v.toUpperCase(), existingCode);
+        linkedToExisting.push({ title: existing.title, code: existingCode });
+        continue;
       }
+      chosen.add(dep.id);
+      addedDependencies.push(dep.title);
+      queue.push(dep.id);
     }
   }
 
@@ -89,7 +112,6 @@ export function planActivityCopy(options: {
   const ordered = source.filter(a => chosen.has(a.id)).sort((a, b) => codeNum(a) - codeNum(b));
 
   // Codis nous
-  const codeMap = new Map<string, string>();
   const occupied: Activity[] = [...targetActivities];
   const drafts: Activity[] = [];
   for (const a of ordered) {
@@ -135,5 +157,5 @@ export function planActivityCopy(options: {
     }
   }
 
-  return { toCreate: drafts, addedDependencies, subjectsToAdd };
+  return { toCreate: drafts, addedDependencies, linkedToExisting, subjectsToAdd };
 }

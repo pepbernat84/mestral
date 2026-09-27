@@ -247,6 +247,12 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
               </span>
             </div>
           )}
+          {plan && plan.linkedToExisting.length > 0 && (
+            <p className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
+              La nota combinada farà servir les que ja hi ha a la classe destí (no es dupliquen):{' '}
+              <strong>{plan.linkedToExisting.map(l => `${l.title.trim()} (${l.code})`).join(', ')}</strong>.
+            </p>
+          )}
           {plan && plan.subjectsToAdd.length > 0 && (
             <p className="text-xs text-slate-600">
               S'afegiran a la classe destí les matèries: {plan.subjectsToAdd.map(s => s.label).join(', ')}.
