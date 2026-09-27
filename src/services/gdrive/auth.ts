@@ -18,7 +18,16 @@ import {
   hasUsableToken,
 } from './token-store';
 
+import { isNativeApp } from '../native/platform';
+import { nativeInit, nativeSignIn, nativeGetAccessToken, nativeSignOut } from './native-auth';
+
 export type { GoogleUserInfo, GoogleTokenInfo };
+
+/**
+ * A l'app, Google renova el testimoni en silenci (vegeu native-auth.ts).
+ * El guardam 50 minuts per no demanar-lo al sistema a cada crida a Drive.
+ */
+const NATIVE_TOKEN_CACHE_SECONDS = 50 * 60;
 
 declare const google: any;
 
@@ -72,6 +81,10 @@ export class GoogleAuthService {
   }
 
   static async initGoogleClient(forceReinit = false): Promise<void> {
+    if (isNativeApp()) {
+      await nativeInit();
+      return;
+    }
     const clientId = GoogleAuthService.getClientId();
     if (!clientId) {
       console.warn('[GoogleAuthService] Google Client ID not configured. Drive sync and Google login disabled.');
@@ -185,7 +198,7 @@ export class GoogleAuthService {
    * `selectAccount` obliga Google a mostrar el selector de compte (inici de
    * sessió explícit); per defecte la renovació és silenciosa.
    */
-  static async getAccessToken(options: { selectAccount?: boolean; forceRenew?: boolean } = {}): Promise<string> {
+  static async getAccessToken(options: { selectAccount?: boolean; forceRenew?: boolean; loginHint?: string } = {}): Promise<string> {
     // 1. Testimoni vigent en memòria o restaurat de localStorage
     //    (`forceRenew`: en demanam un de nou encara que l'actual sigui vàlid,
     //    per renovar-lo ABANS que caduqui aprofitant un clic del docent).
@@ -203,7 +216,33 @@ export class GoogleAuthService {
       return GoogleAuthService.pendingTokenRequest;
     }
 
-    // 3. Re-authenticate via Google Identity Services
+    // 3a. App d'iPhone/iPad: SDK natiu de Google, sense finestres emergents
+    if (isNativeApp()) {
+      const nativeRequest = (async () => {
+        let token: string;
+        if (options.selectAccount) {
+          const { accessToken, user } = await nativeSignIn();
+          storeUser(user);
+          token = accessToken;
+        } else {
+          token = await nativeGetAccessToken();
+          if (!loadUser()) await GoogleAuthService.fetchAndStoreUserInfo(token);
+        }
+        storeToken({
+          access_token: token,
+          expires_in: NATIVE_TOKEN_CACHE_SECONDS,
+          expiresAt: Date.now() + NATIVE_TOKEN_CACHE_SECONDS * 1000,
+        });
+        return token;
+      })();
+      GoogleAuthService.pendingTokenRequest = nativeRequest.finally(() => {
+        GoogleAuthService.pendingTokenRequest = null;
+      });
+      GoogleAuthService.pendingTokenRequest.catch(() => {});
+      return nativeRequest;
+    }
+
+    // 3b. Web: Google Identity Services
     if (!GoogleAuthService.tokenClient) {
       await GoogleAuthService.initGoogleClient();
     }
@@ -235,6 +274,8 @@ export class GoogleAuthService {
 
       GoogleAuthService.tokenClient.requestAccessToken({
         prompt: options.selectAccount ? 'select_account' : '',
+        // Compte suggerit (p. ex. el de l'app d'iPhone quan tria fitxers a Safari)
+        ...(options.loginHint ? { login_hint: options.loginHint } : {}),
       });
     });
 
@@ -265,6 +306,13 @@ export class GoogleAuthService {
   static signOut(reload = true): void {
     const token = loadToken()?.access_token;
     clearToken();
+    if (isNativeApp()) {
+      // Treu la sessió del clauer; si no, l'app la tornaria a recuperar sola
+      nativeSignOut().finally(() => {
+        if (reload && typeof window !== 'undefined') window.location.reload();
+      });
+      return;
+    }
     try {
       if (token && typeof google !== 'undefined' && google.accounts?.oauth2?.revoke) {
         google.accounts.oauth2.revoke(token, () => {});

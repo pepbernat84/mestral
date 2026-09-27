@@ -1,0 +1,98 @@
+/**
+ * src/services/native/platform.ts
+ *
+ * Mestral és la mateixa web al navegador i dins l'app d'iPhone/iPad
+ * (Capacitor). Aquí hi ha les poques coses que canvien a l'app:
+ *
+ *  - Desar fitxers: a l'app no hi ha «Baixades»; s'obre el full de compartir
+ *    d'iOS (Desar a Fitxers, AirDrop, Correu...).
+ *  - Imprimir: `window.print()` no fa res dins l'app; s'usa la impressió
+ *    nativa, que aplica els mateixos estils d'impressió (i permet desar en PDF).
+ *  - Obrir pàgines (guia en PDF, privadesa...): a Safari, perquè l'app no té
+ *    botó d'enrere i quedaria atrapada a la pàgina.
+ *
+ * Els connectors natius es carreguen només a l'app (import dinàmic), així la
+ * web no carrega res de més.
+ */
+
+import { Capacitor } from '@capacitor/core';
+
+/** Adreça pública de Mestral: la web serveix les pàgines que l'app obre a Safari. */
+export const PUBLIC_WEB_URL = 'https://mestral.online';
+
+export function isNativeApp(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+/** Desa o comparteix un fitxer de text (còpies de seguretat, exportacions). */
+export async function saveTextFile(content: string, fileName: string, mimeType: string): Promise<void> {
+  if (!isNativeApp()) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return;
+  }
+  const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+  const { Share } = await import('@capacitor/share');
+  const written = await Filesystem.writeFile({
+    path: fileName,
+    data: content,
+    directory: Directory.Cache,
+    encoding: Encoding.UTF8,
+  });
+  try {
+    await Share.share({ title: fileName, files: [written.uri], dialogTitle: 'Desar o enviar el fitxer' });
+  } catch (err: any) {
+    // Tancar el full de compartir sense triar res no és un error per al docent
+    if (!/cancel/i.test(String(err?.message ?? err))) throw err;
+  }
+}
+
+/** Imprimeix la pàgina actual amb els estils d'impressió (@media print). */
+export async function printCurrentPage(): Promise<void> {
+  if (!isNativeApp()) {
+    window.print();
+    return;
+  }
+  const { Printer } = await import('@capgo/capacitor-printer');
+  await Printer.printWebView({ name: document.title || 'Mestral' });
+}
+
+/** Obre una adreça a Safari (dins l'app) o en una pestanya nova (web). */
+export async function openExternal(url: string): Promise<void> {
+  if (!isNativeApp()) {
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  const { Browser } = await import('@capacitor/browser');
+  await Browser.open({ url });
+}
+
+/**
+ * A l'app, els enllaços a fitxers de la mateixa web (guia en PDF, privadesa,
+ * condicions) i els que s'obren en una pestanya nova van a Safari, amb
+ * l'adreça pública. Sense això, l'app navegava al PDF i no se'n podia tornar.
+ */
+export function installNativeLinkHandler(): void {
+  if (!isNativeApp()) return;
+  document.addEventListener('click', e => {
+    const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a) return;
+    const href = a.getAttribute('href') ?? '';
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('blob:') || href.startsWith('data:')) return;
+    const isExternal = /^https?:\/\//i.test(href);
+    const isFileLink = !isExternal && (a.hasAttribute('download') || a.target === '_blank' || /\.(pdf|html?)(\?|#|$)/i.test(href));
+    if (!isExternal && !isFileLink) return;
+    e.preventDefault();
+    const url = isExternal ? href : new URL(href.replace(/^\.?\//, ''), PUBLIC_WEB_URL + '/').toString();
+    openExternal(url).catch(err => console.warn('[Native] No s\'ha pogut obrir l\'enllaç:', err));
+  }, true);
+}

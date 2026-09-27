@@ -96,8 +96,9 @@ const walk = (dir: string) => {
       for (const m of read(path.relative(ROOT, p)).matchAll(/https?:\/\/[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+/g)) {
         const host = new URL(m[0]).hostname;
         // Els espais de noms XML (xmlns) i els enllaços de documentació dins
-        // comentaris no són recursos que es descarreguin mai.
-        if (!/^(www\.w3\.org|tauri\.app|schema\.tauri\.app|vitejs\.dev|developer\.mozilla\.org|github\.com|cdn\.sheetjs\.com|localhost)$/.test(host)) {
+        // comentaris no són recursos que es descarreguin mai. mestral.online és
+        // la pròpia web: l'app d'iPhone/iPad l'obre a Safari, no la carrega.
+        if (!/^(www\.w3\.org|tauri\.app|schema\.tauri\.app|vitejs\.dev|developer\.mozilla\.org|github\.com|cdn\.sheetjs\.com|localhost|mestral\.online)$/.test(host)) {
           origins.add(m[0]);
         }
       }

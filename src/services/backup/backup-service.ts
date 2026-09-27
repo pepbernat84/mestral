@@ -15,20 +15,11 @@ import { gradeCellKey } from '../gdrive/grade-dedupe';
 import { requestPassword } from '../../components/common/PasswordDialog';
 
 import { APP_VERSION } from '../../version';
+import { saveTextFile } from '../native/platform';
 
 // ==========================================
 // INTERNAL HELPERS
 // ==========================================
-
-function downloadFile(content: string, fileName: string, mimeType: string) {
-  const blob = new Blob([content], { type: mimeType });
-  const url  = URL.createObjectURL(blob);
-  const a    = Object.assign(document.createElement('a'), { href: url, download: fileName });
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
 
 function formatDateForFileName() {
   return new Date().toISOString().split('T')[0];
@@ -81,9 +72,9 @@ export class BackupService {
       const envelope = await encryptBackup(JSON.stringify(payload), password, APP_VERSION);
       const envelopeJson = JSON.stringify(envelope, null, 2);
 
-      // 3. Download
+      // 3. Descarregar (web) o compartir/desar a Fitxers (app d'iPhone/iPad)
       const fileName = `Mestral_Backup_${formatDateForFileName()}.encrypted.json`;
-      downloadFile(envelopeJson, fileName, 'application/json');
+      await saveTextFile(envelopeJson, fileName, 'application/json');
 
       console.info('[BackupService] Encrypted backup exported successfully.');
       return true;

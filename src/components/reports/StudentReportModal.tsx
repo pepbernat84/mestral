@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { printCurrentPage } from '../../services/native/platform';
 import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { GroupScorer } from '../../services/calculations/group-scoring';
@@ -120,7 +121,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   };
 
   const handlePrint = () => {
-    window.print();
+    printCurrentPage().catch(err => console.error('[Butlletins] Error en imprimir:', err));
   };
 
   return (

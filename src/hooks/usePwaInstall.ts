@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { isNativeApp } from '../services/native/platform';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -28,6 +29,7 @@ export function usePwaInstall() {
     // Check if app is already running in standalone / installed mode
     const checkStandalone = () => {
       const isStandaloneMode =
+        isNativeApp() || // l'app de l'App Store ja està instal·lada
         window.matchMedia('(display-mode: standalone)').matches ||
         (window.navigator as any).standalone === true ||
         document.referrer.includes('android-app://');

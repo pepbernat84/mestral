@@ -18,6 +18,7 @@
  */
 
 import { GoogleAuthService } from './auth';
+import { isNativeApp } from '../native/platform';
 
 declare const gapi: any;
 declare const google: any;
@@ -45,16 +46,25 @@ export function isPickerConfigured(): boolean {
   return !!(import.meta as any).env?.VITE_GOOGLE_API_KEY;
 }
 
-export interface PickedFile {
-  id: string;
-  name: string;
-}
+export type { PickedFile } from './picker-bridge';
+import type { PickedFile } from './picker-bridge';
 
 /**
  * Obre el selector mostrant els fitxers JSON compartits amb el docent i
  * retorna els que tria (buit si cancel·la).
  */
 export async function pickSharedFiles(title: string): Promise<PickedFile[]> {
+  // A l'app el selector de Google no funciona dins la vista web (la clau està
+  // lligada a mestral.online): es tria a Safari i es torna a l'app.
+  if (isNativeApp()) {
+    const { pickSharedFilesViaSafari } = await import('./picker-bridge');
+    return pickSharedFilesViaSafari(title);
+  }
+  return pickSharedFilesWeb(title);
+}
+
+/** Selector de Google dins la pàgina (web). `loginHint`: compte que cal fer servir. */
+export async function pickSharedFilesWeb(title: string, loginHint?: string): Promise<PickedFile[]> {
   const apiKey = (import.meta as any).env?.VITE_GOOGLE_API_KEY as string | undefined;
   const clientId = GoogleAuthService.getClientId();
   if (!apiKey || !clientId) {
@@ -66,7 +76,7 @@ export async function pickSharedFiles(title: string): Promise<PickedFile[]> {
   // El número de projecte és el prefix del Client ID («1234-abc.apps...»).
   const appId = clientId.split('-')[0];
 
-  const token = await GoogleAuthService.getAccessToken();
+  const token = await GoogleAuthService.getAccessToken(loginHint ? { loginHint } : {});
   await loadPickerLibrary();
 
   return new Promise<PickedFile[]>(resolve => {

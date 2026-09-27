@@ -7,10 +7,19 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import './fonts.css';
 import './index.css';
 
+import { isNativeApp, installNativeLinkHandler } from './services/native/platform';
+import { PickerBridgePage } from './components/sync/PickerBridgePage';
+
+// https://mestral.online/?picker=1: pàgina que l'app d'iPhone/iPad obre a Safari
+// per triar fitxers compartits de Google Drive (vegeu picker-bridge.ts).
+const isPickerBridge = !isNativeApp() && new URLSearchParams(window.location.search).get('picker') === '1';
+
+installNativeLinkHandler();
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      {isPickerBridge ? <PickerBridgePage /> : <App />}
     </ErrorBoundary>
   </React.StrictMode>
 );
@@ -23,7 +32,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
  * en lloc dels canvis que estàs editant) i només en context segur, perquè els
  * service workers requereixen HTTPS.
  */
-if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
+// A l'app d'iPhone/iPad no cal: els fitxers ja són dins l'app i s'actualitzen amb l'App Store.
+if (import.meta.env.PROD && !isNativeApp() && !isPickerBridge && 'serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('./sw.js')

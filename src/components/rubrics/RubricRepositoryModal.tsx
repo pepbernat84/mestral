@@ -9,6 +9,7 @@ import { requestConfirm, requestText } from '../common/ConfirmDialog';
 import { GoogleAuthService } from '../../services/gdrive/auth';
 import { shareRubric, importSharedRubric, isValidEmail } from '../../services/rubrics/rubric-share';
 import { pickSharedFiles } from '../../services/gdrive/picker';
+import { saveTextFile } from '../../services/native/platform';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
 import { readXls, isXlsFile } from '../../services/import/xls-reader';
 import { rubricFromGestibSheet } from '../../services/rubrics/gestib-rubric';
@@ -73,13 +74,11 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
   const selectedTemplate = allTemplates.find(t => t.id === selectedTemplateId) || filteredTemplates[0];
 
   const handleExportJson = (template: RubricTemplate) => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(template, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `Rubrica_${template.title.replace(/\s+/g, '_')}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    saveTextFile(
+      JSON.stringify(template, null, 2),
+      `Rubrica_${template.title.replace(/\s+/g, '_')}.json`,
+      'application/json'
+    ).catch(err => console.error('[Rubrics] No s\'ha pogut exportar la rúbrica:', err));
   };
 
   /** Comparteix la rúbrica seleccionada amb un company a través de Drive. */

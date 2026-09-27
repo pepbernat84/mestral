@@ -21,6 +21,13 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [ ] **Ethernet** al Mac mini: en connectar-lo, tornar a fixar la IP (`networksetup
       -setmanualwithdhcprouter "Ethernet" ...`) i actualitzar la regla de ports del router.
 
+## App d'iPhone i iPad (IOS.md)
+
+- [ ] Registrar el Bundle ID `online.mestral.app` a Apple (IOS.md, pas 1).
+- [ ] Crear el client OAuth de tipus **iOS** a Google Cloud i passar el Client ID (pas 2).
+- [ ] Compilar i provar-la al dispositiu amb Xcode (passos 3-5, llista de proves).
+- [ ] TestFlight i publicació (passos 6-7).
+
 ## A l'app (cal versió nova)
 
 - [ ] **Enllaç d'aportacions**: crear la pàgina (Ko-fi recomanat), posar l'URL a
@@ -30,7 +37,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 ## A valorar més endavant (amb dades d'ús)
 
-- [ ] **App nativa perquè la sessió de Google no caduqui.** El web només pot tenir
+- [ ] **App nativa perquè la sessió de Google no caduqui.** iPhone/iPad: en marxa (IOS.md). El web només pot tenir
       testimonis d'1 h (Google no dona testimonis de renovació a pàgines web). Una app
       instal·lada sí que pot guardar-los al lloc segur del sistema: s'entra un cop i prou.
   - Com: embolicar el mateix codi web amb **Capacitor** (iPhone/iPad/Android) i

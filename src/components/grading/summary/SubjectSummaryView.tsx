@@ -11,6 +11,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
+import { printCurrentPage } from '../../../services/native/platform';
 import { Activity, Group, Student, getGroupSubjects, showsQualitativeLevels } from '../../../types/models';
 import { GroupScorer } from '../../../services/calculations/group-scoring';
 import { formatNota } from '../../../services/calculations/format';
@@ -118,7 +119,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => { printCurrentPage().catch(err => console.error('[Per àrea] Error en imprimir:', err)); }}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition"
             title="Imprimir"
           >

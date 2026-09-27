@@ -15,3 +15,6 @@ goaccess.conf
 stats.env*
 stats.caddy
 docker-compose.stats.yml
+# App d'iPhone/iPad (no forma part de la web)
+ios
+capacitor.config.ts
