@@ -6,7 +6,7 @@ import { formatNota } from '../../services/calculations/format';
  * Master Spreadsheet with Subject Filtering, Term Filtering, Competencial Weighting, Printable Report Cards, and Custom Calculated Columns
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, Armchair, Calendar, BarChart2, ChevronDown } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
@@ -127,7 +127,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const isCompact = density === 'compact';
   const rowHeight = isCompact ? 44 : 56;
   const columnWidth = isCompact ? 104 : 132;
-  const gridTemplateColumns = `240px repeat(${filteredActivities.length}, ${columnWidth}px)${areaColumns.map(() => ` ${AREA_COL_WIDTH}px`).join('')} 130px 50px`;
+  // Al mòbil la columna de noms no pot menjar-se la pantalla: màxim un 42 % de l'amplada.
+  const gridTemplateColumns = `min(240px, 42vw) repeat(${filteredActivities.length}, ${columnWidth}px)${areaColumns.map(() => ` ${AREA_COL_WIDTH}px`).join('')} 130px 50px`;
   /** Posició fixa (des de la dreta) de la columna de cada àrea: davant de la conjunta (130) i del «+» (50). */
   const areaColumnRight = (index: number) => 50 + 130 + AREA_COL_WIDTH * (areaColumns.length - 1 - index);
 
@@ -150,6 +151,29 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   }, [students, searchQuery]);
 
   const parentRef = React.useRef<HTMLDivElement>(null);
+
+  /**
+   * Amb la capçalera plegada, la graella ocupa tot l'alt que queda fins a baix
+   * de la pantalla. L'alt fix (100vh - 250px) pensat per a la capçalera oberta
+   * deixava una franja buida de gairebé 200 px just quan es volia més espai.
+   */
+  const [foldedMaxHeight, setFoldedMaxHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!topCollapsed) { setFoldedMaxHeight(null); return; }
+    const measure = () => {
+      const el = parentRef.current;
+      const main = el?.closest('main');
+      if (!el || !main) return;
+      const mainRect = main.getBoundingClientRect();
+      const top = el.getBoundingClientRect().top - mainRect.top + main.scrollTop;
+      const padBottom = parseFloat(getComputedStyle(main).paddingBottom) || 0;
+      // 2 px: la vora del contenidor blanc
+      setFoldedMaxHeight(Math.max(320, Math.floor(main.clientHeight - padBottom - top - 2)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [topCollapsed, students.length === 0]);
   const rowVirtualizer = useVirtualizer({
     count: filteredStudents.length,
     getScrollElement: () => parentRef.current,
@@ -747,7 +771,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       ) : (
         /* Spreadsheet Matrix */
         <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden flex flex-col transition-all">
-        <div ref={parentRef} className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] relative scrollbar-thin">
+        <div
+          ref={parentRef}
+          className={`overflow-x-auto overflow-y-auto relative scrollbar-thin ${foldedMaxHeight ? '' : 'max-h-[calc(100vh-250px)]'}`}
+          style={foldedMaxHeight ? { maxHeight: foldedMaxHeight } : undefined}
+        >
           <table className="w-full border-collapse text-xs">
             {/* Table Header */}
             <thead>
@@ -825,7 +853,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 {areaColumns.map((area, i) => (
                   <th
                     key={`area-h-${area}`}
-                    className="p-2 text-center border-l border-sky-200 bg-sky-50 text-navy-900 sticky z-40"
+                    className="p-2 text-center border-l border-sky-200 bg-sky-50 text-navy-900 sm:sticky z-40"
                     style={{ right: areaColumnRight(i) }}
                     title={`Nota de ${getSubjectInfo(area as any).label}: les seves activitats, amb el pes que hi tenen`}
                   >
@@ -840,7 +868,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                 {/* CALCULATED FINAL GRADE COLUMN HEADER (Item 3) */}
                 <th
-                  className="p-2.5 text-center border-l-2 border-sky-300 bg-sky-100 text-navy-900 sticky right-[50px] z-40"
+                  className="p-2.5 text-center border-l-2 border-sky-300 bg-sky-100 text-navy-900 sm:sticky right-[50px] z-40"
                   title={
                     selectedSubjects.length === 0
                       ? "Mitjana de TOTES les àrees del filtre. La nota per àrea (la que va al GestIB) és a la vista «Per àrea»."
@@ -864,7 +892,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 </th>
 
                 {/* Add Activity Action Button */}
-                <th className="p-2 text-center bg-slate-50 sticky right-0 z-40">
+                <th className="p-2 text-center bg-slate-50 sm:sticky right-0 z-40">
                   <button
                     type="button"
                     onClick={onAddActivity}
@@ -918,8 +946,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           </div>
                         </div>
 
-                        {/* Individual Student Actions: Inspector & Report */}
-                        <div className="flex items-center space-x-1" onClick={e => e.stopPropagation()}>
+                        {/* Individual Student Actions: Inspector & Report (al mòbil, tocar el nom ja obre la fitxa) */}
+                        <div className="hidden sm:flex items-center space-x-1" onClick={e => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => setInspectedStudent(student)}
@@ -1081,7 +1109,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       return (
                         <td
                           key={`area-c-${area}`}
-                          className={`p-1.5 border-l border-sky-100 text-center font-mono transition-colors sticky z-20 ${isRowHovered ? 'bg-sky-50' : 'bg-white'}`}
+                          className={`p-1.5 border-l border-sky-100 text-center font-mono transition-colors sm:sticky z-20 ${isRowHovered ? 'bg-sky-50' : 'bg-white'}`}
                           style={{ right: areaColumnRight(i) }}
                         >
                           {areaGrade ? (
@@ -1101,7 +1129,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     })}
 
                     {/* CALCULATED FINAL GRADE VALUE CELL (Item 3 & Item 4) */}
-                    <td className={`p-1.5 border-l-2 border-sky-200 text-center font-mono transition-colors sticky right-[50px] z-20 ${
+                    <td className={`p-1.5 border-l-2 border-sky-200 text-center font-mono transition-colors sm:sticky right-[50px] z-20 ${
                       isRowHovered ? 'bg-sky-100' : 'bg-sky-50'
                     }`}>
                       {finalGrade ? (
@@ -1120,7 +1148,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       )}
                     </td>
 
-                    <td className="p-1 bg-white sticky right-0 z-20"></td>
+                    <td className="p-1 bg-white sm:sticky right-0 z-20"></td>
                   </tr>
                 );
               })}
@@ -1154,14 +1182,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   return (
                     <td
                       key={`area-f-${area}`}
-                      className="p-2 bg-sky-50 border-l border-sky-200 text-center font-mono text-xs font-bold text-navy-900 tabular-nums sticky z-30"
+                      className="p-2 bg-sky-50 border-l border-sky-200 text-center font-mono text-xs font-bold text-navy-900 tabular-nums sm:sticky z-30"
                       style={{ right: areaColumnRight(i) }}
                     >
                       {values.length > 0 ? formatNota(values.reduce((a, b) => a + b, 0) / values.length, 2) : '-'}
                     </td>
                   );
                 })}
-                <td className="p-2 bg-sky-100 border-l-2 border-sky-300 text-center font-mono text-xs font-black text-navy-900 tabular-nums sticky right-[50px] z-30">
+                <td className="p-2 bg-sky-100 border-l-2 border-sky-300 text-center font-mono text-xs font-black text-navy-900 tabular-nums sm:sticky right-[50px] z-30">
                   {(() => {
                     let totalFinalSum = 0;
                     let count = 0;
@@ -1175,7 +1203,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     return count > 0 ? formatNota(totalFinalSum / count, 2) : '-';
                   })()}
                 </td>
-                <td className="p-2 bg-slate-50 sticky right-0 z-30"></td>
+                <td className="p-2 bg-slate-50 sm:sticky right-0 z-30"></td>
               </tr>
             </tfoot>
           </table>
