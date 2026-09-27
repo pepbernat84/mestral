@@ -448,6 +448,12 @@ export interface Activity extends BaseEntity {
    * vegeu src/services/calculations/activity-codes.ts.
    */
   code?: string;
+  /**
+   * Posició de la columna a la graella quan el docent les ha reordenades
+   * arrossegant. Sense aquest camp, les columnes van per data i codi.
+   * Vegeu src/services/activities/column-order.ts.
+   */
+  position?: number;
 }
 
 /**

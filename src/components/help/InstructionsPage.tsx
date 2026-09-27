@@ -346,6 +346,16 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 graella. S'obrirà la fitxa de l'activitat per modificar-la a l'instant.
               </p>
             </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <span className="font-bold text-slate-900 text-xs">Canviar l'Ordre de les Columnes:</span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                A l'ordinador, <strong>arrossegau la capçalera d'una columna</strong> i deixau-la anar on la vulgueu.
+                Al mòbil o amb el teclat, feis clic al títol de la columna i triau <strong>«A l'esquerra»</strong> o{' '}
+                <strong>«A la dreta»</strong>. Les notes i les fórmules no canvien, i des del mateix menú podeu{' '}
+                <strong>tornar a l'ordre per data</strong> quan vulgueu.
+              </p>
+            </div>
           </div>
         )
       },

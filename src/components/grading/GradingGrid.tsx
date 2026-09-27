@@ -28,6 +28,8 @@ import { StudentCardView } from './mobile/StudentCardView';
 import { SeatingChart } from '../seating/SeatingChart';
 import { SeatingChartConfig } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
+import { moveActivityColumn, clearActivityOrder, hasManualOrder } from '../../services/activities/column-order';
+import { requestConfirm } from '../common/ConfirmDialog';
 import { ClassKpiBar } from './analytics/ClassKpiBar';
 import { StudentInspectorDrawer } from './inspector/StudentInspectorDrawer';
 import { useToast } from '../common/Toast';
@@ -348,6 +350,79 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   };
 
   /** Avaluació massiva d'una columna (des del modal d'accions d'activitat). */
+  // ==========================================
+  // Ordre de les columnes (arrossegar i deixar anar, o «Moure» al menú)
+  // ==========================================
+  const [dragColId, setDragColId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
+
+  /** Desa un canvi d'ordre i ofereix desfer-lo. */
+  const saveColumnOrder = async (changed: Activity[], message: string) => {
+    if (changed.length === 0) return;
+    const previous = changed.map(c => activities.find(a => a.id === c.id)!).filter(Boolean);
+    const stamp = (list: Activity[]) => {
+      const now = new Date().toISOString();
+      return list.map(a => ({ ...a, updatedAt: now, ...(userEmail ? { updatedBy: userEmail } : {}) }));
+    };
+    try {
+      await nativeDb.bulkPut('activities', stamp(changed));
+      toast({
+        variant: 'success',
+        title: message,
+        key: 'column-order',
+        action: {
+          label: 'Desfer',
+          onClick: () => {
+            nativeDb.bulkPut('activities', stamp(previous)).catch(err =>
+              toastError("No s'ha pogut desfer", err?.message)
+            );
+          },
+        },
+      });
+    } catch (err: any) {
+      toastError("No s'ha pogut desar l'ordre de les columnes", err?.message);
+    }
+  };
+
+  const moveColumnTo = (activityId: string, targetIndex: number) => {
+    const changed = moveActivityColumn({
+      activities,
+      visibleIds: filteredActivities.map(a => a.id),
+      activityId,
+      targetIndex,
+      now: new Date().toISOString(),
+    });
+    const title = activities.find(a => a.id === activityId)?.title ?? 'La columna';
+    saveColumnOrder(changed, `«${title}» s'ha mogut`);
+  };
+
+  const moveColumnBy = (activityId: string, delta: number) => {
+    const idx = filteredActivities.findIndex(a => a.id === activityId);
+    if (idx < 0) return;
+    moveColumnTo(activityId, idx + delta);
+  };
+
+  const resetColumnOrder = async () => {
+    const ok = await requestConfirm({
+      title: "Tornar a l'ordre per data?",
+      message: "Les columnes tornaran a anar per data i, el mateix dia, per codi (A1, A2…). Les notes i les fórmules no canvien.",
+      confirmLabel: "Ordenar per data",
+    });
+    if (!ok) return;
+    saveColumnOrder(clearActivityOrder(activities, new Date().toISOString()), 'Columnes ordenades per data');
+  };
+
+  const handleColumnDrop = () => {
+    if (!dragColId || !dropTarget) return;
+    const from = filteredActivities.findIndex(a => a.id === dragColId);
+    const over = filteredActivities.findIndex(a => a.id === dropTarget.id);
+    if (from < 0 || over < 0) return;
+    // Índex final dins la llista sense la columna que es mou
+    let to = over + (dropTarget.after ? 1 : 0);
+    if (from < to) to -= 1;
+    moveColumnTo(dragColId, to);
+  };
+
   const handleBulkGrade = (activityId: string, value: GradeValue, overrideExisting: boolean) => {
     students.forEach(s => {
       const existing = resolveGradeValue(s.id, activityId);
@@ -797,7 +872,28 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     <th
                       key={activity.id}
                       onClick={() => setActionActivity(activity)}
-                      className={`p-2.5 text-center font-semibold border-r border-slate-200 cursor-pointer transition-colors group relative ${
+                      draggable={filteredActivities.length > 1}
+                      onDragStart={e => {
+                        setDragColId(activity.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', activity.id); // Firefox no arrossega sense dades
+                      }}
+                      onDragOver={e => {
+                        if (!dragColId) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const after = e.clientX > rect.left + rect.width / 2;
+                        if (dropTarget?.id !== activity.id || dropTarget.after !== after) setDropTarget({ id: activity.id, after });
+                      }}
+                      onDrop={e => { e.preventDefault(); handleColumnDrop(); setDragColId(null); setDropTarget(null); }}
+                      onDragEnd={() => { setDragColId(null); setDropTarget(null); }}
+                      style={
+                        dropTarget?.id === activity.id && dragColId && dragColId !== activity.id
+                          ? { boxShadow: `inset ${dropTarget.after ? '-4px' : '4px'} 0 0 #0284c7` }
+                          : undefined
+                      }
+                      className={`p-2.5 text-center font-semibold border-r border-slate-200 cursor-pointer transition-colors group relative ${dragColId === activity.id ? 'opacity-40' : ''} ${
                         isCalculated
                           ? 'bg-cyan-50/70 hover:bg-cyan-100/80'
                           : isColActive
@@ -808,8 +904,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       onMouseLeave={() => setHoveredColId(null)}
                       title={
                         isCalculated
-                          ? `Columna calculada: ${activity.config?.calculatedConfig?.formula || 'Sense fórmula'} (Fes clic per editar)`
-                          : "Fes clic per editar activitat: matèria, pes, tipus de nota o rúbrica"
+                          ? `Columna calculada: ${activity.config?.calculatedConfig?.formula || 'Sense fórmula'} (Fes clic per editar; arrossega per moure-la)`
+                          : "Fes clic per editar activitat: matèria, pes, tipus de nota o rúbrica. Arrossega-la per canviar-la de lloc."
                       }
                     >
                       <div className="flex flex-col items-center space-y-1">
@@ -1242,6 +1338,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           group={group}
           onOpenEdit={(act) => { setActionActivity(null); setEditingActivity(act); }}
           onBulkGrade={handleBulkGrade}
+          columnIndex={actionActivity ? filteredActivities.findIndex(a => a.id === actionActivity.id) : -1}
+          columnCount={filteredActivities.length}
+          onMoveColumn={delta => actionActivity && moveColumnBy(actionActivity.id, delta)}
+          hasManualOrder={hasManualOrder(activities)}
+          onResetOrder={() => { setActionActivity(null); resetColumnOrder(); }}
         />
 
         {/* Edit Activity & Subject Modal */}

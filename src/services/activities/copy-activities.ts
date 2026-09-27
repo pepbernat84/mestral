@@ -105,6 +105,8 @@ export function planActivityCopy(options: {
       updatedAt: now,
       updatedBy: undefined,
       isDeleted: false,
+      // L'ordre manual de l'origen no té sentit a la classe destí: hi van al final
+      position: undefined,
     };
     occupied.push(draft);
     drafts.push(draft);

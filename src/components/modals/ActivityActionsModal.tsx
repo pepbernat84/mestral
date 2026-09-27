@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Edit, Zap, Hash, Tag } from '../icons/Icons';
+import { X, Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 
 interface ActivityActionsModalProps {
@@ -10,6 +10,13 @@ interface ActivityActionsModalProps {
   group: Group;
   onOpenEdit: (activity: Activity) => void;
   onBulkGrade: (activityId: string, value: GradeValue, overrideExisting: boolean) => void;
+  /** Posició de la columna entre les visibles (per a «Moure a l'esquerra/dreta»). */
+  columnIndex?: number;
+  columnCount?: number;
+  onMoveColumn?: (delta: -1 | 1) => void;
+  /** Les columnes tenen un ordre manual: es pot tornar a l'ordre per data. */
+  hasManualOrder?: boolean;
+  onResetOrder?: () => void;
 }
 
 export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
@@ -19,6 +26,11 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   group,
   onOpenEdit,
   onBulkGrade,
+  columnIndex = -1,
+  columnCount = 0,
+  onMoveColumn,
+  hasManualOrder = false,
+  onResetOrder,
 }) => {
   const [mode, setMode] = useState<'MENU' | 'BULK_GRADE'>('MENU');
   
@@ -122,6 +134,41 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                   <div className="text-[11px] text-slate-500">Omplir notes buides automàticament</div>
                 </div>
               </button>
+
+              {/* Moure la columna (alternativa a arrossegar: mòbil i teclat) */}
+              {onMoveColumn && columnIndex >= 0 && columnCount > 1 && (
+                <div className="pt-1">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Moure la columna</div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={columnIndex <= 0}
+                      onClick={() => onMoveColumn(-1)}
+                      className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <ChevronLeft size={14} /> A l'esquerra
+                    </button>
+                    <button
+                      type="button"
+                      disabled={columnIndex >= columnCount - 1}
+                      onClick={() => onMoveColumn(1)}
+                      className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      A la dreta <ChevronRight size={14} />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">A l'ordinador també pots arrossegar la capçalera de la columna.</p>
+                  {hasManualOrder && onResetOrder && (
+                    <button
+                      type="button"
+                      onClick={onResetOrder}
+                      className="mt-1 text-xs font-semibold text-sky-700 hover:underline cursor-pointer"
+                    >
+                      Tornar a l'ordre per data
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <form onSubmit={handleBulkSubmit} className="space-y-4">

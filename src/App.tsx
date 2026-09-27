@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { nativeDb, useNativeLiveQuery } from './db/native-db';
+import { sortActivityColumns } from './services/activities/column-order';
 import { seedCompleteDemoData, DEMO_GROUP_ID } from './db/demo-data';
 import { ensureActivityCodes, saveGrade } from './db/operations';
 import { Group, Student, Activity, Grade } from './types/models';
@@ -313,7 +314,8 @@ const AppInner: React.FC = () => {
   const activities = useNativeLiveQuery(async () => {
     if (!selectedGroupId) return [];
     const list = await nativeDb.queryByIndex<Activity>('activities', 'groupId', selectedGroupId);
-    return list.filter(a => !a.isDeleted).sort((a, b) => a.date.localeCompare(b.date));
+    // Ordre de columnes: el que hagi triat el docent o, si no, per data i codi
+    return sortActivityColumns(list.filter(a => !a.isDeleted));
   }, [selectedGroupId]) || [];
 
   const grades = useNativeLiveQuery(async () => {

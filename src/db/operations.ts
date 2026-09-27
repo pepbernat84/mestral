@@ -8,6 +8,7 @@ import { Group, Student, Activity, Grade, GradeValue, EducationStage, GradingMod
 import { GestibParsedStudent } from '../types/gestib';
 import { nextActivityCode, activitiesNeedingCode } from '../services/calculations/activity-codes';
 import { gradeCellKey } from '../services/gdrive/grade-dedupe';
+import { sortActivityColumns } from '../services/activities/column-order';
 
 // Helper for standard ISO timestamps
 const nowISO = () => new Date().toISOString();
@@ -167,7 +168,7 @@ export async function ensureActivityCodes(groupId: string): Promise<number> {
 
 export async function getGroupActivities(groupId: string): Promise<Activity[]> {
   const list = await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId);
-  return list.filter(a => !a.isDeleted).sort((a, b) => a.date.localeCompare(b.date));
+  return sortActivityColumns(list.filter(a => !a.isDeleted));
 }
 
 // ==========================================

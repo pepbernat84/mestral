@@ -179,6 +179,8 @@ export const activitySchema = baseEntitySchema.extend({
   // Codi estable de fórmula ('A1', 'A2'...). Si no es declara aquí, restaurar una
   // còpia el buidaria i totes les fórmules del grup passarien a apuntar a una altra banda.
   code:           z.string().max(16).optional(),
+  // Ordre de la columna triat pel docent (arrossegant). Opcional: sense, va per data.
+  position:       z.number().optional(),
 });
 
 // Grade value: polymorphic union

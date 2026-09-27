@@ -267,3 +267,12 @@ test('cada exportació genera sal i IV nous', async () => {
   assert.notEqual(a.iv, b.iv);
   assert.notEqual(a.ciphertext, b.ciphertext, 'mateix contingut, xifrats diferents');
 });
+
+// Ordre manual de les columnes (v1.10): camp nou opcional que s'ha de conservar
+const withPosition = validateBackupPayload({
+  ...payload, data: { ...payload.data, activities: [{ ...payload.data.activities[0], position: 3 }] },
+});
+check("l'ordre de les columnes (position) es conserva a la còpia",
+  withPosition.success && withPosition.data.data.activities[0].position === 3);
+check("una còpia sense ordre de columnes continua sent vàlida",
+  validateBackupPayload(payload).success && (validateBackupPayload(payload) as any).data.data.activities[0].position === undefined);

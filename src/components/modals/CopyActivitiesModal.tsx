@@ -11,6 +11,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Clipboard, AlertTriangle } from '../icons/Icons';
 import { Activity, Group } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
+import { sortActivityColumns } from '../../services/activities/column-order';
 import { copyableActivities, isLikelyDuplicate, planActivityCopy } from '../../services/activities/copy-activities';
 
 interface CopyActivitiesModalProps {
@@ -78,7 +79,7 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
   }, [isOpen, targetId]);
 
   const copyable = useMemo(
-    () => copyableActivities(sourceActivities ?? []).sort((a, b) => a.date.localeCompare(b.date)),
+    () => sortActivityColumns(copyableActivities(sourceActivities ?? [])),
     [sourceActivities]
   );
 
