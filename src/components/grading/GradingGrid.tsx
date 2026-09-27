@@ -7,7 +7,7 @@ import { formatNota } from '../../services/calculations/format';
  */
 
 import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
-import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, Armchair, Calendar, BarChart2, ChevronDown } from '../icons/Icons';
+import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, ChevronDown } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
@@ -24,6 +24,7 @@ import { ActivityActionsModal } from '../modals/ActivityActionsModal';
 import { ObservationsView } from '../observations/ObservationsView';
 import { AttendanceView } from '../attendance/AttendanceView';
 import { SubjectSummaryView } from './summary/SubjectSummaryView';
+import { ViewModeMenu } from './ViewModeMenu';
 import { StudentCardView } from './mobile/StudentCardView';
 import { SeatingChart } from '../seating/SeatingChart';
 import { SeatingChartConfig } from '../../types/models';
@@ -43,7 +44,6 @@ interface GradingGridProps {
   grades: Grade[];
   onAddActivity: () => void;
   userEmail?: string;
-  onOpenCooperativeGroups?: () => void;
   onOpenGestibImport?: () => void;
   /** Obre l'editor de matèries de la classe (Ajustos de la classe). */
   onManageSubjects?: () => void;
@@ -61,7 +61,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   grades,
   onAddActivity,
   userEmail,
-  onOpenCooperativeGroups,
   onOpenGestibImport,
   onManageSubjects,
   topCollapsed = false,
@@ -552,46 +551,46 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             <button
               type="button"
               onClick={() => setSelectedTerm('ALL')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                 selectedTerm === 'ALL'
                   ? 'bg-white text-sky-900 shadow-2xs border border-sky-100'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Tots els Trimestres ({activities.length})
+              Tot el curs ({activities.length})
             </button>
             <button
               type="button"
               onClick={() => setSelectedTerm('T1')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                 selectedTerm === 'T1'
                   ? 'bg-white text-sky-900 shadow-2xs border border-sky-100'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              1r Trimestre (T1)
+              1r trim.
             </button>
             <button
               type="button"
               onClick={() => setSelectedTerm('T2')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                 selectedTerm === 'T2'
                   ? 'bg-white text-sky-900 shadow-2xs border border-sky-100'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              2n Trimestre (T2)
+              2n trim.
             </button>
             <button
               type="button"
               onClick={() => setSelectedTerm('T3')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                 selectedTerm === 'T3'
                   ? 'bg-white text-sky-900 shadow-2xs border border-sky-100'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              3r Trimestre (T3)
+              3r trim.
             </button>
           </div>
 
@@ -609,7 +608,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               id="student-search-input"
-              placeholder="Cercar alumne/a... (Alt+F)"
+              placeholder="Cercar alumne (Alt+F)"
               className="text-xs pl-7 pr-6 py-1.5 bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white text-slate-800 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 outline-none w-36 sm:w-44 transition shadow-2xs font-medium placeholder:text-slate-500"
             />
             {searchQuery && (
@@ -625,125 +624,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           </div>
         </div>
 
-        {/* View Mode Toggle: Graella vs Fitxa d'Alumne vs Plànol */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => handleSetViewMode('GRID')}
-            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
-              viewMode === 'GRID'
-                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-            title="Graella de notes"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="3" y1="9" x2="21" y2="9"></line>
-              <line x1="3" y1="15" x2="21" y2="15"></line>
-              <line x1="9" y1="3" x2="9" y2="21"></line>
-              <line x1="15" y1="3" x2="15" y2="21"></line>
-            </svg>
-            <span className="hidden md:inline">Graella</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSetViewMode('CARDS')}
-            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
-              viewMode === 'CARDS'
-                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-            title="Vista de Fitxa d'Alumne (Ideal per a Mòbil)"
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Fitxa Alumne</span>
-            <span className="sm:hidden">Fitxa</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSetViewMode('SEATING')}
-            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
-              viewMode === 'SEATING'
-                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-            title="Vista de Plànol de l'Aula (Distribució física de taules)"
-          >
-            <Armchair className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Plànol Aula</span>
-            <span className="sm:hidden">Plànol</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSetViewMode('OBSERVATIONS')}
-            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
-              viewMode === 'OBSERVATIONS'
-                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-            title="Diari d'aula i observacions (Alt+M per canviar de vista)"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Diari d'aula</span>
-            <span className="sm:hidden">Diari</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSetViewMode('ATTENDANCE')}
-            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
-              viewMode === 'ATTENDANCE'
-                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-            title="Control d'assistència"
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Assistència</span>
-            <span className="sm:hidden">Llista</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSetViewMode('SUBJECTS')}
-            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer touch-manipulation ${
-              viewMode === 'SUBJECTS'
-                ? 'bg-white text-sky-950 shadow-2xs border border-sky-200/80'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-            title="Nota final per àrea i trimestre (la que va al GestIB)"
-          >
-            <BarChart2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Per àrea</span>
-            <span className="sm:hidden">Àrees</span>
-          </button>
-        </div>
-
-        {/* Right: Actions (Report cards button and Weight summary) */}
-        <div className="flex items-center space-x-3">
-
-          {onOpenCooperativeGroups && (
-            <button
-              type="button"
-              data-testid="open-coop-groups-btn"
-              onClick={onOpenCooperativeGroups}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200/80 rounded-xl text-xs font-bold shadow-2xs transition cursor-pointer touch-manipulation"
-              title="Generador de Grups de Treball Cooperatiu, rols i avaluació d'equip"
-            >
-              <Users className="w-3.5 h-3.5 text-sky-600" />
-              <span className="hidden sm:inline">Equips Cooperatius</span>
-              <span className="sm:hidden">Equips</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setReportModalStudentId('ALL')}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shadow-2xs transition"
-            title="Generar butlletins i informes d'avaluació en PDF per a les famílies"
-          >
-            <FileText className="w-3.5 h-3.5 text-slate-500" />
-            <span>Butlletins per a famílies</span>
-          </button>
+        {/* Dreta: vista (desplegable) i plegar. Equips i Butlletins ja són a la barra lateral. */}
+        <div className="flex items-center gap-2 shrink-0">
+          <ViewModeMenu value={viewMode} onChange={handleSetViewMode} />
 
           {onToggleTop && (
             <button

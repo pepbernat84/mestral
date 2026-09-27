@@ -902,7 +902,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Butlletins de Tota la Classe en Bloc:</span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Feu clic al botó <strong>"📄 Butlletins (PDF)"</strong> a la barra superior. L'aplicació genera
+                  Feu clic al botó <strong>"📄 Butlletins (PDF)"</strong> de la barra lateral. L'aplicació genera
                   els informes de tots els alumnes del grup preparats per enviar a la impressora o desar com un sol
                   PDF complet.
                 </p>

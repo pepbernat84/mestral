@@ -641,7 +641,6 @@ const AppInner: React.FC = () => {
                 grades={grades}
                 onAddActivity={() => setIsNewActivityModalOpen(true)}
                 userEmail={GoogleAuthService.getStoredUser()?.email}
-                onOpenCooperativeGroups={() => setIsCooperativeModalOpen(true)}
                 onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
                 onManageSubjects={() => { setGroupSettingsFocus('subjects'); setIsGroupSettingsOpen(true); }}
                 topCollapsed={isTopCollapsed}
