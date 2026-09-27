@@ -1,4 +1,4 @@
-# App de Mestral per a iPhone i iPad
+# App de Mestral per a iPhone, iPad i Mac
 
 L'app és **la mateixa web** empaquetada amb [Capacitor](https://capacitorjs.com):
 el codi de `src/` es compila a `dist/` i va dins l'app. El que canvia a l'app:
@@ -11,6 +11,7 @@ el codi de `src/` es compila a `dist/` i va dins l'app. El que canvia a l'app:
 | Guia en PDF, privadesa… | Pestanya nova | Safari dins l'app |
 | Afegir classes i rúbriques compartides | Selector de Google | S'obre mestral.online a Safari, es tria i es torna a l'app |
 | Actualitzacions | Automàtiques en minuts | Nova versió a l'App Store |
+| Mac | Qualsevol navegador | Mac amb xip d'Apple (M1 o posterior), la mateixa app |
 
 Fitxers: `capacitor.config.ts`, la carpeta `ios/` (projecte d'Xcode),
 `src/services/native/platform.ts`, `src/services/gdrive/native-auth.ts` i
@@ -95,6 +96,20 @@ També pots provar-la al simulador (tria un iPhone o iPad de la llista).
 - [ ] Guia en PDF i política de privadesa (s'obren a Safari).
 - [ ] iPad en horitzontal i vertical; iPhone amb la «illa» o el notch.
 
+### Al Mac
+
+La mateixa app funciona als **Mac amb xip d'Apple** (M1 o posterior, del
+2020 ençà) com a app «dissenyada per a iPad»: no cal cap altra compilació.
+Els Mac amb Intel no la poden instal·lar; poden continuar fent servir la web.
+
+Per provar-la al Mac mini: a dalt d'Xcode tria **My Mac (Designed for iPad)** i
+prem ▶︎. A més de la llista anterior, comprova:
+
+- [ ] Entrar amb Google (s'obre una finestra de Google) i que la sessió es mantingui.
+- [ ] Redimensionar la finestra i posar-la a pantalla completa.
+- [ ] Teclat: moure's per la graella, Alt+N, Alt+F, Alt+M.
+- [ ] Còpia de seguretat → *Desar a Fitxers* / Finder, i imprimir un butlletí.
+
 ## 6. TestFlight (provadors abans de publicar)
 
 1. A https://appstoreconnect.apple.com → *Apps* → **+** → *Nova app*:
@@ -111,6 +126,9 @@ També pots provar-la al simulador (tria un iPhone o iPad de la llista).
 A la fitxa de l'app, a App Store Connect:
 
 - **Categoria**: Educació. **Classificació d'edat**: 4+.
+- **Mac**: a *Pricing and Availability*, deixa marcat **«Make this app
+  available on Mac»** (*iPhone and iPad Apps on Apple Silicon Macs*). Els
+  docents la troben a l'App Store del Mac amb el mateix nom.
 - **Privadesa** (*App Privacy*): **«Data Not Collected»**. Mestral no envia
   cap dada al desenvolupador: tot queda al dispositiu i, si el docent ho
   activa, al seu propi Google Drive.

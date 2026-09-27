@@ -21,11 +21,11 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [ ] **Ethernet** al Mac mini: en connectar-lo, tornar a fixar la IP (`networksetup
       -setmanualwithdhcprouter "Ethernet" ...`) i actualitzar la regla de ports del router.
 
-## App d'iPhone i iPad (IOS.md)
+## App d'iPhone, iPad i Mac (IOS.md)
 
 - [ ] Registrar el Bundle ID `online.mestral.app` a Apple (IOS.md, pas 1).
 - [ ] Crear el client OAuth de tipus **iOS** a Google Cloud i passar el Client ID (pas 2).
-- [ ] Compilar i provar-la al dispositiu amb Xcode (passos 3-5, llista de proves).
+- [ ] Compilar i provar-la al dispositiu amb Xcode (passos 3-5, llista de proves), també al Mac («My Mac (Designed for iPad)»).
 - [ ] TestFlight i publicació (passos 6-7).
 
 ## A l'app (cal versió nova)
