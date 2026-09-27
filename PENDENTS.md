@@ -4,13 +4,10 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 ## Al Mac mini / Google (no cal codi)
 
-- [ ] **Selector de Google Drive** (imprescindible per a co-tutoria i rúbriques compartides):
-      activar *Google Picker API*, crear una *API key* restringida a `https://mestral.online/*`,
-      posar-la a `.env` com `VITE_GOOGLE_API_KEY=...` al Mac mini i recompilar. Passos a
-      DESPLEGAMENT.md §2.
+- [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
+      Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
-- [ ] **Desplegar l'última versió**: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
-      (inclou el text «app gratuïta» a «Quant a» i la pantalla d'accés).
+- [ ] **Desplegar l'última versió** (1.10.2): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
       qualsevol compte de Google hi pot entrar.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb

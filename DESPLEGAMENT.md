@@ -56,8 +56,13 @@ aquell compte. Un fitxer que un company comparteix (una classe, una rúbrica) no
 2. *APIs & Services → Credentials* → *Create credentials* → **API key**.
    Restringeix-la: *Application restrictions* → **Websites** → `https://mestral.online/*`;
    *API restrictions* → només **Google Picker API**.
-3. Afegeix-la al `.env` del servidor: `VITE_GOOGLE_API_KEY=...` i torna a compilar
-   (`docker compose up -d --build`).
+3. Posa-la a `.env.production` (a l'arrel del projecte, desat a GitHub):
+   `VITE_GOOGLE_API_KEY=...`, i torna a compilar (`docker compose up -d --build`).
+   Es pot desar al repositori perquè és una clau de navegador (acaba igualment dins
+   la pàgina) i està restringida al domini i a la Picker API. Si canvies de domini,
+   actualitza la restricció a Google Cloud.
+
+   **Ja fet per a mestral.online** (clau creada i a `.env.production`).
 
 Sense la clau, compartir continua funcionant; el que no funciona és que el
 company afegeixi la classe o la rúbrica al seu Mestral.
