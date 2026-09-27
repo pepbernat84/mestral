@@ -241,8 +241,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <p className="text-slate-600 text-[11px] leading-relaxed">
                   Al GestIB, obriu el llistat de <strong>fotos de l'alumnat</strong> del grup, imprimiu-lo i triau
                   <strong> «Desar com a PDF»</strong>. A Mestral, a <strong>Gestió d'Alumnat → «Fotos GestIB»</strong>, triau
-                  aquest PDF: cada foto s'assigna al seu alumne pel número d'expedient o pel nom, i ho podeu revisar
-                  abans de desar. El PDF es llegeix en aquest dispositiu i les fotos no es pugen mai al Google Drive.
+                  aquest PDF: Mestral proposa l'alumne de cada foto (pel número d'expedient o pel nom) i les validau
+                  una a una («És correcte» o Intro, un altre alumne, o «No desar»). Només es desen les validades. El PDF es llegeix en aquest dispositiu i les fotos no es pugen mai al Google Drive.
                 </p>
               </div>
 
