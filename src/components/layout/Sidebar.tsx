@@ -26,6 +26,7 @@ import {
   Armchair,
   Calendar,
   Cloud,
+  Clipboard,
 } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleUserInfo } from '../../services/gdrive/auth';
@@ -43,6 +44,8 @@ export interface SidebarProps {
   onOpenNewGroup: () => void;
   onOpenNewActivity: () => void;
   onOpenGestibImport: () => void;
+  /** Copiar activitats a una altra classe (només si n'hi ha 2 o més). */
+  onOpenCopyActivities?: () => void;
   onOpenRubricRepository: () => void;
   onOpenReportsModal: () => void;
   onOpenGroupSettings: () => void;
@@ -78,6 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenNewGroup,
   onOpenNewActivity,
   onOpenGestibImport,
+  onOpenCopyActivities,
   onOpenRubricRepository,
   onOpenReportsModal,
   onOpenGroupSettings,
@@ -412,6 +416,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <FileSpreadsheet size={16} className="shrink-0" />
               {!isCollapsed && <span>Importar GestIB</span>}
             </button>
+
+            {/* Copiar activitats a una altra classe */}
+            {currentGroup && onOpenCopyActivities && groups.length >= 2 && (
+              <button
+                type="button"
+                onClick={onOpenCopyActivities}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Copiar activitats d'aquesta classe a una altra"
+              >
+                <Clipboard size={16} className="text-slate-500 shrink-0" />
+                {!isCollapsed && <span>Copiar activitats</span>}
+              </button>
+            )}
 
             {/* Configuració del Grup */}
             {currentGroup && (

@@ -43,4 +43,4 @@ check('les matèries personalitzades que falten es proposen per afegir',
   plan.subjectsToAdd.map(s => s.code).join() === 'CUSTOM_ROBOT');
 check("remapFormula no toca funcions ni codis que no s'han copiat", remapFormula('MAX(A1, A9) * 2', new Map([['A1', 'A7']])) === 'MAX(A7, A9) * 2');
 check('detecta duplicats pel títol i el trimestre',
-  isLikelyDuplicate(act('Ja hi era ', 'A9'), target) && !isLikelyDuplicate(act('ja-hi-era', 'A9', { term: 'T2' }), target));
+  isLikelyDuplicate(act(' Ja-Hi-Era ', 'A9'), target) && !isLikelyDuplicate(act('ja-hi-era', 'A9', { term: 'T2' }), target));

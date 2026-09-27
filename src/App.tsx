@@ -17,6 +17,7 @@ import { GradingGrid } from './components/grading/GradingGrid';
 import { GestibImportModal } from './components/gestib/GestibImportModal';
 import { NewGroupModal } from './components/modals/NewGroupModal';
 import { NewActivityModal } from './components/modals/NewActivityModal';
+import { CopyActivitiesModal } from './components/modals/CopyActivitiesModal';
 import { ShareGroupModal } from './components/modals/ShareGroupModal';
 import { DriveClassesModal } from './components/sync/DriveClassesModal';
 import { findImportableDriveClasses } from './services/gdrive/drive-discovery';
@@ -163,6 +164,7 @@ const AppInner: React.FC = () => {
   const [isNewGroupModalOpen, setIsNewGroupModalOpen] = useState(false);
   const [isNewActivityModalOpen, setIsNewActivityModalOpen] = useState(false);
   const [isGestibImportModalOpen, setIsGestibImportModalOpen] = useState(false);
+  const [isCopyActivitiesOpen, setIsCopyActivitiesOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isDriveClassesOpen, setIsDriveClassesOpen] = useState(false);
   const driveCheckedForRef = useRef<string | null>(null);
@@ -455,6 +457,7 @@ const AppInner: React.FC = () => {
           onOpenNewGroup={() => setIsNewGroupModalOpen(true)}
           onOpenNewActivity={() => setIsNewActivityModalOpen(true)}
           onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
+          onOpenCopyActivities={() => setIsCopyActivitiesOpen(true)}
           onOpenRubricRepository={() => setIsRubricRepoOpen(true)}
           onOpenReportsModal={() => setIsReportsModalOpen(true)}
           onOpenGroupSettings={() => setIsGroupSettingsOpen(true)}
@@ -687,6 +690,22 @@ const AppInner: React.FC = () => {
             existingActivities={activities}
             onCreated={() => {
               success('Activitat creada', 'La nova activitat d\'avaluació s\'ha afegit correctament.');
+            }}
+          />
+
+          <CopyActivitiesModal
+            isOpen={isCopyActivitiesOpen}
+            onClose={() => setIsCopyActivitiesOpen(false)}
+            sourceGroup={currentGroup}
+            groups={groups}
+            onCopied={(target, count) => {
+              toast({
+                variant: 'success',
+                title: count === 1 ? 'S\'ha copiat 1 activitat' : `S'han copiat ${count} activitats`,
+                description: `A ${target.name}.`,
+                durationMs: 10_000,
+                action: { label: `Anar a ${target.name}`, onClick: () => setSelectedGroupId(target.id) },
+              });
             }}
           />
 
