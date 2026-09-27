@@ -236,6 +236,16 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </p>
               </div>
 
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Fotos de l'alumnat des del GestIB</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Al GestIB, obriu el llistat de <strong>fotos de l'alumnat</strong> del grup, imprimiu-lo i triau
+                  <strong> «Desar com a PDF»</strong>. A Mestral, a <strong>Gestió d'Alumnat → «Fotos GestIB»</strong>, triau
+                  aquest PDF: cada foto s'assigna al seu alumne pel número d'expedient o pel nom, i ho podeu revisar
+                  abans de desar. El PDF es llegeix en aquest dispositiu i les fotos no es pugen mai al Google Drive.
+                </p>
+              </div>
+
               <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-2">
                 <span className="font-bold text-emerald-950 text-xs flex items-center space-x-1.5">
                   <Sparkles className="w-4 h-4 text-emerald-700" />

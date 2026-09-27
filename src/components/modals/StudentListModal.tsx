@@ -4,7 +4,8 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
-import { X, Check, Plus, Trash2, Edit, Users } from '../icons/Icons';
+import { X, Check, Plus, Trash2, Edit, Users, Camera } from '../icons/Icons';
+import { GestibPhotoImportModal } from '../gestib/GestibPhotoImportModal';
 import { v4 as uuidv4 } from 'uuid';
 
 interface StudentListModalProps {
@@ -24,6 +25,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
   const [firstSurname, setFirstSurname] = useState('');
   const [secondSurname, setSecondSurname] = useState('');
   const [gestibId, setGestibId] = useState('');
+  const [isPhotoImportOpen, setIsPhotoImportOpen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -132,6 +134,17 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
           <div className="w-1/2 border-r border-slate-100 flex flex-col bg-slate-50">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-white">
               <span className="text-sm font-semibold text-slate-600">{students.length} alumnes</span>
+              <div className="flex items-center gap-1.5">
+              {students.length > 0 && (
+                <button
+                  onClick={() => setIsPhotoImportOpen(true)}
+                  className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer shadow-2xs"
+                  title="Importar les fotos de l'alumnat des del PDF del GestIB"
+                >
+                  <Camera size={14} />
+                  <span>Fotos GestIB</span>
+                </button>
+              )}
               <button
                 onClick={handleAddNewClick}
                 className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition cursor-pointer shadow-2xs"
@@ -139,6 +152,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                 <Plus size={14} />
                 <span>Nou Alumne</span>
               </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {[...students].sort((a, b) => a.fullName.localeCompare(b.fullName, 'ca')).map(st => (
@@ -245,6 +259,12 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
           </div>
         </div>
       </div>
+      <GestibPhotoImportModal
+        isOpen={isPhotoImportOpen}
+        onClose={() => setIsPhotoImportOpen(false)}
+        students={students}
+        onImported={count => success(count === 1 ? 'Foto importada' : `${count} fotos importades`, "Ja surten a la graella i a la fitxa de cada alumne.")}
+      />
     </ModalOverlay>
   );
 };
