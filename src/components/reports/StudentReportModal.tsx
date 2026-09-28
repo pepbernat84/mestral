@@ -42,6 +42,9 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   // El butlletí per a famílies porta la nota per àrea; el detall d'activitats
   // (amb dates i fórmules) és opcional, per a la reunió amb la família.
   const [includeDetail, setIncludeDetail] = useState(false);
+  // Les observacions de les rúbriques poden ser notes internes del docent:
+  // només surten al butlletí si es demana expressament.
+  const [includeFeedback, setIncludeFeedback] = useState(false);
   const [savingCommentFor, setSavingCommentFor] = useState<string | null>(null);
 
   const saveReportComment = async (student: Student, text: string) => {
@@ -208,6 +211,12 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
               <input type="checkbox" checked={includeDetail} onChange={e => setIncludeDetail(e.target.checked)} />
               Incloure el detall d'activitats
             </label>
+            {includeDetail && (
+              <label className="mt-1 ml-5 flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer">
+                <input type="checkbox" checked={includeFeedback} onChange={e => setIncludeFeedback(e.target.checked)} />
+                I les observacions de les rúbriques
+              </label>
+            )}
           </div>
         </div>
 
@@ -319,12 +328,15 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                             .filter(act => act.evaluationType !== 'ATTENDANCE')
                             .map(act => {
                               const sub = getSubjectInfo(act.subject);
-                              const val = gradeMap.get(`${student.id}_${act.id}`)?.value;
+                              const gradeRec = gradeMap.get(`${student.id}_${act.id}`);
+                              const val = gradeRec?.value;
+                              const note = includeFeedback ? gradeRec?.feedback?.trim() : undefined;
                               const calc = act.evaluationType === 'CALCULATED' ? evaluateStudentCalculation(student.id, act) : null;
                               // Activitats sense nota: no surten al butlletí (un guió no diu res a la família).
                               if (!val && (calc === null || calc.score === null)) return null;
                               return (
-                                <tr key={act.id}>
+                                <React.Fragment key={act.id}>
+                                <tr>
                                   <td className="p-2.5 text-slate-700">{sub.shortLabel}</td>
                                   <td className="p-2.5 font-medium text-slate-900">{act.title}</td>
                                   <td className="p-2.5 text-center text-slate-500">{formatDate(act.date)}</td>
@@ -339,6 +351,14 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                     {val?.type === 'RUBRIC' && `${formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)} (${Math.round(val.percentage)} %)`}
                                   </td>
                                 </tr>
+                                {note && (
+                                  // Sense la línia divisòria: l'observació és de l'activitat de dalt
+                                  <tr style={{ borderTopWidth: 0 }}>
+                                    <td />
+                                    <td colSpan={3} className="px-2.5 pb-2.5 pt-0 text-slate-600 italic whitespace-pre-line">{note}</td>
+                                  </tr>
+                                )}
+                                </React.Fragment>
                               );
                             })}
                         </tbody>

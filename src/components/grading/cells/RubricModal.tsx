@@ -17,8 +17,14 @@ interface RubricModalProps {
   activityTitle: string;
   criteria: RubricCriterionConfig[];
   currentGrade: RubricGradeValue | null;
-  onSave: (val: RubricGradeValue | null) => void;
+  /** Observació desada amb la nota (camp `feedback` de Grade). */
+  currentFeedback?: string;
+  /** `feedback`: observació del docent (buida = cap). */
+  onSave: (val: RubricGradeValue | null, feedback: string) => void;
 }
+
+/** Límit de l'esquema de còpies de seguretat (backup-schema.ts). */
+const FEEDBACK_MAX = 1000;
 
 const DEFAULT_CRITERIA: RubricCriterionConfig[] = [
   {
@@ -63,6 +69,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
   activityTitle,
   criteria = DEFAULT_CRITERIA,
   currentGrade,
+  currentFeedback,
   onSave,
 }) => {
   const activeCriteria = criteria.length > 0 ? criteria : DEFAULT_CRITERIA;
@@ -70,6 +77,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
   const [selectedCriteria, setSelectedCriteria] = useState<Record<string, RubricCriterionScore>>(
     currentGrade?.criteria || {}
   );
+  const [feedback, setFeedback] = useState(currentFeedback ?? '');
 
   if (!isOpen) return null;
 
@@ -121,12 +129,13 @@ export const RubricModal: React.FC<RubricModalProps> = ({
       maxTotalScore: Math.round(maxTotalScore * 10) / 10,
       percentage,
     };
-    onSave(rubricValue);
+    onSave(rubricValue, feedback.trim());
     onClose();
   };
 
+  // Esborrar la rúbrica també n'esborra l'observació
   const handleClear = () => {
-    onSave(null);
+    onSave(null, '');
     onClose();
   };
 
@@ -196,6 +205,25 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               </div>
             );
           })}
+        </div>
+
+        {/* Observació del docent sobre aquesta avaluació */}
+        <div className="px-6 py-3 border-t border-slate-200 bg-white">
+          <label className="block">
+            <span className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+              <span>Observació <span className="font-normal text-slate-500">(opcional)</span></span>
+              {feedback.length > FEEDBACK_MAX * 0.8 && (
+                <span className="font-normal text-slate-500 tabular-nums">{feedback.length}/{FEEDBACK_MAX}</span>
+              )}
+            </span>
+            <textarea
+              value={feedback}
+              onChange={e => setFeedback(e.target.value.slice(0, FEEDBACK_MAX))}
+              rows={2}
+              placeholder={`Què ha fet bé ${studentName.split(', ')[1] ?? studentName}, què ha de millorar…`}
+              className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 resize-y"
+            />
+          </label>
         </div>
 
         {/* Footer */}

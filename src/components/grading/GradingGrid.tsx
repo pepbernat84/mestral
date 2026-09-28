@@ -302,24 +302,30 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     studentId: string,
     activityId: string,
     value: GradeValue | null,
-    isUndo = false
+    isUndo = false,
+    /** Observació (rúbriques). `undefined`: no la toquis. */
+    feedback?: string
   ) => {
     const key = `${studentId}_${activityId}`;
     const previousValue = resolveGradeValue(studentId, activityId) ?? null;
-    if (JSON.stringify(previousValue) === JSON.stringify(value)) return; // res a canviar
+    const previousFeedback = gradeMap.get(key)?.feedback ?? '';
+    const feedbackChanged = feedback !== undefined && feedback !== previousFeedback;
+    if (JSON.stringify(previousValue) === JSON.stringify(value) && !feedbackChanged) return; // res a canviar
 
     setSavingKeys(prev => new Set(prev).add(key));
     setOptimisticGrades(prev => new Map(prev).set(key, value));
     try {
-      await saveGrade(studentId, activityId, group.id, value, undefined, userEmail);
+      await saveGrade(studentId, activityId, group.id, value, feedback, userEmail);
       // «Desfer» només quan la nota s'esborra o se sobreescriu una d'existent:
       // en posar-ne una de nova ja hi ha el tick verd, i un avís per cada tecla
       // seria soroll.
       if (!isUndo && previousValue !== null) {
         toast({
           variant: 'success',
-          title: value === null ? 'Nota esborrada' : 'Nota substituïda',
-          action: { label: 'Desfer', onClick: () => handleSaveGrade(studentId, activityId, previousValue, true) },
+          title: value === null ? 'Nota esborrada'
+            : JSON.stringify(previousValue) === JSON.stringify(value) ? 'Observació desada'
+            : 'Nota substituïda',
+          action: { label: 'Desfer', onClick: () => handleSaveGrade(studentId, activityId, previousValue, true, feedback !== undefined ? previousFeedback : undefined) },
           key: 'grade-undo', // un sol avís encara que es canviïn diverses notes seguides
         });
       }
@@ -1037,6 +1043,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                                     {formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)}
                                   </span>
                                   <span className="text-[10px] font-semibold text-sky-700">{val.percentage}%</span>
+                                  {grade?.feedback && (
+                                    <svg
+                                      className="w-3 h-3 text-sky-600 self-center shrink-0"
+                                      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                                      role="img" aria-label={`Observació: ${grade.feedback}`}
+                                    >
+                                      <title>{`Observació: ${grade.feedback}`}</title>
+                                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                    </svg>
+                                  )}
                                 </span>
                               ) : (
                                 <span className="text-slate-400 text-xs hover:text-sky-700 font-medium">
@@ -1203,11 +1219,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 ? activeRubricModal.currentGrade.value
                 : null
             }
-            onSave={newVal => {
+            currentFeedback={activeRubricModal.currentGrade?.feedback}
+            onSave={(newVal, feedback) => {
               handleSaveGrade(
                 activeRubricModal.student.id,
                 activeRubricModal.activity.id,
-                newVal
+                newVal,
+                false,
+                feedback
               );
             }}
           />
