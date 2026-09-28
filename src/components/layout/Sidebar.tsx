@@ -322,8 +322,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {!isCollapsed && <span>Assistència</span>}
             </button>
 
-            {/* Equips Cooperatius */}
-            {onOpenCooperativeGroups && (
+            {/* Equips Cooperatius (i la resta d'eines d'una classe: només si n'hi ha una) */}
+            {onOpenCooperativeGroups && currentGroup && (
               <button
                 type="button"
                 onClick={onOpenCooperativeGroups}
@@ -351,17 +351,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
 
             {/* Butlletins PDF */}
-            <button
-              type="button"
-              onClick={onOpenReportsModal}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800/60 ${
-                isCollapsed ? 'justify-center px-0' : ''
-              }`}
-              title="Generar Butlletins d'Avaluació per a Famílies (PDF)"
-            >
-              <FileText size={18} className="shrink-0" />
-              {!isCollapsed && <span>Butlletins (PDF)</span>}
-            </button>
+            {currentGroup && (
+              <button
+                type="button"
+                onClick={onOpenReportsModal}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800/60 ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Generar Butlletins d'Avaluació per a Famílies (PDF)"
+              >
+                <FileText size={18} className="shrink-0" />
+                {!isCollapsed && <span>Butlletins (PDF)</span>}
+              </button>
+            )}
           </nav>
         </div>
 
@@ -392,30 +394,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <nav className="space-y-1">
             {/* Alumnat / Gestió */}
-            <button
-              type="button"
-              onClick={onOpenStudentList}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
-                isCollapsed ? 'justify-center px-0' : ''
-              }`}
-              title="Llistat i Gestió d'Alumnat"
-            >
-              <Users size={16} className="text-slate-500 shrink-0" />
-              {!isCollapsed && <span>Gestió d'Alumnat</span>}
-            </button>
+            {currentGroup && (
+              <button
+                type="button"
+                onClick={onOpenStudentList}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Llistat i Gestió d'Alumnat"
+              >
+                <Users size={16} className="text-slate-500 shrink-0" />
+                {!isCollapsed && <span>Gestió d'Alumnat</span>}
+              </button>
+            )}
 
             {/* Importar GestIB */}
-            <button
-              type="button"
-              onClick={onOpenGestibImport}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
-                isCollapsed ? 'justify-center px-0' : ''
-              }`}
-              title="Importar alumnes des de GestIB (CSV/Text)"
-            >
-              <FileSpreadsheet size={16} className="shrink-0" />
-              {!isCollapsed && <span>Importar GestIB</span>}
-            </button>
+            {currentGroup && (
+              <button
+                type="button"
+                onClick={onOpenGestibImport}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Importar alumnes des de GestIB (CSV/Text)"
+              >
+                <FileSpreadsheet size={16} className="shrink-0" />
+                {!isCollapsed && <span>Importar GestIB</span>}
+              </button>
+            )}
 
             {/* Copiar activitats a una altra classe */}
             {currentGroup && onOpenCopyActivities && groups.length >= 2 && (

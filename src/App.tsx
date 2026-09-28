@@ -667,6 +667,17 @@ const AppInner: React.FC = () => {
       />
 
 
+      {/* Classes al Drive: FORA del bloc de sota. S'obre sobretot quan encara no
+          hi ha cap classe (dispositiu nou), i dins el bloc no es mostrava mai. */}
+      <DriveClassesModal
+        isOpen={isDriveClassesOpen}
+        onClose={() => setIsDriveClassesOpen(false)}
+        onImported={ids => {
+          if (ids.length > 0) setSelectedGroupId(ids[0]);
+          success(ids.length === 1 ? 'Classe importada del Drive' : `${ids.length} classes importades del Drive`, 'A partir d\'ara es mantenen sincronitzades.');
+        }}
+      />
+
       {/* Modals */}
       {selectedGroupId && currentGroup && (
         <>
@@ -710,14 +721,6 @@ const AppInner: React.FC = () => {
             }}
           />
 
-          <DriveClassesModal
-            isOpen={isDriveClassesOpen}
-            onClose={() => setIsDriveClassesOpen(false)}
-            onImported={ids => {
-              if (ids.length > 0) setSelectedGroupId(ids[0]);
-              success(ids.length === 1 ? 'Classe importada del Drive' : `${ids.length} classes importades del Drive`, 'A partir d\'ara es mantenen sincronitzades.');
-            }}
-          />
           <ShareGroupModal
             isOpen={isShareModalOpen}
             onClose={() => setIsShareModalOpen(false)}
