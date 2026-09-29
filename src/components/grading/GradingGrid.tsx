@@ -742,8 +742,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         >
           <table className="w-full border-collapse text-xs">
             {/* Table Header */}
-            <thead>
-              <tr className="bg-slate-50/90 backdrop-blur-md text-slate-700 sticky top-0 z-30 border-b border-slate-200 grid" style={{ gridTemplateColumns }}>
+            {/* La capçalera sencera és la que queda fixa a dalt. Abans ho era la fila
+                (<tr>), però un element «sticky» no pot sortir del seu pare, i el <thead>
+                només fa l'alçada de la fila: en baixar, la capçalera se n'anava amb tot.
+                display:block, com el <tbody>, perquè funcioni igual a Safari (iPad). */}
+            <thead className="sticky top-0 z-30" style={{ display: 'block', width: 'fit-content', minWidth: '100%' }}>
+              <tr className="bg-slate-50/90 backdrop-blur-md text-slate-700 border-b border-slate-200 grid" style={{ gridTemplateColumns }}>
                 {/* Sticky Student Header */}
                 <th className="p-3 text-left font-bold sticky left-0 z-40 bg-slate-50 border-r border-slate-200 ">
                   <div className="flex items-center justify-between text-slate-600">
