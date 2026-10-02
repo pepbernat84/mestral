@@ -7,6 +7,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { QualitativeGradeValue, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption } from '../../../types/models';
 import { Check, Trash2 } from '../../icons/Icons';
+import { quickLevelForKey } from './quick-level';
 
 interface QualitativeCellProps {
   gradeValue: QualitativeGradeValue | null;
@@ -142,41 +143,14 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     const key = e.key.toUpperCase();
 
-    // Quick level assignment via numbers or initials (with auto-advance to next student)
-    if (key === '1' || key === 'E') {
+    // Assignació ràpida amb números (1, 2, 3… per ordre) o inicials, i passa a
+    // l'alumne següent. Amb l'escala oficial: E, N, S, A (AE, AN, AS, NA). Amb
+    // escales pròpies (p. ex. Sí / No / A vegades): la inicial de cada nivell.
+    const quick = quickLevelForKey(key, allowedLevels);
+    if (quick) {
       e.preventDefault();
-      const lvl = allowedLevels.find(l => l.code === 'AE');
-      if (lvl) {
-        handleSelect(lvl);
-        navigateNext('down');
-      }
-      return;
-    }
-    if (key === '2' || key === 'N') {
-      e.preventDefault();
-      const lvl = allowedLevels.find(l => l.code === 'AN');
-      if (lvl) {
-        handleSelect(lvl);
-        navigateNext('down');
-      }
-      return;
-    }
-    if (key === '3' || key === 'S') {
-      e.preventDefault();
-      const lvl = allowedLevels.find(l => l.code === 'AS');
-      if (lvl) {
-        handleSelect(lvl);
-        navigateNext('down');
-      }
-      return;
-    }
-    if (key === '4' || key === 'A') {
-      e.preventDefault();
-      const lvl = allowedLevels.find(l => l.code === 'NA');
-      if (lvl) {
-        handleSelect(lvl);
-        navigateNext('down');
-      }
+      handleSelect(quick);
+      navigateNext('down');
       return;
     }
     if (e.key === 'Backspace' || e.key === 'Delete') {
@@ -252,7 +226,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         >
           <div className="px-2.5 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
             <span>Nivell d'Assoliment</span>
-            <span className="font-mono text-[11px] text-slate-500 font-medium">1..4</span>
+            <span className="font-mono text-[11px] text-slate-500 font-medium">1..{allowedLevels.length}</span>
           </div>
           {allowedLevels.map((lvl, idx) => (
             <button

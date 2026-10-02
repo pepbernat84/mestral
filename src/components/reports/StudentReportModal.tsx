@@ -346,7 +346,9 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                     {val?.type === 'QUALITATIVE' && (() => {
                                       const actLevels = act.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group);
                                       const matched = actLevels.find(l => l.code === val.level);
-                                      return `${val.level} · ${val.label || matched?.label || ''}`;
+                                      const name = val.label || matched?.label || '';
+                                      // Escales pròpies (Sí / No / A vegades): només el nom
+                                      return ['AE', 'AN', 'AS', 'NA'].includes(val.level) ? `${val.level} · ${name}` : (name || val.level);
                                     })()}
                                     {val?.type === 'RUBRIC' && `${formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)} (${Math.round(val.percentage)} %)`}
                                   </td>

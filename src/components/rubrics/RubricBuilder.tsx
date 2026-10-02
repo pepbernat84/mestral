@@ -4,11 +4,21 @@
  */
 
 import React, { useState } from 'react';
-import { requestText } from '../common/ConfirmDialog';
+import { requestText, requestConfirm } from '../common/ConfirmDialog';
 import { Plus, Trash2, Award, Check, BookOpen, Save } from '../icons/Icons';
 import { RubricCriterionConfig, RubricTemplate } from '../../types/models';
 import { RubricRepositoryModal } from './RubricRepositoryModal';
 import { nativeDb } from '../../db/native-db';
+import {
+  blankCriterion,
+  blankRubric,
+  rubricLevelCount,
+  rubricHasContent,
+  levelsToDropHaveContent,
+  resizeRubricLevels,
+  MIN_RUBRIC_LEVELS,
+  MAX_RUBRIC_LEVELS,
+} from '../../services/rubrics/rubric-levels';
 
 interface RubricBuilderProps {
   criteria: RubricCriterionConfig[];
@@ -22,21 +32,42 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
   const [isRepoModalOpen, setIsRepoModalOpen] = useState<boolean>(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
+  const levelCount = rubricLevelCount(criteria);
+
+  // Criteri nou: en blanc i amb els mateixos nivells que la resta
   const handleAddCriterion = () => {
-    const newCrit: RubricCriterionConfig = {
-      id: 'crit-' + Math.random().toString(36).substring(2, 9),
-      title: 'Nou Criteri d\'Avaluació',
-      weight: 1,
-      levels: [
-        { title: 'Excel·lent (4p)', points: 4, description: 'Demostra un domini complet del criteri.' },
-        { title: 'Notable (3p)', points: 3, description: 'Assoleix la major part dels aspectes del criteri.' },
-        { title: 'Satisfactori (2p)', points: 2, description: 'Assoleix els aspectes bàsics amb suport.' },
-        { title: 'No Assolit (1p)', points: 1, description: 'Presenta mancances significatives.' },
-      ],
-    };
-    const updated = [...criteria, newCrit];
+    const updated = [...criteria, blankCriterion(levelCount)];
     onChange(updated);
     setActiveCriterionIndex(updated.length - 1);
+  };
+
+  const handleLevelCountChange = async (n: number) => {
+    if (n === levelCount) return;
+    if (n < levelCount && levelsToDropHaveContent(criteria, n)) {
+      const ok = await requestConfirm({
+        title: `Passar a ${n} nivells?`,
+        message: `Es perdrà el que hagis escrit als últims ${levelCount - n === 1 ? 'nivell' : `${levelCount - n} nivells`} de cada criteri.`,
+        confirmLabel: `Passar a ${n} nivells`,
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    onChange(resizeRubricLevels(criteria, n));
+  };
+
+  // Començar de zero: un sol criteri en blanc, amb els mateixos nivells
+  const handleClearRubric = async () => {
+    if (rubricHasContent(criteria) || criteria.length > 1) {
+      const ok = await requestConfirm({
+        title: 'Netejar la rúbrica?',
+        message: "S'esborraran tots els criteris i els textos dels nivells. Les rúbriques desades al banc no es toquen.",
+        confirmLabel: 'Netejar-ho tot',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    onChange(blankRubric(levelCount));
+    setActiveCriterionIndex(0);
   };
 
   const handleRemoveCriterion = (index: number) => {
@@ -116,7 +147,6 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
             onClick={() => setIsRepoModalOpen(true)}
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-2xs transition"
           >
-            <BookOpen className="w-3.5 h-3.5" />
             <BookOpen className="w-3.5 h-3.5" /><span>Obrir el banc de rúbriques</span>
           </button>
 
@@ -129,6 +159,38 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
             <Save className="w-3.5 h-3.5" /><span>Desar al banc</span>
           </button>
         </div>
+      </div>
+
+      {/* Nombre de nivells (columnes) i netejar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Nivells</span>
+          <div className="flex items-center bg-white border border-sky-200 rounded-xl p-0.5" role="radiogroup" aria-label="Nombre de nivells de la rúbrica">
+            {Array.from({ length: MAX_RUBRIC_LEVELS - MIN_RUBRIC_LEVELS + 1 }, (_, i) => MIN_RUBRIC_LEVELS + i).map(n => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={n === levelCount}
+                onClick={() => handleLevelCountChange(n)}
+                className={`w-8 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  n === levelCount ? 'bg-sky-700 text-white shadow-2xs' : 'text-slate-600 hover:bg-sky-50'
+                }`}
+                title={`Rúbrica de ${n} nivells`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleClearRubric}
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition cursor-pointer"
+          title="Esborrar tots els criteris i textos per començar de zero"
+        >
+          <Trash2 className="w-3.5 h-3.5" /> Netejar rúbrica
+        </button>
       </div>
 
       {saveSuccessMsg && (
@@ -151,7 +213,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
                 : 'bg-white text-slate-600 hover:bg-sky-100/60 border border-sky-100'
             }`}
           >
-            <span>{idx + 1}. {c.title.substring(0, 16)}{c.title.length > 16 ? '...' : ''}</span>
+            <span>{idx + 1}. {c.title.trim() ? `${c.title.substring(0, 16)}${c.title.length > 16 ? '…' : ''}` : 'Sense títol'}</span>
           </button>
         ))}
 
@@ -195,12 +257,15 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
             )}
           </div>
 
-          {/* 4 Performance Level Descriptors */}
+          {/* Nivells d'assoliment: tantes columnes com nivells */}
           <div>
             <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
               Nivells d'Assoliment i Descriptors
             </label>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+            <div
+              className="grid grid-cols-1 md:[grid-template-columns:repeat(var(--levels),minmax(0,1fr))] gap-2.5"
+              style={{ '--levels': currentCriterion.levels.length } as React.CSSProperties}
+            >
               {currentCriterion.levels.map((lvl, lIdx) => (
                 <div key={lIdx} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50 space-y-2 flex flex-col justify-between">
                   <div className="flex items-center justify-between">
@@ -208,7 +273,8 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
                       type="text"
                       value={lvl.title}
                       onChange={e => handleUpdateLevel(activeCriterionIndex, lIdx, 'title', e.target.value)}
-                      className="font-bold text-[11px] text-slate-800 bg-transparent border-b border-dashed border-slate-300 focus:border-sky-600 outline-none w-28"
+                      placeholder={lIdx === 0 ? 'Nivell més alt' : lIdx === currentCriterion.levels.length - 1 ? 'Nivell més baix' : `Nivell ${lIdx + 1}`}
+                      className="font-bold text-[11px] text-slate-800 bg-transparent border-b border-dashed border-slate-300 focus:border-sky-600 outline-none min-w-0 flex-1 mr-1 placeholder:font-normal placeholder:text-slate-400"
                     />
                     <div className="flex items-center space-x-1">
                       <input

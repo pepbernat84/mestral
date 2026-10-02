@@ -6,12 +6,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Plus, Hash, Tag, Award, Calculator, Trash2 } from '../icons/Icons';
+import { X, Plus, Hash, Tag, Award, Calculator, Trash2, CheckSquare } from '../icons/Icons';
 import { EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, Activity, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { createActivity } from '../../db/operations';
 import { AreaWeightsEditor } from './AreaWeightsEditor';
 import { withAreas } from '../../services/calculations/activity-areas';
-import { RubricBuilder, RUBRIC_PRESETS } from '../rubrics/RubricBuilder';
+import { RubricBuilder } from '../rubrics/RubricBuilder';
+import { blankRubric } from '../../services/rubrics/rubric-levels';
+import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
+import { YesNoConfigPanel } from './YesNoConfigPanel';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 
@@ -50,9 +53,11 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   const [formula, setFormula] = useState('');
   const [decimalPlaces, setDecimalPlaces] = useState<number>(2);
   const [rubricCriteria, setRubricCriteria] = useState<RubricCriterionConfig[]>(
-    JSON.parse(JSON.stringify(RUBRIC_PRESETS[0].criteria))
+    blankRubric()
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** «Sí / No / A vegades»: és una qualitativa amb aquests tres nivells. */
+  const [isYesNo, setIsYesNo] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -60,6 +65,8 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
       // (i la seva configuració) de l'activitat anterior i confonia el docent.
       setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))));
       setEvaluationType('NUMERIC');
+      setIsYesNo(false);
+      setRubricCriteria(blankRubric());
       setWeight(1);
       setExtraAreas([]);
       setAreaWeights({});
@@ -249,7 +256,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
           <div>
             <label className="block font-bold text-slate-700 mb-1.5">Tipus d'Avaluació</label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
               <button
                 type="button"
                 onClick={() => handleTypeChange('NUMERIC')}
@@ -268,9 +275,14 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
               <button
                 type="button"
-                onClick={() => handleTypeChange('QUALITATIVE')}
+                onClick={() => {
+                  // Qualitativa «normal»: si venia de Sí/No, torna al barem del grup
+                  if (evaluationType === 'QUALITATIVE' && isYesNo) setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))));
+                  setIsYesNo(false);
+                  handleTypeChange('QUALITATIVE');
+                }}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
-                  evaluationType === 'QUALITATIVE'
+                  evaluationType === 'QUALITATIVE' && !isYesNo
                     ? 'border-sky-500 bg-sky-50/70 text-sky-900 ring-2 ring-sky-400/30 font-bold'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
@@ -280,6 +292,26 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                   <span className="font-bold text-xs">Qualitativa</span>
                 </div>
                 <span className="text-[11px] text-slate-500">Nivells AE, AN, AS, NA</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isYesNoScale(qualitativeLevels)) setQualitativeLevels(yesNoLevels());
+                  setIsYesNo(true);
+                  handleTypeChange('QUALITATIVE');
+                }}
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
+                  evaluationType === 'QUALITATIVE' && isYesNo
+                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 ring-2 ring-emerald-400/30 font-bold'
+                    : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center space-x-1.5">
+                  <CheckSquare className="w-4 h-4 text-emerald-600" />
+                  <span className="font-bold text-xs">Sí / No</span>
+                </div>
+                <span className="text-[11px] text-slate-500">Sí, No o A vegades (p. ex. deures)</span>
               </button>
 
               <button
@@ -343,7 +375,10 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
           )}
 
           {/* Config panell quan QUALITATIVE seleccionat */}
-          {evaluationType === 'QUALITATIVE' && (
+          {evaluationType === 'QUALITATIVE' && isYesNo && (
+            <YesNoConfigPanel levels={qualitativeLevels} onChange={setQualitativeLevels} />
+          )}
+          {evaluationType === 'QUALITATIVE' && !isYesNo && (
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <div>

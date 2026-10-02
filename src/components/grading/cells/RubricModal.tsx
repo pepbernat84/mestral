@@ -170,7 +170,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               <div key={crit.id} className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-slate-800">
-                    {cIdx + 1}. {crit.title}
+                    {cIdx + 1}. {crit.title.trim() || `Criteri ${cIdx + 1}`}
                   </h4>
                   {selected && (
                     <span className="text-xs font-semibold text-sky-800 bg-sky-100 px-2.5 py-0.5 rounded-full">
@@ -179,7 +179,11 @@ export const RubricModal: React.FC<RubricModalProps> = ({
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                {/* Tantes columnes com nivells (3, 4, 5…) */}
+                <div
+                  className="grid grid-cols-1 md:[grid-template-columns:repeat(var(--levels),minmax(0,1fr))] gap-2"
+                  style={{ '--levels': crit.levels.length } as React.CSSProperties}
+                >
                   {crit.levels.map((lvl, lIdx) => {
                     const isSelected = selected?.selectedLevelIndex === lIdx;
                     return (
@@ -194,7 +198,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="font-bold text-xs">{lvl.title}</span>
+                          <span className="font-bold text-xs">{lvl.title.trim() || `${lvl.points} ${lvl.points === 1 ? 'punt' : 'punts'}`}</span>
                           {isSelected && <Check className="w-4 h-4 text-sky-700 shrink-0" />}
                         </div>
                         <p className="text-[11px] text-slate-600 leading-snug">{lvl.description}</p>

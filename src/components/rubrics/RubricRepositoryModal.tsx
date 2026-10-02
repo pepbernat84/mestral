@@ -477,8 +477,11 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                           </span>
                         </div>
 
-                        {/* Level Columns */}
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                        {/* Una columna per nivell (3, 4, 5…) */}
+                        <div
+                          className="grid grid-cols-1 md:[grid-template-columns:repeat(var(--levels),minmax(0,1fr))] gap-2"
+                          style={{ '--levels': crit.levels.length } as React.CSSProperties}
+                        >
                           {crit.levels.map((lvl, lIdx) => (
                             <div
                               key={lIdx}
