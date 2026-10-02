@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autoritzar Mestral · Administradors de centre</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #f8fafc; color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px; line-height: 1.6;
+    }
+    header { background: #0c2440; color: #fff; padding: 28px 16px; }
+    header .wrap { display: flex; align-items: center; gap: 12px; }
+    header img { width: 40px; height: 40px; }
+    header h1 { font-size: 1.15rem; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: #93c5fd; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+    main, main.wrap { padding: 32px 16px 48px; }
+    h2 { font-size: 1.05rem; margin: 32px 0 8px; color: #0c2440; }
+    p, li { margin: 0 0 10px; }
+    ul, ol { padding-left: 22px; }
+    .key {
+      background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 12px;
+      padding: 14px 16px; font-weight: 600; color: #0c4a6e;
+    }
+    .id {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; margin: 8px 0 14px;
+    }
+    .id code { font-size: 0.85rem; word-break: break-all; background: none; padding: 0; flex: 1 1 260px; }
+    .id button {
+      font: inherit; font-size: 0.8rem; font-weight: 700; color: #fff; background: #0369a1;
+      border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 6px 0 12px; }
+    th, td { text-align: left; border-bottom: 1px solid #e2e8f0; padding: 8px 6px; vertical-align: top; }
+    th { color: #475569; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .en { color: #64748b; font-size: 0.88em; }
+    footer { border-top: 1px solid #e2e8f0; padding: 20px 16px; font-size: 0.8rem; color: #64748b; text-align: center; }
+    a { color: #0369a1; }
+    code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <img src="./favicon.svg" alt="">
+      <div>
+        <h1>Autoritzar Mestral al vostre centre</h1>
+        <p>Per a administradors de Google Workspace for Education · <a href="./" style="color:#93c5fd">mestral.online</a></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="key">
+      Si el vostre domini bloqueja les aplicacions de tercers no configurades, els docents veuen
+      «Accés bloquejat» en entrar a Mestral amb el compte del centre. Autoritzar-la són dos minuts a la
+      consola d'administració i serveix per a tot el professorat.
+    </p>
+
+    <h2>Què és Mestral</h2>
+    <p>
+      Un quadern d'avaluació gratuït per a docents (notes, rúbriques, assistència, butlletins).
+      Funciona al navegador: les dades de l'alumnat es desen al dispositiu del docent i, si ell ho activa,
+      al seu propi Google Drive. <strong>No hi ha cap servidor de Mestral que rebi dades de l'alumnat.</strong>
+    </p>
+
+    <h2>Pas a pas</h2>
+    <ol>
+      <li>Entreu a <a href="https://admin.google.com" rel="noopener">admin.google.com</a> amb un compte d'administrador.</li>
+      <li><strong>Seguretat → Accés i control de dades → Controls de l'API</strong>
+        <span class="en">(Security → Access and data control → API controls)</span>.</li>
+      <li><strong>Gestiona l'accés d'aplicacions de tercers</strong> <span class="en">(Manage Third-Party App Access)</span>
+        → <strong>Configura una aplicació nova</strong> <span class="en">(Configure new app)</span>
+        → cerca per <strong>identificador de client OAuth</strong> <span class="en">(OAuth App Name or Client ID)</span>:
+        <div class="id">
+          <code id="client-id">1090189907149-k71bd6ur8catooqbktn3kidqlbsms7ju.apps.googleusercontent.com</code>
+          <button type="button" data-copy="client-id">Copiar</button>
+        </div>
+      </li>
+      <li>Trieu a qui s'aplica. Recomanat: <strong>només la unitat organitzativa del professorat</strong>
+        (l'alumnat no l'ha de fer servir).</li>
+      <li>Accés: <strong>De confiança</strong> <span class="en">(Trusted)</span>. Deseu.</li>
+    </ol>
+    <p>El canvi sol ser efectiu en pocs minuts (Google indica que pot tardar fins a 24 hores).</p>
+    <p>
+      <strong>App d'iPhone i iPad.</strong> Quan es publiqui l'app a l'App Store tindrà un identificador propi,
+      que caldrà afegir igual. L'indicarem en aquesta pàgina.
+    </p>
+
+    <h2>Quins permisos demana</h2>
+    <table>
+      <thead><tr><th>Permís</th><th>Per a què</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>drive.file</code></td>
+          <td>Desar i llegir <strong>només els fitxers que crea Mestral</strong> (un per classe, a la carpeta «Mestral»
+            del Drive del docent), o els que el docent tria expressament amb el selector de Google.
+            No pot veure ni modificar cap altre fitxer del Drive. Google el classifica com a permís no sensible.</td>
+        </tr>
+        <tr>
+          <td><code>userinfo.email</code>, <code>userinfo.profile</code></td>
+          <td>Saber qui ha iniciat la sessió (correu i nom), per mostrar-ho i per identificar els canvis
+            quan dos docents comparteixen una classe.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>No demana accés a Gmail, Classroom, Calendari, contactes ni a la resta del Drive.</p>
+
+    <h2>Dades i privadesa</h2>
+    <ul>
+      <li>Les dades de l'alumnat (noms, notes, observacions) es desen al navegador del docent (IndexedDB).</li>
+      <li>Si el docent activa la sincronització, es desa una còpia al <strong>seu</strong> Drive. Si comparteix una
+        classe amb un altre docent, ho fa amb els permisos normals de Drive.</li>
+      <li>Les <strong>fotos de l'alumnat no es pugen mai</strong> a Drive: es queden al dispositiu.</li>
+      <li>El servidor de mestral.online només serveix els fitxers de l'aplicació; no rep dades d'alumnat.</li>
+      <li>Les còpies de seguretat que exporta el docent van xifrades amb una contrasenya seva (AES-256-GCM).</li>
+    </ul>
+    <p>Més detall a la <a href="./privacitat.html">política de privadesa</a> i a les <a href="./condicions.html">condicions del servei</a>.</p>
+
+    <h2>Si no voleu autoritzar-la</h2>
+    <p>
+      Els docents poden fer servir Mestral en <strong>mode local</strong>, sense iniciar sessió: funciona igual, però
+      sense sincronització amb Drive (fan còpies de seguretat manuals).
+    </p>
+
+    <h2>Contacte</h2>
+    <p>Dubtes o informació addicional per a la vostra avaluació: <a href="mailto:pepbernat@gmail.com">pepbernat@gmail.com</a>.</p>
+  </main>
+
+  <footer>Mestral · Quadern Docent · <a href="./">Tornar a l'aplicació</a> · <a href="./privacitat.html">Privadesa</a> · <a href="./condicions.html">Condicions</a></footer>
+
+  <script>
+    document.querySelectorAll('button[data-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var text = document.getElementById(btn.getAttribute('data-copy')).textContent.trim();
+        var done = function () { btn.textContent = 'Copiat!'; setTimeout(function () { btn.textContent = 'Copiar'; }, 2500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copia l\'identificador:', text); });
+        else window.prompt('Copia l\'identificador:', text);
+      });
+    });
+  </script>
+</body>
+</html>

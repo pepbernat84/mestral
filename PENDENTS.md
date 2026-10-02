@@ -28,6 +28,14 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [ ] Compilar i provar-la al dispositiu amb Xcode (passos 3-5, llista de proves), també al Mac («My Mac (Designed for iPad)»).
 - [ ] TestFlight i publicació (passos 6-7).
 
+## Comptes de centre (Google Workspace for Education)
+
+- [ ] Si un centre (o la Conselleria) bloqueja les apps externes, el docent veu «Accés bloquejat».
+      No es pot saltar (ni amb la verificació de Google): ho ha d'autoritzar l'administrador.
+      Pàgina per a administradors: https://mestral.online/administradors.html; l'app ofereix
+      «Copiar el missatge per a l'administrador» quan falla l'inici de sessió.
+- [ ] Quan hi hagi el Client ID de l'app d'iOS, afegir-lo a public/administradors.html.
+
 ## A l'app (cal versió nova)
 
 - [ ] **Enllaç d'aportacions**: crear la pàgina (Ko-fi recomanat), posar l'URL a

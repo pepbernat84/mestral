@@ -20,6 +20,7 @@ import {
 
 import { isNativeApp } from '../native/platform';
 import { nativeInit, nativeSignIn, nativeGetAccessToken, nativeSignOut } from './native-auth';
+import { GOOGLE_SCOPES } from './scopes';
 
 export type { GoogleUserInfo, GoogleTokenInfo };
 
@@ -132,14 +133,26 @@ export class GoogleAuthService {
 
     GoogleAuthService.tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      scope: [
-        'https://www.googleapis.com/auth/drive.file',
-        'https://www.googleapis.com/auth/userinfo.email',
-        'https://www.googleapis.com/auth/userinfo.profile',
-      ].join(' '),
+      scope: GOOGLE_SCOPES.join(' '),
+      // Finestra de Google tancada o bloquejada: abans no ho sabíem i el docent
+      // esperava fins al temps màxim (2 min). Quan el centre bloqueja Mestral,
+      // Google ho diu a la finestra i el docent la tanca: ara es veu de seguida.
+      error_callback: (err: any) => {
+        const type = err?.type;
+        const message =
+          type === 'popup_closed'
+            ? "S'ha tancat la finestra de Google sense acabar d'iniciar la sessió."
+            : type === 'popup_failed_to_open'
+            ? "El navegador ha bloquejat la finestra de Google. Permet les finestres emergents per a mestral.online i torna-ho a provar."
+            : "No s'ha pogut completar l'inici de sessió amb Google.";
+        GoogleAuthService.rejectToken?.(new Error(message));
+      },
       callback: (response: any) => {
         if (response.error) {
-          GoogleAuthService.rejectToken?.(new Error(`Error OAuth de Google: ${response.error}`));
+          // access_denied / admin_policy_enforced: sovint és el domini del centre que
+          // bloqueja l'app (la pantalla d'accés ho detecta i explica què fer)
+          const detail = response.error_description ? ` (${response.error_description})` : '';
+          GoogleAuthService.rejectToken?.(new Error(`Error OAuth de Google: ${response.error}${detail}`));
           return;
         }
 

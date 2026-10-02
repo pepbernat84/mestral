@@ -11,6 +11,8 @@ import { Group } from '../../types/models';
 import { DEMO_GROUP_ID } from '../../db/demo-data';
 import { APP_VERSION, DONATION_URL } from '../../version';
 import { AboutModal } from '../modals/AboutModal';
+import { buildAdminRequestText, looksLikeAdminBlock } from '../../services/gdrive/admin-request';
+import { getIosClientId } from '../../services/gdrive/native-auth';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: GoogleUserInfo) => void;
@@ -23,6 +25,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [requestCopied, setRequestCopied] = useState(false);
+  /** Si el navegador no deixa copiar, el text es mostra perquè el docent el copiï a mà. */
+  const [requestText, setRequestText] = useState<string | null>(null);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   /**
@@ -80,6 +85,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       setErrorMessage(err.message || 'Error en connectar amb Google. Revisa la connexió.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  /** Copia el missatge per a l'administrador del centre (o el mostra si no es pot copiar). */
+  const handleCopyAdminRequest = async () => {
+    const text = buildAdminRequestText({
+      clientId: GoogleAuthService.getClientId() ?? '',
+      iosClientId: getIosClientId(),
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setRequestCopied(true);
+      setTimeout(() => setRequestCopied(false), 4000);
+    } catch {
+      setRequestText(text);
     }
   };
 
@@ -146,6 +166,44 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start space-x-2.5 text-xs text-rose-800 animate-fadeIn">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div className="flex-1 font-medium leading-relaxed">{errorMessage}</div>
+            </div>
+          )}
+
+          {/* Comptes de centre: l'administrador pot haver bloquejat les apps externes */}
+          {errorMessage && (
+            <div className="mb-5 p-3.5 bg-sky-50 border border-sky-200 rounded-2xl text-xs text-slate-700 text-left space-y-2 animate-fadeIn">
+              <p className="font-bold text-sky-950">
+                {looksLikeAdminBlock(errorMessage)
+                  ? 'El teu centre ha d\'autoritzar Mestral'
+                  : 'Fas servir el compte del teu centre?'}
+              </p>
+              <p className="leading-relaxed">
+                Si Google t'ha dit «Accés bloquejat» o que l'administrador ha de revisar l'aplicació, el centre
+                té bloquejades les apps externes. No ho pots arreglar tu: l'administrador ho autoritza en dos minuts.
+                Mentrestant, pots fer servir el <strong>mode local</strong> (a sota).
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={handleCopyAdminRequest}
+                  className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer"
+                >
+                  {requestCopied ? 'Copiat! Envia-ho per correu' : "Copiar el missatge per a l'administrador"}
+                </button>
+                <a href="./administradors.html" target="_blank" rel="noopener" className="font-semibold text-sky-700 underline">
+                  Instruccions per a administradors
+                </a>
+              </div>
+              {requestText && (
+                <textarea
+                  readOnly
+                  value={requestText}
+                  rows={8}
+                  onFocus={e => e.currentTarget.select()}
+                  aria-label="Missatge per a l'administrador del centre"
+                  className="w-full mt-1 p-2 text-[11px] font-mono bg-white border border-sky-200 rounded-xl"
+                />
+              )}
             </div>
           )}
 
@@ -279,7 +337,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           Quant a
         </button>{' '}
         · <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
-        <a href="./condicions.html" className="underline hover:text-slate-300">Condicions</a>
+        <a href="./condicions.html" className="underline hover:text-slate-300">Condicions</a> ·{' '}
+        <a href="./administradors.html" className="underline hover:text-slate-300">Administradors de centre</a>
       </div>
 
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />

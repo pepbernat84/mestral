@@ -197,3 +197,13 @@ const scanDialogs = (dir: string) => {
 };
 scanDialogs(path.join(ROOT, 'src'));
 check('cap component usa alert(), confirm() ni prompt() natius', nativeDialogs.length === 0, nativeDialogs.join(', '));
+
+// La pàgina per a administradors de centre mostra l'identificador de client
+// de Google: ha de ser el mateix que fa servir l'app (si no, autoritzarien
+// una aplicació que no és la nostra i els docents continuarien bloquejats).
+{
+  const authSrc = read('src/services/gdrive/auth.ts');
+  const clientId = /DEFAULT_CLIENT_ID = '([^']+)'/.exec(authSrc)?.[1] ?? '';
+  const adminPage = read('public/administradors.html');
+  check("la pàgina d'administradors porta el Client ID de l'app", clientId.length > 20 && adminPage.includes(clientId));
+}
