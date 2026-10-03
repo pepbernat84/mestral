@@ -95,9 +95,11 @@ val la pena, perquè és el que dona sentit real a la resta de la política.
 
 ## 4. Producció: Mac mini + OrbStack + mestral.online
 
-Tot va amb Docker Compose: **`caddy`** (TLS automàtic de Let's Encrypt, ports 80/443)
-davant de **`mestral`** (nginx amb el `dist/` compilat pel `Dockerfile`). Només Caddy
-és visible des de fora. Fitxers: `docker-compose.yml`, `Caddyfile`, `Dockerfile`,
+Tot va amb Docker Compose: **`caddy`** davant de **`mestral`** (nginx amb el `dist/`
+compilat pel `Dockerfile`). Només Caddy és visible des de fora, de dues maneres:
+amb **ports oberts** al router (Caddy fa el TLS amb Let's Encrypt; és el que es descriu
+just a sota) o amb **Cloudflare Tunnel**, sense cap port obert (secció «Cloudflare
+Tunnel» més avall). Fitxers: `docker-compose.yml`, `Caddyfile`, `Dockerfile`,
 `nginx.conf`, `nginx-security-headers.conf`.
 
 ### Una sola vegada
@@ -176,23 +178,74 @@ Posada en marxa (una vegada):
 Sense `stats.env` ni aquesta línia, `docker compose up` continua funcionant igual
 que sempre (només web); el registre de Caddy s'escriu igualment.
 
-### Alternativa sense obrir ports: Cloudflare Tunnel
+### Cloudflare Tunnel (sense obrir ports)
 
-Posa el domini a Cloudflare, crea un túnel (Zero Trust → Networks → Tunnels) amb el
-*public hostname* `mestral.online` → `http://mestral:80`, i substitueix el servei
-`caddy` del `docker-compose.yml` per:
+Amb el túnel, el router no té cap port obert i la IP de casa no es veu. Cloudflare fa
+el HTTPS i el contenidor `cloudflared` porta les peticions fins a Caddy per la xarxa
+interna de Docker. Caddy continua fent el registre d'accés (estadístiques, amb la IP
+real del visitant que envia Cloudflare), la contrasenya de `stats` i les capçaleres.
 
-```yaml
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    restart: unless-stopped
-    command: tunnel run --token EL_TOKEN_DEL_TUNEL
-    depends_on:
-      - mestral
+```
+Ports oberts:  Internet → router :80/:443 → Caddy (Let's Encrypt) → mestral
+Túnel:         Internet → Cloudflare (HTTPS) → túnel → Caddy (HTTP intern) → mestral
 ```
 
-Cloudflare fa el TLS; afegeix HSTS des del seu tauler (SSL/TLS → Edge Certificates).
+El mateix `Caddyfile` serveix per a tots dos modes: `docker-compose.tunnel.yml` hi posa
+`SITE_PREFIX=http://` i treu els ports publicats de Caddy.
 
+**Migració (una vegada, uns 30 minuts; la web pot fallar uns minuts en el canvi de DNS):**
+
+1. **Compte de Cloudflare** (pla gratuït) → *Add a domain* → `mestral.online`. Cloudflare
+   importa els registres DNS actuals i et dona **dos servidors de noms**.
+2. **Spaceship** → *Domains* → `mestral.online` → *Nameservers* → *Custom* → posa els dos de
+   Cloudflare. Espera que Cloudflare digui *Active* (de minuts a unes hores). Fins
+   llavors tot continua funcionant com ara.
+3. **Crear el túnel**: Cloudflare → *Zero Trust* → *Networks* → *Tunnels* → *Create a tunnel*
+   → *Cloudflared* → nom `mac-mini` → a «Install connector» tria *Docker* i copia el
+   testimoni (el text llarg després de `--token`).
+4. **Public hostnames** del túnel (un per línia; *Service* = `HTTP`, URL = `caddy:80`):
+   - `mestral.online` → `HTTP` `caddy:80`
+   - `www.mestral.online` → `HTTP` `caddy:80`
+   - `stats.mestral.online` → `HTTP` `caddy:80` (si fas servir les estadístiques)
+
+   Si Cloudflare avisa que ja hi ha un registre amb aquest nom, esborra primer el
+   registre `A` antic a *DNS → Records* (el túnel hi posa un `CNAME`).
+5. **Ajustos de Cloudflare** (al domini):
+   - *SSL/TLS* → mode **Full**; *Edge Certificates* → **Always Use HTTPS** activat.
+   - *Speed* → **Rocket Loader desactivat** (reescriu els scripts i pot trencar l'app).
+   - No cal tocar la memòria cau: nginx envia `Cache-Control: no-cache` a `index.html`
+     i `sw.js`, i Cloudflare ho respecta.
+6. **Al Mac mini**:
+
+   ```bash
+   cd ~/Projectes/mestral && git pull
+   cp tunnel.env.example tunnel.env     # i enganxa-hi el testimoni a TUNNEL_TOKEN=
+   ```
+
+   A `.env`, la línia `COMPOSE_FILE` (crea-la si no hi és):
+
+   ```
+   COMPOSE_FILE=docker-compose.yml:docker-compose.tunnel.yml
+   # o, amb estadístiques:
+   COMPOSE_FILE=docker-compose.yml:docker-compose.stats.yml:docker-compose.tunnel.yml
+   ```
+
+   ```bash
+   docker compose up -d --build
+   docker compose logs cloudflared | grep -i "registered tunnel connection"
+   curl -sI https://mestral.online | grep -i -E "HTTP/|strict-transport|server"
+   ```
+
+   Has de veure 4 connexions registrades, `HTTP/2 200` i `server: cloudflare`.
+7. **Router**: esborra les redireccions dels ports 80 i 443. Ja no calen (ni la IP fixa
+   del Mac mini per als ports, tot i que la reserva DHCP no fa nosa).
+
+**Tornar enrere**: treu `docker-compose.tunnel.yml` de `COMPOSE_FILE`, torna a obrir els
+ports 80/443 i, a Cloudflare, posa registres `A` a la IP de casa amb el núvol gris
+(*DNS only*), o torna als servidors de noms de Spaceship. `docker compose up -d`.
+
+Res de l'app canvia: el domini és el mateix, i l'origen autoritzat a Google Cloud
+(`https://mestral.online`) també.
 
 ## 5. Compatibilitat de dades entre versions
 

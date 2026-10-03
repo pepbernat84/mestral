@@ -1,0 +1,29 @@
+# Cloudflare Tunnel: mestral.online sense obrir cap port al router.
+#
+# Cloudflare fa el HTTPS i el contenidor «cloudflared» porta les peticions fins a
+# Caddy per HTTP intern (Caddy continua fent el registre, les estadístiques i les
+# capçaleres de seguretat). Passos a DESPLEGAMENT.md §4 «Cloudflare Tunnel».
+#
+# Activació al Mac mini: afegeix a .env
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.tunnel.yml
+# (amb estadístiques: docker-compose.yml:docker-compose.stats.yml:docker-compose.tunnel.yml)
+# i crea tunnel.env (a partir de tunnel.env.example) amb el testimoni del túnel.
+
+services:
+  caddy:
+    environment:
+      # Llocs per HTTP: el certificat el posa Cloudflare, no Let's Encrypt
+      SITE_PREFIX: "http://"
+    # Cap port publicat al Mac: només hi arriba el túnel, per la xarxa de Docker
+    ports: !reset []
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: mestral-cloudflared
+    restart: unless-stopped
+    depends_on:
+      - caddy
+    # El testimoni (TUNNEL_TOKEN) és a tunnel.env, que no va al repositori
+    env_file:
+      - tunnel.env
+    command: ["tunnel", "--no-autoupdate", "run"]

@@ -13,6 +13,8 @@ Caddyfile
 docker-compose.yml
 goaccess.conf
 stats.env*
+tunnel.env*
+docker-compose.tunnel.yml
 stats.caddy
 docker-compose.stats.yml
 # App d'iPhone/iPad (no forma part de la web)

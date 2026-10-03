@@ -207,3 +207,19 @@ check('cap component usa alert(), confirm() ni prompt() natius', nativeDialogs.l
   const adminPage = read('public/administradors.html');
   check("la pàgina d'administradors porta el Client ID de l'app", clientId.length > 20 && adminPage.includes(clientId));
 }
+
+// Cloudflare Tunnel (docker-compose.tunnel.yml): el mateix Caddyfile per als dos
+// modes, cap port obert, i el testimoni del túnel mai dins la imatge ni al repositori.
+{
+  const caddyfile = read('Caddyfile');
+  const stats = read('stats.caddy');
+  const tunnel = read('docker-compose.tunnel.yml');
+  const sites = [...caddyfile.matchAll(/^(\S*mestral\.online)\s*\{/gm)].map(m => m[1]);
+  check('tots els llocs de Caddy porten {$SITE_PREFIX} (http:// darrere del túnel)',
+    sites.length >= 2 && sites.every(s => s.startsWith('{$SITE_PREFIX}')) && /^\{\$SITE_PREFIX\}stats\.mestral\.online/m.test(stats));
+  check('darrere del túnel, el registre agafa la IP real del visitant (Cf-Connecting-Ip)',
+    /trusted_proxies static private_ranges/.test(caddyfile) && /client_ip_headers Cf-Connecting-Ip/.test(caddyfile));
+  check('amb el túnel, Caddy no publica cap port al Mac', /SITE_PREFIX: "http:\/\/"/.test(tunnel) && /ports: !reset \[\]/.test(tunnel));
+  check('el testimoni del túnel no va ni al repositori ni a la imatge de Docker',
+    /^tunnel\.env$/m.test(read('.gitignore')) && /^tunnel\.env\*$/m.test(read('.dockerignore')) && !/TUNNEL_TOKEN=eyJ[A-Za-z0-9_-]{20,}/.test(tunnel));
+}

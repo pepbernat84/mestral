@@ -13,12 +13,16 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb
       Drive entre dos comptes (co-tutoria). És l'única part no verificada.
 - [ ] **Estadístiques d'ús** (`stats.mestral.online`), passos a DESPLEGAMENT.md:
-  1. DNS a Spaceship: registre `A` `stats` → `84.120.90.205`.
+  1. DNS: registre `A` `stats` → `84.120.90.205` a Spaceship (o, amb el túnel, el
+     *public hostname* `stats.mestral.online` a Cloudflare).
   2. `docker run --rm caddy:2-alpine caddy hash-password --plaintext 'CONTRASENYA'` i crear
      `stats.env` (a partir de `stats.env.example`, hash entre cometes simples).
   3. Afegir a `.env`: `COMPOSE_FILE=docker-compose.yml:docker-compose.stats.yml`.
   4. `docker compose up -d` i obrir https://stats.mestral.online.
-- [ ] **Ethernet** al Mac mini: en connectar-lo, tornar a fixar la IP (`networksetup
+- [ ] **Passar a Cloudflare Tunnel** (sense ports oberts): tot preparat, passos a
+      DESPLEGAMENT.md §4 «Cloudflare Tunnel» (compte de Cloudflare, servidors de noms a
+      Spaceship, crear el túnel, tunnel.env, COMPOSE_FILE a .env, treure els ports del router).
+- [ ] **Ethernet** al Mac mini (amb el túnel ja no cal tocar els ports del router): en connectar-lo, tornar a fixar la IP (`networksetup
       -setmanualwithdhcprouter "Ethernet" ...`) i actualitzar la regla de ports del router.
 
 ## App d'iPhone, iPad i Mac (IOS.md)

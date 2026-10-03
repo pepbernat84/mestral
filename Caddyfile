@@ -1,29 +1,42 @@
-# Caddy: TLS automàtic (Let's Encrypt) per a mestral.online i redirecció de www.
-# Fa de porta d'entrada; els fitxers els serveix el contenidor «mestral» (nginx).
+# Caddy: porta d'entrada de mestral.online. Els fitxers els serveix el contenidor
+# «mestral» (nginx). Funciona de dues maneres (vegeu DESPLEGAMENT.md §4):
 #
-# Requisits: el DNS de mestral.online (i stats.mestral.online) ha d'apuntar a la
-# IP pública del Mac mini i els ports 80 i 443 del router han d'arribar-hi
-# (vegeu DESPLEGAMENT.md).
-
-mestral.online {
-    encode zstd gzip
-    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    reverse_proxy mestral:80
-
-    # Registre d'accés per a les estadístiques (GoAccess). Es conserva 30 dies,
-    # tal com diu la política de privadesa («registres tècnics habituals»).
-    log {
-        output file /var/log/caddy/access.log {
-            roll_size 50MiB
-            roll_keep 5
-            roll_keep_for 720h
-        }
-        format json
-    }
+#  - Ports oberts (per defecte): el router envia els ports 80 i 443 al Mac mini i
+#    Caddy fa el TLS (Let's Encrypt). El DNS apunta a la IP pública de casa.
+#  - Cloudflare Tunnel (docker-compose.tunnel.yml): cap port obert. Cloudflare fa
+#    el TLS i el túnel porta les peticions aquí per HTTP intern. Llavors
+#    SITE_PREFIX=http:// i els llocs de sota no demanen certificat.
+{
+	servers {
+		# Darrere del túnel, qui es connecta a Caddy és el contenidor cloudflared
+		# (xarxa privada de Docker). La IP real del visitant ve a Cf-Connecting-Ip:
+		# la fa servir el registre (client_ip) i, per tant, les estadístiques.
+		# Amb ports oberts, els visitants arriben des d'IP públiques i aquestes
+		# capçaleres s'ignoren.
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
 }
 
-www.mestral.online {
-    redir https://mestral.online{uri} permanent
+{$SITE_PREFIX}mestral.online {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy mestral:80
+
+	# Registre d'accés per a les estadístiques (GoAccess). Es conserva 30 dies,
+	# tal com diu la política de privadesa («registres tècnics habituals»).
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format json
+	}
+}
+
+{$SITE_PREFIX}www.mestral.online {
+	redir https://mestral.online{uri} permanent
 }
 
 # Llocs opcionals (estadístiques): només si docker-compose.stats.yml els munta.
