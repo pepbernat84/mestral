@@ -21,6 +21,7 @@ import { NumericCell } from '../cells/NumericCell';
 import { FileText, Award, Calculator, Check, TrendingUp } from '../../icons/Icons';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
+import { useStudentNaming } from '../../common/StudentNaming';
 interface StudentCardViewProps {
   students: Student[];
   activities: Activity[];
@@ -52,6 +53,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   onOpenReport,
   onSwitchToGrid,
 }) => {
+  const { display: nameOf } = useStudentNaming();
   const [currentIndex, setCurrentIndex] = useState(0);
 
   if (students.length === 0) {
@@ -101,7 +103,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             >
               {students.map((s, idx) => (
                 <option key={s.id} value={idx}>
-                  {idx + 1}. {s.fullName} ({idx + 1}/{students.length})
+                  {idx + 1}. {nameOf(s)} ({idx + 1}/{students.length})
                 </option>
               ))}
             </select>
@@ -127,7 +129,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             <StudentAvatar student={currentStudent} size="md" />
             <div>
               <div className="font-black text-base text-slate-900 leading-tight">
-                {currentStudent.fullName}
+                {nameOf(currentStudent)}
               </div>
               <div className="text-[11px] text-slate-500 font-mono mt-0.5 flex items-center space-x-2 font-medium">
                 <span>#{currentIndex + 1} de {students.length}</span>
@@ -277,7 +279,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                     <div className="flex items-center space-x-3">
                       <div className="w-28 h-10 border-2 border-slate-200 rounded-xl overflow-hidden bg-slate-50 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition">
                         <NumericCell
-                          studentName={currentStudent.fullName}
+                          studentName={nameOf(currentStudent)}
                           activityTitle={activity.title}
                           gradeValue={gradeVal?.type === 'NUMERIC' ? gradeVal : null}
                           maxScore={activity.config?.numericConfig?.maxScore || 10}

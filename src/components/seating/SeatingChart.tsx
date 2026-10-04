@@ -25,6 +25,7 @@ import { Settings, Edit, EyeOff, Eye, Shuffle, ArrowDownAZ, Eraser } from '../ic
 import { useToast } from '../common/Toast';
 import { reseatOnTemplateChange } from '../../services/seating/team-placement';
 
+import { useStudentNaming } from '../common/StudentNaming';
 interface SeatingChartProps {
   group: Group;
   students: Student[];
@@ -46,6 +47,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   calculateStudentFinalScore,
   onUpdateGroupSeating,
 }) => {
+  const { display: nameOf, compare: compareStudentNames } = useStudentNaming();
   const { success: toastSuccess } = useToast();
   
   // Initialize seating chart from group or fallback default
@@ -209,7 +211,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   // 5. Fill alphabetically (Ordre alfabètic)
   const handleFillAlphabetical = async () => {
     if (!(await requestConfirm({ title: 'Asseure els alumnes pendents per ordre alfabètic?', confirmLabel: 'Ordenar' }))) return;
-    const sortedStudents = [...unassignedStudents].sort((a, b) => a.fullName.localeCompare(b.fullName, 'ca'));
+    const sortedStudents = [...unassignedStudents].sort(compareStudentNames);
     const newAssignments = { ...seatingConfig.assignments };
     let studentIndex = 0;
 
@@ -650,7 +652,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
               className="shrink-0 flex items-center space-x-2 px-3 py-1.5 bg-white rounded-xl border border-slate-200 shadow-sm text-xs font-semibold cursor-grab active:cursor-grabbing hover:bg-sky-50 hover:border-sky-200 transition transform hover:-translate-y-0.5"
             >
               <StudentAvatar student={s} size="sm" />
-              <span className="truncate text-slate-800">{s.fullName}</span>
+              <span className="truncate text-slate-800">{nameOf(s)}</span>
             </div>
           ))}
         </div>

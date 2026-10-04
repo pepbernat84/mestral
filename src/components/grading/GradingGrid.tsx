@@ -37,6 +37,8 @@ import { useToast } from '../common/Toast';
 import { AreaFilter } from './AreaFilter';
 import { activityAreas, isInAnyArea } from '../../services/calculations/activity-areas';
 
+import { useStudentNaming } from '../common/StudentNaming';
+import { columnColor, DEFAULT_AVERAGE_COLOR } from '../../services/activities/column-colors';
 interface GradingGridProps {
   group: Group;
   students: Student[];
@@ -68,6 +70,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   externalViewMode,
   onViewModeChange,
 }) => {
+  const { display: nameOf } = useStudentNaming();
+  // Color de la columna de mitjana (ajustos de la classe); per defecte, el blau de sempre
+  const avgColor = columnColor(group.averageColumnColor) ?? columnColor(DEFAULT_AVERAGE_COLOR)!;
   const { toast, error: toastError } = useToast();
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>('ALL');
   /** Àrees triades al filtre (buit = totes). */
@@ -145,11 +150,13 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const filteredStudents = useMemo(() => {
     if (!searchQuery.trim()) return students;
     const q = searchQuery.toLowerCase().trim();
+    // Es busca pel nom tal com surt (format de la classe) i com a «Llinatges, Nom»
     return students.filter(s =>
       s.fullName.toLowerCase().includes(q) ||
+      nameOf(s).toLowerCase().includes(q) ||
       (s.gestibId && s.gestibId.toLowerCase().includes(q))
     );
-  }, [students, searchQuery]);
+  }, [students, searchQuery, nameOf]);
 
   const parentRef = React.useRef<HTMLDivElement>(null);
 
@@ -760,6 +767,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   const code = activityCodeMap.get(activity.id) || 'A';
                   const isCalculated = activity.evaluationType === 'CALCULATED';
                   const isColActive = hoveredColId === activity.id || activeColActivityId === activity.id;
+                  const colColor = columnColor(activity.color);
 
                   return (
                     <th
@@ -787,18 +795,20 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           : undefined
                       }
                       className={`p-2.5 text-center font-semibold border-r border-slate-200 cursor-pointer transition-colors group relative ${dragColId === activity.id ? 'opacity-40' : ''} ${
-                        isCalculated
-                          ? 'bg-cyan-50/70 hover:bg-cyan-100/80'
-                          : isColActive
+                        isColActive
                           ? 'bg-sky-100/70 text-sky-950 border-sky-300'
+                          : colColor
+                          ? `${colColor.header} ${colColor.headerHover}`
+                          : isCalculated
+                          ? 'bg-cyan-50/70 hover:bg-cyan-100/80'
                           : 'bg-slate-50 hover:bg-sky-50'
                       }`}
                       onMouseEnter={() => setHoveredColId(activity.id)}
                       onMouseLeave={() => setHoveredColId(null)}
                       title={
                         isCalculated
-                          ? `Columna calculada: ${activity.config?.calculatedConfig?.formula || 'Sense fórmula'} (Fes clic per editar; arrossega per moure-la)`
-                          : "Fes clic per editar activitat: matèria, pes, tipus de nota o rúbrica. Arrossega-la per canviar-la de lloc."
+                          ? `${activity.title}\nColumna calculada: ${activity.config?.calculatedConfig?.formula || 'Sense fórmula'} (fes clic per editar; arrossega per moure-la)`
+                          : `${activity.title}\nFes clic per editar l'activitat. Arrossega-la per canviar-la de lloc.`
                       }
                     >
                       <div className="flex flex-col items-center space-y-1">
@@ -821,8 +831,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                         </div>
 
                         <div className="flex items-center space-x-1 max-w-full">
+                          {/* Títol abreujat si n'hi ha; el complet, en passar-hi el ratolí */}
                           <span className="font-bold text-slate-900 truncate" title={activity.title}>
-                            {activity.title}
+                            {activity.shortTitle?.trim() || activity.title}
                           </span>
                           <Edit className="w-3 h-3 text-slate-500 group-hover:text-sky-600 transition shrink-0" />
                         </div>
@@ -857,7 +868,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                 {/* CALCULATED FINAL GRADE COLUMN HEADER (Item 3) */}
                 <th
-                  className="p-2.5 text-center border-l-2 border-sky-300 bg-sky-100 text-navy-900 sm:sticky right-[50px] z-40"
+                  className={`p-2.5 text-center border-l-2 ${avgColor.border} ${avgColor.header} sm:sticky right-[50px] z-40`}
                   title={
                     selectedSubjects.length === 0
                       ? "Mitjana de TOTES les àrees del filtre. La nota per àrea (la que va al GestIB) és a la vista «Per àrea»."
@@ -924,8 +935,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <span className="text-[11px] text-slate-500 w-4 font-mono select-none font-semibold">{sIdx + 1}.</span>
                           <StudentAvatar student={student} size="md" />
                           <div className="truncate min-w-0">
-                            <div className="font-extrabold text-sm text-slate-900 truncate leading-tight group-hover:text-sky-800 transition" title={student.fullName}>
-                              {student.fullName}
+                            <div className="font-extrabold text-sm text-slate-900 truncate leading-tight group-hover:text-sky-800 transition" title={nameOf(student)}>
+                              {nameOf(student)}
                             </div>
                             {student.gestibId && (
                               <div className="text-[11px] text-slate-500 font-mono mt-0.5 font-normal tracking-wide">
@@ -962,6 +973,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       const grade = gradeMap.get(`${student.id}_${activity.id}`);
                       const val = resolveGradeValue(student.id, activity.id);
                       const isColHovered = hoveredColId === activity.id || activeColActivityId === activity.id;
+                      const cellColor = columnColor(activity.color);
                       const isCalculated = activity.evaluationType === 'CALCULATED';
                       const isCrosshair = isColHovered && isRowHovered;
                       const isCrosshairBeam = isColHovered || isRowHovered;
@@ -985,6 +997,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                               ? 'bg-sky-100/80 ring-2 ring-sky-500/50 z-10'
                               : isCrosshairBeam
                               ? 'bg-sky-50/50'
+                              : cellColor
+                              ? cellColor.cell
                               : isCalculated
                               ? 'bg-cyan-50/20'
                               : ''
@@ -992,7 +1006,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                         >
                           {activity.evaluationType === 'NUMERIC' && (
                             <NumericCell
-                              studentName={student.fullName}
+                              studentName={nameOf(student)}
                               activityTitle={activity.title}
                               gradeValue={val?.type === 'NUMERIC' ? val : null}
                               maxScore={activity.config?.numericConfig?.maxScore || 10}
@@ -1010,7 +1024,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                           {activity.evaluationType === 'QUALITATIVE' && (
                             <QualitativeCell
-                              studentName={student.fullName}
+                              studentName={nameOf(student)}
                               activityTitle={activity.title}
                               gradeValue={val?.type === 'QUALITATIVE' ? val : null}
                               allowedLevels={activity.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group)}
@@ -1024,8 +1038,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           {activity.evaluationType === 'RUBRIC' && (
                             <button
                               type="button"
-                              aria-label={`Avaluar rúbrica per a ${student.fullName} a l'activitat ${activity.title}`}
-                              title={`Avaluar rúbrica per a ${student.fullName}`}
+                              aria-label={`Avaluar rúbrica per a ${nameOf(student)} a l'activitat ${activity.title}`}
+                              title={`Avaluar rúbrica per a ${nameOf(student)}`}
                               onClick={() =>
                                 setActiveRubricModal({
                                   student,
@@ -1128,8 +1142,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     })}
 
                     {/* CALCULATED FINAL GRADE VALUE CELL (Item 3 & Item 4) */}
-                    <td className={`p-1.5 border-l-2 border-sky-200 text-center font-mono transition-colors sm:sticky right-[50px] z-20 ${
-                      isRowHovered ? 'bg-sky-100' : 'bg-sky-50'
+                    <td className={`p-1.5 border-l-2 ${avgColor.border} text-center font-mono transition-colors sm:sticky right-[50px] z-20 ${
+                      isRowHovered ? avgColor.solidCellHover : avgColor.solidCell
                     }`}>
                       {finalGrade ? (
                         <div className="flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-sky-200/70">
@@ -1188,7 +1202,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     </td>
                   );
                 })}
-                <td className="p-2 bg-sky-100 border-l-2 border-sky-300 text-center font-mono text-xs font-black text-navy-900 tabular-nums sm:sticky right-[50px] z-30">
+                <td className={`p-2 ${avgColor.solidCellHover} border-l-2 ${avgColor.border} text-center font-mono text-xs font-black text-navy-900 tabular-nums sm:sticky right-[50px] z-30`}>
                   {(() => {
                     let totalFinalSum = 0;
                     let count = 0;
@@ -1215,7 +1229,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           <RubricModal
             isOpen={true}
             onClose={() => setActiveRubricModal(null)}
-            studentName={activeRubricModal.student.fullName}
+            studentName={nameOf(activeRubricModal.student)}
             activityTitle={activeRubricModal.activity.title}
             criteria={activeRubricModal.activity.config?.rubricConfig?.criteria || []}
             currentGrade={

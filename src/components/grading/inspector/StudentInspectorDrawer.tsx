@@ -15,6 +15,7 @@ import { nativeDb } from '../../../db/native-db';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
 
+import { useStudentNaming } from '../../common/StudentNaming';
 export interface StudentInspectorDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -38,6 +39,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   getNormalizedScore,
   onOpenReport,
 }) => {
+  const { display: nameOf } = useStudentNaming();
   const [notes, setNotes] = useState<string>('');
   const [isSavingNotes, setIsSavingNotes] = useState<boolean>(false);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
@@ -199,7 +201,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               <StudentAvatar student={student} size="lg" className="ring-3 ring-sky-500/20 shadow-sm" />
               <div>
                 <h3 className="text-base font-black text-slate-900 leading-tight">
-                  {student.fullName}
+                  {nameOf(student)}
                 </h3>
                 <div className="flex items-center gap-2 mt-1">
                   {student.gestibId && (

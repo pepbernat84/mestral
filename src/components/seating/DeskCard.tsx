@@ -15,6 +15,7 @@ import {
 import { StudentAvatar } from '../common/StudentAvatar';
 import { Check, Edit, X } from '../icons/Icons';
 
+import { useStudentNaming } from '../common/StudentNaming';
 interface DeskCardProps {
   deskKey: string; // "row_col"
   row: number;
@@ -46,6 +47,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
   onSaveGrade,
   isSaving,
 }) => {
+  const { display: nameOf } = useStudentNaming();
   const [isAssignMenuOpen, setIsAssignMenuOpen] = useState(false);
   const [isGradingMenuOpen, setIsGradingMenuOpen] = useState(false);
   const [numericInput, setNumericInput] = useState<string>(
@@ -109,7 +111,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                   className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-100 text-left font-medium flex items-center space-x-2 transition truncate cursor-pointer"
                 >
                   <StudentAvatar student={s} size="sm" />
-                  <span className="truncate text-slate-800">{s.fullName}</span>
+                  <span className="truncate text-slate-800">{nameOf(s)}</span>
                 </button>
               ))
             )}
@@ -142,7 +144,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
       <div className="flex items-center space-x-2 my-1">
         <StudentAvatar student={student} size="sm" />
         <div className="truncate min-w-0">
-          <div className="font-bold text-xs text-slate-900 truncate leading-tight" title={student.fullName}>
+          <div className="font-bold text-xs text-slate-900 truncate leading-tight" title={nameOf(student)}>
             {student.name} {student.firstSurname.charAt(0)}.
           </div>
           <div className="text-[11px] text-slate-500 truncate">

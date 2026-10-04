@@ -8,6 +8,7 @@ import { showNotice } from '../common/ConfirmDialog';
 import { isInArea } from '../../services/calculations/activity-areas';
 import { v4 as uuidv4 } from 'uuid';
 
+import { ColumnColorPicker } from '../common/ColumnColorPicker';
 interface GroupSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -34,6 +35,10 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   
   // Qualitative levels & evaluation scale
   const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>([]);
+  // Llista d'alumnes: format del nom i ordre; i color de la columna de mitjana
+  const [nameFormat, setNameFormat] = useState<'SURNAME_FIRST' | 'NAME_FIRST'>('SURNAME_FIRST');
+  const [sortBy, setSortBy] = useState<'SURNAME' | 'NAME'>('SURNAME');
+  const [averageColor, setAverageColor] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (isOpen && group) {
@@ -55,6 +60,9 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       const added = custom.filter(c => !defaults.some(def => def.code === c.code));
       setSubjects([...merged, ...added]);
       setHidden(group.hiddenSubjects ?? []);
+      setNameFormat(group.studentNameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : 'SURNAME_FIRST');
+      setSortBy(group.studentSortBy === 'NAME' ? 'NAME' : 'SURNAME');
+      setAverageColor(group.averageColumnColor);
       if (focusSection === 'subjects') {
         setTimeout(() => subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
       }
@@ -96,6 +104,10 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           ? hidden.filter(code => subjects.some(s => s.code === code))
           : undefined,
         customQualitativeLevels: isCustomScale ? qualitativeLevels : undefined,
+        // Els valors per defecte no es desen (la classe queda com abans)
+        studentNameFormat: nameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : undefined,
+        studentSortBy: sortBy === 'NAME' ? 'NAME' : undefined,
+        averageColumnColor: averageColor,
         updatedAt: new Date().toISOString()
       };
 
@@ -252,6 +264,49 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 <option value="NUMERIC">Només nombres (0-10)</option>
               </select>
             </div>
+          </div>
+
+          {/* Llista d'alumnes: com es mostra el nom i en quin ordre (graella, fitxes, plànol, butlletins…) */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Llista d'alumnes</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <fieldset>
+                <legend className="block text-sm font-semibold text-slate-700 mb-1.5">Com es mostra el nom</legend>
+                <div className="space-y-1.5">
+                  {([['SURNAME_FIRST', 'Llinatges, Nom', 'Ferrer Vidal, Aina'], ['NAME_FIRST', 'Nom Llinatges', 'Aina Ferrer Vidal']] as const).map(([v, label, example]) => (
+                    <label key={v} className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer ${nameFormat === v ? 'border-sky-500 bg-sky-50' : 'border-slate-200 hover:bg-slate-50'}`}>
+                      <input type="radio" name="name-format" checked={nameFormat === v} onChange={() => setNameFormat(v)} className="accent-sky-600" />
+                      <span className="text-sm font-semibold text-slate-800">{label}</span>
+                      <span className="text-xs text-slate-500 ml-auto">{example}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="block text-sm font-semibold text-slate-700 mb-1.5">Ordre de la llista</legend>
+                <div className="space-y-1.5">
+                  {([['SURNAME', 'Per llinatges'], ['NAME', 'Per nom']] as const).map(([v, label]) => (
+                    <label key={v} className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer ${sortBy === v ? 'border-sky-500 bg-sky-50' : 'border-slate-200 hover:bg-slate-50'}`}>
+                      <input type="radio" name="sort-by" checked={sortBy === v} onChange={() => setSortBy(v)} className="accent-sky-600" />
+                      <span className="text-sm font-semibold text-slate-800">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+            <p className="text-[11px] text-slate-500">S'aplica a la graella, la fitxa, el plànol, l'assistència i els butlletins d'aquesta classe, també per als co-tutors.</p>
+          </div>
+
+          {/* Color de la columna de mitjana de la graella */}
+          <div className="space-y-2">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Graella</h3>
+            <ColumnColorPicker
+              label="Color de la columna de mitjana"
+              value={averageColor}
+              onChange={setAverageColor}
+              noneLabel="Per defecte"
+            />
+            <p className="text-[11px] text-slate-500">El color de cada activitat es tria al seu formulari (crear o editar l'activitat).</p>
           </div>
 
           <div className="space-y-4">

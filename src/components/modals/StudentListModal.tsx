@@ -8,6 +8,7 @@ import { X, Check, Plus, Trash2, Edit, Users, Camera } from '../icons/Icons';
 import { GestibPhotoImportModal } from '../gestib/GestibPhotoImportModal';
 import { v4 as uuidv4 } from 'uuid';
 
+import { useStudentNaming } from '../common/StudentNaming';
 interface StudentListModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -16,6 +17,7 @@ interface StudentListModalProps {
 }
 
 export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onClose, groupId, students }) => {
+  const { display: nameOf, compare: compareStudentNames } = useStudentNaming();
   const { success, error } = useToast();
   
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -155,10 +157,10 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
-              {[...students].sort((a, b) => a.fullName.localeCompare(b.fullName, 'ca')).map(st => (
+              {[...students].sort(compareStudentNames).map(st => (
                 <div key={st.id} className={`flex items-center justify-between p-3 rounded-lg border transition cursor-pointer ${editingStudent?.id === st.id ? 'bg-white border-sky-300 shadow-xs' : 'border-transparent hover:bg-slate-100'}`} onClick={() => handleEditClick(st)}>
                   <div className="truncate pr-4">
-                    <div className="font-semibold text-sm text-slate-800 truncate">{st.fullName}</div>
+                    <div className="font-semibold text-sm text-slate-800 truncate">{nameOf(st)}</div>
                     {st.gestibId && <div className="text-xs text-slate-500 font-mono">{st.gestibId}</div>}
                   </div>
                   <div className="flex items-center space-x-1 shrink-0">

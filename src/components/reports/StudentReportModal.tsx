@@ -14,6 +14,7 @@ import { nativeDb } from '../../db/native-db';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { activityAreas, isInArea } from '../../services/calculations/activity-areas';
 
+import { useStudentNaming } from '../common/StudentNaming';
 interface StudentReportModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -35,6 +36,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   initialStudentId = null,
   initialTerm = 'T1',
 }) => {
+  const { display: nameOf } = useStudentNaming();
   const [selectedStudentId, setSelectedStudentId] = useState<string>(initialStudentId || 'ALL');
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>(initialTerm);
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
@@ -165,7 +167,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
             >
               <option value="ALL">Tota la classe ({students.length} butlletins)</option>
               {students.map(s => (
-                <option key={s.id} value={s.id}>{s.fullName}</option>
+                <option key={s.id} value={s.id}>{nameOf(s)}</option>
               ))}
             </select>
           </div>
@@ -258,7 +260,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                 <div className="flex items-center space-x-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
                   <StudentAvatar student={student} size="lg" />
                   <div className="flex-1">
-                    <h3 className="text-base font-bold text-slate-900">{student.fullName}</h3>
+                    <h3 className="text-base font-bold text-slate-900">{nameOf(student)}</h3>
                     <p className="text-xs text-slate-500 mt-0.5">{group.name}</p>
                   </div>
                   {finalGrade && selectedSubject === 'ALL' && bySubject.length > 1 && (
@@ -379,7 +381,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                     rows={3}
                     defaultValue={student.reportComment ?? ''}
                     placeholder={generalComment || "Escriu una observació per a aquest alumne/a (si es deixa buit, s'usa l'observació comuna)."}
-                    aria-label={`Observació per a ${student.fullName}`}
+                    aria-label={`Observació per a ${nameOf(student)}`}
                     onBlur={e => {
                       if ((e.target.value || '') !== (student.reportComment || '')) saveReportComment(student, e.target.value.trim());
                     }}

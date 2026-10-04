@@ -385,6 +385,12 @@ export interface Group extends BaseEntity {
   lastSyncedAt?: string;
   seatingChart?: SeatingChartConfig;
   cooperativeSets?: CooperativeGroupSet[];
+  /** Com es mostra el nom: «Llinatges, Nom» (per defecte) o «Nom Llinatges». Vegeu student-names.ts. */
+  studentNameFormat?: 'SURNAME_FIRST' | 'NAME_FIRST';
+  /** Ordre de l'alumnat: per llinatges (per defecte) o per nom. */
+  studentSortBy?: 'SURNAME' | 'NAME';
+  /** Color de la columna de mitjana de la graella (clau de column-colors.ts). */
+  averageColumnColor?: string;
 }
 
 
@@ -454,6 +460,13 @@ export interface Activity extends BaseEntity {
    * Vegeu src/services/activities/column-order.ts.
    */
   position?: number;
+  /**
+   * Títol curt per a la capçalera de la columna (el complet surt en passar-hi
+   * el ratolí). Si no n'hi ha, la capçalera mostra el títol complet.
+   */
+  shortTitle?: string;
+  /** Color de la columna a la graella (clau de column-colors.ts). */
+  color?: string;
 }
 
 /**

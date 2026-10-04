@@ -6,6 +6,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { nativeDb, useNativeLiveQuery } from './db/native-db';
 import { sortActivityColumns } from './services/activities/column-order';
+import { studentNamingFor } from './services/students/student-names';
+import { StudentNamingProvider } from './components/common/StudentNaming';
 import { seedCompleteDemoData, DEMO_GROUP_ID } from './db/demo-data';
 import { ensureActivityCodes, saveGrade } from './db/operations';
 import { Group, Student, Activity, Grade } from './types/models';
@@ -305,11 +307,11 @@ const AppInner: React.FC = () => {
     }
   }, [groups, selectedGroupId]);
 
-  const students = useNativeLiveQuery(async () => {
+  const studentsRaw = useNativeLiveQuery(async () => {
     if (!selectedGroupId) return [];
     const list = await nativeDb.queryByIndex<Student>('students', 'groupId', selectedGroupId);
-    return list.filter(s => !s.isDeleted).sort((a, b) => a.fullName.localeCompare(b.fullName, 'ca'));
-  }, [selectedGroupId]) || [];
+    return list.filter(s => !s.isDeleted);
+  }, [selectedGroupId]);
 
   const activities = useNativeLiveQuery(async () => {
     if (!selectedGroupId) return [];
@@ -325,6 +327,13 @@ const AppInner: React.FC = () => {
   }, [selectedGroupId]) || [];
 
   const currentGroup = groups.find(g => g.id === selectedGroupId);
+
+  // Format i ordre dels noms segons els ajustos de la classe (per llinatges o per nom)
+  const studentNaming = React.useMemo(
+    () => studentNamingFor(currentGroup),
+    [currentGroup?.studentNameFormat, currentGroup?.studentSortBy] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const students = React.useMemo(() => studentNaming.sort(studentsRaw || []), [studentsRaw, studentNaming]);
 
   // Migració única per grup: congela els codis de fórmula (A1, A2...) de les
   // activitats que encara no en tenen, respectant la numeració que tenien fins ara.
@@ -437,6 +446,7 @@ const AppInner: React.FC = () => {
   }
 
   return (
+    <StudentNamingProvider value={studentNaming}>
     <div className="flex h-screen overflow-hidden bg-slate-100/70 text-slate-900 font-sans">
       <input
         ref={fileInputRef}
@@ -797,6 +807,7 @@ const AppInner: React.FC = () => {
         onCreated={(group: Group) => setSelectedGroupId(group.id)}
       />
     </div>
+    </StudentNamingProvider>
   );
 };
 

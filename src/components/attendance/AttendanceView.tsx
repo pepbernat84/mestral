@@ -5,6 +5,7 @@ import { Calendar } from '../icons/Icons';
 import { createActivity, saveGrade } from '../../db/operations';
 import { useToast } from '../common/Toast';
 
+import { useStudentNaming } from '../common/StudentNaming';
 interface AttendanceViewProps {
   students: Student[];
   activities: Activity[];
@@ -18,6 +19,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   group,
   resolveGradeValue,
 }) => {
+  const { display: nameOf } = useStudentNaming();
   const { success } = useToast();
 
   const attendanceActivities = useMemo(() => {
@@ -91,7 +93,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                     <div className="flex items-center space-x-3">
                       <StudentAvatar student={student} size="sm" />
                       <div>
-                        <div className="font-bold text-slate-800 text-sm leading-tight">{student.fullName}</div>
+                        <div className="font-bold text-slate-800 text-sm leading-tight">{nameOf(student)}</div>
                       </div>
                     </div>
                   </td>

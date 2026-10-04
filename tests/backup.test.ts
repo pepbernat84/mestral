@@ -276,3 +276,17 @@ check("l'ordre de les columnes (position) es conserva a la còpia",
   withPosition.success && withPosition.data.data.activities[0].position === 3);
 check("una còpia sense ordre de columnes continua sent vàlida",
   validateBackupPayload(payload).success && (validateBackupPayload(payload) as any).data.data.activities[0].position === undefined);
+
+// Títol abreujat i color de columna (activitat); format i ordre dels noms i color de la mitjana (classe)
+{
+  const withNew = validateBackupPayload({
+    ...payload, data: {
+      ...payload.data,
+      groups: [{ ...payload.data.groups[0], studentNameFormat: 'NAME_FIRST', studentSortBy: 'NAME', averageColumnColor: 'teal' }],
+      activities: [{ ...payload.data.activities[0], shortTitle: 'Fraccions', color: 'rose' }],
+    },
+  });
+  check('els camps nous de classe i activitat es conserven a la còpia',
+    withNew.success && withNew.data.data.groups[0].studentNameFormat === 'NAME_FIRST' && withNew.data.data.groups[0].averageColumnColor === 'teal' &&
+    withNew.data.data.activities[0].shortTitle === 'Fraccions' && withNew.data.data.activities[0].color === 'rose');
+}

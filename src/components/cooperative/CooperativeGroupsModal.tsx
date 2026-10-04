@@ -37,6 +37,7 @@ import {
 } from '../icons/Icons';
 import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
 
+import { useStudentNaming } from '../common/StudentNaming';
 interface CooperativeGroupsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -62,6 +63,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
   onUpdateGroupCooperativeSets,
   onApplyToSeatingChart,
 }) => {
+  const { display: nameOf } = useStudentNaming();
   // Sets management (Local state for instant UI updates + background persistence)
   const [cooperativeSets, setCooperativeSets] = useState<CooperativeGroupSet[]>(() => {
     if (group.cooperativeSets && group.cooperativeSets.length > 0) {
@@ -284,7 +286,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
         const s = studentsMap.get(m.studentId);
         if (s) {
           const roleLabel = m.role ? ` [${m.role}]` : '';
-          text += `  • ${s.fullName}${roleLabel}\n`;
+          text += `  • ${nameOf(s)}${roleLabel}\n`;
         }
       });
       text += '\n';
@@ -647,7 +649,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                         className="bg-white px-3 py-1.5 rounded-2xl border border-amber-300 shadow-2xs flex items-center space-x-2 text-xs"
                       >
                         <StudentAvatar student={student} size="xs" />
-                        <span className="font-bold text-slate-800">{student.fullName}</span>
+                        <span className="font-bold text-slate-800">{nameOf(student)}</span>
                         <select
                           value=""
                           onChange={e => {

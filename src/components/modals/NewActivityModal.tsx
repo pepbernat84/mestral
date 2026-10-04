@@ -18,6 +18,7 @@ import { YesNoConfigPanel } from './YesNoConfigPanel';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 
+import { ColumnColorPicker } from '../common/ColumnColorPicker';
 interface NewActivityModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -39,6 +40,8 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   onCreated,
 }) => {
   const [title, setTitle] = useState('');
+  const [shortTitle, setShortTitle] = useState('');
+  const [color, setColor] = useState<string | undefined>(undefined);
   const [subject, setSubject] = useState<SubjectType>(defaultSubject);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(defaultTerm ?? termForDate(new Date()));
@@ -65,6 +68,8 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
       // (i la seva configuració) de l'activitat anterior i confonia el docent.
       setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))));
       setEvaluationType('NUMERIC');
+      setShortTitle('');
+      setColor(undefined);
       setIsYesNo(false);
       setRubricCriteria(blankRubric());
       setWeight(1);
@@ -115,6 +120,8 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
       const baseWeight = !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : 1;
       await createActivity(group.id, withAreas({
         title: title.trim(),
+        shortTitle: shortTitle.trim() || undefined,
+        color,
         subject,
         date,
         term,
@@ -128,6 +135,8 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
         },
       }, [subject, ...extraAreas], areaWeights));
       setTitle('');
+      setShortTitle('');
+      setColor(undefined);
       setFormula('');
       setWeight(1);
       onCreated();
@@ -196,6 +205,26 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          {/* Títol abreujat (capçalera de la columna) i color */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+            <div>
+              <label htmlFor="activity-short-title" className="block font-bold text-slate-700 mb-1">Títol abreujat <span className="font-normal text-slate-500">(opcional)</span></label>
+              <input
+                id="activity-short-title"
+                type="text"
+                maxLength={24}
+                value={shortTitle}
+                onChange={e => setShortTitle(e.target.value)}
+                placeholder={title.trim() ? title.trim().slice(0, 14) + (title.trim().length > 14 ? '…' : '') : 'Ex: Fraccions'}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">Es veu a la capçalera de la columna; el títol complet, en passar-hi el ratolí.</p>
+            </div>
+            <div className="sm:col-span-2">
+              <ColumnColorPicker value={color} onChange={setColor} noneLabel="Sense color" />
             </div>
           </div>
 

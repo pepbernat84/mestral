@@ -19,6 +19,7 @@ import { Clipboard, Check, Printer } from '../../icons/Icons';
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { activityAreas } from '../../../services/calculations/activity-areas';
 
+import { useStudentNaming } from '../../common/StudentNaming';
 interface SubjectSummaryViewProps {
   group: Group;
   students: Student[];
@@ -29,6 +30,7 @@ interface SubjectSummaryViewProps {
 }
 
 export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel }) => {
+  const { display: nameOf } = useStudentNaming();
   const [copied, setCopied] = useState(false);
   const withLevels = showsQualitativeLevels(group);
 
@@ -64,7 +66,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
     const header = ['Alumne/a', ...subjects.map(s => s.label), 'Global'].join('\t');
     const lines = rows.map(r =>
       [
-        r.student.fullName,
+        nameOf(r.student),
         ...r.bySubject.map(v => (v ? formatNota(v.score, 2) + (withLevels && v.levelCode ? ` ${v.levelCode}` : '') : '')),
         r.global ? formatNota(r.global.score, 2) : '',
       ].join('\t')
@@ -149,7 +151,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
                 <th scope="row" className="text-left px-4 py-2 font-medium text-slate-800 sticky left-0 bg-white z-10">
                   <span className="flex items-center gap-2">
                     <StudentAvatar student={r.student} size="xs" />
-                    {r.student.fullName}
+                    {nameOf(r.student)}
                   </span>
                 </th>
                 {r.bySubject.map((v, i) => (

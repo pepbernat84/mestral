@@ -97,6 +97,11 @@ export const groupSchema = baseEntitySchema.extend({
   lastSyncedAt: isoDateString.optional(),
   seatingChart: seatingChartSchema.optional(),
   cooperativeSets: z.array(cooperativeGroupSetSchema).max(100).optional(),
+  // Format i ordre dels noms i color de la mitjana. Text lliure (no enum): un
+  // valor nou d'una versió futura no ha de fer rebutjar la còpia sencera.
+  studentNameFormat: z.string().max(32).optional(),
+  studentSortBy:     z.string().max(32).optional(),
+  averageColumnColor: z.string().max(32).optional(),
 });
 
 
@@ -181,6 +186,8 @@ export const activitySchema = baseEntitySchema.extend({
   code:           z.string().max(16).optional(),
   // Ordre de la columna triat pel docent (arrossegant). Opcional: sense, va per data.
   position:       z.number().optional(),
+  shortTitle:     z.string().max(64).optional(),
+  color:          z.string().max(32).optional(),
 });
 
 // Grade value: polymorphic union
