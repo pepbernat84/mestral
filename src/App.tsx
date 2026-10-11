@@ -21,6 +21,8 @@ import { GestibImportModal } from './components/gestib/GestibImportModal';
 import { NewGroupModal } from './components/modals/NewGroupModal';
 import { NewActivityModal } from './components/modals/NewActivityModal';
 import { CopyActivitiesModal } from './components/modals/CopyActivitiesModal';
+import { ShareStructureModal } from './components/structure/ShareStructureModal';
+import { ImportStructureModal } from './components/structure/ImportStructureModal';
 import { ShareGroupModal } from './components/modals/ShareGroupModal';
 import { DriveClassesModal } from './components/sync/DriveClassesModal';
 import { findImportableDriveClasses } from './services/gdrive/drive-discovery';
@@ -168,6 +170,8 @@ const AppInner: React.FC = () => {
   const [isNewActivityModalOpen, setIsNewActivityModalOpen] = useState(false);
   const [isGestibImportModalOpen, setIsGestibImportModalOpen] = useState(false);
   const [isCopyActivitiesOpen, setIsCopyActivitiesOpen] = useState(false);
+  const [isShareStructureOpen, setIsShareStructureOpen] = useState(false);
+  const [isImportStructureOpen, setIsImportStructureOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isDriveClassesOpen, setIsDriveClassesOpen] = useState(false);
   const driveCheckedForRef = useRef<string | null>(null);
@@ -470,6 +474,8 @@ const AppInner: React.FC = () => {
           onOpenNewActivity={() => setIsNewActivityModalOpen(true)}
           onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
           onOpenCopyActivities={() => setIsCopyActivitiesOpen(true)}
+          onOpenShareStructure={() => setIsShareStructureOpen(true)}
+          onOpenImportStructure={() => setIsImportStructureOpen(true)}
           onOpenRubricRepository={() => setIsRubricRepoOpen(true)}
           onOpenReportsModal={() => setIsReportsModalOpen(true)}
           onOpenGroupSettings={() => setIsGroupSettingsOpen(true)}
@@ -593,6 +599,12 @@ const AppInner: React.FC = () => {
                   <span>Guia i Tutorials</span>
                 </button>
               </div>
+              <p className="text-xs text-slate-500">
+                Un company t'ha passat l'estructura de la seva classe?{' '}
+                <button type="button" onClick={() => setIsImportStructureOpen(true)} className="font-semibold text-sky-700 hover:underline cursor-pointer">
+                  Importar estructura
+                </button>
+              </p>
             </div>
           ) : !currentGroup ? (
             // Hi ha grups però encara no n'hi ha cap de seleccionat: passa en el
@@ -688,6 +700,24 @@ const AppInner: React.FC = () => {
         }}
       />
 
+      {/* Importar estructura: també sense cap classe (és una manera de començar) */}
+      <ImportStructureModal
+        isOpen={isImportStructureOpen}
+        onClose={() => setIsImportStructureOpen(false)}
+        groups={groups}
+        currentGroupId={selectedGroupId}
+        canUseDrive={!!currentUser}
+        onImported={(group, count, isNewClass) => {
+          setSelectedGroupId(group.id);
+          success(
+            isNewClass ? `Classe ${group.name} creada` : count === 1 ? 'S\'ha afegit 1 activitat' : `S'han afegit ${count} activitats`,
+            isNewClass
+              ? `Amb ${count === 1 ? '1 activitat' : `${count} activitats`}. Ara hi pots importar l'alumnat del GestIB.`
+              : `A ${group.name}.`
+          );
+        }}
+      />
+
       {/* Modals */}
       {selectedGroupId && currentGroup && (
         <>
@@ -729,6 +759,13 @@ const AppInner: React.FC = () => {
                 action: { label: `Anar a ${target.name}`, onClick: () => setSelectedGroupId(target.id) },
               });
             }}
+          />
+
+          <ShareStructureModal
+            isOpen={isShareStructureOpen}
+            onClose={() => setIsShareStructureOpen(false)}
+            group={currentGroup}
+            currentUserEmail={currentUser?.email}
           />
 
           <ShareGroupModal

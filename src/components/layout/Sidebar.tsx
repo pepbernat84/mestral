@@ -27,6 +27,8 @@ import {
   Calendar,
   Cloud,
   Clipboard,
+  Handshake,
+  FolderPlus,
 } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleUserInfo } from '../../services/gdrive/auth';
@@ -46,6 +48,10 @@ export interface SidebarProps {
   onOpenGestibImport: () => void;
   /** Copiar activitats a una altra classe (només si n'hi ha 2 o més). */
   onOpenCopyActivities?: () => void;
+  /** Compartir l'estructura de la classe (activitats i ajustos, sense alumnat). */
+  onOpenShareStructure?: () => void;
+  /** Importar l'estructura que ha compartit un altre docent. */
+  onOpenImportStructure?: () => void;
   onOpenRubricRepository: () => void;
   onOpenReportsModal: () => void;
   onOpenGroupSettings: () => void;
@@ -82,6 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenNewActivity,
   onOpenGestibImport,
   onOpenCopyActivities,
+  onOpenShareStructure,
+  onOpenImportStructure,
   onOpenRubricRepository,
   onOpenReportsModal,
   onOpenGroupSettings,
@@ -435,6 +443,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Clipboard size={16} className="text-slate-500 shrink-0" />
                 {!isCollapsed && <span>Copiar activitats</span>}
+              </button>
+            )}
+
+            {/* Compartir l'estructura amb un company (sense alumnat) */}
+            {currentGroup && onOpenShareStructure && (
+              <button
+                type="button"
+                onClick={onOpenShareStructure}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Enviar les activitats i els ajustos d'aquesta classe a un company, sense dades de l'alumnat"
+              >
+                <Handshake size={16} className="text-slate-500 shrink-0" />
+                {!isCollapsed && <span>Compartir estructura</span>}
+              </button>
+            )}
+
+            {/* Importar l'estructura que ha compartit un company */}
+            {onOpenImportStructure && (
+              <button
+                type="button"
+                onClick={onOpenImportStructure}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Crear una classe (o completar-ne una) amb l'estructura que t'ha compartit un company"
+              >
+                <FolderPlus size={16} className="text-slate-500 shrink-0" />
+                {!isCollapsed && <span>Importar estructura</span>}
               </button>
             )}
 

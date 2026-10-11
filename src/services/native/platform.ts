@@ -29,7 +29,25 @@ export function isNativeApp(): boolean {
 }
 
 /** Desa o comparteix un fitxer de text (còpies de seguretat, exportacions). */
+/**
+ * Nom de fitxer sense accents ni caràcters estranys («Rúbrica 5è» → «Rubrica_5e»).
+ * Alguns navegadors ignoren un `download` amb accents i desen «download».
+ */
+export function asciiFileName(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  const [stem, ext] = dot > 0 ? [fileName.slice(0, dot), fileName.slice(dot)] : [fileName, ''];
+  const clean = (part: string) => part
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/·/g, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+  return (clean(stem) || 'fitxer') + clean(ext);
+}
+
 export async function saveTextFile(content: string, fileName: string, mimeType: string): Promise<void> {
+  fileName = asciiFileName(fileName);
   if (!isNativeApp()) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);

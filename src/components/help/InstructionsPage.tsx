@@ -941,6 +941,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         subtitle: 'Compartir la classe amb mestres d’anglès, música, EF, PT o AL amb el seu correu de Google.',
         keywords: [
           'co-tutoria',
+          'estructura',
+          'compartir activitats',
+          'importar estructura',
           'compartir',
           'especialistes',
           'anglès',
@@ -980,6 +983,19 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <p className="text-slate-600 text-[11px] leading-relaxed">
                   L'altre mestre només ha d'obrir Mestral amb el seu compte de Google. La classe compartida li
                   apareixerà directament al seu selector de grups com a classe compartida.
+                </p>
+              </div>
+
+              <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-1">
+                <span className="font-bold text-emerald-950 text-xs">Només voleu passar les activitats a un company? Compartiu l'estructura</span>
+                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                  La co-tutoria dona accés a <strong>tota</strong> la classe, alumnes i notes inclosos. Si un company
+                  fa el mateix curs amb un altre grup i només vol les vostres activitats, feu servir{' '}
+                  <strong>«Compartir estructura»</strong> (menú lateral): s'envien les activitats amb rúbriques,
+                  fórmules, pesos i colors, i els ajustos de la classe, <strong>sense cap dada de l'alumnat</strong>.
+                  Per Google Drive (li arriba un correu) o descarregant un fitxer. El company l'obre amb{' '}
+                  <strong>«Importar estructura»</strong>, a una classe nova o a una que ja tingui (les activitats
+                  repetides no es dupliquen).
                 </p>
               </div>
 
