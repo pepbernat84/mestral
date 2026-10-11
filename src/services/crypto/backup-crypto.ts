@@ -82,7 +82,7 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
  */
 const BASE64_CHUNK_BYTES = 0x8000;
 
-function bufToBase64(buf: ArrayBuffer): string {
+function bufToBase64(buf: ArrayBuffer | Uint8Array): string {
   const bytes = new Uint8Array(buf);
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK_BYTES) {
@@ -120,6 +120,50 @@ export interface EncryptedBackupEnvelope {
 }
 
 /**
+ * Clau derivada d'una contrasenya, per xifrar moltes còpies sense tornar-la a
+ * demanar (còpies automàtiques). La CryptoKey NO és exportable: es pot desar a
+ * IndexedDB i fer-la servir, però no se'n pot treure el valor. La contrasenya
+ * no es desa enlloc. Cada fitxer porta la sal, i es desxifra igual que una
+ * còpia manual: amb la contrasenya (decryptBackup).
+ */
+export interface BackupKey {
+  key: CryptoKey;
+  /** Sal en Base64 (la mateixa per a totes les còpies fetes amb aquesta clau). */
+  salt: string;
+}
+
+export async function deriveBackupKey(password: string): Promise<BackupKey> {
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  return { key: await deriveKey(password, salt), salt: bufToBase64(salt) };
+}
+
+/** Xifra amb una clau ja derivada (IV nou a cada còpia). */
+export async function encryptBackupWithKey(
+  plaintextJson: string,
+  backupKey: BackupKey,
+  version = APP_VERSION
+): Promise<EncryptedBackupEnvelope> {
+  requireWebCrypto();
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: ALGORITHM, iv },
+    backupKey.key,
+    enc.encode(plaintextJson)
+  );
+  return {
+    app: 'Mestral',
+    version,
+    encrypted: true,
+    alg: 'AES-GCM-256',
+    kdf: 'PBKDF2-SHA256',
+    iterations: PBKDF2_ITERATIONS,
+    salt: backupKey.salt,
+    iv: bufToBase64(iv),
+    ciphertext: bufToBase64(ciphertext),
+  };
+}
+
+/**
  * Encrypts a plaintext backup JSON string with a user-supplied password.
  * Returns a JSON-serialisable EncryptedBackupEnvelope.
  */
@@ -128,27 +172,7 @@ export async function encryptBackup(
   password: string,
   version = APP_VERSION
 ): Promise<EncryptedBackupEnvelope> {
-  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
-  const iv   = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const key  = await deriveKey(password, salt);
-
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: ALGORITHM, iv },
-    key,
-    enc.encode(plaintextJson)
-  );
-
-  return {
-    app: 'Mestral',
-    version,
-    encrypted: true,
-    alg: 'AES-GCM-256',
-    kdf: 'PBKDF2-SHA256',
-    iterations: PBKDF2_ITERATIONS,
-    salt: bufToBase64(salt),
-    iv: bufToBase64(iv),
-    ciphertext: bufToBase64(ciphertext),
-  };
+  return encryptBackupWithKey(plaintextJson, await deriveBackupKey(password), version);
 }
 
 /**

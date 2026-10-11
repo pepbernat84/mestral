@@ -10,6 +10,11 @@
 	<array>
 		<string>ca</string>
 	</array>
+	<!-- Còpies de seguretat automàtiques visibles a l'app Fitxers (Al meu iPhone → Mestral) -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>CFBundleDisplayName</key>
         <string>Mestral</string>
 	<key>CFBundleExecutable</key>

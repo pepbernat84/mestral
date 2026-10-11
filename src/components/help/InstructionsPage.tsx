@@ -1104,7 +1104,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
           'canvi equip',
           'sala professors',
           'purga',
-          'netejar dades'
+          'netejar dades',
+          'còpies automàtiques',
+          'onedrive',
+          'icloud'
         ],
         renderContent: () => (
           <div className="space-y-4 text-xs text-slate-700">
@@ -1112,6 +1115,19 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               Tot i que l'aplicació guarda totes les dades automàticament a cada canvi, sempre és aconsellable tenir
               una còpia de seguretat periòdica:
             </p>
+
+            <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-1">
+              <span className="font-bold text-emerald-950 text-xs">Recomanat: còpies automàtiques</span>
+              <p className="text-emerald-900 text-[11px] leading-relaxed">
+                A <strong>Configuració → Còpies de seguretat automàtiques</strong>, trieu una carpeta i una contrasenya
+                una sola vegada. Mestral hi desarà sola una còpia xifrada cada dia (o cada setmana), només quan hi
+                hagi canvis, i en guardarà les 10 més recents. Si la carpeta és dins <strong>OneDrive</strong>,{' '}
+                <strong>iCloud Drive</strong> o <strong>Google Drive per a ordinador</strong>, la còpia també queda al
+                núvol: molt útil si feu servir Mestral sense iniciar sessió. Funciona amb Chrome i Edge a l'ordinador;
+                a l'app d'iPhone i iPad es desen a l'app Fitxers; amb Safari o Firefox, Mestral avisa quan toca i es
+                descarrega amb un clic. Es restauren com qualsevol còpia, amb la contrasenya.
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">

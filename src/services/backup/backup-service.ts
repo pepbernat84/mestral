@@ -17,6 +17,23 @@ import { requestPassword } from '../../components/common/PasswordDialog';
 import { APP_VERSION } from '../../version';
 import { saveTextFile } from '../native/platform';
 
+/** Totes les dades del quadern d'aquest dispositiu, tal com van a la còpia. */
+export async function collectBackupPayload() {
+  const [groups, students, activities, grades, rubricTemplates] = await Promise.all([
+    nativeDb.getAll<Group>('groups'),
+    nativeDb.getAll<Student>('students'),
+    nativeDb.getAll<Activity>('activities'),
+    nativeDb.getAll<Grade>('grades'),
+    nativeDb.getAll<RubricTemplate>('rubric_templates').catch(() => [] as RubricTemplate[]),
+  ]);
+  return {
+    version:    APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    app:        'Mestral' as const,
+    data: { groups, students, activities, grades, rubric_templates: rubricTemplates },
+  };
+}
+
 // ==========================================
 // INTERNAL HELPERS
 // ==========================================
@@ -25,7 +42,7 @@ function formatDateForFileName() {
   return new Date().toISOString().split('T')[0];
 }
 
-const MIN_PASSWORD_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 6;
 
 // ==========================================
 // PUBLIC SERVICE
@@ -53,20 +70,7 @@ export class BackupService {
 
     try {
       // 1. Collect all data
-      const [groups, students, activities, grades, rubricTemplates] = await Promise.all([
-        nativeDb.getAll<Group>('groups'),
-        nativeDb.getAll<Student>('students'),
-        nativeDb.getAll<Activity>('activities'),
-        nativeDb.getAll<Grade>('grades'),
-        nativeDb.getAll<RubricTemplate>('rubric_templates').catch(() => [] as RubricTemplate[]),
-      ]);
-
-      const payload = {
-        version:    APP_VERSION,
-        exportedAt: new Date().toISOString(),
-        app:        'Mestral' as const,
-        data: { groups, students, activities, grades, rubric_templates: rubricTemplates },
-      };
+      const payload = await collectBackupPayload();
 
       // 2. Encrypt the JSON payload
       const envelope = await encryptBackup(JSON.stringify(payload), password, APP_VERSION);

@@ -21,6 +21,7 @@ import { GestibImportModal } from './components/gestib/GestibImportModal';
 import { NewGroupModal } from './components/modals/NewGroupModal';
 import { NewActivityModal } from './components/modals/NewActivityModal';
 import { CopyActivitiesModal } from './components/modals/CopyActivitiesModal';
+import { useAutoBackup } from './components/backup/useAutoBackup';
 import { ShareStructureModal } from './components/structure/ShareStructureModal';
 import { ImportStructureModal } from './components/structure/ImportStructureModal';
 import { ShareGroupModal } from './components/modals/ShareGroupModal';
@@ -274,6 +275,9 @@ const AppInner: React.FC = () => {
     return list.filter(g => !g.isDeleted);
   }, []);
   const isDbReady = groupsQuery !== undefined;
+
+  // Còpies de seguretat automàtiques (si el docent les ha activades a Configuració)
+  useAutoBackup(isDbReady);
 
   /**
    * En iniciar sessió, mirem si al Drive hi ha classes que no tenim aquí (un

@@ -10,6 +10,8 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Download, Upload, Trash2, MestralLogo, User, Settings, Shield, LogIn } from '../icons/Icons';
 import { AppSettings, getStoredAppSettings, saveStoredAppSettings, EvaluationType } from '../../types/models';
 import { BackupService } from '../../services/backup/backup-service';
+import { disableAutoBackup } from '../../services/backup/auto-backup';
+import { AutoBackupSettings } from '../backup/AutoBackupSettings';
 import { purgeAllLocalData } from '../../db/native-db';
 import { PwaInstallButton } from '../pwa/PwaInstallButton';
 import { currentAcademicYear } from '../../services/academic-year';
@@ -104,6 +106,8 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
       requireText: 'ELIMINAR',
     });
     if (!ok) return;
+    // Les còpies automàtiques d'aquest navegador també s'aturen (els fitxers ja desats no es toquen)
+    await disableAutoBackup();
     await purgeAllLocalData();
     await showNotice({ title: 'Dades esborrades', message: 'Totes les dades locals s\'han esborrat. L\'aplicació es reiniciarà.' });
     window.location.reload();
@@ -264,6 +268,8 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                 Mestral no empra servidors privats de tercers. Totes les dades d'alumnat i qualificacions resideixen a la base de dades local del teu navegador (IndexedDB) i, si actives la sincronització, al teu compte corporatiu oficial de Google Drive (@educaib.eu) de la Conselleria d'Educació i Universitats.
               </p>
             </div>
+
+            <AutoBackupSettings />
 
             {/* Backup & Purge Buttons */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
