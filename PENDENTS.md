@@ -7,7 +7,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
-- [ ] **Desplegar l'última versió** (1.10.2): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+- [ ] **Desplegar l'última versió** (1.17.0): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
       qualsevol compte de Google hi pot entrar.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb
@@ -46,6 +46,19 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       `DONATION_URL` (src/version.ts), pujar versió i `CACHE_NAME`, desplegar.
 - [ ] Repassar la política de privadesa i les condicions (`public/privacitat.html`,
       `public/condicions.html`) per si vols canviar-hi res.
+
+## Exportar les notes al GestIB (en espera del servei tècnic)
+
+- [ ] **Preguntar al servei tècnic del GestIB** com s'activa el botó d'importar notes (no tothom
+      el té) i quin format de fitxer accepta (CSV/Excel, columnes, identificador de l'alumne,
+      escala a primària i a ESO). Amb aquesta resposta i un fitxer d'exemple sense dades reals:
+  - Part 1 (es pot fer abans): vista «Traspàs al GestIB» per trimestre i matèria, en l'ordre
+    del GestIB, amb l'arrodoniment visible, alumnes a la frontera marcats, nota final
+    ajustable pel docent, alumnes sense notes marcats i «Copiar columna».
+  - Part 2: botó «Descarregar per al GestIB» amb el fitxer en el format exacte (aparellant
+    per `gestibId` si el fitxer el porta).
+  - No omplir el formulari del GestIB automàticament (extensió/bookmarklet): fràgil i
+    toca un sistema oficial.
 
 ## A valorar més endavant (amb dades d'ús)
 
