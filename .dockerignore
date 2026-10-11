@@ -20,3 +20,7 @@ docker-compose.stats.yml
 # App d'iPhone/iPad (no forma part de la web)
 ios
 capacitor.config.ts
+
+# App d'escriptori (Tauri): no forma part de la web
+desktop
+.github

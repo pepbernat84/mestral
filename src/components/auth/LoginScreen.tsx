@@ -12,7 +12,7 @@ import { DEMO_GROUP_ID } from '../../db/demo-data';
 import { APP_VERSION, DONATION_URL } from '../../version';
 import { AboutModal } from '../modals/AboutModal';
 import { buildAdminRequestText, looksLikeAdminBlock } from '../../services/gdrive/admin-request';
-import { getIosClientId } from '../../services/gdrive/native-auth';
+import { getDesktopClientId, getIosClientId } from '../../services/gdrive/native-auth';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: GoogleUserInfo) => void;
@@ -93,6 +93,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     const text = buildAdminRequestText({
       clientId: GoogleAuthService.getClientId() ?? '',
       iosClientId: getIosClientId(),
+      desktopClientId: getDesktopClientId(),
     });
     try {
       await navigator.clipboard.writeText(text);

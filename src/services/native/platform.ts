@@ -16,6 +16,7 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { desktopInvoke, isDesktopApp } from './desktop';
 
 /** Adreça pública de Mestral: la web serveix les pàgines que l'app obre a Safari. */
 export const PUBLIC_WEB_URL = 'https://mestral.online';
@@ -86,6 +87,11 @@ export async function printCurrentPage(): Promise<void> {
 
 /** Obre una adreça a Safari (dins l'app) o en una pestanya nova (web). */
 export async function openExternal(url: string): Promise<void> {
+  // App d'escriptori: al navegador del sistema (la finestra només mostra Mestral)
+  if (isDesktopApp()) {
+    await desktopInvoke('open_external', { url: new URL(url, window.location.href).toString() });
+    return;
+  }
   if (!isNativeApp()) {
     window.open(url, '_blank', 'noopener');
     return;
@@ -95,12 +101,12 @@ export async function openExternal(url: string): Promise<void> {
 }
 
 /**
- * A l'app, els enllaços a fitxers de la mateixa web (guia en PDF, privadesa,
- * condicions) i els que s'obren en una pestanya nova van a Safari, amb
- * l'adreça pública. Sense això, l'app navegava al PDF i no se'n podia tornar.
+ * A les apps, els enllaços a fitxers de la mateixa web (guia en PDF, privadesa,
+ * condicions) i els que s'obren en una pestanya nova van al navegador (Safari a
+ * l'iPhone, el del sistema a l'ordinador), amb l'adreça pública. Sense això, l'app navegava al PDF i no se'n podia tornar.
  */
 export function installNativeLinkHandler(): void {
-  if (!isNativeApp()) return;
+  if (!isNativeApp() && !isDesktopApp()) return;
   document.addEventListener('click', e => {
     const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
     if (!a) return;

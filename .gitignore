@@ -22,3 +22,7 @@ tunnel.env
 
 # pdf.js es copia de node_modules en compilar (scripts/copy-pdfjs.mjs)
 public/vendor/
+
+# App d'escriptori (Tauri)
+desktop/target/
+desktop/gen/

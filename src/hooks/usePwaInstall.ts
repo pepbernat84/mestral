@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { isDesktopApp } from '../services/native/desktop';
 import { isNativeApp } from '../services/native/platform';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -30,6 +31,7 @@ export function usePwaInstall() {
     const checkStandalone = () => {
       const isStandaloneMode =
         isNativeApp() || // l'app de l'App Store ja està instal·lada
+        isDesktopApp() || // l'app d'escriptori, també
         window.matchMedia('(display-mode: standalone)').matches ||
         (window.navigator as any).standalone === true ||
         document.referrer.includes('android-app://');

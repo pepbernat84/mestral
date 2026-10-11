@@ -7,7 +7,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
-- [ ] **Desplegar l'última versió** (1.17.0): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+- [ ] **Desplegar l'última versió** (1.18.0): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
       qualsevol compte de Google hi pot entrar.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb
@@ -31,6 +31,14 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [ ] Crear el client OAuth de tipus **iOS** a Google Cloud i passar el Client ID (pas 2).
 - [ ] Compilar i provar-la al dispositiu amb Xcode (passos 3-5, llista de proves), també al Mac («My Mac (Designed for iPad)»).
 - [ ] TestFlight i publicació (passos 6-7).
+
+## App de Windows (DESKTOP.md)
+
+- [ ] Crear el client OAuth de tipus **App d'escriptori** a Google Cloud (mateix projecte).
+- [ ] Posar l'ID i el secret com a secrets del repositori a GitHub i passar-me l'ID (per a
+      `.env.production` i `public/administradors.html`).
+- [ ] Actions → «App d'escriptori» → Run workflow; instal·lar-la i fer la llista de proves.
+- [ ] Més endavant: signar l'instal·lador (Azure Trusted Signing) o publicar-la a la Microsoft Store.
 
 ## Comptes de centre (Google Workspace for Education)
 

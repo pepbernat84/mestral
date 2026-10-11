@@ -15,3 +15,7 @@ check('reconeix els errors de bloqueig del domini',
   looksLikeAdminBlock('Error OAuth de Google: access_denied') && looksLikeAdminBlock('admin_policy_enforced') && !looksLikeAdminBlock('Failed to fetch'));
 check('Mestral només demana drive.file i la identitat (cap permís sensible)',
   GOOGLE_SCOPES.length === 3 && GOOGLE_SCOPES.some(s => s.endsWith('/drive.file')) && !GOOGLE_SCOPES.some(s => /\/drive$|drive\.readonly|gmail|classroom/.test(s)));
+
+check("inclou l'identificador de l'app d'ordinador si n'hi ha",
+  buildAdminRequestText({ clientId: 'web-id', desktopClientId: 'escriptori-id' }).includes('escriptori-id')
+  && !buildAdminRequestText({ clientId: 'web-id' }).includes("app d'ordinador"));

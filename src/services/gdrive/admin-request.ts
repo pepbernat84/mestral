@@ -22,8 +22,13 @@ export function looksLikeAdminBlock(message: string): boolean {
 }
 
 /** Text per enganxar en un correu a l'administrador del centre. */
-export function buildAdminRequestText(options: { clientId: string; iosClientId?: string | null; email?: string | null }): string {
-  const { clientId, iosClientId, email } = options;
+export function buildAdminRequestText(options: {
+  clientId: string;
+  iosClientId?: string | null;
+  desktopClientId?: string | null;
+  email?: string | null;
+}): string {
+  const { clientId, iosClientId, desktopClientId, email } = options;
   const domain = email && email.includes('@') ? email.split('@')[1] : null;
   return [
     'Hola,',
@@ -36,6 +41,7 @@ export function buildAdminRequestText(options: { clientId: string; iosClientId?:
     '',
     `  Identificador de client (OAuth Client ID): ${clientId}`,
     ...(iosClientId ? [`  Identificador de l'app d'iPhone/iPad: ${iosClientId}`] : []),
+    ...(desktopClientId ? [`  Identificador de l'app d'ordinador (Windows/Mac): ${desktopClientId}`] : []),
     '  Accés: De confiança (Trusted)',
     '',
     'Què demana Mestral:',

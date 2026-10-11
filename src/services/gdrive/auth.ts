@@ -18,8 +18,7 @@ import {
   hasUsableToken,
 } from './token-store';
 
-import { isNativeApp } from '../native/platform';
-import { nativeInit, nativeSignIn, nativeGetAccessToken, nativeSignOut } from './native-auth';
+import { nativeInit, nativeSignIn, nativeGetAccessToken, nativeSignOut, usesAppSignIn } from './native-auth';
 import { GOOGLE_SCOPES } from './scopes';
 
 export type { GoogleUserInfo, GoogleTokenInfo };
@@ -82,7 +81,7 @@ export class GoogleAuthService {
   }
 
   static async initGoogleClient(forceReinit = false): Promise<void> {
-    if (isNativeApp()) {
+    if (usesAppSignIn()) {
       await nativeInit();
       return;
     }
@@ -192,7 +191,8 @@ export class GoogleAuthService {
    */
   static async signIn(): Promise<GoogleUserInfo> {
     await GoogleAuthService.initGoogleClient();
-    if (!GoogleAuthService.tokenClient) {
+    // A les apps no hi ha client web de Google: la sessió la fa l'app (native-auth.ts)
+    if (!usesAppSignIn() && !GoogleAuthService.tokenClient) {
       throw new Error("Google Auth no inicialitzat. Assegura't d'haver configurat el Client ID.");
     }
     // Inici de sessió explícit: en un ordinador compartit, el docent anterior pot
@@ -229,8 +229,8 @@ export class GoogleAuthService {
       return GoogleAuthService.pendingTokenRequest;
     }
 
-    // 3a. App d'iPhone/iPad: SDK natiu de Google, sense finestres emergents
-    if (isNativeApp()) {
+    // 3a. Apps (iPhone/iPad, Windows/Mac): la sessió la guarda l'app, sense finestres emergents
+    if (usesAppSignIn()) {
       const nativeRequest = (async () => {
         let token: string;
         if (options.selectAccount) {
@@ -319,7 +319,7 @@ export class GoogleAuthService {
   static signOut(reload = true): void {
     const token = loadToken()?.access_token;
     clearToken();
-    if (isNativeApp()) {
+    if (usesAppSignIn()) {
       // Treu la sessió del clauer; si no, l'app la tornaria a recuperar sola
       nativeSignOut().finally(() => {
         if (reload && typeof window !== 'undefined') window.location.reload();

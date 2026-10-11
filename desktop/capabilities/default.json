@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mestral-web",
+  "description": "La pàgina de mestral.online pot cridar les ordres de l'app (inici de sessió amb Google i obrir enllaços al navegador). Cap altra pàgina no hi té accés.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://mestral.online", "https://mestral.online/*", "http://localhost:4173", "http://localhost:4173/*"]
+  },
+  "permissions": [
+    "core:default",
+    "allow-google-sign-in",
+    "allow-google-access-token",
+    "allow-google-sign-out",
+    "allow-open-external"
+  ]
+}
