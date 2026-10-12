@@ -17,6 +17,7 @@ import { StudentAvatar } from '../common/StudentAvatar';
 import { StudentReportModal } from '../reports/StudentReportModal';
 import { EmptyState } from '../common/EmptyState';
 import { saveGrade } from '../../db/operations';
+import { BulkGradeMode, countGraded, gradeLabel, planBulkGrade } from '../../services/grades/bulk-grade';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
@@ -361,7 +362,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     }
   };
 
-  /** Avaluació massiva d'una columna (des del modal d'accions d'activitat). */
   // ==========================================
   // Ordre de les columnes (arrossegar i deixar anar, o «Moure» al menú)
   // ==========================================
@@ -435,12 +435,77 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     moveColumnTo(dragColId, to);
   };
 
-  const handleBulkGrade = (activityId: string, value: GradeValue, overrideExisting: boolean) => {
-    students.forEach(s => {
-      const existing = resolveGradeValue(s.id, activityId);
-      if (overrideExisting || existing === null || existing === undefined) {
-        handleSaveGrade(s.id, activityId, value);
+  /**
+   * Desa diverses notes d'una columna d'un cop (avaluació de tota la classe i el
+   * seu «Desfer»). Retorna quantes s'han desat.
+   */
+  const applyGradeChanges = async (activityId: string, items: { studentId: string; value: GradeValue | null }[]): Promise<number> => {
+    const keys = items.map(i => `${i.studentId}_${activityId}`);
+    setSavingKeys(prev => new Set([...prev, ...keys]));
+    setOptimisticGrades(prev => {
+      const next = new Map(prev);
+      items.forEach((i, idx) => next.set(keys[idx], i.value));
+      return next;
+    });
+    let saved = 0;
+    const failed: string[] = [];
+    for (const [idx, item] of items.entries()) {
+      try {
+        await saveGrade(item.studentId, activityId, group.id, item.value, undefined, userEmail);
+        saved++;
+      } catch (err) {
+        console.error('Error saving grade:', err);
+        failed.push(keys[idx]);
       }
+    }
+    if (failed.length > 0) {
+      setOptimisticGrades(prev => {
+        const next = new Map(prev);
+        failed.forEach(k => next.delete(k));
+        return next;
+      });
+      toastError('Algunes notes NO s\'han desat', `${failed.length} de ${items.length}. Torna-ho a provar.`);
+    }
+    setTimeout(() => {
+      setSavingKeys(prev => {
+        const next = new Set(prev);
+        keys.forEach(k => next.delete(k));
+        return next;
+      });
+    }, 1200);
+    return saved;
+  };
+
+  /** Posa la mateixa nota a tota la classe (des del menú de la columna). */
+  const handleBulkGrade = async (activityId: string, value: GradeValue, mode: BulkGradeMode) => {
+    const plan = planBulkGrade({
+      studentIds: students.map(s => s.id),
+      value,
+      mode,
+      current: studentId => resolveGradeValue(studentId, activityId),
+    });
+    const label = gradeLabel(value);
+    if (plan.changes.length === 0) {
+      toast({ variant: 'info', title: 'No hi ha res a canviar', description: mode === 'EMPTY' ? 'Tots els alumnes ja tenen nota en aquesta activitat.' : `Tothom ja té «${label}».`, key: 'bulk-grade' });
+      return;
+    }
+    const saved = await applyGradeChanges(activityId, plan.changes.map(c => ({ studentId: c.studentId, value: c.next })));
+    if (saved === 0) return;
+    const kept = plan.keptExisting === 1 ? " (1 ja en tenia i no s'ha tocat)"
+      : plan.keptExisting > 1 ? ` (${plan.keptExisting} ja en tenien i no s'han tocat)` : '';
+    toast({
+      variant: 'success',
+      title: `«${label}» a ${saved === 1 ? '1 alumne' : `${saved} alumnes`}`,
+      description: `Ara canvia només els que siguin diferents${kept}.`,
+      durationMs: 15_000,
+      key: 'bulk-grade',
+      action: {
+        label: 'Desfer',
+        onClick: () => {
+          applyGradeChanges(activityId, plan.changes.map(c => ({ studentId: c.studentId, value: c.previous })))
+            .then(n => n > 0 && toast({ variant: 'success', title: 'Desfet', description: 'Les notes tornen a ser com abans.', key: 'bulk-grade' }));
+        },
+      },
     });
   };
 
@@ -1258,6 +1323,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           group={group}
           onOpenEdit={(act) => { setActionActivity(null); setEditingActivity(act); }}
           onBulkGrade={handleBulkGrade}
+          studentCount={students.length}
+          gradedCount={actionActivity ? countGraded(students.map(st => st.id), id => resolveGradeValue(id, actionActivity.id)) : 0}
           columnIndex={actionActivity ? filteredActivities.findIndex(a => a.id === actionActivity.id) : -1}
           columnCount={filteredActivities.length}
           onMoveColumn={delta => actionActivity && moveColumnBy(actionActivity.id, delta)}

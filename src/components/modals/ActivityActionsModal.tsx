@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
+import type { BulkGradeMode } from '../../services/grades/bulk-grade';
 
 interface ActivityActionsModalProps {
   isOpen: boolean;
@@ -9,7 +10,11 @@ interface ActivityActionsModalProps {
   activity: Activity | null;
   group: Group;
   onOpenEdit: (activity: Activity) => void;
-  onBulkGrade: (activityId: string, value: GradeValue, overrideExisting: boolean) => void;
+  /** Posar la mateixa nota a tota la classe (EMPTY: només als que no en tenen). */
+  onBulkGrade: (activityId: string, value: GradeValue, mode: BulkGradeMode) => void;
+  /** Alumnes de la classe i quants ja tenen nota en aquesta activitat. */
+  studentCount?: number;
+  gradedCount?: number;
   /** Posició de la columna entre les visibles (per a «Moure a l'esquerra/dreta»). */
   columnIndex?: number;
   columnCount?: number;
@@ -26,6 +31,8 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   group,
   onOpenEdit,
   onBulkGrade,
+  studentCount = 0,
+  gradedCount = 0,
   columnIndex = -1,
   columnCount = 0,
   onMoveColumn,
@@ -76,9 +83,17 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
     }
     
     if (val) {
-      onBulkGrade(activity.id, val, overrideExisting);
+      onBulkGrade(activity.id, val, overrideExisting ? 'ALL' : 'EMPTY');
       onClose();
     }
+  };
+
+  const emptyCount = Math.max(0, studentCount - gradedCount);
+
+  /** Un clic: aquest nivell a tots els que encara no tenen nota. */
+  const quickLevel = (lvl: QualitativeLevelOption) => {
+    onBulkGrade(activity.id, { type: 'QUALITATIVE', level: lvl.code, label: lvl.label }, 'EMPTY');
+    onClose();
   };
 
   return (
@@ -102,6 +117,37 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
         <div className="p-5 overflow-y-auto max-h-[80vh]">
           {mode === 'MENU' ? (
             <div className="space-y-3">
+              {/* Posar a tothom (Sí, AE…) en un clic; després es canvien només els diferents */}
+              {isQualitative && studentCount > 0 && (
+                <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60 space-y-2" data-testid="quick-all">
+                  <div className="flex items-center gap-1.5 font-bold text-sm text-emerald-950">
+                    <Zap className="w-4 h-4 text-emerald-600" />
+                    <span>Posar a tothom</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-900 leading-relaxed">
+                    {emptyCount === 0
+                      ? 'Tothom ja té nota. Per substituir-les totes, fes servir «Posar la mateixa nota a tothom».'
+                      : emptyCount === studentCount
+                        ? `Als ${studentCount} alumnes. Després canvia només els que siguin diferents.`
+                        : `${emptyCount === 1 ? "A l'alumne que encara no en té" : `Als ${emptyCount} alumnes que encara no en tenen`} (${gradedCount === 1 ? '1 ja en té i no es tocarà' : `${gradedCount} ja en tenen i no es tocaran`}).`}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {qualitativeLevels.map((lvl: QualitativeLevelOption) => (
+                      <button
+                        key={lvl.code}
+                        type="button"
+                        disabled={emptyCount === 0}
+                        onClick={() => quickLevel(lvl)}
+                        className={`flex-1 min-w-[4.5rem] px-2 py-2 rounded-lg border text-xs font-bold transition cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${lvl.color}`}
+                        title={`${lvl.label} a tots els que no tenen nota`}
+                      >
+                        {lvl.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
@@ -124,14 +170,14 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                 disabled={isCalculated || isRubric}
                 onClick={() => setMode('BULK_GRADE')}
                 className="w-full flex items-center p-4 bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50 hover:shadow-2xs rounded-xl transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-x-3 text-left group"
-                title={isCalculated || isRubric ? "No disponible per rúbriques o columnes calculades" : "Omplir notes massivament"}
+                title={isCalculated || isRubric ? "No disponible per rúbriques o columnes calculades" : "Posar la mateixa nota a tothom"}
               >
                 <div className="p-2 bg-amber-100 text-amber-700 rounded-lg group-hover:bg-white transition">
                   <Zap className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-slate-800">Avaluació massiva</div>
-                  <div className="text-[11px] text-slate-500">Omplir notes buides automàticament</div>
+                  <div className="font-bold text-sm text-slate-800">Posar la mateixa nota a tothom</div>
+                  <div className="text-[11px] text-slate-500">Als que no en tenen, o a tots substituint-les</div>
                 </div>
               </button>
 
@@ -174,7 +220,9 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
             <form onSubmit={handleBulkSubmit} className="space-y-4">
               <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200/60 mb-4">
                 <p className="text-[11px] text-amber-900 font-medium leading-relaxed">
-                  Aquesta acció aplicarà la mateixa qualificació a tots els alumnes de la classe. Ideal per a activitats on gairebé tothom té la mateixa nota.
+                  {overrideExisting
+                    ? `S'aplicarà als ${studentCount} alumnes${gradedCount === 1 ? ' i se substituirà la nota que ja hi ha' : gradedCount > 1 ? ` i se substituiran les ${gradedCount} notes que ja hi ha` : ''}. Es pot desfer.`
+                    : `S'aplicarà ${emptyCount === 1 ? "a l'alumne que no té nota" : `als ${emptyCount} alumnes que no tenen nota`}${gradedCount === 1 ? "; el que ja en té no es tocarà" : gradedCount > 1 ? `; els ${gradedCount} que ja en tenen no es tocaran` : ''}. Es pot desfer.`}
                 </p>
               </div>
 
@@ -237,7 +285,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                       Sobreescriure notes existents
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Si ho marques, els alumnes que ja tinguin una nota la perdran. Si no, només s'ompliran les cel·les buides.
+                      Si ho marques, totes les notes d'aquesta activitat seran la mateixa (es pot desfer). Si no, només s'ompliran les cel·les buides.
                     </div>
                   </div>
                 </label>

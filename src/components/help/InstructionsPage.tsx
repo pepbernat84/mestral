@@ -348,6 +348,17 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </p>
             </div>
 
+            <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-2">
+              <span className="font-bold text-emerald-950 text-xs">Posar la mateixa nota a tota la classe:</span>
+              <p className="text-emerald-900 text-[11px] leading-relaxed">
+                Per a activitats on gairebé tothom té el mateix (p. ex. «Ha fet els deures?»): feis clic al títol
+                de la columna i, a <strong>«Posar a tothom»</strong>, triau el nivell (Sí, AE…). S'omple als que encara
+                no tenen nota i després només cal canviar els que siguin diferents. L'avís que surt permet{' '}
+                <strong>desfer-ho tot</strong> d'un clic. Per a notes numèriques o per substituir les que ja hi ha:
+                «Posar la mateixa nota a tothom».
+              </p>
+            </div>
+
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs">Modificar o Eliminar Activitats:</span>
               <p className="text-slate-600 text-[11px] leading-relaxed">
