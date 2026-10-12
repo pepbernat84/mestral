@@ -1,0 +1,193 @@
+/**
+ * src/components/grading/GradeCell.tsx
+ *
+ * Una cel·la de nota de la graella (numèrica, qualitativa, rúbrica o calculada).
+ *
+ * PER QUÈ ÉS UN COMPONENT A PART (i memoritzat): abans la graella pintava
+ * totes les cel·les cada vegada que canviava qualsevol cosa (desplaçar-se,
+ * passar el ratolí, posar una nota a una altra casella). En una classe de
+ * 28 alumnes × 80 activitats són unes 2.000 cel·les per pintada i la pàgina
+ * anava a batzegades. Ara una cel·la només es torna a pintar si canvia la seva
+ * nota o el seu estat (editant, desant, sota el ratolí).
+ *
+ * Perquè el memo funcioni, les accions arriben en un objecte estable
+ * (`GradeCellActions`, sempre el mateix) i la resta de propietats són valors
+ * que només canvien quan canvia la cel·la.
+ */
+
+import React from 'react';
+import { Activity, GradeValue, QualitativeLevelOption, Student } from '../../types/models';
+import { NumericCell } from './cells/NumericCell';
+import { QualitativeCell } from './cells/QualitativeCell';
+import { formatNota } from '../../services/calculations/format';
+import { scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
+
+export interface GradeCellActions {
+  save: (studentId: string, activityId: string, value: GradeValue | null) => void;
+  startEdit: (studentIndex: number, activityId: string) => void;
+  /** Tanca l'edició només si és aquesta cel·la la que s'edita. */
+  closeEdit: (studentIndex: number, activityId: string) => void;
+  navigate: (studentIndex: number, activityId: string, direction: 'up' | 'down' | 'left' | 'right') => boolean;
+  invalid: (message: string) => void;
+  openRubric: (student: Student, activity: Activity) => void;
+  hover: (studentId: string, activityId: string) => void;
+  leaveColumn: () => void;
+}
+
+export type Crosshair = 'none' | 'beam' | 'cross';
+
+interface GradeCellProps {
+  student: Student;
+  studentName: string;
+  studentIndex: number;
+  activity: Activity;
+  value: GradeValue | null | undefined;
+  /** Observació de la nota (rúbriques). */
+  feedback?: string;
+  /** Columnes calculades: resultat de la fórmula. */
+  calcScore?: number | null;
+  calcTitle?: string;
+  crosshair: Crosshair;
+  isSaving: boolean;
+  isEditing: boolean;
+  /** Classe de color de la columna (column-colors.ts), si en té. */
+  colorClass?: string;
+  allowedLevels: QualitativeLevelOption[];
+  /** Nivells del grup per al xip de les columnes calculades (null: grup numèric). */
+  calcLevels: QualitativeLevelOption[] | null;
+  actions: GradeCellActions;
+}
+
+const GradeCellImpl: React.FC<GradeCellProps> = ({
+  student,
+  studentName,
+  studentIndex,
+  activity,
+  value,
+  feedback,
+  calcScore,
+  calcTitle,
+  crosshair,
+  isSaving,
+  isEditing,
+  colorClass,
+  allowedLevels,
+  calcLevels,
+  actions,
+}) => {
+  const isCalculated = activity.evaluationType === 'CALCULATED';
+
+  return (
+    <td
+      onMouseEnter={() => actions.hover(student.id, activity.id)}
+      onMouseLeave={actions.leaveColumn}
+      className={`p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
+        isSaving
+          ? 'bg-emerald-50/80 ring-2 ring-emerald-400/70 z-10'
+          : crosshair === 'cross'
+          ? 'bg-sky-100/80 ring-2 ring-sky-500/50 z-10'
+          : crosshair === 'beam'
+          ? 'bg-sky-50/50'
+          : colorClass
+          ? colorClass
+          : isCalculated
+          ? 'bg-cyan-50/20'
+          : ''
+      }`}
+    >
+      {activity.evaluationType === 'NUMERIC' && (
+        <NumericCell
+          studentName={studentName}
+          activityTitle={activity.title}
+          gradeValue={value?.type === 'NUMERIC' ? value : null}
+          maxScore={activity.config?.numericConfig?.maxScore || 10}
+          onSave={newVal => actions.save(student.id, activity.id, newVal)}
+          isSaving={isSaving}
+          isEditing={isEditing}
+          onStartEdit={() => actions.startEdit(studentIndex, activity.id)}
+          onCloseEdit={() => actions.closeEdit(studentIndex, activity.id)}
+          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+          onInvalid={actions.invalid}
+        />
+      )}
+
+      {activity.evaluationType === 'QUALITATIVE' && (
+        <QualitativeCell
+          studentName={studentName}
+          activityTitle={activity.title}
+          gradeValue={value?.type === 'QUALITATIVE' ? value : null}
+          allowedLevels={allowedLevels}
+          onSave={newVal => actions.save(student.id, activity.id, newVal)}
+          isSaving={isSaving}
+          isFocused={isEditing}
+          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+        />
+      )}
+
+      {activity.evaluationType === 'RUBRIC' && (
+        <button
+          type="button"
+          aria-label={`Avaluar rúbrica per a ${studentName} a l'activitat ${activity.title}`}
+          title={`Avaluar rúbrica per a ${studentName}`}
+          onClick={() => actions.openRubric(student, activity)}
+          className="w-full h-full flex items-center justify-center p-1 hover:bg-sky-50 transition rounded-lg"
+        >
+          {value?.type === 'RUBRIC' ? (
+            <span
+              className="inline-flex items-baseline gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 tabular-nums"
+              title={`${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} sobre 10 · ${value.percentage} % · ${value.totalScore}/${value.maxTotalScore} punts`}
+            >
+              <span className={`text-sm font-black ${(value.maxTotalScore > 0 ? value.totalScore / value.maxTotalScore : value.percentage / 100) < 0.5 ? 'text-rose-700' : ''}`}>
+                {formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)}
+              </span>
+              <span className="text-[10px] font-semibold text-sky-700">{value.percentage}%</span>
+              {feedback && (
+                <svg
+                  className="w-3 h-3 text-sky-600 self-center shrink-0"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                  role="img" aria-label={`Observació: ${feedback}`}
+                >
+                  <title>{`Observació: ${feedback}`}</title>
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              )}
+            </span>
+          ) : (
+            <span className="text-slate-400 text-xs hover:text-sky-700 font-medium">
+              + Rúbrica
+            </span>
+          )}
+        </button>
+      )}
+
+      {isCalculated && (() => {
+        const score = calcScore ?? null;
+        let levelBadge: { code: string; color: string } | null = null;
+        if (score !== null && calcLevels) {
+          const lvl = scoreToQualitativeLevel(score, calcLevels);
+          levelBadge = { code: lvl.code, color: lvl.color || 'bg-cyan-100 text-cyan-800 border-cyan-300' };
+        }
+        return (
+          <div className="w-full h-full flex items-center justify-center p-1 cursor-help" title={calcTitle}>
+            {score !== null ? (
+              <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 font-mono shadow-2xs">
+                <span className="font-black text-xs tabular-nums">
+                  {formatNota(score, activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
+                </span>
+                {levelBadge && (
+                  <span className={`px-1 py-0.2 rounded text-[11px] font-bold border ${levelBadge.color}`}>
+                    {levelBadge.code}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span className="text-slate-400 text-xs font-mono">-</span>
+            )}
+          </div>
+        );
+      })()}
+    </td>
+  );
+};
+
+export const GradeCell = React.memo(GradeCellImpl);

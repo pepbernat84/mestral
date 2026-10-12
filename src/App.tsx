@@ -48,6 +48,9 @@ import { placeTeamsOnDesks } from './services/seating/team-placement';
 // ==========================================
 // Inner component: has access to ToastContext
 // ==========================================
+/** Última classe oberta en aquest navegador (per tornar-hi en obrir l'app). */
+const LAST_GROUP_KEY = 'mestral_last_group';
+
 const AppInner: React.FC = () => {
   const { success, error: toastError, info, toast } = useToast();
 
@@ -307,13 +310,21 @@ const AppInner: React.FC = () => {
 
   const groups = groupsQuery || [];
 
+  // En obrir l'app, la classe que el docent tenia oberta (abans sempre la primera)
   useEffect(() => {
     if (groups.length > 0 && (!selectedGroupId || !groups.some(g => g.id === selectedGroupId))) {
-      setSelectedGroupId(groups[0].id);
+      let remembered: string | null = null;
+      try { remembered = localStorage.getItem(LAST_GROUP_KEY); } catch { /* sense emmagatzematge */ }
+      setSelectedGroupId(remembered && groups.some(g => g.id === remembered) ? remembered : groups[0].id);
     } else if (groups.length === 0) {
       setSelectedGroupId(null);
     }
   }, [groups, selectedGroupId]);
+
+  useEffect(() => {
+    if (!selectedGroupId) return;
+    try { localStorage.setItem(LAST_GROUP_KEY, selectedGroupId); } catch { /* sense emmagatzematge: només aquesta sessió */ }
+  }, [selectedGroupId]);
 
   const studentsRaw = useNativeLiveQuery(async () => {
     if (!selectedGroupId) return [];

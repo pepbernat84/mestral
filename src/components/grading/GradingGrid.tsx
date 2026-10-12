@@ -6,11 +6,10 @@ import { formatNota } from '../../services/calculations/format';
  * Master Spreadsheet with Subject Filtering, Term Filtering, Competencial Weighting, Printable Report Cards, and Custom Calculated Columns
  */
 
-import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, ChevronDown } from '../icons/Icons';
-import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels } from '../../types/models';
-import { NumericCell } from './cells/NumericCell';
-import { QualitativeCell } from './cells/QualitativeCell';
+import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
+import { GradeCell, GradeCellActions } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
 import { EditActivityModal } from '../modals/EditActivityModal';
 import { StudentAvatar } from '../common/StudentAvatar';
@@ -19,7 +18,7 @@ import { EmptyState } from '../common/EmptyState';
 import { saveGrade } from '../../db/operations';
 import { BulkGradeMode, countGraded, gradeLabel, planBulkGrade } from '../../services/grades/bulk-grade';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
-import { normalizeGradeScore, scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
+import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { ActivityActionsModal } from '../modals/ActivityActionsModal';
 import { ObservationsView } from '../observations/ObservationsView';
@@ -188,6 +187,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan: 5,
+    // Sense flushSync: en desplaçar-se, React pinta quan pot i no bloqueja el
+    // desplaçament (amb classes grans anava a batzegades)
+    useFlushSync: false,
   });
 
   // Track active cell for seamless Excel-like keyboard navigation (Enter, Arrows, Tab)
@@ -544,7 +546,60 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
   // Font única del càlcul (columnes calculades, nota final, mitjanes): la
   // mateixa que fan servir el butlletí i el generador d'equips.
-  const scorer = new GroupScorer({ group, activities, resolveGradeValue });
+  // Es manté entre pintades (desplaçar-se, passar el ratolí) i es refà quan
+  // canvien les notes: així la memòria cau de les fórmules serveix de veritat.
+  const scorer = useMemo(
+    () => new GroupScorer({ group, activities, resolveGradeValue }),
+    [group, activities, grades, optimisticGrades] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // Accions de les cel·les: un objecte que no canvia mai (perquè les cel·les
+  // memoritzades no es tornin a pintar), que crida la versió actual de cada funció.
+  const cellActionsRef = useRef<GradeCellActions | null>(null);
+  cellActionsRef.current = {
+    save: (studentId, activityId, value) => { handleSaveGrade(studentId, activityId, value); },
+    startEdit: (studentIndex, activityId) => setEditingCell({ studentIndex, activityId }),
+    closeEdit: (studentIndex, activityId) =>
+      setEditingCell(prev => (prev && prev.studentIndex === studentIndex && prev.activityId === activityId ? null : prev)),
+    navigate: (studentIndex, activityId, direction) => handleCellNavigate(studentIndex, activityId, direction),
+    invalid: message => toastError('Nota no vàlida', message),
+    openRubric: (student, activity) => {
+      const grade = gradeMap.get(`${student.id}_${activity.id}`);
+      const val = resolveGradeValue(student.id, activity.id);
+      setActiveRubricModal({
+        student,
+        activity,
+        currentGrade: {
+          ...(grade || { id: '', studentId: student.id, activityId: activity.id, groupId: group.id, createdAt: '', updatedAt: '' }),
+          value: (val || null) as any,
+        },
+      });
+    },
+    hover: (studentId, activityId) => {
+      setHoveredRowId(studentId);
+      setHoveredColId(activityId);
+    },
+    leaveColumn: () => setHoveredColId(null),
+  };
+  const cellActions = useMemo<GradeCellActions>(() => ({
+    save: (...a) => cellActionsRef.current!.save(...a),
+    startEdit: (...a) => cellActionsRef.current!.startEdit(...a),
+    closeEdit: (...a) => cellActionsRef.current!.closeEdit(...a),
+    navigate: (...a) => cellActionsRef.current!.navigate(...a),
+    invalid: (...a) => cellActionsRef.current!.invalid(...a),
+    openRubric: (...a) => cellActionsRef.current!.openRubric(...a),
+    hover: (...a) => cellActionsRef.current!.hover(...a),
+    leaveColumn: () => cellActionsRef.current!.leaveColumn(),
+  }), []);
+
+  // Nivells per columna i del grup, estables entre pintades
+  const groupLevels = useMemo(() => getGroupQualitativeLevels(group), [group]);
+  const calcLevels = useMemo(() => (showsQualitativeLevels(group) ? groupLevels : null), [group, groupLevels]);
+  const allowedLevelsByActivity = useMemo(() => {
+    const map = new Map<string, QualitativeLevelOption[]>();
+    for (const a of activities) map.set(a.id, a.config?.qualitativeConfig?.allowedLevels || groupLevels);
+    return map;
+  }, [activities, groupLevels]);
 
   const evaluateStudentCalculation = (studentId: string, activity: Activity) =>
     scorer.evaluateCalculated(studentId, activity);
@@ -1033,152 +1088,30 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       </div>
                     </td>
 
-                    {/* Grade Data Cells */}
+                    {/* Grade Data Cells (memoritzades: vegeu GradeCell.tsx) */}
                     {filteredActivities.map(activity => {
-                      const grade = gradeMap.get(`${student.id}_${activity.id}`);
-                      const val = resolveGradeValue(student.id, activity.id);
                       const isColHovered = hoveredColId === activity.id || activeColActivityId === activity.id;
-                      const cellColor = columnColor(activity.color);
                       const isCalculated = activity.evaluationType === 'CALCULATED';
-                      const isCrosshair = isColHovered && isRowHovered;
-                      const isCrosshairBeam = isColHovered || isRowHovered;
-                      const isCellSaving = savingKeys.has(`${student.id}_${activity.id}`);
-                      const isCellEditing = editingCell?.studentIndex === sIdx && editingCell?.activityId === activity.id;
-
+                      const calc = isCalculated ? scorer.evaluateCalculated(student.id, activity) : null;
                       return (
-                        <td
+                        <GradeCell
                           key={activity.id}
-                          onMouseEnter={() => {
-                            setHoveredRowId(student.id);
-                            setHoveredColId(activity.id);
-                          }}
-                          onMouseLeave={() => {
-                            setHoveredColId(null);
-                          }}
-                          className={`p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
-                            isCellSaving
-                              ? 'bg-emerald-50/80 ring-2 ring-emerald-400/70 z-10'
-                              : isCrosshair
-                              ? 'bg-sky-100/80 ring-2 ring-sky-500/50 z-10'
-                              : isCrosshairBeam
-                              ? 'bg-sky-50/50'
-                              : cellColor
-                              ? cellColor.cell
-                              : isCalculated
-                              ? 'bg-cyan-50/20'
-                              : ''
-                          }`}
-                        >
-                          {activity.evaluationType === 'NUMERIC' && (
-                            <NumericCell
-                              studentName={nameOf(student)}
-                              activityTitle={activity.title}
-                              gradeValue={val?.type === 'NUMERIC' ? val : null}
-                              maxScore={activity.config?.numericConfig?.maxScore || 10}
-                              onSave={newVal => handleSaveGrade(student.id, activity.id, newVal)}
-                              isSaving={isCellSaving}
-                              isEditing={isCellEditing}
-                              onStartEdit={() => setEditingCell({ studentIndex: sIdx, activityId: activity.id })}
-                              onCloseEdit={() => {
-                                if (isCellEditing) setEditingCell(null);
-                              }}
-                              onNavigate={direction => handleCellNavigate(sIdx, activity.id, direction)}
-                              onInvalid={message => toastError('Nota no vàlida', message)}
-                            />
-                          )}
-
-                          {activity.evaluationType === 'QUALITATIVE' && (
-                            <QualitativeCell
-                              studentName={nameOf(student)}
-                              activityTitle={activity.title}
-                              gradeValue={val?.type === 'QUALITATIVE' ? val : null}
-                              allowedLevels={activity.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group)}
-                              onSave={newVal => handleSaveGrade(student.id, activity.id, newVal)}
-                              isSaving={isCellSaving}
-                              isFocused={isCellEditing}
-                              onNavigate={direction => handleCellNavigate(sIdx, activity.id, direction)}
-                            />
-                          )}
-
-                          {activity.evaluationType === 'RUBRIC' && (
-                            <button
-                              type="button"
-                              aria-label={`Avaluar rúbrica per a ${nameOf(student)} a l'activitat ${activity.title}`}
-                              title={`Avaluar rúbrica per a ${nameOf(student)}`}
-                              onClick={() =>
-                                setActiveRubricModal({
-                                  student,
-                                  activity,
-                                  currentGrade: {
-                                    ...(grade || { id: '', studentId: student.id, activityId: activity.id, groupId: group.id, createdAt: '', updatedAt: '' }),
-                                    value: (val || null) as any,
-                                  },
-                                })
-                              }
-                              className="w-full h-full flex items-center justify-center p-1 hover:bg-sky-50 transition rounded-lg"
-                            >
-                              {val?.type === 'RUBRIC' ? (
-                                <span
-                                  className="inline-flex items-baseline gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 tabular-nums"
-                                  title={`${formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)} sobre 10 · ${val.percentage} % · ${val.totalScore}/${val.maxTotalScore} punts`}
-                                >
-                                  <span className={`text-sm font-black ${(val.maxTotalScore > 0 ? val.totalScore / val.maxTotalScore : val.percentage / 100) < 0.5 ? 'text-rose-700' : ''}`}>
-                                    {formatNota(val.maxTotalScore > 0 ? (val.totalScore / val.maxTotalScore) * 10 : val.percentage / 10, 2)}
-                                  </span>
-                                  <span className="text-[10px] font-semibold text-sky-700">{val.percentage}%</span>
-                                  {grade?.feedback && (
-                                    <svg
-                                      className="w-3 h-3 text-sky-600 self-center shrink-0"
-                                      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                                      role="img" aria-label={`Observació: ${grade.feedback}`}
-                                    >
-                                      <title>{`Observació: ${grade.feedback}`}</title>
-                                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                                    </svg>
-                                  )}
-                                </span>
-                              ) : (
-                                <span className="text-slate-400 text-xs hover:text-sky-700 font-medium">
-                                  + Rúbrica
-                                </span>
-                              )}
-                            </button>
-                          )}
-
-                          {/* CALCULATED DYNAMIC CELL */}
-                          {activity.evaluationType === 'CALCULATED' && (() => {
-                            const calc = evaluateStudentCalculation(student.id, activity);
-                            const score = calc.score;
-
-                            let levelBadge: { code: string; color: string } | null = null;
-                            if (score !== null && showsQualitativeLevels(group)) {
-                              const lvl = scoreToQualitativeLevel(score, getGroupQualitativeLevels(group));
-                              levelBadge = { code: lvl.code, color: lvl.color || 'bg-cyan-100 text-cyan-800 border-cyan-300' };
-                            }
-
-                            return (
-                              <div
-                                className="w-full h-full flex items-center justify-center p-1 cursor-help"
-                                title={calc.breakdown || (calc.error ? `Error: ${calc.error}` : `Fórmula: ${activity.config?.calculatedConfig?.formula || '-'}`)}
-                              >
-                                {score !== null ? (
-                                  <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 font-mono shadow-2xs">
-                                    <span className="font-black text-xs tabular-nums">
-                                      {formatNota(score, activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
-                                    </span>
-                                    {levelBadge && (
-                                      <span className={`px-1 py-0.2 rounded text-[11px] font-bold border ${levelBadge.color}`}>
-                                        {levelBadge.code}
-                                      </span>
-                                    )}
-                                  </div>
-                                ) : (
-                                  <span className="text-slate-400 text-xs font-mono">-</span>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </td>
+                          student={student}
+                          studentName={nameOf(student)}
+                          studentIndex={sIdx}
+                          activity={activity}
+                          value={resolveGradeValue(student.id, activity.id)}
+                          feedback={gradeMap.get(`${student.id}_${activity.id}`)?.feedback}
+                          calcScore={calc ? calc.score : undefined}
+                          calcTitle={calc ? (calc.breakdown || (calc.error ? `Error: ${calc.error}` : `Fórmula: ${activity.config?.calculatedConfig?.formula || '-'}`)) : undefined}
+                          crosshair={isColHovered && isRowHovered ? 'cross' : isColHovered || isRowHovered ? 'beam' : 'none'}
+                          isSaving={savingKeys.has(`${student.id}_${activity.id}`)}
+                          isEditing={editingCell?.studentIndex === sIdx && editingCell?.activityId === activity.id}
+                          colorClass={columnColor(activity.color)?.cell}
+                          allowedLevels={allowedLevelsByActivity.get(activity.id) ?? groupLevels}
+                          calcLevels={calcLevels}
+                          actions={cellActions}
+                        />
                       );
                     })}
 

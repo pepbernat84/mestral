@@ -18,7 +18,7 @@
 
 import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
 import { areaWeight, baseWeight, isInArea } from './activity-areas';
-import { evaluateFormula } from './formula-evaluator';
+import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
 
@@ -61,11 +61,30 @@ export class GroupScorer {
   /** false en grups numèrics: la nota final no duu nivell (levelCode buit). */
   private readonly withLevels: boolean;
   private readonly resolveGradeValue: GroupScoringOptions['resolveGradeValue'];
+  /** Codi en majúscules (A7) → activitat, per resoldre les variables d'una fórmula. */
+  private readonly activityByCode: Map<string, Activity>;
+  /** Variables de la fórmula de cada columna calculada (s'analitza un cop). */
+  private readonly formulaVariables = new Map<string, string[]>();
+  /**
+   * Resultat de cada columna calculada per alumne. Sense això, cada fórmula
+   * tornava a calcular totes les altres per a cada cel·la, mitjana i nota final:
+   * en una classe de 28×80 amb 5 notes combinades, posar una nota bloquejava la
+   * pàgina uns segons. És segur perquè l'objecte es crea de nou cada vegada que
+   * canvien les notes (la graella en fa un a cada render).
+   */
+  private readonly calculatedCache = new Map<string, CalculationResult>();
+  /** Cicles trobats fins ara: un resultat afectat per un cicle no es desa. */
+  private cycleCount = 0;
 
   constructor(options: GroupScoringOptions) {
     this.activities = options.activities.filter(a => !a.isDeleted);
     this.activityById = new Map(this.activities.map(a => [a.id, a]));
     this.codeById = resolveActivityCodes(options.activities);
+    this.activityByCode = new Map();
+    for (const act of this.activities) {
+      const code = this.codeById.get(act.id);
+      if (code) this.activityByCode.set(code.toUpperCase(), act);
+    }
     this.levels = getGroupQualitativeLevels(options.group);
     this.withLevels = showsQualitativeLevels(options.group);
     this.resolveGradeValue = options.resolveGradeValue;
@@ -90,16 +109,27 @@ export class GroupScorer {
     const formula = activity.config?.calculatedConfig?.formula;
     if (!formula || !formula.trim()) return { score: null, error: 'Fórmula no definida' };
 
+    const cacheKey = gradeKey(studentId, activity.id);
+    const cached = this.calculatedCache.get(cacheKey);
+    if (cached) return cached;
+
     if (visiting.has(activity.id)) {
+      this.cycleCount++;
       return { score: null, error: 'Referència circular entre columnes calculades' };
     }
     visiting.add(activity.id);
+    const cyclesBefore = this.cycleCount;
 
+    // Només les columnes que la fórmula fa servir (abans es calculaven totes)
+    let codes = this.formulaVariables.get(activity.id);
+    if (!codes) {
+      codes = extractVariables(formula);
+      this.formulaVariables.set(activity.id, codes);
+    }
     const vars: Record<string, number | null> = {};
-    for (const act of this.activities) {
-      if (act.id === activity.id) continue;
-      const code = this.codeById.get(act.id);
-      if (!code) continue;
+    for (const code of codes) {
+      const act = this.activityByCode.get(code);
+      if (!act || act.id === activity.id) continue;
       vars[code] =
         act.evaluationType === 'CALCULATED'
           ? this.evaluateCalculated(studentId, act, visiting).score
@@ -109,8 +139,10 @@ export class GroupScorer {
     visiting.delete(activity.id);
 
     const decimals = activity.config?.calculatedConfig?.decimalPlaces ?? 2;
-    const result = evaluateFormula(formula, vars, decimals);
-    return { score: result.value, breakdown: result.breakdown, error: result.error };
+    const evaluated = evaluateFormula(formula, vars, decimals);
+    const result: CalculationResult = { score: evaluated.value, breakdown: evaluated.breakdown, error: evaluated.error };
+    if (this.cycleCount === cyclesBefore) this.calculatedCache.set(cacheKey, result);
+    return result;
   }
 
   /**
