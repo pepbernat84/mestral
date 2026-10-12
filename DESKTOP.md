@@ -59,12 +59,12 @@ d'autoritzar igual que el de la web.
 
 A GitHub: **Actions → App d'escriptori → Run workflow**. En uns 10-15 minuts, a la
 mateixa execució hi ha l'artefacte **Mestral-Windows** amb l'instal·lador
-(`Mestral_1.18.0_x64-setup.exe`).
+(`Mestral_1.18.1_x64-setup.exe`).
 
 Per publicar-lo com a versió descarregable:
 
 ```
-git tag escriptori-v1.18.0 && git push origin escriptori-v1.18.0
+git tag escriptori-v1.18.1 && git push origin escriptori-v1.18.1
 ```
 
 ### 5. Instal·lar

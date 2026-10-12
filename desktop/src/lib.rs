@@ -22,6 +22,20 @@ fn same_origin(a: &url::Url, b: &url::Url) -> bool {
     a.scheme() == b.scheme() && a.host_str() == b.host_str() && a.port_or_known_default() == b.port_or_known_default()
 }
 
+/**
+ * Pot navegar la finestra cap aquí? Mestral, i també el que la web fa servir
+ * per si mateixa: fitxers `blob:` creats per la mateixa web (descàrregues de
+ * còpies i exportacions) i `about:blank`/`about:srcdoc`.
+ */
+fn stays_in_window(url: &url::Url, home: &url::Url) -> bool {
+    match url.scheme() {
+        "about" => true,
+        // blob:https://mestral.online/uuid → l'origen és el de dins
+        "blob" => url::Url::parse(url.path()).map(|inner| same_origin(&inner, home)).unwrap_or(false),
+        _ => same_origin(url, home),
+    }
+}
+
 /// Enllaços que es poden obrir fora de l'app (mai fitxers locals ni programes).
 fn is_openable_externally(url: &url::Url) -> bool {
     matches!(url.scheme(), "https" | "http" | "mailto")
@@ -94,7 +108,7 @@ pub fn run() {
             WebviewWindowBuilder::from_config(app.handle(), &config)?
                 // La finestra només navega dins Mestral; qualsevol altra adreça va al navegador
                 .on_navigation(move |url| {
-                    if same_origin(url, &allowed) {
+                    if stays_in_window(url, &allowed) {
                         return true;
                     }
                     if is_openable_externally(url) {
@@ -120,6 +134,18 @@ mod tests {
         assert!(!same_origin(&url::Url::parse("https://mestral.online.evil.com/").unwrap(), &home));
         assert!(!same_origin(&url::Url::parse("http://mestral.online/").unwrap(), &home));
         assert!(!same_origin(&url::Url::parse("https://accounts.google.com/").unwrap(), &home));
+    }
+
+    #[test]
+    fn downloads_and_blank_pages_stay_in_the_window() {
+        let home = url::Url::parse("https://mestral.online").unwrap();
+        let ok = |s: &str| stays_in_window(&url::Url::parse(s).unwrap(), &home);
+        assert!(ok("blob:https://mestral.online/5b1c6c1e-1111-2222-3333-444455556666"));
+        assert!(ok("about:blank") && ok("about:srcdoc"));
+        assert!(ok("https://mestral.online/administradors.html"));
+        assert!(!ok("blob:https://evil.example/5b1c6c1e"));
+        assert!(!ok("data:text/html,<h1>hola</h1>"));
+        assert!(!ok("https://example.com/"));
     }
 
     #[test]

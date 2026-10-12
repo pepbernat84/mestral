@@ -28,6 +28,7 @@ export interface AutoBackupConfig {
   folderName?: string;
   lastBackupAt?: string;
   lastHash?: string;
+  lastCheckedAt?: string;
   lastFileName?: string;
   lastError?: string;
   createdAt: string;

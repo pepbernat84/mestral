@@ -84,7 +84,7 @@ export const ShareStructureModal: React.FC<ShareStructureModalProps> = ({ isOpen
     });
 
   const handleDrive = async () => {
-    if (!structure) return;
+    if (!structure || busy) return;
     if (!isValidEmail(email)) { setError(`«${email.trim()}» no té forma de correu.`); return; }
     setBusy('drive');
     setError(null);
@@ -102,7 +102,7 @@ export const ShareStructureModal: React.FC<ShareStructureModalProps> = ({ isOpen
   };
 
   const handleDownload = async () => {
-    if (!structure) return;
+    if (!structure || busy) return;
     setBusy('file');
     setError(null);
     try {
@@ -205,7 +205,7 @@ export const ShareStructureModal: React.FC<ShareStructureModalProps> = ({ isOpen
                   placeholder="nom@educaib.eu"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter' && email.trim() && structure) handleDrive(); }}
+                  onKeyDown={e => { if (e.key === 'Enter' && email.trim() && structure && !busy) handleDrive(); }}
                   className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
                 />
                 <button

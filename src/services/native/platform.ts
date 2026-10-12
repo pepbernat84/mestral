@@ -29,7 +29,6 @@ export function isNativeApp(): boolean {
   }
 }
 
-/** Desa o comparteix un fitxer de text (còpies de seguretat, exportacions). */
 /**
  * Nom de fitxer sense accents ni caràcters estranys («Rúbrica 5è» → «Rubrica_5e»).
  * Alguns navegadors ignoren un `download` amb accents i desen «download».
@@ -47,6 +46,7 @@ export function asciiFileName(fileName: string): string {
   return (clean(stem) || 'fitxer') + clean(ext);
 }
 
+/** Desa o comparteix un fitxer de text (còpies de seguretat, exportacions). */
 export async function saveTextFile(content: string, fileName: string, mimeType: string): Promise<void> {
   fileName = asciiFileName(fileName);
   if (!isNativeApp()) {

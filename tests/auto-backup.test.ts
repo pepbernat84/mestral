@@ -9,6 +9,7 @@ import {
   filesToPrune,
   fingerprintSource,
   isAutoBackupFile,
+  timeDue,
 } from '../src/services/backup/auto-backup-plan';
 import { decryptBackup, deriveBackupKey, encryptBackupWithKey } from '../src/services/crypto/backup-crypto';
 
@@ -31,6 +32,12 @@ check('si les dades no han canviat, no se\'n fa cap',
 }
 check('un rellotge endarrerit no bloqueja les còpies',
   backupDecision({ frequency: 'WEEKLY', lastBackupAt: '2030-01-01T00:00:00Z', lastHash: 'h1' }, at('2026-10-11T08:00:00Z'), 'h2') === 'DUE');
+check('no es llegeixen les dades si encara no toca per temps',
+  timeDue({ frequency: 'DAILY', lastBackupAt: '2026-10-11T08:00:00Z' }, at('2026-10-11T12:00:00Z')) === false
+  && timeDue({ frequency: 'DAILY', lastBackupAt: '2026-10-09T08:00:00Z' }, at('2026-10-11T12:00:00Z')) === true);
+check('sense canvis, es torna a mirar l\'endemà (no cada 15 minuts)',
+  timeDue({ frequency: 'DAILY', lastBackupAt: '2026-10-01T08:00:00Z', lastCheckedAt: '2026-10-11T08:00:00Z' }, at('2026-10-11T12:00:00Z')) === false
+  && timeDue({ frequency: 'DAILY', lastBackupAt: '2026-10-01T08:00:00Z', lastCheckedAt: '2026-10-10T08:00:00Z' }, at('2026-10-11T12:00:00Z')) === true);
 check('l\'empremta no depèn de la data d\'exportació',
   fingerprintSource({ exportedAt: 'a', data: { x: 1 } } as any) === fingerprintSource({ exportedAt: 'b', data: { x: 1 } } as any));
 

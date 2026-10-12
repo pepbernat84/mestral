@@ -40,17 +40,30 @@ export interface AutoBackupState {
   lastBackupAt?: string;
   /** Empremta de les dades de l'última còpia. */
   lastHash?: string;
+  /** Última vegada que es va mirar i no havia canviat res (ISO). */
+  lastCheckedAt?: string;
 }
 
 export type DueDecision = 'DUE' | 'NOT_YET' | 'UNCHANGED';
 
+/**
+ * Ha passat prou temps des de l'última còpia? És barat (no llegeix les dades):
+ * es mira primer, i només si toca es llegeix tot el quadern.
+ */
+export function timeDue(state: AutoBackupState, now: Date): boolean {
+  if (!state.lastBackupAt) return true;
+  // Si l'última vegada no havia canviat res, es compta des d'aquella comprovació
+  const checked = state.lastCheckedAt && state.lastCheckedAt > state.lastBackupAt ? state.lastCheckedAt : state.lastBackupAt;
+  const last = Date.parse(checked);
+  if (Number.isNaN(last) || last > now.getTime()) return true;
+  return now.getTime() - last >= FREQUENCY_MS[state.frequency];
+}
+
 /** Toca fer còpia ara? `dataHash` és l'empremta de les dades actuals. */
 export function backupDecision(state: AutoBackupState, now: Date, dataHash: string): DueDecision {
+  if (!timeDue(state, now)) return 'NOT_YET';
   if (state.lastHash && state.lastHash === dataHash) return 'UNCHANGED';
-  if (!state.lastBackupAt) return 'DUE';
-  const last = Date.parse(state.lastBackupAt);
-  if (Number.isNaN(last) || last > now.getTime()) return 'DUE';
-  return now.getTime() - last >= FREQUENCY_MS[state.frequency] ? 'DUE' : 'NOT_YET';
+  return 'DUE';
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

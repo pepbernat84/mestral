@@ -13,8 +13,8 @@ import { sortActivityColumns } from '../services/activities/column-order';
 // Helper for standard ISO timestamps
 const nowISO = () => new Date().toISOString();
 
-// Native UUID generator
-const generateUUID = (): string => {
+/** Identificador únic (UUID v4), també en navegadors sense crypto.randomUUID. */
+export const generateUUID = (): string => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
   }

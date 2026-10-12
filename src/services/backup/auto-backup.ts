@@ -21,9 +21,9 @@ import {
   AutoBackupMode,
   DEFAULT_KEEP,
   autoBackupFileName,
-  backupDecision,
   filesToPrune,
   fingerprintSource,
+  timeDue,
 } from './auto-backup-plan';
 import { AutoBackupConfig, clearAutoBackupConfig, loadAutoBackupConfig, saveAutoBackupConfig, updateAutoBackupConfig } from './auto-backup-store';
 import { deriveBackupKey, encryptBackupWithKey } from '../crypto/backup-crypto';
@@ -90,6 +90,7 @@ export async function enableAutoBackup(options: {
 }
 
 export async function disableAutoBackup(): Promise<void> {
+  pendingDownload = null;
   await clearAutoBackupConfig();
 }
 
@@ -143,13 +144,31 @@ async function writeNative(fileName: string, content: string, keep: number): Pro
 let running: Promise<AutoBackupResult> | null = null;
 
 /**
+ * Mode DOWNLOAD: la còpia ja preparada (llegida i xifrada) quan surt l'avís,
+ * perquè el clic de «Descarregar» la desi a l'instant (els navegadors només
+ * deixen descarregar just després d'un clic).
+ */
+let pendingDownload: { fileName: string; content: string; hash: string; at: string } | null = null;
+
+/**
  * Fa la còpia si toca (o sempre, amb `force`). `userGesture`: la crida ve d'un
  * clic, i per tant es pot demanar permís de carpeta o descarregar un fitxer.
+ *
+ * Una revisió en segon pla que ja estigui en marxa es comparteix; però un clic
+ * (o `force`) n'espera el final i en fa una de seva: si no, rebria la resposta
+ * de la revisió («encara no toca») i el clic no faria res.
  */
-export function runAutoBackup(options: { force?: boolean; userGesture?: boolean } = {}): Promise<AutoBackupResult> {
-  if (running) return running;
-  running = doRun(options).finally(() => { running = null; });
-  return running;
+export async function runAutoBackup(options: { force?: boolean; userGesture?: boolean } = {}): Promise<AutoBackupResult> {
+  const wantsOwnRun = !!(options.force || options.userGesture);
+  while (running) {
+    if (!wantsOwnRun) return running;
+    await running.catch(() => undefined);
+  }
+  const run = doRun(options).finally(() => {
+    if (running === run) running = null;
+  });
+  running = run;
+  return run;
 }
 
 async function doRun({ force = false, userGesture = false }: { force?: boolean; userGesture?: boolean }): Promise<AutoBackupResult> {
@@ -157,27 +176,49 @@ async function doRun({ force = false, userGesture = false }: { force?: boolean; 
   if (!config?.enabled) return { status: 'DISABLED' };
 
   try {
+    const now = new Date();
+
+    // 1. Amb un clic, primer el que necessita el clic (el navegador només el
+    //    considera «recent» uns segons; llegir i xifrar el quadern pot trigar)
+    if (userGesture && config.mode === 'FOLDER' && !(await folderPermission(config.folder, true))) {
+      return { status: 'NEEDS_PERMISSION' };
+    }
+    if (userGesture && config.mode === 'DOWNLOAD' && pendingDownload && !force) {
+      const ready = pendingDownload;
+      pendingDownload = null;
+      await saveTextFile(ready.content, ready.fileName, 'application/json');
+      await updateAutoBackupConfig({ lastBackupAt: ready.at, lastHash: ready.hash, lastFileName: ready.fileName, lastError: undefined });
+      return { status: 'DONE', fileName: ready.fileName };
+    }
+
+    // 2. Barat: si encara no toca per temps, ni es llegeixen les dades
+    if (!force && !timeDue(config, now)) return { status: 'NOT_YET' };
+
     const payload = await collectBackupPayload();
     if (!payload.data.groups.some(g => !g.isDeleted)) return { status: 'EMPTY' };
     const hash = await sha256(fingerprintSource(payload));
-    const now = new Date();
-    if (!force) {
-      const decision = backupDecision(config, now, hash);
-      if (decision === 'NOT_YET' || decision === 'UNCHANGED') return { status: decision };
+    if (!force && config.lastHash === hash) {
+      await updateAutoBackupConfig({ lastCheckedAt: now.toISOString() });
+      return { status: 'UNCHANGED' };
     }
 
-    if (config.mode === 'DOWNLOAD' && !userGesture) return { status: 'NEEDS_DOWNLOAD' };
-    if (config.mode === 'FOLDER' && !(await folderPermission(config.folder, userGesture))) {
+    if (config.mode === 'FOLDER' && !userGesture && !(await folderPermission(config.folder, false))) {
       return { status: 'NEEDS_PERMISSION' };
     }
 
     const envelope = await encryptBackupWithKey(JSON.stringify(payload), config.backupKey);
     const content = JSON.stringify(envelope);
     const fileName = autoBackupFileName(now);
+
+    if (config.mode === 'DOWNLOAD' && !userGesture) {
+      pendingDownload = { fileName, content, hash, at: now.toISOString() };
+      return { status: 'NEEDS_DOWNLOAD' };
+    }
     if (config.mode === 'FOLDER') await writeToFolder(config.folder, fileName, content, config.keep);
     else if (config.mode === 'NATIVE') await writeNative(fileName, content, config.keep);
     else await saveTextFile(content, fileName, 'application/json');
 
+    pendingDownload = null;
     await updateAutoBackupConfig({ lastBackupAt: now.toISOString(), lastHash: hash, lastFileName: fileName, lastError: undefined });
     return { status: 'DONE', fileName };
   } catch (err: any) {

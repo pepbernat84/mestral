@@ -226,42 +226,57 @@ async fn post_token(form: &[(&str, &str)]) -> Result<TokenResponse, String> {
         .map_err(|e| format!("Resposta de Google inesperada: {e}"))
 }
 
-/// Espera que Google torni a 127.0.0.1 amb el codi. Respon al navegador amb una pàgina.
+/// Llegeix una connexió a 127.0.0.1, hi respon i diu què duia.
+async fn handle_connection(mut stream: tokio::net::TcpStream, state: &str) -> Callback {
+    let mut buf = vec![0u8; 8192];
+    // Una connexió que no envia res (el navegador n'obre per avançat) es tanca sola
+    let n = tokio::time::timeout(Duration::from_secs(10), stream.read(&mut buf))
+        .await
+        .unwrap_or(Ok(0))
+        .unwrap_or(0);
+    let request = String::from_utf8_lossy(&buf[..n]);
+    let first_line = request.lines().next().unwrap_or("");
+    let result = parse_callback(first_line, state);
+    let html = match &result {
+        Callback::Code(_) => page("Sessió iniciada", "Ja pots tancar aquesta pestanya i tornar a Mestral."),
+        Callback::Denied(e) => page("No s'ha iniciat la sessió", &explain_denied(e)),
+        Callback::Other => String::new(),
+    };
+    let response = if html.is_empty() {
+        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+    } else {
+        format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\
+             Cache-Control: no-store\r\nConnection: close\r\n\r\n{}",
+            html.len(),
+            html
+        )
+    };
+    let _ = stream.write_all(response.as_bytes()).await;
+    let _ = stream.shutdown().await;
+    result
+}
+
+/// Espera que Google torni a 127.0.0.1 amb el codi. Cada connexió s'atén a
+/// part: una connexió buida (el navegador n'obre per avançat) no fa esperar la bona.
 async fn wait_for_code(listener: TcpListener, state: &str) -> Result<String, String> {
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<Callback>(8);
+    let state = state.to_string();
     loop {
-        let (mut stream, _) = listener
-            .accept()
-            .await
-            .map_err(|e| format!("Error esperant la resposta de Google: {e}"))?;
-        let mut buf = vec![0u8; 8192];
-        let n = tokio::time::timeout(Duration::from_secs(10), stream.read(&mut buf))
-            .await
-            .unwrap_or(Ok(0))
-            .unwrap_or(0);
-        let request = String::from_utf8_lossy(&buf[..n]);
-        let first_line = request.lines().next().unwrap_or("");
-        let result = parse_callback(first_line, state);
-        let html = match &result {
-            Callback::Code(_) => page("Sessió iniciada", "Ja pots tancar aquesta pestanya i tornar a Mestral."),
-            Callback::Denied(e) => page("No s'ha iniciat la sessió", &explain_denied(e)),
-            Callback::Other => String::new(),
-        };
-        let response = if html.is_empty() {
-            "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
-        } else {
-            format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\
-                 Cache-Control: no-store\r\nConnection: close\r\n\r\n{}",
-                html.len(),
-                html
-            )
-        };
-        let _ = stream.write_all(response.as_bytes()).await;
-        let _ = stream.shutdown().await;
-        match result {
-            Callback::Code(code) => return Ok(code),
-            Callback::Denied(e) => return Err(explain_denied(&e)),
-            Callback::Other => continue,
+        tokio::select! {
+            accepted = listener.accept() => {
+                let (stream, _) = accepted.map_err(|e| format!("Error esperant la resposta de Google: {e}"))?;
+                let tx = tx.clone();
+                let state = state.clone();
+                tokio::spawn(async move {
+                    let _ = tx.send(handle_connection(stream, &state).await).await;
+                });
+            }
+            Some(result) = rx.recv() => match result {
+                Callback::Code(code) => return Ok(code),
+                Callback::Denied(e) => return Err(explain_denied(&e)),
+                Callback::Other => {}
+            },
         }
     }
 }
@@ -424,6 +439,21 @@ mod tests {
         let page = get(port, "/?state=st&code=4%2Fbo").await;
         assert!(page.starts_with("HTTP/1.1 200") && page.contains("tornar a Mestral"));
         assert_eq!(waiter.await.unwrap(), Ok("4/bo".to_string()));
+    }
+
+    #[tokio::test]
+    async fn an_idle_connection_does_not_delay_the_code() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let waiter = tokio::spawn(async move { wait_for_code(listener, "st").await });
+        // Connexió oberta per avançat que no envia res
+        let _idle = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let started = std::time::Instant::now();
+        let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        s.write_all(b"GET /?state=st&code=rapid HTTP/1.1\r\n\r\n").await.unwrap();
+        assert_eq!(waiter.await.unwrap(), Ok("rapid".to_string()));
+        assert!(started.elapsed() < Duration::from_secs(2), "no ha d'esperar la connexió buida");
     }
 
     #[tokio::test]

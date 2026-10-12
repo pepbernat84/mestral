@@ -12,7 +12,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Upload, Cloud, FolderPlus, AlertTriangle } from '../icons/Icons';
 import { Activity, Group, getStoredAppSettings } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
-import { createGroup } from '../../db/operations';
+import { generateUUID } from '../../db/operations';
 import { currentAcademicYear } from '../../services/academic-year';
 import { pickSharedFiles } from '../../services/gdrive/picker';
 import { ClassStructureFile, planStructureImport, settingsForNewClass } from '../../services/structure/class-structure';
@@ -28,9 +28,6 @@ interface ImportStructureModalProps {
   canUseDrive: boolean;
   onImported: (group: Group, count: number, isNewClass: boolean) => void;
 }
-
-const newId = (): string =>
-  typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `act_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
 const formatDate = (iso: string): string => {
   const d = new Date(iso);
@@ -78,12 +75,18 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
   useEffect(() => {
     if (!structure || mode !== 'EXISTING' || !targetId) { setPreview(null); return; }
     const target = activeGroups.find(g => g.id === targetId);
-    if (!target) return;
+    // La classe ha desaparegut (esborrada o sincronitzada mentre el modal era obert)
+    if (!target) { setPreview(null); return; }
     let cancelled = false;
-    nativeDb.queryByIndex<Activity>('activities', 'groupId', targetId).then(list => {
-      if (cancelled) return;
-      setPreview(planStructureImport({ file: structure, targetGroup: target, targetActivities: list, now: new Date().toISOString(), newId }));
-    });
+    setPreview(null);
+    nativeDb.queryByIndex<Activity>('activities', 'groupId', targetId)
+      .then(list => {
+        if (cancelled) return;
+        setPreview(planStructureImport({ file: structure, targetGroup: target, targetActivities: list, now: new Date().toISOString(), newId: generateUUID }));
+      })
+      .catch(err => {
+        if (!cancelled) setError((err as Error)?.message ?? 'No s\'han pogut llegir les activitats de la classe.');
+      });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [structure, mode, targetId]);
@@ -134,23 +137,34 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
       if (mode === 'NEW') {
         if (!name.trim()) { setError('Posa un nom a la classe nova.'); return; }
         const settings = settingsForNewClass(structure);
-        const created = await createGroup(name.trim(), academicYear.trim() || currentAcademicYear(), undefined, {
-          stage: settings.stage,
-          gradingMode: settings.gradingMode,
-        });
-        const group: Group = { ...created, ...settings, updatedAt: now };
-        const plan = planStructureImport({ file: structure, targetGroup: group, targetActivities: [], now, newId });
+        const group: Group = {
+          id: generateUUID(),
+          name: name.trim(),
+          academicYear: academicYear.trim() || currentAcademicYear(),
+          ...settings,
+          createdAt: now,
+          updatedAt: now,
+          isDeleted: false,
+        };
+        const plan = planStructureImport({ file: structure, targetGroup: group, targetActivities: [], now, newId: generateUUID });
         const finalGroup: Group = plan.subjectsToAdd.length > 0
           ? { ...group, customSubjects: [...(group.customSubjects ?? []), ...plan.subjectsToAdd] }
           : group;
-        await nativeDb.put('groups', finalGroup);
+        // Primer les activitats i després la classe: si alguna cosa falla, no queda
+        // una classe buida (i les activitats, sense classe, no es veuen ni es sincronitzen)
         await nativeDb.bulkPut('activities', plan.toCreate);
+        try {
+          await nativeDb.put('groups', finalGroup);
+        } catch (err) {
+          await Promise.all(plan.toCreate.map(a => nativeDb.delete('activities', a.id).catch(() => undefined)));
+          throw err;
+        }
         onImported(finalGroup, plan.toCreate.length, true);
       } else {
         const target = (await nativeDb.get<Group>('groups', targetId)) ?? activeGroups.find(g => g.id === targetId);
         if (!target) { setError('Tria una classe.'); return; }
         const fresh = await nativeDb.queryByIndex<Activity>('activities', 'groupId', target.id);
-        const plan = planStructureImport({ file: structure, targetGroup: target, targetActivities: fresh, now, newId });
+        const plan = planStructureImport({ file: structure, targetGroup: target, targetActivities: fresh, now, newId: generateUUID });
         await nativeDb.bulkPut('activities', plan.toCreate);
         if (plan.subjectsToAdd.length > 0) {
           await nativeDb.put('groups', { ...target, customSubjects: [...(target.customSubjects ?? []), ...plan.subjectsToAdd], updatedAt: now });

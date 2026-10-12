@@ -11,6 +11,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Clipboard, AlertTriangle } from '../icons/Icons';
 import { Activity, Group } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
+import { generateUUID } from '../../db/operations';
 import { sortActivityColumns } from '../../services/activities/column-order';
 import { copyableActivities, isLikelyDuplicate, planActivityCopy } from '../../services/activities/copy-activities';
 
@@ -27,9 +28,6 @@ const TERMS: { key: Activity['term']; label: string }[] = [
   { key: 'T2', label: '2n trimestre' },
   { key: 'T3', label: '3r trimestre' },
 ];
-
-const newId = (): string =>
-  typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `act_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
 export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
   isOpen,
@@ -107,7 +105,7 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
       targetGroup,
       targetActivities,
       now: new Date().toISOString(),
-      newId,
+      newId: generateUUID,
     });
   }, [sourceGroup, sourceActivities, selected, targetGroup, targetActivities]);
 
@@ -142,7 +140,7 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
         targetGroup: latestTarget,
         targetActivities: fresh,
         now: new Date().toISOString(),
-        newId,
+        newId: generateUUID,
       });
       await nativeDb.bulkPut('activities', finalPlan.toCreate);
       if (finalPlan.subjectsToAdd.length > 0) {
