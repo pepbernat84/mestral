@@ -12,6 +12,10 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       qualsevol compte de Google hi pot entrar.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb
       Drive entre dos comptes (co-tutoria). És l'única part no verificada.
+- [ ] **Provar amb comptes reals** les funcions noves (aquí no es poden provar sense sessió de Google):
+  - «Compartir estructura» per Google Drive i «Importar estructura» → «Des de Google Drive» (v1.16.0).
+  - Còpies automàtiques a una carpeta de OneDrive/iCloud Drive i restaurar-ne una en un altre
+    navegador amb la contrasenya (v1.17.0).
 - [ ] **Estadístiques d'ús** (`stats.mestral.online`), passos a DESPLEGAMENT.md:
   1. DNS: registre `A` `stats` → `84.120.90.205` a Spaceship (o, amb el túnel, el
      *public hostname* `stats.mestral.online` a Cloudflare).
@@ -68,9 +72,17 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
   - No omplir el formulari del GestIB automàticament (extensió/bookmarklet): fràgil i
     toca un sistema oficial.
 
+## Propostes de funcions (per triar)
+
+- [ ] Avaluació ràpida per a tota la classe (posar «Sí» a tothom i canviar només els que falten).
+- [ ] Comentaris de butlletí suggerits segons la nota i l'àrea (editables).
+- [ ] Gràfic d'evolució de les notes a la fitxa de l'alumne.
+- [ ] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes).
+- [ ] Accés amb Microsoft (OneDrive): aturat fins que la Conselleria aprovi l'aplicació.
+
 ## A valorar més endavant (amb dades d'ús)
 
-- [ ] **App nativa perquè la sessió de Google no caduqui.** iPhone/iPad: en marxa (IOS.md). El web només pot tenir
+- [ ] **App nativa perquè la sessió de Google no caduqui.** iPhone/iPad: en marxa (IOS.md). Windows: feta (DESKTOP.md), falta el client de Google i provar-la. El web només pot tenir
       testimonis d'1 h (Google no dona testimonis de renovació a pàgines web). Una app
       instal·lada sí que pot guardar-los al lloc segur del sistema: s'entra un cop i prou.
   - Com: embolicar el mateix codi web amb **Capacitor** (iPhone/iPad/Android) i
