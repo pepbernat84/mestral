@@ -1,0 +1,29 @@
+# Proves de l'app d'escriptori (desktop/): només quan canvia aquesta carpeta.
+name: Proves de l'app d'escriptori
+
+on:
+  push:
+    paths: ['desktop/**', '.github/workflows/desktop-tests.yml']
+  workflow_dispatch:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Biblioteques del sistema per a Tauri
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+
+      - name: Proves
+        working-directory: desktop
+        run: cargo test

@@ -1,0 +1,44 @@
+# Proves de Mestral a cada push: instal·lació neta, proves, compilació i una
+# prova de fum en un Chromium de veritat (scripts/smoke-test.mjs).
+#
+# Si surt en vermell, no despleguis al Mac mini fins que estigui en verd.
+name: Proves
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: proves-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instal·lar dependències
+        run: npm ci --no-audit --no-fund
+
+      - name: Proves
+        run: npm test
+
+      - name: Compilar (inclou la comprovació de tipus)
+        run: npm run build
+
+      - name: Instal·lar Chromium
+        run: npx playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '0'
+
+      - name: Prova de fum al navegador
+        run: npm run smoke

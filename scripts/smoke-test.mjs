@@ -1,0 +1,126 @@
+/**
+ * scripts/smoke-test.mjs
+ *
+ * Prova de fum: obre l'app compilada (dist/) en un Chromium de veritat i hi fa
+ * un recorregut curt, com un docent nou. Falla si hi ha cap error de
+ * JavaScript, si una vista no es pinta o si falta alguna cosa bàsica.
+ *
+ * No toca cap servei extern: mode local i la classe de demostració (alumnes
+ * inventats). La fa servir GitHub Actions (.github/workflows/ci.yml).
+ *
+ *   npm run build && npm run smoke
+ */
+
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const PORT = 4319;
+const URL = `http://localhost:${PORT}/`;
+
+// Errors de la consola que no són de Mestral: recursos de Google que fora
+// d'internet (o en un entorn amb intermediari) no es poden carregar.
+const IGNORED_CONSOLE = [/accounts\.google\.com/, /apis\.google\.com/, /Failed to load resource/, /ERR_CERT/, /net::ERR_/];
+
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], {
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const res = await fetch(URL);
+      if (res.ok) return;
+    } catch { /* encara arrenca */ }
+    await sleep(500);
+  }
+  throw new Error(`El servidor de prova no ha arrencat a ${URL}`);
+}
+
+const failures = [];
+const step = async (name, fn) => {
+  try {
+    await fn();
+    console.log(`  ✓ ${name}`);
+  } catch (err) {
+    failures.push(`${name}: ${err.message.split('\n')[0]}`);
+    console.log(`  ✗ ${name}\n      ${err.message.split('\n')[0]}`);
+  }
+};
+const expect = (cond, message) => { if (!cond) throw new Error(message); };
+
+let browser;
+try {
+  await waitForServer();
+  browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+  const jsErrors = [];
+  page.on('pageerror', e => jsErrors.push(e.message));
+  page.on('console', msg => {
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    if (!IGNORED_CONSOLE.some(re => re.test(text))) jsErrors.push(`console: ${text}`);
+  });
+
+  console.log('Prova de fum de Mestral');
+
+  await step('pantalla d\'accés', async () => {
+    await page.goto(URL);
+    await page.getByRole('button', { name: /Inicia sessió amb Google/ }).waitFor({ timeout: 15_000 });
+    expect(/Mestral/.test(await page.title()), 'el títol de la pàgina no diu Mestral');
+  });
+
+  await step('mode local i classe de demostració', async () => {
+    await page.getByText('Continuar en mode local / fora de línia').click();
+    await page.getByRole('button', { name: /Carregar Classe Demo/ }).click();
+    await page.locator('tbody tr').first().waitFor({ timeout: 15_000 });
+    const rows = await page.locator('tbody tr').count();
+    expect(rows >= 5, `la graella només té ${rows} files`);
+    const headers = await page.locator('thead th').count();
+    expect(headers >= 3, 'la graella no té columnes d\'activitats');
+  });
+
+  await step('menú d\'una columna', async () => {
+    await page.locator('thead th[draggable]').first().click();
+    await page.getByRole('button', { name: /Editar configuració/ }).waitFor({ timeout: 5_000 });
+    await page.getByRole('button', { name: 'Tancar', exact: true }).click();
+  });
+
+  for (const view of ["Plànol d'Aula", "Diari d'aula", 'Assistència', 'Butlletins', 'Graella de Notes']) {
+    await step(`vista «${view}»`, async () => {
+      await page.locator('aside').getByRole('button', { name: new RegExp(view) }).first().click();
+      await page.waitForTimeout(600);
+      expect((await page.locator('main, [role=main], body').first().innerText()).length > 50, 'la vista és buida');
+      // Alguns són modals: es tanquen amb Escape
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+    });
+  }
+
+  await step('configuració de l\'app', async () => {
+    await page.locator('aside').getByTitle('Ajustos Generals').first().click();
+    await page.getByTestId('auto-backup').waitFor({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+  });
+
+  await step('guia', async () => {
+    await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
+    await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });
+  });
+
+  await step('cap error de JavaScript', async () => {
+    expect(jsErrors.length === 0, jsErrors.slice(0, 5).join(' | '));
+  });
+} catch (err) {
+  failures.push(err.message);
+  console.error(err);
+} finally {
+  await browser?.close();
+  server.kill();
+}
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} comprovació(ns) han fallat.`);
+  process.exit(1);
+}
+console.log('\nTot correcte.');
