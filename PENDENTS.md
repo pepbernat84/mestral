@@ -74,7 +74,6 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 ## Propostes de funcions (per triar)
 
-- [ ] Avaluació ràpida per a tota la classe (posar «Sí» a tothom i canviar només els que falten).
 - [ ] Comentaris de butlletí suggerits segons la nota i l'àrea (editables).
 - [ ] Gràfic d'evolució de les notes a la fitxa de l'alumne.
 - [ ] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes).
