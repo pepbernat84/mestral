@@ -44,3 +44,6 @@ jobs:
 
       - name: Prova de fum al navegador
         run: npm run smoke
+
+      - name: Sincronització amb Drive entre dos ordinadors (Drive fals)
+        run: npm run sync-test

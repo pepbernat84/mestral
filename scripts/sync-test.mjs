@@ -1,0 +1,194 @@
+/**
+ * scripts/sync-test.mjs
+ *
+ * Prova de la sincronització amb Google Drive entre DOS ordinadors, amb un
+ * Drive fals compartit (no surt res a internet; alumnes inventats).
+ *
+ * Reprodueix els casos en què els docents perdien feina en canviar
+ * d'ordinador: tancar Mestral just després de posar una nota (xarxa lenta),
+ * tornar-lo a obrir, obrir la classe a l'altre ordinador, canviar notes
+ * mentre es puja i treballar amb la sessió caducada.
+ *
+ *   npm run build && npm run sync-test
+ */
+
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const PORT = 4321;
+const APP = `http://localhost:${PORT}/`;
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch(APP)).ok) return; } catch { /* encara arrenca */ }
+    await sleep(500);
+  }
+  throw new Error('El servidor de prova no ha arrencat');
+}
+const failures = [];
+function expect(name, ok, detail = '') {
+  console.log(`  ${ok ? '✓' : '✗'} ${name}${ok || !detail ? '' : `\n      ${detail}`}`);
+  if (!ok) failures.push(name);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------------- Drive fals, compartit pels dos «ordinadors» ----------------
+const drive = { files: new Map(), folder: null, n: 0, patchDelay: 0, allDelay: 0, offline: false, log: [] };
+const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+async function driveHandler(route) {
+  const req = route.request(); const url = new URL(req.url()); const method = req.method(); const page = req.frame()?.page();
+  if (drive.allDelay) await sleep(drive.allDelay);
+  if (drive.offline) return route.abort('internetdisconnected');
+  const p = url.pathname;
+  if (p === '/oauth2/v3/userinfo') return json(route, { email: 'mestra@prova.cat', name: 'Mestra Prova', sub: '1' });
+  if (p === '/drive/v3/files' && method === 'GET') {
+    const q = url.searchParams.get('q') || '';
+    if (q.includes('vnd.google-apps.folder')) return json(route, { files: drive.folder ? [{ id: drive.folder, name: 'Mestral' }] : [] });
+    if (q.includes('sharedWithMe')) return json(route, { files: [] });
+    return json(route, { files: [...drive.files.entries()].map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
+  }
+  if (p === '/drive/v3/files' && method === 'POST') { drive.folder = 'carpeta1'; return json(route, { id: drive.folder }); }
+  let m = p.match(/^\/drive\/v3\/files\/([^/]+)$/);
+  if (m && method === 'GET') {
+    const f = drive.files.get(m[1]); if (!f) return json(route, { error: { code: 404 } }, 404);
+    if (url.searchParams.get('alt') === 'media') return route.fulfill({ status: 200, contentType: 'application/json', body: f.content });
+    return json(route, { version: String(f.version), modifiedTime: f.modifiedTime });
+  }
+  m = p.match(/^\/upload\/drive\/v3\/files\/([^/]+)$/);
+  if (m && method === 'PATCH') {
+    const body = req.postData();
+    if (drive.patchDelay) await sleep(drive.patchDelay);
+    if (page && page.isClosed()) { drive.log.push('pujada perduda en tancar'); return; } // la pàgina s'ha tancat: no arriba
+    const f = drive.files.get(m[1]); f.content = body; f.version++; f.modifiedTime = new Date().toISOString();
+    drive.log.push('PATCH');
+    return json(route, { id: m[1] });
+  }
+  if (p === '/upload/drive/v3/files' && method === 'POST') {
+    const body = req.postData(); const parts = body.split(/\r\n--[-0-9]+(?:--)?\r?\n?/).filter(x => x.includes('{'));
+    const meta = JSON.parse(parts[0].slice(parts[0].indexOf('{'))); const content = parts[1].slice(parts[1].indexOf('{'));
+    const id = 'fitxer' + (++drive.n); drive.files.set(id, { name: meta.name, content, version: 1, modifiedTime: new Date().toISOString() });
+    drive.log.push('CREATE'); return json(route, { id });
+  }
+  return json(route, {}, 404);
+}
+const gradeInDrive = (studentId) => {
+  const f = [...drive.files.values()][0]; if (!f) return undefined;
+  const g = JSON.parse(f.content).entities.grades.find(x => x.studentId === studentId && !x.isDeleted);
+  return g?.value?.score;
+};
+
+// ---------------- Un «ordinador»: context de navegador amb sessió de Google ----------------
+async function computer(browser, name, tokenMinutes = 50) {
+  const ctx = await browser.newContext({ viewport: { width: 1300, height: 850 } });
+  await ctx.route('https://www.googleapis.com/**', driveHandler);
+  await ctx.route('https://accounts.google.com/**', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+  await ctx.route('https://apis.google.com/**', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+  await ctx.addInitScript(([mins]) => {
+    if (!localStorage.getItem('nc_gapi_user')) {
+      localStorage.setItem('nc_gapi_user', JSON.stringify({ email: 'mestra@prova.cat', name: 'Mestra Prova', sub: '1' }));
+      localStorage.setItem('nc_gapi_token', JSON.stringify({ access_token: 'tok_prova', expires_in: 3600, expiresAt: Date.now() + mins * 60000 }));
+    }
+  }, [tokenMinutes]);
+  const errors = [];
+  const open = async () => {
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
+    await page.goto(APP);
+    return page;
+  };
+  return { ctx, open, errors, name };
+}
+const seed = (page, group, students, activities, grades) => page.evaluate(async ([group, students, activities, grades]) => {
+  const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+  const put = (s, items) => new Promise(res => { const tx = db.transaction(s, 'readwrite'); items.forEach(i => tx.objectStore(s).put(i)); tx.oncomplete = res; });
+  await put('groups', [group]); await put('students', students); await put('activities', activities); await put('grades', grades);
+}, [group, students, activities, grades]);
+const localGrade = (page, studentId) => page.evaluate(async sid => {
+  const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+  const all = await new Promise(res => { const q = db.transaction('grades').objectStore('grades').getAll(); q.onsuccess = () => res(q.result); });
+  return all.find(g => g.studentId === sid && !g.isDeleted)?.value?.score;
+}, studentId);
+const badge = async page => { const b = page.getByTestId('sync-status'); return (await b.count()) ? `${await b.getAttribute('data-phase')} «${(await b.innerText()).trim()}»` : '(sense botó)'; };
+const waitPhase = async (page, phases, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { const b = page.getByTestId('sync-status'); if ((await b.count()) && phases.includes(await b.getAttribute('data-phase'))) return true; await sleep(150); } return false; };
+const setGrade = async (page, row, value) => {
+  await page.locator('tbody tr').nth(row).locator('td').nth(1).click();
+  await page.locator('input[aria-label^="Nota numèrica"]').first().fill(String(value));
+  await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+};
+
+(async () => {
+  await waitForServer();
+  const browser = await chromium.launch();
+  const now = new Date().toISOString();
+  const G = { id: 'g5a', name: '5è A', academicYear: '2026-2027', syncEnabled: true, createdAt: now, updatedAt: now, isDeleted: false };
+  const S = ['s1', 's2', 's3'].map((id, i) => ({ id, groupId: 'g5a', name: ['Aina', 'Biel', 'Carla'][i], firstSurname: ['Alfa', 'Beta', 'Gamma'][i], secondSurname: 'Prova', fullName: `${['Alfa', 'Beta', 'Gamma'][i]} Prova, ${['Aina', 'Biel', 'Carla'][i]}`, createdAt: now, updatedAt: now, isDeleted: false }));
+  const A = [{ id: 'a1', groupId: 'g5a', code: 'A1', title: 'Control', date: '2026-10-10', term: 'T1', weight: 1, subject: 'MATES', evaluationType: 'NUMERIC', createdAt: now, updatedAt: now, isDeleted: false }];
+  const Gr = S.map(s => ({ id: `${s.id}_a1`, studentId: s.id, activityId: 'a1', groupId: 'g5a', value: { type: 'NUMERIC', score: 5 }, createdAt: now, updatedAt: now, isDeleted: false }));
+
+  // ===== Ordinador A: classe nova, primera pujada =====
+  const pcA = await computer(browser, 'A');
+  let a = await pcA.open();
+  await a.evaluate(() => 0); await seed(a, G, S, A, Gr); await a.reload();
+  await a.locator('tbody tr').first().waitFor();
+  await waitPhase(a, ['IDLE'], 20000);
+  expect('la primera sincronització crea el fitxer a Drive', drive.log.includes('CREATE') && gradeInDrive('s1') === 5, drive.log.join(','));
+  expect('el botó diu «Tot desat»', (await badge(a)).startsWith('IDLE «Tot desat'), await badge(a));
+
+  // ===== Tancar just després de posar una nota (xarxa lenta) =====
+  drive.patchDelay = 4000;
+  await setGrade(a, 0, 9);
+  await sleep(1500); // la pujada ha començat però no ha acabat
+  expect('mentre puja, el botó ho diu', (await badge(a)).includes('SYNCING'), await badge(a));
+  let askedOnClose = false;
+  a.on('dialog', d => { if (d.type() === 'beforeunload') askedOnClose = true; d.accept().catch(() => {}); });
+  await a.close({ runBeforeUnload: true }); await sleep(600);
+  if (!a.isClosed()) await a.close();
+  await sleep(4500);
+  expect('tancar amb canvis per desar avisa', askedOnClose);
+  expect('(la pujada interrompuda no ha arribat a Drive)', gradeInDrive('s1') === 5);
+
+  // ===== Tornar a obrir al mateix ordinador: es puja el que va quedar pendent =====
+  drive.patchDelay = 0;
+  a = await pcA.open();
+  await a.locator('tbody tr').first().waitFor();
+  await sleep(500); await waitPhase(a, ['IDLE'], 20000);
+  expect('en tornar a obrir Mestral es puja el que va quedar pendent', gradeInDrive('s1') === 9, String(gradeInDrive('s1')));
+
+  // ===== Ordinador B: té la classe d'abans; en obrir-la baixa la feina d'A =====
+  const pcB = await computer(browser, 'B');
+  const b = await pcB.open();
+  const fileId = [...drive.files.keys()][0];
+  await seed(b, { ...G, driveFileId: fileId, lastSyncedAt: new Date(Date.now() + 1000).toISOString() }, S, A, Gr); // còpia vella (s1 = 5), sincronitzada abans
+  const t0 = Date.now(); await b.reload(); await b.locator('tbody tr').first().waitFor();
+  let seen = false; for (let i = 0; i < 40 && !seen; i++) { await sleep(250); seen = (await localGrade(b, 's1')) === 9; }
+  expect(`l'altre ordinador baixa la feina en obrir la classe (${((Date.now() - t0) / 1000).toFixed(1)} s)`, (await localGrade(b, 's1')) === 9 && (await b.locator('tbody').innerText()).includes('9'));
+
+  // ===== Canvis durant una pujada: no es perden =====
+  drive.patchDelay = 2500;
+  await setGrade(b, 1, 7);            // comença una pujada (1 s d'espera + 2,5 s de pujada)
+  await sleep(1800);
+  await setGrade(b, 2, 6);            // durant la pujada
+  await sleep(300);
+
+  drive.patchDelay = 0;
+  await sleep(1500); await waitPhase(b, ['IDLE'], 20000);
+  expect('una nota posada durant una pujada no torna al valor d\'abans', (await localGrade(b, 's3')) === 6, String(await localGrade(b, 's3')));
+  expect('i també arriba a Drive', gradeInDrive('s2') === 7 && gradeInDrive('s3') === 6, `${gradeInDrive('s2')} ${gradeInDrive('s3')}`);
+
+  // ===== Sessió caducada: avís visible i canvis pendents =====
+  await b.evaluate(() => { const t = JSON.parse(localStorage.getItem('nc_gapi_token')); t.expiresAt = Date.now() - 1000; localStorage.setItem('nc_gapi_token', JSON.stringify(t)); });
+  await b.reload(); await b.locator('tbody tr').first().waitFor(); await sleep(1500);
+  await setGrade(b, 0, 4);
+  await sleep(2500);
+  const banner = b.getByTestId('sync-attention');
+  expect('amb la sessió caducada, el botó diu «Còpia aturada»', (await badge(b)).startsWith('ERROR «Còpia aturada'), await badge(b));
+  expect('i surt la franja d\'avís amb la classe', (await banner.count()) > 0 && (await banner.innerText()).includes('5è A'));
+  expect('cap conflicte fals', (await b.evaluate(() => JSON.parse(localStorage.getItem('mestral_sync_conflicts') || '[]').length)) === 0);
+  expect('cap error de JavaScript', pcA.errors.length + pcB.errors.length === 0, [...pcA.errors, ...pcB.errors].join(' | '));
+  await browser.close();
+})().catch(e => { failures.push(e.message.split('\n')[0]); console.error(e); }).finally(() => {
+  server.kill();
+  if (failures.length) { console.error(`\n${failures.length} comprovació(ns) han fallat.`); process.exit(1); }
+  console.log('\nTot correcte.');
+});

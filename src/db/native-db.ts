@@ -7,6 +7,36 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 import { Grade } from '../types/models';
 
+/** Qui fa una escriptura: el docent (cal pujar-la a Drive) o la sincronització. */
+export type WriteOrigin = 'user' | 'sync';
+export interface WriteOptions {
+  origin?: WriteOrigin;
+}
+
+/** Escriptures de la mateixa sincronització: no s'han de tornar a pujar a Drive. */
+export const SYNC_WRITE: WriteOptions = { origin: 'sync' };
+
+/** Detall de l'esdeveniment 'mestral-db-change'. */
+export interface DbChangeDetail {
+  store: string;
+  /** Classes afectades (buit si no se sap o no en són de cap). */
+  groupIds: string[];
+  origin: WriteOrigin;
+}
+
+const GROUP_SCOPED_STORES = new Set(['students', 'activities', 'grades']);
+
+/** Classes a què pertanyen uns registres d'un magatzem. */
+export function groupIdsOf(storeName: string, items: unknown[]): string[] {
+  const ids = new Set<string>();
+  for (const item of items as Array<{ id?: unknown; groupId?: unknown }>) {
+    if (!item) continue;
+    const id = storeName === 'groups' ? item.id : GROUP_SCOPED_STORES.has(storeName) ? item.groupId : undefined;
+    if (typeof id === 'string' && id) ids.add(id);
+  }
+  return [...ids];
+}
+
 const DB_NAME = 'NotesCatilena_NativeDB';
 const DB_VERSION = 2; // Incremented for rubric_templates store
 
@@ -83,9 +113,15 @@ export class NativeIndexedDB {
     return this.dbPromise;
   }
 
-  private notifyChange(storeName: string) {
+  /**
+   * Avisa que hi ha hagut un canvi. A més del magatzem, diu de quines classes
+   * és (per saber què cal pujar a Drive) i qui l'ha fet: `origin: 'sync'` són
+   * les escriptures de la mateixa sincronització, que no s'han de tornar a pujar.
+   */
+  private notifyChange(storeName: string, items: unknown[] = [], origin: WriteOrigin = 'user') {
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('mestral-db-change', { detail: { store: storeName } }));
+      const detail: DbChangeDetail = { store: storeName, groupIds: groupIdsOf(storeName, items), origin };
+      window.dispatchEvent(new CustomEvent('mestral-db-change', { detail }));
       // (abans també es disparava l'esdeveniment llegat 'notes-catilena-db-change':
       //  cada consulta viva l'escoltava dues vegades i feia el doble de lectures per tecla)
     }
@@ -174,7 +210,7 @@ export class NativeIndexedDB {
       lookup.onerror = () => reject(lookup.error);
 
       tx.oncomplete = () => {
-        this.notifyChange('grades');
+        this.notifyChange('grades', built ? [built] : []);
         resolve(built!);
       };
       tx.onerror = () => reject(tx.error);
@@ -182,14 +218,14 @@ export class NativeIndexedDB {
     });
   }
 
-  public async put<T extends { id: string }>(storeName: string, item: T): Promise<string> {
+  public async put<T extends { id: string }>(storeName: string, item: T, options: WriteOptions = {}): Promise<string> {
     const db = await this.getDb();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
       const store = tx.objectStore(storeName);
       const req = store.put(item);
       req.onsuccess = () => {
-        this.notifyChange(storeName);
+        this.notifyChange(storeName, [item], options.origin);
         resolve(item.id);
       };
       req.onerror = () => reject(req.error);
@@ -200,7 +236,7 @@ export class NativeIndexedDB {
     return this.put(storeName, item);
   }
 
-  public async bulkPut<T extends { id: string }>(storeName: string, items: T[]): Promise<void> {
+  public async bulkPut<T extends { id: string }>(storeName: string, items: T[], options: WriteOptions = {}): Promise<void> {
     if (!items || items.length === 0) return;
     const db = await this.getDb();
     return new Promise((resolve, reject) => {
@@ -208,21 +244,73 @@ export class NativeIndexedDB {
       const store = tx.objectStore(storeName);
       items.forEach(item => store.put(item));
       tx.oncomplete = () => {
-        this.notifyChange(storeName);
+        this.notifyChange(storeName, items, options.origin);
         resolve();
       };
       tx.onerror = () => reject(tx.error);
     });
   }
 
-  public async delete(storeName: string, id: string): Promise<void> {
+  /**
+   * Escriu el resultat d'una sincronització sense trepitjar el que el docent
+   * hagi canviat mentrestant.
+   *
+   * La sincronització llegeix les dades locals, va a Drive (uns segons) i
+   * després escriu la fusió. Abans ho escrivia tot: una nota posada durant
+   * aquells segons tornava al valor d'abans. Ara, dins una sola transacció,
+   * cada registre només s'escriu si continua com quan es va llegir
+   * (`baseline`: id → updatedAt en aquell moment). Els que han canviat es
+   * deixen com estan i es retornen: la propera sincronització els pujarà, i
+   * com que són més recents, guanyaran.
+   */
+  public async bulkPutIfUnchanged<T extends { id: string; updatedAt?: string }>(
+    storeName: string,
+    items: T[],
+    baseline: Map<string, string | undefined>,
+    options: WriteOptions = {}
+  ): Promise<string[]> {
+    if (!items || items.length === 0) return [];
+    const db = await this.getDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      const kept: string[] = [];
+      const written: T[] = [];
+      for (const item of items) {
+        const req = store.get(item.id);
+        req.onsuccess = () => {
+          const current = req.result as T | undefined;
+          if (current) {
+            const changedMeanwhile = !baseline.has(item.id) || baseline.get(item.id) !== current.updatedAt;
+            if (changedMeanwhile) {
+              kept.push(item.id);
+              return;
+            }
+            if (JSON.stringify(current) === JSON.stringify(item)) return; // res a canviar
+          }
+          store.put(item);
+          written.push(item);
+        };
+      }
+      tx.oncomplete = () => {
+        if (written.length > 0) this.notifyChange(storeName, written, options.origin);
+        resolve(kept);
+      };
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Transacció avortada'));
+    });
+  }
+
+  public async delete(storeName: string, id: string, options: WriteOptions = {}): Promise<void> {
     const db = await this.getDb();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
       const store = tx.objectStore(storeName);
       const req = store.delete(id);
       req.onsuccess = () => {
-        this.notifyChange(storeName);
+        // (no se sap de quina classe era: un esborrat real no es puja; les
+        //  classes fan servir isDeleted, que és una escriptura normal)
+        this.notifyChange(storeName, [], options.origin);
         resolve();
       };
       req.onerror = () => reject(req.error);
@@ -240,7 +328,7 @@ export class NativeIndexedDB {
         }
       });
       tx.oncomplete = () => {
-        storeNames.forEach(s => this.notifyChange(s));
+        storeNames.forEach(s => this.notifyChange(s, [], 'sync'));
         resolve();
       };
       tx.onerror = () => reject(tx.error);

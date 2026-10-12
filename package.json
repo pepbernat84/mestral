@@ -1,7 +1,7 @@
 {
   "name": "mestral",
   "private": true,
-  "version": "1.19.1",
+  "version": "1.20.0",
   "type": "module",
   "scripts": {
     "predev": "node scripts/copy-pdfjs.mjs",
@@ -13,7 +13,8 @@
     "ios": "npm run build && npx cap sync ios && node scripts/ios-version.mjs",
     "ios:open": "npx cap open ios",
     "smoke": "node scripts/smoke-test.mjs",
-    "perf": "node scripts/perf-test.mjs"
+    "perf": "node scripts/perf-test.mjs",
+    "sync-test": "node scripts/sync-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",

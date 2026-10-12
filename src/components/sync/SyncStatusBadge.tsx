@@ -1,27 +1,29 @@
 /**
  * src/components/sync/SyncStatusBadge.tsx
- * Continuous Automatic Google Drive Sync Engine & Status Pill
- * Features:
- *  - Debounced auto-save on local DB edits (Google Docs style)
- *  - Background periodic sync for co-teaching updates
- *  - Flush on tab switch / window close
- *  - Offline fallback resilience (RGPD Local-First)
+ *
+ * Botó d'estat de la còpia a Google Drive (barra lateral). Només MOSTRA
+ * l'estat: la sincronització la fa services/gdrive/auto-sync.ts, que funciona
+ * igual encara que la barra lateral estigui amagada.
+ *
+ *  - «Tot desat · 10:42» (verd): no queda res per pujar.
+ *  - «Per desar: 5è A» (groc): hi ha canvis que encara no són a Drive.
+ *  - «Còpia aturada» (vermell): sessió caducada, sense xarxa… Un clic ho explica
+ *    i ho reprèn.
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { showNotice, requestConfirm } from '../common/ConfirmDialog';
+import React, { useState, useEffect, useRef } from 'react';
+import { requestConfirm } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
-import { explainSyncError, SyncErrorExplanation } from '../../services/gdrive/sync-errors';
+import { explainSyncError } from '../../services/gdrive/sync-errors';
 import { peekTokenExpiry } from '../../services/gdrive/token-store';
-import { ModalOverlay } from '../common/ModalOverlay';
 import { CloudConsentDialog } from './CloudConsentDialog';
-import { Cloud, RefreshCw, LogIn, LogOut, CheckCircle, AlertTriangle, ShieldAlert } from '../icons/Icons';
+import { Cloud, RefreshCw, LogIn, CheckCircle, AlertTriangle } from '../icons/Icons';
 import { GoogleAuthService } from '../../services/gdrive/auth';
-import { SyncEngine } from '../../services/gdrive/synchronizer';
-import { nativeDb, purgeAllLocalData, useNativeLiveQuery } from '../../db/native-db';
+import { autoSync, resumeSync, useAutoSyncState } from '../../services/gdrive/auto-sync-instance';
+import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
 import { Group } from '../../types/models';
 import { isCloudSyncEnabled } from '../../services/gdrive/sync-policy';
-import { SyncStatus, GoogleUser } from '../../types/sync';
+import { GoogleUser } from '../../types/sync';
 import { ConflictReviewModal } from './ConflictReviewModal';
 import {
   ConflictLogEntry,
@@ -32,36 +34,32 @@ import {
 interface SyncStatusBadgeProps {
   currentGroupId: string | null;
   onSyncComplete?: () => void;
-  onPurgeComplete?: () => void;
   isCollapsed?: boolean;
 }
 
-const AUTO_SAVE_DEBOUNCE_MS = 3000; // 3 seconds idle pause before pushing to Drive
-const POLL_INTERVAL_MS = 180000;    // 3 minutes background poll for co-teacher edits
+const timeLabel = (iso?: string | null): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('ca-ES', { day: '2-digit', month: '2-digit' });
+};
 
 export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
   currentGroupId,
   onSyncComplete,
-  onPurgeComplete,
   isCollapsed = false,
 }) => {
-  const [status, setStatus] = useState<SyncStatus>('IDLE');
+  const sync = useAutoSyncState();
   const [user, setUser] = useState<GoogleUser | null>(() => GoogleAuthService.getStoredUser());
-  const [isPurgeModalOpen, setIsPurgeModalOpen] = useState(false);
   const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
   const [isConsentModalOpen, setIsConsentModalOpen] = useState(false);
   const [isEnablingSync, setIsEnablingSync] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const [pendingConflicts, setPendingConflicts] = useState<ConflictLogEntry[]>(
     () => getUnresolvedConflicts(currentGroupId || undefined)
   );
-  const [statusText, setStatusText] = useState<string>('');
-  /**
-   * Darrer error de sincronització. Abans, al cap de 5 segons el badge tornava
-   * a dir «Desat a Drive» encara que no s'hagués desat res: el docent podia
-   * creure que tenia còpia al núvol i no tenir-ne. Ara l'error es queda fins
-   * que una sincronització acaba bé.
-   */
-  const [lastError, setLastError] = useState<SyncErrorExplanation | null>(null);
   const lastToastedErrorRef = useRef<string | null>(null);
   const { toast } = useToast();
 
@@ -71,11 +69,8 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     return (await nativeDb.get<Group>('groups', currentGroupId)) ?? null;
   }, [currentGroupId]);
   const isSyncAllowed = !!currentGroup && isCloudSyncEnabled(currentGroup);
-
-  const isSyncingRef = useRef(false);
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastSyncTimeRef = useRef<number>(Date.now());
+  // La sessió només cal renovar-la si alguna classe va a Drive
+  const usesDrive = isSyncAllowed || sync.pendingGroups.length > 0;
 
   // Els conflictes pendents es rellegeixen quan el registre canvia o es canvia de grup
   useEffect(() => {
@@ -87,81 +82,46 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
 
   // Check user state on mount and storage changes
   useEffect(() => {
-    const handleAuthChange = () => {
-      setUser(GoogleAuthService.getStoredUser());
-    };
+    const handleAuthChange = () => setUser(GoogleAuthService.getStoredUser());
     window.addEventListener('storage', handleAuthChange);
     return () => window.removeEventListener('storage', handleAuthChange);
   }, []);
 
-  const performSync = useCallback(async (isAuto = false) => {
-    // Cap dada puja al núvol per a un grup que el docent no hagi autoritzat.
-    if (!currentGroupId || !isSyncAllowed || isSyncingRef.current) return;
-
-    isSyncingRef.current = true;
-    setStatus('SYNCING');
-    setStatusText(isAuto ? 'Desant al Drive...' : 'Sincronitzant...');
-
-    try {
-      const result = await SyncEngine.syncGroup(currentGroupId);
-      lastSyncTimeRef.current = Date.now();
-      setLastError(null);
+  // Avís d'error un sol cop per tipus (no a cada reintent automàtic)
+  useEffect(() => {
+    const err = sync.error;
+    if (!err) {
       lastToastedErrorRef.current = null;
-
-      if (result.conflicts && result.conflicts.length > 0) {
-        setStatus('CONFLICT');
-        setStatusText(`${result.conflicts.length} canvi(s) sobreescrit(s)`);
-      } else {
-        setStatus('SUCCESS');
-        if (result.appliedRemoteChanges > 0) {
-          setStatusText(`Rebuts ${result.appliedRemoteChanges} canvis`);
-        } else {
-          setStatusText('Desat a Google Drive');
-        }
-      }
-
-      if (onSyncComplete) onSyncComplete();
-
-      // Return to IDLE state after 3 seconds
-      setTimeout(() => {
-        setStatus('IDLE');
-      }, 3200);
-    } catch (err: any) {
-      console.warn('[AutoSync] Sync notice:', err);
-      setStatus('ERROR');
-      const explained = explainSyncError(err, navigator.onLine);
-      setStatusText(explained.short);
-      setLastError(explained);
-      // No es torna a IDLE: l'error es queda a la vista fins que una
-      // sincronització acabi bé. I s'explica un cop (no a cada reintent
-      // automàtic): el detall complet és al diàleg en fer clic al botó.
-      if (lastToastedErrorRef.current !== explained.kind && explained.kind !== 'CONCURRENT_EDIT') {
-        lastToastedErrorRef.current = explained.kind;
-        toast({
-          variant: explained.kind === 'OFFLINE' ? 'warning' : 'error',
-          title: explained.title,
-          description: `${explained.hint} Fes clic a l'avís de la barra lateral per veure'n el detall.`,
-          durationMs: 12_000,
-          key: 'sync-error',
-        });
-      }
-    } finally {
-      // Grace period to ignore DB changes triggered by sync engine itself
-      setTimeout(() => {
-        isSyncingRef.current = false;
-      }, 1500);
+      return;
     }
-  }, [currentGroupId, isSyncAllowed, onSyncComplete]);
+    // La sessió caducada ja té el seu avís («Renovar») i la franja de dalt
+    if (lastToastedErrorRef.current === err.kind || err.kind === 'CONCURRENT_EDIT' || err.needsLogin) return;
+    lastToastedErrorRef.current = err.kind;
+    toast({
+      variant: err.kind === 'OFFLINE' ? 'warning' : 'error',
+      title: err.title,
+      description: `${err.hint} Els canvis queden desats en aquest ordinador i es pujaran quan es pugui.`,
+      durationMs: 12_000,
+      key: 'sync-error',
+    });
+  }, [sync.error, toast]);
+
+  // Avisa l'App quan acaba una sincronització
+  const lastSuccessRef = useRef(sync.lastSuccessAt);
+  useEffect(() => {
+    if (sync.lastSuccessAt && sync.lastSuccessAt !== lastSuccessRef.current) onSyncComplete?.();
+    lastSuccessRef.current = sync.lastSuccessAt;
+  }, [sync.lastSuccessAt, onSyncComplete]);
 
   /**
    * Renovació de la sessió de Google ABANS que caduqui (dura 1 h). La renovació
    * necessita una finestra emergent, i el navegador només la permet just
    * després d'un clic del docent: si la demana la sincronització automàtica,
-   * la bloqueja i el badge passa a «Sessió caducada». Avisem uns minuts abans
-   * amb un botó, que és el clic que fa falta.
+   * la bloqueja i la còpia s'atura. Avisem uns minuts abans amb un botó, que
+   * és el clic que fa falta.
    */
   useEffect(() => {
-    if (!user || !isSyncAllowed) return;
+    if (!user || !usesDrive) return;
     let warnedFor: number | null = null;
     const check = () => {
       const expiresAt = peekTokenExpiry();
@@ -179,11 +139,8 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
           label: 'Renovar',
           onClick: () => {
             GoogleAuthService.getAccessToken()
-              .then(() => { setUser(GoogleAuthService.getStoredUser()); performSync(false); })
-              .catch(err => {
-                const explained = explainSyncError(err, navigator.onLine);
-                setStatus('ERROR'); setStatusText(explained.short); setLastError(explained);
-              });
+              .then(() => { setUser(GoogleAuthService.getStoredUser()); return autoSync.syncNow(); })
+              .catch(err => console.warn('[Auth] No s\'ha pogut renovar la sessió:', err?.message));
           },
         },
       });
@@ -191,7 +148,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     check();
     const id = setInterval(check, 60_000);
     return () => clearInterval(id);
-  }, [user, isSyncAllowed, toast, performSync]);
+  }, [user, usesDrive, toast]);
 
   /**
    * Renovació silenciosa aprofitant un clic qualsevol del docent. Google només
@@ -201,7 +158,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
    * cridar-ho de manera SÍNCRONA dins del gest: cap `await` abans.
    */
   useEffect(() => {
-    if (!user || !isSyncAllowed) return;
+    if (!user || !usesDrive) return;
     let lastAttempt = 0;
     const onGesture = () => {
       const expiresAt = peekTokenExpiry();
@@ -211,7 +168,11 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       if (Date.now() - lastAttempt < 2 * 60_000) return; // no insistir a cada clic
       lastAttempt = Date.now();
       GoogleAuthService.getAccessToken({ forceRenew: true })
-        .then(() => setUser(GoogleAuthService.getStoredUser()))
+        .then(() => {
+          setUser(GoogleAuthService.getStoredUser());
+          // Si la còpia s'havia aturat per la sessió, es reprèn sola
+          if (autoSync.getState().error?.needsLogin) void autoSync.syncNow();
+        })
         .catch(err => console.warn('[Auth] Renovació silenciosa no completada:', err?.message));
     };
     document.addEventListener('pointerdown', onGesture, true);
@@ -220,93 +181,35 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       document.removeEventListener('pointerdown', onGesture, true);
       document.removeEventListener('keydown', onGesture, true);
     };
-  }, [user, isSyncAllowed]);
-
-  // CONTINUOUS AUTOMATIC SYNC LISTENER
-  useEffect(() => {
-    if (!user || !currentGroupId || !isSyncAllowed) return;
-
-    const handleDataChange = () => {
-      // If we are currently uploading, don't re-trigger from our own write
-      if (isSyncingRef.current) return;
-
-      setStatus('PENDING');
-      setStatusText('Desant canvis...');
-
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-
-      // Start debounce timer
-      debounceTimerRef.current = setTimeout(() => {
-        performSync(true);
-      }, AUTO_SAVE_DEBOUNCE_MS);
-    };
-
-    window.addEventListener('mestral-db-change', handleDataChange);
-
-    // Periodic silent sync for co-teaching updates
-    pollTimerRef.current = setInterval(() => {
-      if (!isSyncingRef.current && status !== 'PENDING') {
-        performSync(true);
-      }
-    }, POLL_INTERVAL_MS);
-
-    // Flush sync on tab hidden or page unload
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' && debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-        performSync(true);
-      }
-    };
-    const handleBeforeUnload = () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-        performSync(true);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener('mestral-db-change', handleDataChange);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-      if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-    };
-  }, [user, currentGroupId, isSyncAllowed, performSync, status]);
+  }, [user, usesDrive]);
 
   const handleManualSyncClick = async () => {
-    if (!isSyncAllowed) {
+    if (currentGroup && !isSyncAllowed) {
       setIsConsentModalOpen(true);
       return;
     }
-    // Amb error a la vista, primer s'explica què passa i què fer; el botó del
-    // diàleg torna a provar (o torna a iniciar sessió si és el que cal).
-    if (status === 'ERROR' && lastError) {
+    // Amb la còpia aturada, primer s'explica què passa i què fer
+    const err = sync.error;
+    if (err) {
+      const pendingNames = sync.pendingGroups.map(g => g.name).join(', ');
       const ok = await requestConfirm({
-        title: lastError.title,
-        message: `${lastError.hint}\n\nDetall tècnic: ${lastError.technical}`,
-        confirmLabel: lastError.needsLogin ? 'Iniciar sessió' : 'Tornar-ho a provar',
+        title: err.title,
+        message:
+          `${err.hint}` +
+          (pendingNames ? `\n\nCanvis que encara no són a Drive (estan desats en aquest ordinador): ${pendingNames}.` : '') +
+          `\n\nDetall tècnic: ${err.technical}`,
+        confirmLabel: err.needsLogin ? 'Iniciar sessió i reprendre' : 'Tornar-ho a provar',
         cancelLabel: 'Tancar',
       });
       if (!ok) return;
-      if (lastError.needsLogin) {
-        try {
-          await GoogleAuthService.getAccessToken({ selectAccount: true });
-          setUser(GoogleAuthService.getStoredUser());
-        } catch (loginErr: any) {
-          const explained = explainSyncError(loginErr, navigator.onLine);
-          setLastError(explained);
-          setStatusText(explained.short);
-          return;
-        }
-      }
     }
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    performSync(false);
+    try {
+      await resumeSync();
+      setUser(GoogleAuthService.getStoredUser());
+    } catch (loginErr) {
+      const explained = explainSyncError(loginErr, navigator.onLine);
+      toast({ variant: 'error', title: explained.title, description: explained.hint, durationMs: 12_000, key: 'sync-error' });
+    }
   };
 
   /** El docent autoritza explícitament que aquesta classe pugi a Google Drive. */
@@ -314,6 +217,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     if (!currentGroup) return;
     setIsEnablingSync(true);
     try {
+      // És un canvi del docent: la classe queda pendent i es puja de seguida
       await nativeDb.put('groups', {
         ...currentGroup,
         syncEnabled: true,
@@ -328,62 +232,19 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
   };
 
   const handleLogin = async () => {
+    setIsConnecting(true);
     try {
-      setStatus('SYNCING');
-      setStatusText('Connectant...');
       await GoogleAuthService.getAccessToken();
-      const loggedUser = GoogleAuthService.getStoredUser();
-      setUser(loggedUser);
-      setStatus('IDLE');
-    } catch (err: any) {
+      setUser(GoogleAuthService.getStoredUser());
+      void autoSync.syncNow();
+    } catch (err) {
       console.error('Login error:', err);
       const explained = explainSyncError(err, navigator.onLine);
-      setStatus('ERROR');
-      setStatusText(explained.short);
-      setLastError(explained);
       toast({ variant: 'error', title: explained.title, description: explained.hint, durationMs: 12_000, key: 'sync-error' });
+    } finally {
+      setIsConnecting(false);
     }
   };
-
-  const handleConfirmPurgeAndLogout = async () => {
-    try {
-      // signOut() sense argument recarregava la pàgina abans que la purga
-      // hagués començat: la transacció d'IndexedDB moria amb el document i les
-      // dades de l'alumnat es quedaven a l'ordinador compartit. Primer s'esborra
-      // tot, i només quan la purga ha acabat es recarrega.
-      GoogleAuthService.signOut(false);
-      await purgeAllLocalData();
-      setUser(null);
-      setIsPurgeModalOpen(false);
-      if (onPurgeComplete) onPurgeComplete();
-      window.location.reload();
-    } catch (err) {
-      console.error('Purge failed:', err);
-      await showNotice({
-        title: "No s'han pogut esborrar totes les dades",
-        message: "No tanquis el navegador sense tornar-ho a provar des d'Ajustos.",
-        tone: 'error',
-      });
-    }
-  };
-
-  /** Text en repòs: diu la veritat sobre quan es va desar per darrera vegada. */
-  const idleText = (() => {
-    const at = currentGroup?.lastSyncedAt;
-    if (!at) return 'Sense sincronitzar';
-    const d = new Date(at);
-    if (isNaN(d.getTime())) return 'Sense sincronitzar';
-    const sameDay = d.toDateString() === new Date().toDateString();
-    const when = sameDay
-      ? d.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' })
-      : d.toLocaleDateString('ca-ES', { day: '2-digit', month: '2-digit' });
-    return `Desat a Drive · ${when}`;
-  })();
-  const displayText = status === 'IDLE' ? idleText : statusText;
-  const buttonTitle =
-    status === 'ERROR' && lastError
-      ? `${lastError.title}. Fes clic per veure què passa i tornar-ho a provar.`
-      : `Sincronització automàtica amb Google Drive activa (${idleText.toLowerCase()}). Fes clic per forçar una sincronització ara.`;
 
   // Rendering
   if (!user) {
@@ -391,18 +252,19 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       <button
         type="button"
         onClick={handleLogin}
+        disabled={isConnecting}
         className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60 transition cursor-pointer shadow-xs ${
           isCollapsed ? 'justify-center px-0 w-8 h-8' : ''
         }`}
         title="Connectar amb Google Drive per activar el guardat continu al núvol"
       >
         <LogIn className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-        {!isCollapsed && <span>Activar còpia al Drive</span>}
+        {!isCollapsed && <span>{isConnecting ? 'Connectant…' : 'Activar còpia al Drive'}</span>}
       </button>
     );
   }
 
-  if (currentGroupId && !isSyncAllowed) {
+  if (currentGroupId && currentGroup && !isSyncAllowed) {
     return (
       <div className="flex items-center space-x-1.5">
         <button
@@ -429,40 +291,59 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     );
   }
 
+  // ---- Què es mostra
+  const pendingNames = sync.pendingGroups.map(g => g.name);
+  const savedAt = timeLabel(currentGroup?.lastSyncedAt ?? sync.lastSuccessAt);
+  const busy = sync.phase === 'SYNCING' || sync.phase === 'CHECKING';
+  const text =
+    sync.phase === 'SYNCING' ? 'Desant al Drive…'
+    : sync.phase === 'CHECKING' ? 'Comprovant Drive…'
+    : sync.phase === 'ERROR' ? (sync.error?.needsLogin ? 'Còpia aturada · Reprendre' : `Còpia aturada · ${sync.error?.short ?? 'Error'}`)
+    : sync.phase === 'PENDING' ? (pendingNames.length === 1 ? `Per desar: ${pendingNames[0]}` : `Per desar: ${pendingNames.length} classes`)
+    : savedAt ? `Tot desat · ${savedAt}` : 'Sense sincronitzar';
+  const title =
+    sync.phase === 'ERROR' && sync.error
+      ? `${sync.error.title}. ${pendingNames.length > 0 ? `Canvis encara no pujats: ${pendingNames.join(', ')} (són en aquest ordinador). ` : ''}Fes clic per veure què passa i reprendre la còpia.`
+      : sync.phase === 'PENDING'
+      ? `Canvis que encara no són a Google Drive: ${pendingNames.join(', ')}. Es pujaran d'aquí a un moment. Fes clic per pujar-los ara.`
+      : `Còpia automàtica a Google Drive activa${savedAt ? ` (última: ${savedAt})` : ''}. Abans de canviar d'ordinador, comprova que digui «Tot desat». Fes clic per sincronitzar ara.`;
+
   return (
     <div className="flex items-center space-x-1.5">
-      {/* Continuous Sync Status Button */}
       <button
         type="button"
         onClick={handleManualSyncClick}
-        disabled={status === 'SYNCING' || !currentGroupId}
+        disabled={busy}
+        data-testid="sync-status"
+        data-phase={sync.phase}
         className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs font-semibold transition cursor-pointer border shadow-xs ${
-          status === 'SYNCING' || status === 'PENDING'
+          busy
             ? 'bg-sky-950/80 text-sky-300 border-sky-800/60'
-            : status === 'SUCCESS'
-            ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800/60'
-            : status === 'ERROR'
-            ? 'bg-amber-950/80 text-amber-300 border-amber-800/60'
-            : currentGroup?.lastSyncedAt
+            : sync.phase === 'ERROR'
+            ? 'bg-rose-950/80 text-rose-200 border-rose-700/70 hover:bg-rose-900/80'
+            : sync.phase === 'PENDING'
+            ? 'bg-amber-950/80 text-amber-200 border-amber-700/60 hover:bg-amber-900/80'
+            : savedAt
             ? 'bg-slate-800/80 text-emerald-300 hover:text-emerald-200 border-slate-700/60 hover:bg-slate-800'
             : 'bg-slate-800/80 text-slate-400 hover:text-white border-slate-700/60 hover:bg-slate-800'
         } ${isCollapsed ? 'justify-center px-0 w-8 h-8' : ''}`}
-        title={buttonTitle}
+        title={title}
+        aria-label={text}
       >
-        {status === 'SYNCING' || status === 'PENDING' ? (
+        {busy ? (
           <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-400 shrink-0" />
-        ) : status === 'SUCCESS' ? (
+        ) : sync.phase === 'ERROR' ? (
+          <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+        ) : sync.phase === 'PENDING' ? (
+          <Cloud className="w-3.5 h-3.5 text-amber-300 shrink-0 animate-pulse" />
+        ) : savedAt ? (
           <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-        ) : status === 'ERROR' ? (
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
         ) : (
-          <Cloud className={`w-3.5 h-3.5 shrink-0 ${currentGroup?.lastSyncedAt ? 'text-emerald-400' : 'text-slate-500'}`} />
+          <Cloud className="w-3.5 h-3.5 shrink-0 text-slate-500" />
         )}
 
         {!isCollapsed && (
-          <span className="truncate max-w-[140px] text-[11px]">
-            {displayText}
-          </span>
+          <span className="truncate max-w-[150px] text-[11px]">{text}</span>
         )}
       </button>
 
@@ -487,44 +368,6 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
         onClose={() => setIsConflictModalOpen(false)}
         conflicts={pendingConflicts}
       />
-
-      {/* SECURE PURGE CONFIRMATION MODAL */}
-      {isPurgeModalOpen && (
-        <ModalOverlay onClose={() => setIsPurgeModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-4 text-slate-800">
-            <div className="p-3 bg-rose-100 text-rose-700 rounded-xl w-fit">
-              <ShieldAlert className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">Tancar sessió i purgar dades locals?</h3>
-              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                Aquesta acció <strong>esborrarà completament totes les notes i dades d'alumnes del disc local</strong> d'aquest ordinador per garantir la màxima privadesa en equips compartits de l'escola.
-              </p>
-              <p className="text-xs text-slate-500 mt-2">
-                Les dades sincronitzades a la teva carpeta de Google Drive es mantenen 100% segures al núvol.
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end space-x-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsPurgeModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
-              >
-                Cancel·lar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmPurgeAndLogout}
-                className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition flex items-center space-x-1.5"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Purgar i Tancar Sessió</span>
-              </button>
-            </div>
-          </div>
-        </ModalOverlay>
-      )}
     </div>
   );
 };

@@ -26,3 +26,9 @@ check('error desconegut té text de reserva i el detall tècnic',
   explainSyncError(new Error('xyz-123')).kind === 'UNKNOWN' && explainSyncError(new Error('xyz-123')).technical === 'xyz-123');
 check('tota explicació tranquil·litza: les dades són al dispositiu',
   ['Failed to fetch', 'Unauthorized', 'Forbidden', 'xyz'].every(m => explainSyncError(new Error(m)).hint.includes("no s'ha perdut res")));
+check('finestra de Google bloquejada o tancada: cal tornar a iniciar sessió', (() => {
+  const a = explainSyncError(new Error("El navegador ha bloquejat la finestra de Google. Permet les finestres emergents per a mestral.online i torna-ho a provar."));
+  const b = explainSyncError(new Error("S'ha tancat la finestra de Google sense acabar d'iniciar la sessió."));
+  const c = explainSyncError(new Error('Not authenticated: la sessió de Google ha caducat'));
+  return a.needsLogin && b.needsLogin && c.needsLogin && c.kind === 'SESSION_EXPIRED';
+})());

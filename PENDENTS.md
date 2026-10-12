@@ -7,7 +7,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
-- [ ] **Desplegar l'última versió** (1.19.1): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+- [ ] **Desplegar l'última versió** (1.20.0): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
       Abans, mira que a GitHub → Actions «Proves» estigui en verd (✓) per a l'últim commit de `main`.
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
       qualsevol compte de Google hi pot entrar.
@@ -17,6 +17,9 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
   - «Compartir estructura» per Google Drive i «Importar estructura» → «Des de Google Drive» (v1.16.0).
   - Còpies automàtiques a una carpeta de OneDrive/iCloud Drive i restaurar-ne una en un altre
     navegador amb la contrasenya (v1.17.0).
+  - Sincronització nova (v1.20.0) amb dos ordinadors reals: posar notes i tancar de seguida
+    (ha de preguntar si vols sortir), tornar-lo a obrir, obrir la classe a l'altre ordinador
+    (ha de portar la feina en segons), i deixar caducar la sessió (franja vermella i «Reprendre»).
 - [ ] **Estadístiques d'ús** (`stats.mestral.online`), passos a DESPLEGAMENT.md:
   1. DNS: registre `A` `stats` → `84.120.90.205` a Spaceship (o, amb el túnel, el
      *public hostname* `stats.mestral.online` a Cloudflare).

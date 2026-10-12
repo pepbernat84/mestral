@@ -3,7 +3,7 @@
  * LWW-CRDT 2-Way Synchronization Engine using Native IndexedDB
  */
 
-import { nativeDb } from '../../db/native-db';
+import { nativeDb, SYNC_WRITE } from '../../db/native-db';
 import { Group, Student, Activity, Grade, GradeValue, BaseEntity } from '../../types/models';
 import { SyncPayload, SyncResult, SyncConflict } from '../../types/sync';
 import { GoogleDriveClient } from './client';
@@ -277,14 +277,27 @@ export class SyncEngine {
       return avatarUrl ? { ...student, avatarUrl } : student;
     });
 
+    //    Només s'escriu el que el docent NO ha tocat mentre durava la
+    //    sincronització (vegeu bulkPutIfUnchanged): una nota posada durant
+    //    aquests segons ja no torna al valor d'abans.
     // (el grup remot pot dur el lastSyncedAt d'un altre dispositiu: no ens val)
-    await nativeDb.put('groups', { ...mergedGroup, lastSyncedAt: localGroup.lastSyncedAt });
-    await nativeDb.bulkPut('students', mergedStudentsLocal);
-    await nativeDb.bulkPut('activities', mergedActivitiesResult.merged);
+    const baselineOf = (list: BaseEntity[]) => new Map(list.map(e => [e.id, e.updatedAt]));
+    const keptLocal = [
+      ...(await nativeDb.bulkPutIfUnchanged('groups', [{ ...mergedGroup, lastSyncedAt: localGroup.lastSyncedAt }], baselineOf([localGroup]), SYNC_WRITE)),
+      ...(await nativeDb.bulkPutIfUnchanged('students', mergedStudentsLocal, baselineOf(localStudents), SYNC_WRITE)),
+      ...(await nativeDb.bulkPutIfUnchanged('activities', mergedActivitiesResult.merged, baselineOf(localActivities), SYNC_WRITE)),
+    ];
+    const baselineGrades = baselineOf(localGrades);
     for (const duplicate of duplicateGrades) {
-      await nativeDb.delete('grades', duplicate.id);
+      const current = await nativeDb.get<Grade>('grades', duplicate.id);
+      // Una nota duplicada que el docent ha tocat mentrestant no s'esborra
+      if (current && baselineGrades.has(duplicate.id) && current.updatedAt !== baselineGrades.get(duplicate.id)) continue;
+      await nativeDb.delete('grades', duplicate.id, SYNC_WRITE);
     }
-    await nativeDb.bulkPut('grades', finalGrades);
+    keptLocal.push(...(await nativeDb.bulkPutIfUnchanged('grades', finalGrades, baselineGrades, SYNC_WRITE)));
+    if (keptLocal.length > 0) {
+      console.info(`[SyncEngine] ${keptLocal.length} canvi(s) fets durant la sincronització es conserven; es pujaran a la següent.`);
+    }
 
     // 6. Build the updated SyncPayload to push back to Google Drive
     const finalPayload: SyncPayload = {
@@ -312,7 +325,9 @@ export class SyncEngine {
     );
 
     // 8. Ara sí: la pujada ha anat bé, deixam constància de la sincronització.
-    await nativeDb.put('groups', { ...mergedGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp });
+    //    Sobre el grup tal com és ara (el docent el pot haver canviat mentrestant).
+    const latestGroup = (await nativeDb.get<Group>('groups', groupId)) ?? mergedGroup;
+    await nativeDb.put('groups', { ...latestGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp }, SYNC_WRITE);
 
     return {
       success: true,

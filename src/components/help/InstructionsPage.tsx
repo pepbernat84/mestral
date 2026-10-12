@@ -1031,7 +1031,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-200',
         icon: Cloud,
         title: '12. Sincronització al Núvol amb Google Drive i Resolució de Conflictes',
-        subtitle: 'Com funciona el badge de sincronització (verd/groc/vermell) i la fusió de canvis sense connexió.',
+        subtitle: 'Què vol dir el botó de la còpia a Drive (verd, groc, vermell) i com canviar d’ordinador sense perdre res.',
         keywords: [
           'sincronització',
           'google drive',
@@ -1042,46 +1042,54 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
           'offline',
           'fora de línia',
           'educaib',
-          'apps script'
+          'canviar d\'ordinador',
+          'tot desat'
         ],
         renderContent: () => (
           <div className="space-y-4 text-xs text-slate-700">
             <p className="leading-relaxed">
-              Mestral es sincronitza amb el compte de Google Drive corporatiu del professorat mitjançant una
-              passarel·la segura de Google Apps Script:
+              Cada canvi es desa a l'instant en aquest ordinador i, un segon després, es puja sol al vostre Google
+              Drive. El botó de baix de la barra lateral diu en tot moment com està la còpia:
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1.5">
-                <span className="font-bold text-emerald-950 text-xs flex items-center space-x-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                  <span>🟢 Verd: Al dia</span>
-                </span>
+                <span className="font-bold text-emerald-950 text-xs">🟢 «Tot desat · 10:42»</span>
                 <p className="text-emerald-900 text-[11px] leading-relaxed">
-                  Totes les qualificacions del vostre ordinador o tauleta estan perfectament sincronitzades amb la
-                  vostra unitat de Drive.
+                  Tot és a Drive. Podeu tancar Mestral i obrir-lo en un altre ordinador.
                 </p>
               </div>
-
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 space-y-1.5">
-                <span className="font-bold text-amber-950 text-xs flex items-center space-x-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-                  <span>🟡 Groc: Sincronitzant</span>
-                </span>
+                <span className="font-bold text-amber-950 text-xs">🟡 «Per desar: 5è A»</span>
                 <p className="text-amber-900 text-[11px] leading-relaxed">
-                  L'aplicació està enviant els darrers canvis o rebent les qualificacions introduïdes per un co-tutor.
+                  Hi ha canvis que encara no són a Drive; es pujaran en un moment. Si tancau Mestral ara, el
+                  navegador us preguntarà si voleu sortir. Si sortiu, no es perden: es pujaran la propera vegada que
+                  obriu Mestral en aquest ordinador.
                 </p>
               </div>
+              <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 space-y-1.5">
+                <span className="font-bold text-sky-950 text-xs">🔵 «Desant al Drive…» / «Comprovant Drive…»</span>
+                <p className="text-sky-900 text-[11px] leading-relaxed">
+                  S'està pujant, o s'està mirant si hi ha feina feta en un altre ordinador o per un co-tutor (es fa
+                  sempre en obrir Mestral i en obrir una classe).
+                </p>
+              </div>
+              <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 space-y-1.5">
+                <span className="font-bold text-rose-950 text-xs">🔴 «Còpia aturada · Reprendre»</span>
+                <p className="text-rose-900 text-[11px] leading-relaxed">
+                  Normalment la sessió de Google ha caducat (a la web dura una hora) o no hi ha connexió. Si hi ha
+                  canvis per pujar, surt també una franja vermella a dalt. Un clic a «Reprendre» ho soluciona.
+                </p>
+              </div>
+            </div>
 
-              <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 space-y-1.5">
-                <span className="font-bold text-slate-900 text-xs flex items-center space-x-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-                  <span>⚪ Gris: Fora de Línia (Offline)</span>
-                </span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Podeu seguir posant notes amb total normalitat; es sincronitzaran tan aviat com recupereu la connexió.
-                </p>
-              </div>
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <span className="font-bold text-slate-900 text-xs block">Canviar d'ordinador sense perdre res</span>
+              <ol className="list-decimal list-inside space-y-1 text-slate-600 text-[11px] leading-relaxed">
+                <li>Abans de tancar, mirau que el botó digui <strong>«Tot desat»</strong>.</li>
+                <li>A l'altre ordinador, obriu Mestral amb el mateix compte: en obrir la classe, mira Drive i porta la feina.</li>
+                <li>Si a l'altre ordinador hi falta alguna cosa, torneu al primer i obriu Mestral: es pujarà el que hi hagués quedat.</li>
+              </ol>
             </div>
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">

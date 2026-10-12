@@ -164,8 +164,9 @@ for (const [what, re] of [
 // `GoogleAuthService.signOut()` sense argument recarrega la pàgina. Cridat abans
 // de `purgeAllLocalData()`, la recàrrega matava la transacció d'IndexedDB i les
 // dades de l'alumnat es quedaven a l'ordinador de la sala de professors.
+// (SyncStatusBadge.tsx tenia un diàleg de purga que no s'obria enlloc; s'ha
+//  tret i la purga és només a Configuració.)
 for (const file of [
-  ['src', 'components', 'sync', 'SyncStatusBadge.tsx'],
   ['src', 'components', 'modals', 'AppSettingsModal.tsx'],
 ]) {
   const source = read(...file).replace(/\/\/.*$/gm, '');

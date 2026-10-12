@@ -10,7 +10,7 @@
  * sincronització només pujava/baixava les classes que ja existien localment.
  */
 
-import { nativeDb } from '../../db/native-db';
+import { nativeDb, SYNC_WRITE } from '../../db/native-db';
 import { Group, Student, Activity, Grade } from '../../types/models';
 import { DriveFileInfo, SyncPayload } from '../../types/sync';
 import { GoogleDriveClient } from './client';
@@ -66,7 +66,7 @@ export async function findImportableDriveClasses(): Promise<DriveDiscoveryResult
         // al fitxer: l'enllaçam perquè la sincronització la trobi.
         const local = localGroups.find(g => g.id === payload.groupId)!;
         if (!local.driveFileId) {
-          await nativeDb.put('groups', { ...local, driveFileId: file.id, syncEnabled: true });
+          await nativeDb.put('groups', { ...local, driveFileId: file.id, syncEnabled: true }, SYNC_WRITE);
         }
         continue;
       }
@@ -102,7 +102,7 @@ export async function readDriveClassFromFile(fileId: string, fileName: string): 
   const local = await nativeDb.get<Group>('groups', payload.groupId);
   if (local && !local.isDeleted) {
     if (local.driveFileId !== fileId) {
-      await nativeDb.put('groups', { ...local, driveFileId: fileId, syncEnabled: true });
+      await nativeDb.put('groups', { ...local, driveFileId: fileId, syncEnabled: true }, SYNC_WRITE);
     }
     return null;
   }
@@ -136,8 +136,8 @@ export async function importDriveClass(candidate: DriveClassCandidate): Promise<
   const activities: Activity[] = payload.entities.activities;
   const grades: Grade[] = dedupeGradesByCell(payload.entities.grades).kept;
 
-  await nativeDb.put('groups', group);
-  await nativeDb.bulkPut('students', students);
-  await nativeDb.bulkPut('activities', activities);
-  await nativeDb.bulkPut('grades', grades);
+  await nativeDb.put('groups', group, SYNC_WRITE);
+  await nativeDb.bulkPut('students', students, SYNC_WRITE);
+  await nativeDb.bulkPut('activities', activities, SYNC_WRITE);
+  await nativeDb.bulkPut('grades', grades, SYNC_WRITE);
 }

@@ -22,6 +22,8 @@ export type SyncErrorKind =
   | 'INVALID_FILE'
   | 'CONCURRENT_EDIT'
   | 'NOT_ENABLED'
+  /** La classe es desa al Drive d'un altre compte (ordinador compartit). */
+  | 'OTHER_ACCOUNT'
   | 'UNKNOWN';
 
 export interface SyncErrorExplanation {
@@ -60,7 +62,7 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
     return make('ORIGIN_NOT_AUTHORIZED', 'Configuració de Google', "Aquest lloc web no està autoritzat a Google",
       "La configuració del projecte de Google no inclou aquesta adreça web. No ho pots arreglar tu: avisa la persona que administra Mestral.");
   }
-  if (m.includes("no s'ha completat l'inici de sessió") || m.includes('popup')) {
+  if (m.includes("no s'ha completat l'inici de sessió") || m.includes('popup') || m.includes('bloquejat la finestra') || m.includes("s'ha tancat la finestra")) {
     return make('POPUP_BLOCKED', 'Cal iniciar sessió', "Cal tornar a iniciar sessió amb Google",
       "La sessió de Google ha caducat i el navegador no ha deixat obrir la finestra per renovar-la. Prem «Iniciar sessió» i, si el navegador bloqueja finestres emergents, permet-les per a mestral.online.", true);
   }

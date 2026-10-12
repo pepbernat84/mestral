@@ -43,6 +43,10 @@ import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 import { PasswordDialogHost } from './components/common/PasswordDialog';
 import { DialogHost, requestConfirm } from './components/common/ConfirmDialog';
 import { placeTeamsOnDesks } from './services/seating/team-placement';
+import { autoSync } from './services/gdrive/auto-sync-instance';
+import { installAutoSync } from './services/gdrive/auto-sync';
+import { forgetSyncAccounts } from './services/gdrive/pending-sync';
+import { SyncAttentionBanner } from './components/sync/SyncAttentionBanner';
 
 
 // ==========================================
@@ -92,6 +96,8 @@ const AppInner: React.FC = () => {
     sessionStorage.removeItem('mestral_local_mode');
     sessionStorage.removeItem('nc_local_mode');
     success('Sessió iniciada', `Benvingut/da ${user.name || user.email}!`);
+    // Puja el que hagi quedat pendent i mira la classe oberta
+    void autoSync.syncNow();
   };
 
   const handleContinueOffline = () => {
@@ -131,6 +137,8 @@ const AppInner: React.FC = () => {
       if (!exported) return; // ha cancel·lat la contrasenya: no seguim a mitges
     }
 
+    // Les classes passen al compte nou (vegeu pending-sync.ts: syncAccountOf)
+    forgetSyncAccounts();
     // Desenllaçar les classes del fitxer del compte anterior: el compte nou no
     // el pot llegir, i així la propera sincronització en crea un de nou net.
     const allGroups = await nativeDb.getAll<Group>('groups');
@@ -159,7 +167,25 @@ const AppInner: React.FC = () => {
     }
   };
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    // Amb canvis que encara no són a Drive, primer s'avisa (i s'intenta pujar-los)
+    if (autoSync.hasUnsavedChanges()) {
+      await autoSync.flush();
+      const pending = autoSync.getState().pendingGroups.map(g => g.name);
+      if (pending.length > 0) {
+        const ok = await requestConfirm({
+          title: 'Hi ha canvis que encara no són a Google Drive',
+          message:
+            `${pending.join(', ')}: aquests canvis només són en aquest ordinador. ` +
+            'Si tanques la sessió i obres Mestral en un altre ordinador, no hi seran.\n\n' +
+            'Es quedaran desats aquí i es pujaran quan tornis a iniciar la sessió en aquest ordinador.',
+          confirmLabel: 'Tancar la sessió igualment',
+          cancelLabel: 'Esperar',
+          danger: true,
+        });
+        if (!ok) return;
+      }
+    }
     GoogleAuthService.signOut(false);
     setCurrentUser(null);
     setIsLocalMode(false);
@@ -281,6 +307,24 @@ const AppInner: React.FC = () => {
 
   // Còpies de seguretat automàtiques (si el docent les ha activades a Configuració)
   useAutoBackup(isDbReady);
+
+  // Sincronització automàtica amb Google Drive (services/gdrive/auto-sync.ts):
+  // funciona encara que la barra lateral estigui amagada. En arrencar, puja el
+  // que va quedar pendent l'última vegada.
+  useEffect(() => {
+    if (!isDbReady) return;
+    const uninstall = installAutoSync(autoSync);
+    autoSync.start();
+    return () => {
+      uninstall();
+      autoSync.stop();
+    };
+  }, [isDbReady]);
+
+  // En obrir una classe, primer es mira Drive (pot haver-hi feina feta en un altre ordinador)
+  useEffect(() => {
+    if (isDbReady) autoSync.setCurrentGroup(selectedGroupId);
+  }, [isDbReady, selectedGroupId]);
 
   /**
    * En iniciar sessió, mirem si al Drive hi ha classes que no tenim aquí (un
@@ -554,6 +598,9 @@ const AppInner: React.FC = () => {
             </span>
           </div>
         </div>
+
+        {/* Còpia a Drive aturada amb feina només en aquest ordinador */}
+        {currentUser && <SyncAttentionBanner />}
 
         {/* Scrollable Main View Area */}
         <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 print:p-0 print:m-0 print:overflow-visible">

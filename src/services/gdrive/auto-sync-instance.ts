@@ -1,0 +1,52 @@
+/**
+ * src/services/gdrive/auto-sync-instance.ts
+ *
+ * La sincronització automàtica de l'app (una sola, sigui on sigui que es
+ * mostri l'estat). Vegeu auto-sync.ts.
+ */
+
+import { useSyncExternalStore } from 'react';
+import { AutoSyncController, AutoSyncState } from './auto-sync';
+import { SyncEngine } from './synchronizer';
+import { GoogleAuthService } from './auth';
+import { usesAppSignIn } from './native-auth';
+import { explainSyncError } from './sync-errors';
+import { nativeDb } from '../../db/native-db';
+import { Group } from '../../types/models';
+
+export const autoSync = new AutoSyncController({
+  syncGroup: async groupId => {
+    // A la web, renovar la sessió obre una finestra de Google, i el navegador
+    // només la deixa obrir just després d'un clic. En segon pla no s'intenta:
+    // la còpia s'atura amb «Reprendre» (les apps la renoven soles).
+    if (!usesAppSignIn() && !GoogleAuthService.isAuthenticated()) {
+      throw new Error('Not authenticated: la sessió de Google ha caducat');
+    }
+    return SyncEngine.syncGroup(groupId);
+  },
+  getGroup: groupId => nativeDb.get<Group>('groups', groupId),
+  isSignedIn: () => !!GoogleAuthService.getStoredUser(),
+  currentAccount: () => GoogleAuthService.getStoredUser()?.email?.toLowerCase() || null,
+  isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
+  explainError: explainSyncError,
+});
+
+// Funcions estables: React no s'ha de tornar a subscriure a cada pintada
+const subscribe = (listener: () => void) => autoSync.subscribe(listener);
+const getSnapshot = () => autoSync.getState();
+
+export function useAutoSyncState(): AutoSyncState {
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/**
+ * «Reprendre» la còpia a Drive (botó de la barra lateral o avís). Si la sessió
+ * ha caducat, primer es torna a iniciar (cal cridar-ho des d'un clic: Google
+ * només obre la finestra dins un gest del docent).
+ */
+export async function resumeSync(): Promise<void> {
+  if (autoSync.getState().error?.needsLogin || !GoogleAuthService.isAuthenticated()) {
+    await GoogleAuthService.getAccessToken({ selectAccount: true });
+  }
+  await autoSync.syncNow();
+}
