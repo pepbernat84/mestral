@@ -8,6 +8,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
 - [ ] **Desplegar l'última versió** (1.19.0): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+      Abans, mira que a GitHub → Actions «Proves» estigui en verd (✓) per a l'últim commit de `main`.
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
       qualsevol compte de Google hi pot entrar.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb
