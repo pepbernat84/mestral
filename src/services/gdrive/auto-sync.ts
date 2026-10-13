@@ -287,6 +287,11 @@ export class AutoSyncController {
       return this.running;
     }
     this.running = (async () => {
+      // Sense aquesta espera, una passada sense res a fer (cap classe, sense
+      // sessió) acabaria abans de l'assignació de `this.running`: el `finally`
+      // el posaria a null massa d'hora i quedaria «en marxa» per sempre (el
+      // botó es quedava en «Per desar» i no es pujava res fins a recarregar).
+      await Promise.resolve();
       try {
         do {
           this.rerun = false;

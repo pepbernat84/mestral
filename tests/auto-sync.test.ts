@@ -229,6 +229,32 @@ checkAsync('les classes només locals ni es marquen ni fan avisar en tancar', as
   return !c.hasUnsavedChanges() && Object.keys(readPending(storage)).length === 0;
 });
 
+checkAsync('si en obrir Mestral no hi havia res a fer, els canvis següents es pugen', async () => {
+  const { c, synced } = setup();
+  c.start(); // cap classe pendent ni oberta: la primera passada no fa res
+  await sleep(20);
+  c.notifyLocalChange(['a']);
+  await sleep(60);
+  c.stop();
+  return synced.join() === 'a' && c.getState().phase === 'IDLE';
+});
+
+checkAsync('després d\'entrar amb Google (abans en mode local) es puja', async () => {
+  let signedIn = false;
+  const storage = new MemoryStorage();
+  const synced: string[] = [];
+  const c = new AutoSyncController({
+    syncGroup: async id => { await sleep(5); synced.push(id); return { appliedRemoteChanges: 0 }; },
+    getGroup: async id => group(id), isSignedIn: () => signedIn, isOnline: () => true,
+    explainError: () => ({}) as any, storage, debounceMs: 5,
+  });
+  c.notifyLocalChange(['a']);
+  await sleep(30); // sense sessió: la passada surt de seguida
+  signedIn = true;
+  await c.syncNow();
+  return synced.join() === 'a' && Object.keys(readPending(storage)).length === 0;
+});
+
 checkAsync('activar la còpia a Drive d\'una classe local la puja', async () => {
   const groups = [group('x', { syncEnabled: false })];
   const { c, synced } = setup({ groups });

@@ -185,7 +185,18 @@ const setGrade = async (page, row, value) => {
   expect('amb la sessió caducada, el botó diu «Còpia aturada»', (await badge(b)).startsWith('ERROR «Còpia aturada'), await badge(b));
   expect('i surt la franja d\'avís amb la classe', (await banner.count()) > 0 && (await banner.innerText()).includes('5è A'));
   expect('cap conflicte fals', (await b.evaluate(() => JSON.parse(localStorage.getItem('mestral_sync_conflicts') || '[]').length)) === 0);
-  expect('cap error de JavaScript', pcA.errors.length + pcB.errors.length === 0, [...pcA.errors, ...pcB.errors].join(' | '));
+
+  // ===== Ordinador C: Mestral buit (res per sincronitzar en obrir) =====
+  // Abans la primera passada, sense res a fer, deixava la còpia «en marxa» per
+  // sempre: el botó es quedava en «Per desar» i no es pujava res.
+  const pcC = await computer(browser, 'C');
+  const c = await pcC.open();
+  const createsBefore = drive.log.filter(x => x === 'CREATE').length;
+  await c.getByText('Carregar Classe Demo').click();
+  await c.getByText('Només en local').click();
+  await c.getByText('Activar la còpia a Drive').click();
+  expect('en un Mestral buit, la classe nova es puja a Drive', await waitPhase(c, ['IDLE'], 15000) && drive.log.filter(x => x === 'CREATE').length > createsBefore, await badge(c));
+  expect('cap error de JavaScript', pcA.errors.length + pcB.errors.length + pcC.errors.length === 0, [...pcA.errors, ...pcB.errors, ...pcC.errors].join(' | '));
   await browser.close();
 })().catch(e => { failures.push(e.message.split('\n')[0]); console.error(e); }).finally(() => {
   server.kill();
