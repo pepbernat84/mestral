@@ -3,7 +3,7 @@
  * Rúbriques en blanc, nombre de nivells, i activitats «Sí / No / A vegades».
  */
 import { check } from './helpers';
-import { blankRubric, blankCriterion, rubricLevelCount, rubricHasContent, levelsToDropHaveContent, resizeRubricLevels } from '../src/services/rubrics/rubric-levels';
+import { blankRubric, blankCriterion, rubricLevelCount, rubricHasContent, levelsToDropHaveContent, resizeRubricLevels, untitledCriteria, fillUntitledCriteria, criteriaListLabel } from '../src/services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../src/services/activities/yes-no-scale';
 import { quickLevelForKey } from '../src/components/grading/cells/quick-level';
 import { qualitativeLevelScore } from '../src/services/calculations/grade-normalization';
@@ -56,3 +56,13 @@ check("l'escala oficial manté E, N, S, A i 1..4",
   quickLevelForKey('E', DEFAULT_QUALITATIVE_LEVELS)?.code === 'AE' && quickLevelForKey('A', DEFAULT_QUALITATIVE_LEVELS)?.code === 'NA' &&
   quickLevelForKey('S', DEFAULT_QUALITATIVE_LEVELS)?.code === 'AS' && quickLevelForKey('2', DEFAULT_QUALITATIVE_LEVELS)?.code === 'AN');
 check('altres tecles no fan res', quickLevelForKey('Z', yn) === undefined && quickLevelForKey('Enter', yn) === undefined);
+
+// Criteris sense títol: s'avisa en desar i, si es desa igualment, es diuen «Criteri N»
+{
+  const crit = (title: any) => ({ id: 'c', title, weight: 1, levels: [{ title: '', points: 1, description: '' }] });
+  const criteria = [crit('Fluïdesa'), crit(''), crit('  '), crit(undefined)];
+  check('es detecten els criteris sense títol (buits, només espais o sense camp)', untitledCriteria(criteria as any).join() === '2,3,4');
+  check('si es desa igualment, es diuen «Criteri N»',
+    fillUntitledCriteria(criteria as any).map(c => c.title).join('|') === 'Fluïdesa|Criteri 2|Criteri 3|Criteri 4');
+  check('el missatge diu quins', criteriaListLabel([2]) === 'el criteri 2' && criteriaListLabel([2, 4]) === 'els criteris 2 i 4' && criteriaListLabel([1, 3, 4]) === 'els criteris 1, 3 i 4');
+}

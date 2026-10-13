@@ -11,6 +11,7 @@ import { RubricRepositoryModal } from './RubricRepositoryModal';
 import { nativeDb } from '../../db/native-db';
 import {
   blankCriterion,
+  fillUntitledCriteria,
   blankRubric,
   rubricLevelCount,
   rubricHasContent,
@@ -113,7 +114,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
       category: 'PERSONAL',
       description: 'Plantilla personal desada pel mestre/a',
       isDefault: false,
-      criteria: JSON.parse(JSON.stringify(criteria)),
+      criteria: JSON.parse(JSON.stringify(fillUntitledCriteria(criteria))),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       isDeleted: false,

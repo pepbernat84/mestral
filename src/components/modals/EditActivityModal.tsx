@@ -10,6 +10,7 @@ import { X, Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus, CheckSquare
 import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { RubricBuilder } from '../rubrics/RubricBuilder';
+import { confirmUntitledCriteria } from '../rubrics/confirm-untitled-criteria';
 import { blankRubric } from '../../services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
 import { YesNoConfigPanel } from './YesNoConfigPanel';
@@ -123,6 +124,13 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       return;
     }
 
+    let criteriaToSave = rubricCriteria;
+    if (evaluationType === 'RUBRIC') {
+      const checked = await confirmUntitledCriteria(rubricCriteria);
+      if (!checked) return; // el docent hi posarà títol
+      criteriaToSave = checked;
+    }
+
     setIsSaving(true);
     try {
       const parsedWeight = parseFloat(String(weight));
@@ -140,7 +148,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
           ...activity.config,
           numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
           qualitativeConfig: evaluationType === 'QUALITATIVE' ? { allowedLevels: qualitativeLevels } : undefined,
-          rubricConfig: evaluationType === 'RUBRIC' ? { criteria: rubricCriteria } : undefined,
+          rubricConfig: evaluationType === 'RUBRIC' ? { criteria: criteriaToSave } : undefined,
           calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
         },
         updatedAt: new Date().toISOString(),

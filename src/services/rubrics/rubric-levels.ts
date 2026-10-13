@@ -72,3 +72,19 @@ export function resizeRubricLevels(criteria: RubricCriterionConfig[], n: number)
     return { ...c, levels: renumbered };
   });
 }
+
+/** Números (des d'1) dels criteris sense títol. */
+export function untitledCriteria(criteria: RubricCriterionConfig[]): number[] {
+  return criteria.flatMap((c, i) => (typeof c.title === 'string' && c.title.trim() ? [] : [i + 1]));
+}
+
+/** Els criteris sense títol passen a dir-se «Criteri N» (com a la graella i als butlletins). */
+export function fillUntitledCriteria(criteria: RubricCriterionConfig[]): RubricCriterionConfig[] {
+  return criteria.map((c, i) => (typeof c.title === 'string' && c.title.trim() ? c : { ...c, title: `Criteri ${i + 1}` }));
+}
+
+/** «el criteri 2», «els criteris 2 i 4», «els criteris 1, 3 i 4». */
+export function criteriaListLabel(numbers: number[]): string {
+  if (numbers.length === 1) return `el criteri ${numbers[0]}`;
+  return `els criteris ${numbers.slice(0, -1).join(', ')} i ${numbers[numbers.length - 1]}`;
+}

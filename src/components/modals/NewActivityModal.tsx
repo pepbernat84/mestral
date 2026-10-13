@@ -12,6 +12,7 @@ import { createActivity } from '../../db/operations';
 import { AreaWeightsEditor } from './AreaWeightsEditor';
 import { withAreas } from '../../services/calculations/activity-areas';
 import { RubricBuilder } from '../rubrics/RubricBuilder';
+import { confirmUntitledCriteria } from '../rubrics/confirm-untitled-criteria';
 import { blankRubric } from '../../services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
 import { YesNoConfigPanel } from './YesNoConfigPanel';
@@ -114,6 +115,13 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
       return;
     }
 
+    let criteriaToSave = rubricCriteria;
+    if (evaluationType === 'RUBRIC') {
+      const checked = await confirmUntitledCriteria(rubricCriteria);
+      if (!checked) return; // el docent hi posarà títol
+      criteriaToSave = checked;
+    }
+
     setIsSubmitting(true);
     try {
       const parsedWeight = parseFloat(String(weight));
@@ -130,7 +138,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
         config: {
           numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
           qualitativeConfig: evaluationType === 'QUALITATIVE' ? { allowedLevels: qualitativeLevels } : undefined,
-          rubricConfig: evaluationType === 'RUBRIC' ? { criteria: rubricCriteria } : undefined,
+          rubricConfig: evaluationType === 'RUBRIC' ? { criteria: criteriaToSave } : undefined,
           calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
         },
       }, [subject, ...extraAreas], areaWeights));
