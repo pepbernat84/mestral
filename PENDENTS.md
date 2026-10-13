@@ -7,7 +7,8 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
-- [ ] **Desplegar l'última versió** (1.20.0): `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+- [x] **Desplegada la 1.20.0** (13-10-2026). Per a les properes: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+      (i, si el `git pull` llista el `Caddyfile`, `docker compose up -d --force-recreate caddy`).
       Abans, mira que a GitHub → Actions «Proves» estigui en verd (✓) per a l'últim commit de `main`.
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
       qualsevol compte de Google hi pot entrar.
@@ -27,9 +28,10 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
      `stats.env` (a partir de `stats.env.example`, hash entre cometes simples).
   3. Afegir a `.env`: `COMPOSE_FILE=docker-compose.yml:docker-compose.stats.yml`.
   4. `docker compose up -d` i obrir https://stats.mestral.online.
-- [ ] **Passar a Cloudflare Tunnel** (sense ports oberts): tot preparat, passos a
-      DESPLEGAMENT.md §4 «Cloudflare Tunnel» (compte de Cloudflare, servidors de noms a
-      Spaceship, crear el túnel, tunnel.env, COMPOSE_FILE a .env, treure els ports del router).
+- [x] **Cloudflare Tunnel** en marxa: túnel compartit a `~/serveis/cloudflared` que entra per
+      `mestral-caddy:8081` (DESPLEGAMENT.md §4 «Cloudflare Tunnel compartit»).
+- [ ] **Tancar els ports 80/443 del router** quan vulguis deixar només el túnel (i, si vols, treure
+      els `ports` de Caddy a `docker-compose.yml`).
 - [ ] **Ethernet** al Mac mini (amb el túnel ja no cal tocar els ports del router): en connectar-lo, tornar a fixar la IP (`networksetup
       -setmanualwithdhcprouter "Ethernet" ...`) i actualitzar la regla de ports del router.
 
