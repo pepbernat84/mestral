@@ -1,11 +1,15 @@
 # Caddy: porta d'entrada de mestral.online. Els fitxers els serveix el contenidor
-# «mestral» (nginx). Funciona de dues maneres (vegeu DESPLEGAMENT.md §4):
+# «mestral» (nginx). Funciona de tres maneres (vegeu DESPLEGAMENT.md §4):
 #
 #  - Ports oberts (per defecte): el router envia els ports 80 i 443 al Mac mini i
 #    Caddy fa el TLS (Let's Encrypt). El DNS apunta a la IP pública de casa.
-#  - Cloudflare Tunnel (docker-compose.tunnel.yml): cap port obert. Cloudflare fa
-#    el TLS i el túnel porta les peticions aquí per HTTP intern. Llavors
-#    SITE_PREFIX=http:// i els llocs de sota no demanen certificat.
+#  - Cloudflare Tunnel compartit (el del Mac mini, ~/serveis/cloudflared): un
+#    contenidor cloudflared a part, unit a la xarxa «mestral_default», que dona
+#    accés a Mestral i a altres serveis. Entra per http://mestral-caddy:8081 (a
+#    sota); aquest port no es publica al Mac. Es pot tenir alhora amb els ports
+#    oberts mentre es fa el canvi.
+#  - Cloudflare Tunnel propi (docker-compose.tunnel.yml): SITE_PREFIX=http:// i
+#    els llocs de sota no demanen certificat.
 {
 	servers {
 		# Darrere del túnel, qui es connecta a Caddy és el contenidor cloudflared
@@ -18,7 +22,8 @@
 	}
 }
 
-{$SITE_PREFIX}mestral.online {
+# El lloc de Mestral (el fan servir les dues entrades de sota)
+(mestral_site) {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	reverse_proxy mestral:80
@@ -33,6 +38,18 @@
 		}
 		format json
 	}
+}
+
+{$SITE_PREFIX}mestral.online {
+	import mestral_site
+}
+
+# Entrada del Cloudflare Tunnel compartit (HTTP intern; el certificat el posa
+# Cloudflare). Hi arriben mestral.online i www.mestral.online.
+http://:8081 {
+	@www host www.mestral.online
+	redir @www https://mestral.online{uri} permanent
+	import mestral_site
 }
 
 {$SITE_PREFIX}www.mestral.online {

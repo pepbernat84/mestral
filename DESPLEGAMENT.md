@@ -148,6 +148,17 @@ Tunnel» més avall). Fitxers: `docker-compose.yml`, `Caddyfile`, `Dockerfile`,
 
    La imatge es recompila (Node + Vite dins Docker) i nginx es reinicia amb el nou
    `dist/`. Caddy no es toca i el certificat es manté.
+5. **Si la versió canvia el `Caddyfile`** (`git pull` el llista), recrea Caddy: el
+   fitxer està muntat sol i, quan git el substitueix, el contenidor continua veient
+   l'antic.
+
+   ```bash
+   docker compose up -d --force-recreate caddy
+   docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+   ```
+
+   No editis el `Caddyfile` al Mac mini: si cal un canvi, que vagi al repositori
+   (si no, el `git pull` següent s'atura amb «Your local changes … would be overwritten»).
 
 ### Estadístiques d'ús (stats.mestral.online)
 
@@ -178,7 +189,22 @@ Posada en marxa (una vegada):
 Sense `stats.env` ni aquesta línia, `docker compose up` continua funcionant igual
 que sempre (només web); el registre de Caddy s'escriu igualment.
 
-### Cloudflare Tunnel (sense obrir ports)
+### Cloudflare Tunnel compartit (el muntatge actual del Mac mini)
+
+Al Mac mini hi ha un sol túnel per a tots els serveis (Mestral, autoavaluació…), a
+`~/serveis/cloudflared` (fora d'aquest repositori). El contenidor `cloudflared`
+s'uneix a la xarxa `mestral_default` i porta les peticions a
+**`http://mestral-caddy:8081`**: una entrada interna del `Caddyfile`, sense certificat
+(el posa Cloudflare) i que no es publica al Mac. Al tauler de Cloudflare (Zero Trust →
+Tunnels → Public hostnames), `mestral.online` i `www.mestral.online` apunten a aquest
+servei; `www` es redirigeix a `mestral.online`.
+
+Mentre els ports 80/443 del router continuïn oberts, l'entrada directa amb Let's
+Encrypt també funciona. Per tancar-los: treu la redirecció del router i, si vols,
+els `ports` de Caddy a `docker-compose.yml` (o fes servir `docker-compose.tunnel.yml`
+sense el seu `cloudflared`).
+
+### Cloudflare Tunnel (sense obrir ports) (alternativa: túnel propi d'aquest projecte)
 
 Amb el túnel, el router no té cap port obert i la IP de casa no es veu. Cloudflare fa
 el HTTPS i el contenidor `cloudflared` porta les peticions fins a Caddy per la xarxa
