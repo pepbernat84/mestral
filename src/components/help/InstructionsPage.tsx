@@ -583,6 +583,18 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   només l'hauran d'importar al seu Mestral.
                 </p>
               </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-xs">Importar una rúbrica de Word, LibreOffice o el GestIB:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Al <strong>"Banc de Rúbriques"</strong>, el botó <strong>"Importar"</strong> llegeix rúbriques fetes
+                  en una taula de Word (<code>.docx</code>; de Google Docs, «Baixa → Microsoft Word»), de LibreOffice
+                  (<code>.odt</code>) o exportades del GestIB (<code>.xls</code>). La taula ha de tenir una fila per
+                  criteri, amb el nom a la primera columna i un descriptor per nivell a les següents. Si a dalt hi ha
+                  una fila amb el nom dels nivells (i els punts, com «Excel·lent (4)»), s'aprofita. Abans de desar-la
+                  se'n mostra un resum per comprovar-la.
+                </p>
+              </div>
             </div>
           </div>
         )

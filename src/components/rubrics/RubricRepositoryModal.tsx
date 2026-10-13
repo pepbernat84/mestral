@@ -13,6 +13,8 @@ import { saveTextFile } from '../../services/native/platform';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
 import { readXls, isXlsFile } from '../../services/import/xls-reader';
 import { rubricFromGestibSheet } from '../../services/rubrics/gestib-rubric';
+import { readDocumentTables } from '../../services/import/document-tables';
+import { rubricFromDocumentTables } from '../../services/rubrics/document-rubric';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Search, Download, Upload, Trash2, Check, MestralLogo, Users, Cloud } from '../icons/Icons';
 import { RubricTemplate, RubricCriterionConfig } from '../../types/models';
@@ -149,24 +151,54 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
       const sheet = sheets.find(s => s.rows.some(r => r.some(c => c !== null && c !== '')));
       if (!sheet) throw new Error('El fitxer no té cap full amb contingut.');
       const template = rubricFromGestibSheet(sheet, file.name.replace(/\.xls$/i, ''));
-
-      const levels = template.criteria[0].levels.map(l => l.title.replace(/ \(\d+p\)$/, '')).join(' · ');
-      const ok = await requestConfirm({
-        title: `Importar «${template.title}»?`,
-        message:
-          `${template.criteria.length} criteris amb ${template.criteria[0].levels.length} nivells (${levels}):\n\n` +
-          template.criteria.map(c => `• ${c.title}`).join('\n') +
-          '\n\nEl GestIB no exporta els noms ni la puntuació dels nivells: s\'hi posen els habituals, del millor al pitjor. Els pots canviar després editant la rúbrica.',
-        confirmLabel: 'Afegir al meu banc',
-      });
-      if (!ok) return;
-      await nativeDb.put('rubric_templates', template);
-      setActiveCategory('ALL');
-      setSelectedTemplateId(template.id);
-      success('Rúbrica del GestIB importada', `«${template.title}» ja és al teu banc.`);
+      await confirmAndSave(
+        template,
+        'El GestIB no exporta els noms ni la puntuació dels nivells: s\'hi posen els habituals, del millor al pitjor. Els pots canviar després editant la rúbrica.',
+        'Rúbrica del GestIB importada'
+      );
     } catch (err) {
       error('No s\'ha pogut importar la rúbrica', (err as Error)?.message ?? '');
     }
+  };
+
+  /** Rúbrica feta amb Word, Google Docs (baixada en .docx) o LibreOffice (.odt). */
+  const importDocument = async (file: File) => {
+    if (/\.doc$/i.test(file.name)) {
+      error(
+        'Format no compatible',
+        'Aquest fitxer és .doc (Word antic). Obre\'l amb Word i fes «Desa com a → Document de Word (.docx)», o amb LibreOffice, «Desa com a… → .odt».'
+      );
+      return;
+    }
+    try {
+      const tables = await readDocumentTables(new Uint8Array(await file.arrayBuffer()));
+      const template = rubricFromDocumentTables(tables, file.name.replace(/\.(docx|odt)$/i, ''));
+      await confirmAndSave(
+        template,
+        'Comprova que els nivells hagin quedat bé (el primer ha de ser el millor). Si no, la pots retocar després editant la rúbrica.',
+        'Rúbrica importada'
+      );
+    } catch (err) {
+      error('No s\'ha pogut importar la rúbrica', (err as Error)?.message ?? '');
+    }
+  };
+
+  /** Resum de la rúbrica llegida i, si el docent hi està d'acord, al banc. */
+  const confirmAndSave = async (template: RubricTemplate, note: string, successTitle: string) => {
+    const levels = template.criteria[0].levels.map(l => l.title).join(' · ');
+    const ok = await requestConfirm({
+      title: `Importar «${template.title}»?`,
+      message:
+        `${template.criteria.length} criteris amb ${template.criteria[0].levels.length} nivells (${levels}):\n\n` +
+        template.criteria.map(c => `• ${c.title}`).join('\n') +
+        `\n\n${note}`,
+      confirmLabel: 'Afegir al meu banc',
+    });
+    if (!ok) return;
+    await nativeDb.put('rubric_templates', template);
+    setActiveCategory('ALL');
+    setSelectedTemplateId(template.id);
+    success(successTitle, `«${template.title}» ja és al teu banc.`);
   };
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -174,6 +206,11 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
     if (!file) return;
     if (/\.xlsx?$/i.test(file.name)) {
       void importGestibXls(file);
+      e.target.value = '';
+      return;
+    }
+    if (/\.(docx?|odt)$/i.test(file.name)) {
+      void importDocument(file);
       e.target.value = '';
       return;
     }
@@ -284,16 +321,16 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
             )}
             <label
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs transition"
-              title="Excel exportat del GestIB (.xls) o fitxer JSON de Mestral"
+              title="Word (.docx), LibreOffice (.odt), Excel exportat del GestIB (.xls) o fitxer JSON de Mestral"
             >
               <Upload className="w-3.5 h-3.5 text-slate-500" />
               <span>Importar</span>
               <input
                 type="file"
-                accept=".json,.xls,.xlsx,application/json,application/vnd.ms-excel"
+                accept=".json,.xls,.xlsx,.docx,.doc,.odt,application/json,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.oasis.opendocument.text"
                 onChange={handleImportJson}
                 className="hidden"
-                aria-label="Importar rúbrica: Excel exportat del GestIB (.xls) o fitxer JSON de Mestral"
+                aria-label="Importar rúbrica: Word (.docx), LibreOffice (.odt), Excel exportat del GestIB (.xls) o fitxer JSON de Mestral"
               />
             </label>
 

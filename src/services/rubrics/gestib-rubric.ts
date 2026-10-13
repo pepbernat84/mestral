@@ -32,14 +32,14 @@ const DEFAULT_LEVEL_NAMES: Record<number, string[]> = {
 };
 
 const MAX_CRITERIA = 20;
-const MAX_LEVELS = 10;
+export const MAX_LEVELS = 10;
 
 const text = (v: XlsCell): string =>
   v === null || v === undefined ? '' : String(v).replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
 
-const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s);
+export const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s);
 
-const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
+export const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 
 /**
  * @param sheet   full de l'Excel ja llegit
@@ -88,6 +88,26 @@ export function rubricFromGestibSheet(sheet: XlsSheet, fallbackTitle: string): R
       "No s'hi ha trobat cap criteri. Una rúbrica del GestIB té el títol a la primera fila i, a cada fila següent, el criteri a la columna A i els nivells a les columnes B, C, D…"
     );
   }
+  return assembleRubric({ title, criteria, levelNames, idPrefix: 'tmpl-gestib', description: 'Importada del GestIB' });
+}
+
+/**
+ * Completa una rúbrica llegida d'una taula: tots els criteris amb el mateix
+ * nombre de nivells, del millor al pitjor, amb nom i puntuació. També la fan
+ * servir les rúbriques de Word (document-rubric.ts).
+ *
+ * @param levelNames noms dels nivells (si n'hi ha tants com nivells), o null
+ * @param levelPoints punts de cada nivell (si el document en porta), o null: n, n-1… 1
+ */
+export function assembleRubric(input: {
+  title: string;
+  criteria: RubricCriterionConfig[];
+  levelNames: string[] | null;
+  levelPoints?: number[] | null;
+  idPrefix: string;
+  description: string;
+}): RubricTemplate {
+  const { title, criteria, levelNames, levelPoints, idPrefix, description } = input;
   if (criteria.length > MAX_CRITERIA) {
     throw new GestibRubricError(`La rúbrica té ${criteria.length} criteris; el màxim és ${MAX_CRITERIA}.`);
   }
@@ -102,7 +122,7 @@ export function rubricFromGestibSheet(sheet: XlsSheet, fallbackTitle: string): R
   for (const c of criteria) {
     const levels: RubricLevelConfig[] = [];
     for (let i = 0; i < nLevels; i++) {
-      const points = nLevels - i;
+      const points = levelPoints && levelPoints.length === nLevels ? levelPoints[i] : nLevels - i;
       levels.push({
         title: `${names[i]} (${points}p)`,
         points,
@@ -114,10 +134,10 @@ export function rubricFromGestibSheet(sheet: XlsSheet, fallbackTitle: string): R
 
   const now = new Date().toISOString();
   return {
-    id: newId('tmpl-gestib'),
+    id: newId(idPrefix),
     title: clip(title, 256),
     category: 'PERSONAL',
-    description: 'Importada del GestIB',
+    description,
     isDefault: false,
     criteria,
     createdAt: now,
