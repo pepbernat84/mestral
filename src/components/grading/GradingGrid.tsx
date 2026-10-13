@@ -915,7 +915,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           : undefined
                       }
                       className={`p-2.5 text-center font-semibold border-r border-slate-200 cursor-pointer transition-colors group relative ${dragColId === activity.id ? 'opacity-40' : ''} ${
-                        isColActive
+                        isColActive && colColor
+                          ? `${colColor.header} brightness-95` // manté el color de la columna
+                          : isColActive
                           ? 'bg-sky-100/70 text-sky-950 border-sky-300'
                           : colColor
                           ? `${colColor.header} ${colColor.headerHover}`

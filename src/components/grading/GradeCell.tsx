@@ -87,7 +87,9 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           : crosshair === 'cross'
           ? 'bg-sky-100/80 ring-2 ring-sky-500/50 z-10'
           : crosshair === 'beam'
-          ? 'bg-sky-50/50'
+          ? colorClass
+            ? `${colorClass} brightness-95` // la columna acolorida no perd el color en passar-hi
+            : 'bg-sky-50/50'
           : colorClass
           ? colorClass
           : isCalculated

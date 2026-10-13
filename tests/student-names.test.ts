@@ -35,3 +35,5 @@ check('un valor desconegut (versió futura) fa servir el per defecte', studentNa
 // Colors de columna
 check('colors de columna: claus úniques i totes amb classes', new Set(COLUMN_COLORS.map(c => c.key)).size === COLUMN_COLORS.length && COLUMN_COLORS.every(c => c.header && c.cell && c.solidCell));
 check('un color desconegut o buit no pinta res', columnColor('xyz') === undefined && columnColor(undefined) === undefined && columnColor('teal')?.label === 'Turquesa');
+check('els colors desats amb versions anteriors es continuen reconeixent',
+  ['sky', 'teal', 'emerald', 'lime', 'amber', 'orange', 'rose', 'pink', 'violet', 'slate'].every(k => columnColor(k) !== undefined) && COLUMN_COLORS.length >= 19);
