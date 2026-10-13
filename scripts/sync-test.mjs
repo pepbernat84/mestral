@@ -131,6 +131,7 @@ const setGrade = async (page, row, value) => {
   let a = await pcA.open();
   await a.evaluate(() => 0); await seed(a, G, S, A, Gr); await a.reload();
   await a.locator('tbody tr').first().waitFor();
+  for (let i = 0; i < 80 && !drive.log.includes('CREATE'); i++) await sleep(250);
   await waitPhase(a, ['IDLE'], 20000);
   expect('la primera sincronització crea el fitxer a Drive', drive.log.includes('CREATE') && gradeInDrive('s1') === 5, drive.log.join(','));
   expect('el botó diu «Tot desat»', (await badge(a)).startsWith('IDLE «Tot desat'), await badge(a));
@@ -202,6 +203,14 @@ const setGrade = async (page, row, value) => {
     expect('un criteri de rúbrica sense títol a Drive no atura la sincronització', ok && local?.config?.rubricConfig?.criteria?.[0]?.title === '', await badge(a));
   }
 
+  // ===== Banc de rúbriques: A en desa una =====
+  await a.getByTitle("Banc de Rúbriques i Criteris d'Avaluació").click(); await sleep(400);
+  await a.locator('input[aria-label^="Importar rúbrica"]').setInputFiles('tests/fixtures/rubrica-expressio-escrita.docx');
+  await a.getByRole('button', { name: 'Afegir al meu banc' }).click();
+  let bankUp = false; for (let i = 0; i < 40 && !bankUp; i++) { await sleep(250); bankUp = [...drive.files.values()].some(f => f.name === 'Mestral_Banc_Rubriques.json' && f.content.includes("expressió escrita")); }
+  expect('una rúbrica desada al banc es puja a Drive', bankUp, [...drive.files.values()].map(f => f.name).join(', '));
+  await a.keyboard.press('Escape');
+
   // ===== Ordinador C: Mestral buit (res per sincronitzar en obrir) =====
   // Abans la primera passada, sense res a fer, deixava la còpia «en marxa» per
   // sempre: el botó es quedava en «Per desar» i no es pujava res.
@@ -212,6 +221,20 @@ const setGrade = async (page, row, value) => {
   await c.getByText('Només en local').click();
   await c.getByText('Activar la còpia a Drive').click();
   expect('en un Mestral buit, la classe nova es puja a Drive', await waitPhase(c, ['IDLE'], 15000) && drive.log.filter(x => x === 'CREATE').length > createsBefore, await badge(c));
+  const bankTemplates = page => page.evaluate(async () => {
+    const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+    return new Promise(res => { const q = db.transaction('rubric_templates').objectStore('rubric_templates').getAll(); q.onsuccess = () => res(q.result); });
+  });
+  let inC = false; for (let i = 0; i < 40 && !inC; i++) { await sleep(250); inC = (await bankTemplates(c)).some(t => t.title === "Rúbrica d'expressió escrita" && !t.isDeleted); }
+  expect('a l\'altre ordinador, el banc té la rúbrica', inC);
+  // C l'esborra del banc → també s'esborra a A
+  await c.getByTitle("Banc de Rúbriques i Criteris d'Avaluació").click(); await sleep(400);
+  await c.getByText("Rúbrica d'expressió escrita").first().click(); await sleep(200);
+  await c.getByTitle('Eliminar plantilla').click();
+  await c.getByRole('button', { name: 'Eliminar', exact: true }).last().click(); await sleep(1500);
+  await a.reload(); await a.locator('tbody tr').first().waitFor();
+  let goneInA = false; for (let i = 0; i < 40 && !goneInA; i++) { await sleep(250); goneInA = (await bankTemplates(a)).some(t => t.title === "Rúbrica d'expressió escrita" && t.isDeleted); }
+  expect('esborrar-la del banc en un ordinador l\'esborra a l\'altre', goneInA);
   expect('cap error de JavaScript', pcA.errors.length + pcB.errors.length + pcC.errors.length === 0, [...pcA.errors, ...pcB.errors, ...pcC.errors].join(' | '));
   await browser.close();
 })().catch(e => { failures.push(e.message.split('\n')[0]); console.error(e); }).finally(() => {

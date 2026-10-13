@@ -82,6 +82,15 @@ export interface AutoSyncDeps {
   debounceMs?: number;
   /** Cada quan es mira Drive per si hi ha canvis d'un co-tutor. */
   pollMs?: number;
+  /**
+   * Banc de rúbriques (rubric-bank-sync.ts): es sincronitza en arrencar, a
+   * cada comprovació periòdica i quan canvia. Un error del banc no atura les classes.
+   */
+  bank?: {
+    markPending: () => void;
+    isPending: () => boolean;
+    sync: () => Promise<unknown>;
+  };
 }
 
 /** Reintents després d'un error: 15 s, 30 s, 1 min, 2 min, 5 min (màxim). */
@@ -128,6 +137,8 @@ export class AutoSyncController {
   private refreshVersion = 0;
   /** Classes que se sap que són només locals (no cal ni marcar-les). */
   private localOnly = new Set<string>();
+  /** Cal mirar el banc de rúbriques a Drive en la propera passada. */
+  private bankDue = true;
 
   constructor(deps: AutoSyncDeps) {
     this.deps = {
@@ -207,6 +218,7 @@ export class AutoSyncController {
     if (this.pollTimer) return;
     this.pollTimer = setInterval(() => {
       if (this.currentGroupId) this.toCheck.add(this.currentGroupId);
+      this.bankDue = true;
       void this.run('auto');
     }, this.deps.pollMs);
     void this.refresh().then(() => this.run('auto'));
@@ -234,12 +246,22 @@ export class AutoSyncController {
    * `store`: si és el de les classes, potser s'ha activat o desactivat la còpia.
    */
   notifyLocalChange(groupIds: string[], store?: string): void {
+    if (store === 'rubric_templates' && this.deps.bank) {
+      this.deps.bank.markPending();
+      this.bankDue = true;
+      this.scheduleRun();
+      return;
+    }
     if (store === 'groups') groupIds.forEach(id => this.localOnly.delete(id));
     const ids = groupIds.filter(id => !this.localOnly.has(id));
     if (ids.length === 0) return;
     markPending(ids, this.deps.now(), this.deps.storage);
     // Només cal recalcular la llista si hi entra una classe nova (no a cada tecla)
     if (ids.some(id => !this.state.pendingGroups.some(g => g.id === id))) void this.refresh();
+    this.scheduleRun();
+  }
+
+  private scheduleRun(): void {
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     this.debounceTimer = setTimeout(() => {
       this.debounceTimer = null;
@@ -318,6 +340,7 @@ export class AutoSyncController {
           }
           this.retryIndex = 0;
           this.set({ error: null });
+          await this.syncBank();
         } while (this.rerun);
       } finally {
         this.running = null;
@@ -326,6 +349,20 @@ export class AutoSyncController {
       }
     })();
     return this.running;
+  }
+
+  /** Banc de rúbriques: si toca. Els errors només es registren (es tornarà a provar). */
+  private async syncBank(): Promise<void> {
+    const bank = this.deps.bank;
+    if (!bank || !(this.bankDue || bank.isPending())) return;
+    this.bankDue = false;
+    try {
+      // `false`: no tocava (cap classe a Drive encara): es mirarà a la propera passada
+      if ((await bank.sync()) === false) this.bankDue = true;
+    } catch (err) {
+      this.bankDue = true;
+      console.warn('[AutoSync] No s\'ha pogut sincronitzar el banc de rúbriques:', (err as Error)?.message ?? err);
+    }
   }
 
   /** Sincronitza una classe. Retorna l'error, o null si ha anat bé (o no calia). */

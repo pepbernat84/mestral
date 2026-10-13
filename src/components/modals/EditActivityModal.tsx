@@ -11,7 +11,8 @@ import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, ge
 import { nativeDb } from '../../db/native-db';
 import { RubricBuilder } from '../rubrics/RubricBuilder';
 import { confirmUntitledCriteria } from '../rubrics/confirm-untitled-criteria';
-import { blankRubric } from '../../services/rubrics/rubric-levels';
+import { offerSaveRubricToBank } from '../rubrics/offer-save-to-bank';
+import { blankRubric, isRubricInBank } from '../../services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
 import { YesNoConfigPanel } from './YesNoConfigPanel';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
@@ -155,6 +156,11 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       }, [subject, ...extraAreas], areaWeights);
 
       await nativeDb.put('activities', updated);
+      // Només si la rúbrica és nova o ha canviat (si no, ja s'havia preguntat)
+      const original = activity.evaluationType === 'RUBRIC' ? activity.config?.rubricConfig?.criteria ?? [] : [];
+      if (evaluationType === 'RUBRIC' && !isRubricInBank(criteriaToSave, [{ criteria: original }])) {
+        await offerSaveRubricToBank(criteriaToSave, title.trim()).catch(err => console.warn('[Rubrics] No s\'ha pogut desar al banc:', err));
+      }
       if (onUpdated) onUpdated();
       onClose();
     } catch (err) {

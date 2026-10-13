@@ -35,6 +35,7 @@ export interface TextRequest {
   placeholder?: string;
   defaultValue?: string;
   confirmLabel?: string;
+  cancelLabel?: string;
 }
 
 export interface NoticeRequest {
@@ -171,7 +172,7 @@ export const DialogHost: React.FC = () => {
               onClick={() => finish(cancelValue)}
               className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
             >
-              {request.kind === 'confirm' ? request.cancelLabel ?? 'Cancel·lar' : 'Cancel·lar'}
+              {request.cancelLabel ?? 'Cancel·lar'}
             </button>
           )}
           <button

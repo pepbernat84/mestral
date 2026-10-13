@@ -569,9 +569,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Desar les teves pròpies rúbriques a la biblioteca:</span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Si redacteu una rúbrica personalitzada, premeu <strong>"💾 Desar al banc"</strong>. Quedarà
-                  guardada permanentment a la vostra biblioteca personal i la podreu utilitzar en qualsevol altre grup
-                  o en cursos futurs.
+                  Si redacteu una rúbrica personalitzada, premeu <strong>"💾 Desar al banc"</strong>, o digueu que sí
+                  quan, en desar l'activitat, Mestral us pregunti si la voleu desar també al banc. Quedarà a la vostra
+                  biblioteca personal i la podreu utilitzar en qualsevol altre grup o en cursos futurs. Si feu servir
+                  la còpia a Google Drive, el banc es sincronitza i és el mateix a tots els vostres ordinadors.
                 </p>
               </div>
 

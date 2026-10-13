@@ -13,6 +13,8 @@ import { usesAppSignIn } from './native-auth';
 import { explainSyncError } from './sync-errors';
 import { nativeDb } from '../../db/native-db';
 import { Group } from '../../types/models';
+import { bankPendingSeq, markBankPending } from '../rubrics/rubric-bank-sync';
+import { syncRubricBankWithDrive } from '../rubrics/rubric-bank-drive';
 
 export const autoSync = new AutoSyncController({
   syncGroup: async groupId => {
@@ -29,6 +31,14 @@ export const autoSync = new AutoSyncController({
   currentAccount: () => GoogleAuthService.getStoredUser()?.email?.toLowerCase() || null,
   isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
   explainError: explainSyncError,
+  bank: {
+    markPending: () => markBankPending(),
+    isPending: () => bankPendingSeq() > 0,
+    sync: async () => {
+      if (!usesAppSignIn() && !GoogleAuthService.isAuthenticated()) return false; // com les classes: sense finestres en segon pla
+      return syncRubricBankWithDrive();
+    },
+  },
 });
 
 // Funcions estables: React no s'ha de tornar a subscriure a cada pintada

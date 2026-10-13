@@ -265,3 +265,37 @@ checkAsync('activar la còpia a Drive d\'una classe local la puja', async () => 
   await sleep(60);
   return synced.join() === 'x';
 });
+
+checkAsync('banc de rúbriques: es mira en arrencar i es puja quan canvia', async () => {
+  let bankSyncs = 0;
+  let pending = false;
+  const c = new AutoSyncController({
+    syncGroup: async () => ({ appliedRemoteChanges: 0 }), getGroup: async id => group(id), isSignedIn: () => true,
+    isOnline: () => true, explainError: () => ({}) as any, storage: new MemoryStorage(), debounceMs: 5,
+    bank: { markPending: () => { pending = true; }, isPending: () => pending, sync: async () => { bankSyncs++; pending = false; } },
+  });
+  c.start();
+  await sleep(30);
+  const atStart = bankSyncs;
+  await c.syncNow(); // sense canvis al banc: no es torna a mirar
+  const afterNoChange = bankSyncs;
+  c.notifyLocalChange([], 'rubric_templates');
+  await sleep(40);
+  c.stop();
+  return atStart === 1 && afterNoChange === 1 && bankSyncs === 2 && !pending;
+});
+
+checkAsync('un error del banc de rúbriques no atura les classes', async () => {
+  const storage = new MemoryStorage();
+  markPending(['a'], new Date(), storage);
+  const synced: string[] = [];
+  const c = new AutoSyncController({
+    syncGroup: async id => { synced.push(id); return { appliedRemoteChanges: 0 }; }, getGroup: async id => group(id),
+    isSignedIn: () => true, isOnline: () => true, explainError: () => ({}) as any, storage, debounceMs: 5,
+    bank: { markPending: () => {}, isPending: () => true, sync: async () => { throw new Error('Drive ple'); } },
+  });
+  const warn = console.warn; console.warn = () => {};
+  await c.syncNow();
+  console.warn = warn;
+  return synced.join() === 'a' && c.getState().phase === 'IDLE' && c.getState().error === null;
+});

@@ -13,6 +13,7 @@ import { AreaWeightsEditor } from './AreaWeightsEditor';
 import { withAreas } from '../../services/calculations/activity-areas';
 import { RubricBuilder } from '../rubrics/RubricBuilder';
 import { confirmUntitledCriteria } from '../rubrics/confirm-untitled-criteria';
+import { offerSaveRubricToBank } from '../rubrics/offer-save-to-bank';
 import { blankRubric } from '../../services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
 import { YesNoConfigPanel } from './YesNoConfigPanel';
@@ -142,6 +143,9 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
           calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
         },
       }, [subject, ...extraAreas], areaWeights));
+      if (evaluationType === 'RUBRIC') {
+        await offerSaveRubricToBank(criteriaToSave, title.trim()).catch(err => console.warn('[Rubrics] No s\'ha pogut desar al banc:', err));
+      }
       setTitle('');
       setShortTitle('');
       setColor(undefined);

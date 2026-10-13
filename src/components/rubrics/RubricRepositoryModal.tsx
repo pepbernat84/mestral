@@ -266,7 +266,10 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
   const handleDeleteCustomTemplate = async (templateId: string) => {
     const ok = await requestConfirm({ title: 'Eliminar aquesta rúbrica del teu banc?', confirmLabel: 'Eliminar', danger: true });
     if (!ok) return;
-    await nativeDb.delete('rubric_templates', templateId);
+    // Marcada com a esborrada (no esborrada del tot): així també s'esborra
+    // del banc dels altres ordinadors (rubric-bank-sync.ts)
+    const template = await nativeDb.get<RubricTemplate>('rubric_templates', templateId);
+    if (template) await nativeDb.put('rubric_templates', { ...template, isDeleted: true, updatedAt: new Date().toISOString() });
     setSelectedTemplateId(DEFAULT_RUBRIC_TEMPLATES[0].id);
   };
 

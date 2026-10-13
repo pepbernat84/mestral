@@ -1,7 +1,7 @@
 {
   "name": "mestral",
   "private": true,
-  "version": "1.21.2",
+  "version": "1.22.0",
   "type": "module",
   "scripts": {
     "predev": "node scripts/copy-pdfjs.mjs",

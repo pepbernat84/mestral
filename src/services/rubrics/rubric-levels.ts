@@ -88,3 +88,15 @@ export function criteriaListLabel(numbers: number[]): string {
   if (numbers.length === 1) return `el criteri ${numbers[0]}`;
   return `els criteris ${numbers.slice(0, -1).join(', ')} i ${numbers[numbers.length - 1]}`;
 }
+
+/** El contingut d'una rúbrica (criteris, nivells, punts i textos), sense ids. */
+function rubricSignature(criteria: RubricCriterionConfig[]): string {
+  const t = (s: unknown) => (typeof s === 'string' ? s.trim() : '');
+  return JSON.stringify(fillUntitledCriteria(criteria).map(c => [t(c.title), c.weight ?? 1, c.levels.map(l => [t(l.title), l.points, t(l.description)])]));
+}
+
+/** Ja hi ha al banc una rúbrica igual (p. ex. s'ha carregat del banc i no s'ha tocat). */
+export function isRubricInBank(criteria: RubricCriterionConfig[], templates: { criteria: RubricCriterionConfig[] }[]): boolean {
+  const sig = rubricSignature(criteria);
+  return templates.some(t => rubricSignature(t.criteria) === sig);
+}

@@ -17,6 +17,7 @@ import { GoogleDriveClient } from './client';
 import { validateSyncPayload } from '../backup/backup-schema';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { RUBRIC_FILE_PREFIX } from '../rubrics/rubric-share-format';
+import { BANK_FILE_NAME } from '../rubrics/rubric-bank-sync';
 
 export interface DriveClassCandidate {
   file: DriveFileInfo;
@@ -53,6 +54,7 @@ export async function findImportableDriveClasses(): Promise<DriveDiscoveryResult
   for (const file of files) {
     if (knownFileIds.has(file.id)) continue;
     if (file.name.startsWith(RUBRIC_FILE_PREFIX)) continue; // rúbriques compartides, no classes
+    if (file.name === BANK_FILE_NAME) continue; // el banc de rúbriques
     try {
       const raw = await GoogleDriveClient.readJsonFile<unknown>(file.id);
       const validation = validateSyncPayload(raw);
