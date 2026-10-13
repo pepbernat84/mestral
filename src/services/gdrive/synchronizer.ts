@@ -14,6 +14,7 @@ import { mergeEntities, MergeOutcome } from './merge-entities';
 import { withoutAvatar, isCloudSyncEnabled } from './sync-policy';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { validateSyncPayload } from '../backup/backup-schema';
+import { normalizeActivityRubric } from '../rubrics/rubric-normalize';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
 function formatGradeValue(value: GradeValue | null | undefined): string {
@@ -82,7 +83,9 @@ export class SyncEngine {
     }
 
     const localStudents = await nativeDb.queryByIndex<Student>('students', 'groupId', groupId);
-    const localActivities = await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId);
+    // Rúbriques amb un text que falta o massa llarg: es normalitzen igual que
+    // les que arriben de Drive (backup-schema), perquè la fusió les vegi iguals
+    const localActivities = (await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId)).map(normalizeActivityRubric);
     const localGrades = await nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId);
 
     // 2. Ensure Google Drive app folder exists

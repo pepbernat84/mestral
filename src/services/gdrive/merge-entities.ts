@@ -11,13 +11,22 @@
 import { BaseEntity } from '../../types/models';
 import { SyncConflict } from '../../types/sync';
 
-/** Compara dues entitats ignorant `updatedAt`, per no inventar conflictes inexistents. */
+/** JSON amb les claus ordenades: l'esquema de validació reordena les claus del que arriba de Drive. */
+function stableStringify(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.keys(v).sort().map(k => [k, (v as Record<string, unknown>)[k]]))
+      : v
+  );
+}
+
+/** Compara dues entitats ignorant `updatedAt` i l'ordre de les claus, per no inventar conflictes inexistents. */
 export function areEntitiesEqual(a: any, b: any): boolean {
   const omit = (obj: any) => {
     const { updatedAt, ...rest } = obj;
     return rest;
   };
-  return JSON.stringify(omit(a)) === JSON.stringify(omit(b));
+  return stableStringify(omit(a)) === stableStringify(omit(b));
 }
 
 export interface MergeOutcome<T> {

@@ -217,6 +217,23 @@ check('una foto que no sigui una imatge (p. ex. javascript:) es rebutja',
   }).success);
 check('un fitxer que no és de Mestral es rebutja', !validateSyncPayload({ hello: 'world' }).success);
 
+// Una rúbrica amb un criteri sense títol (o amb textos massa llargs) bloquejava
+// la sincronització de tota la classe: «El fitxer de Drive té un format que no reconeixem»
+{
+  const rubricActivity = {
+    ...payload.data.activities[0], evaluationType: 'RUBRIC',
+    config: { rubricConfig: { criteria: [
+      { id: 'c1', weight: 1, levels: [{ title: 'A', points: 4, description: 'x'.repeat(900) }, { points: 1, description: null }] },
+      { id: 'c2', title: '', weight: 1, levels: [{ title: 'A', points: 4, description: '' }] },
+    ] } },
+  };
+  const r = validateSyncPayload({ ...syncPayload, entities: { ...syncPayload.entities, activities: [rubricActivity] } });
+  const crit = r.success ? (r.data.entities.activities[0].config as any).rubricConfig.criteria : [];
+  check('un criteri sense títol, un títol buit o un descriptor llarg no fan rebutjar el fitxer de Drive',
+    r.success && crit[0].title === '' && crit[1].title === '' && crit[0].levels[1].title === '' && crit[0].levels[1].description === ''
+    && crit[0].levels[0].description.length === 900, r.success ? '' : (r as any).errors.join(' | '));
+}
+
 // ==========================================
 // Xifrat
 // ==========================================

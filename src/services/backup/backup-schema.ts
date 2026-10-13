@@ -7,6 +7,7 @@
  */
 
 import { z } from 'zod';
+import { RUBRIC_LIMITS, normalizeRubricCriteria } from '../rubrics/rubric-normalize';
 
 // ==========================================
 // PRIMITIVE FIELD SCHEMAS
@@ -135,19 +136,23 @@ export const studentSchema = baseEntitySchema.extend({
   })).max(200).optional(),
 });
 
-const rubricLevelSchema = z.object({
-  title:       z.string().max(128),
+const rubricLevelSchema = z.looseObject({
+  title:       z.string().max(RUBRIC_LIMITS.levelTitle),
   points:      z.number().min(0).max(1000),
-  description: z.string().max(512),
+  description: z.string().max(RUBRIC_LIMITS.levelDescription),
 });
 
-const rubricCriterionConfigSchema = z.object({
+// Els criteris es normalitzen abans de validar-los (rubric-normalize.ts): un
+// títol que falta, buit o massa llarg no ha de fer rebutjar el fitxer sencer
+// de la classe (abans, «El fitxer de Drive té un format que no reconeixem»).
+const rubricCriterionConfigSchema = z.looseObject({
   id:          uuidLike,
-  title:       z.string().min(1).max(256),
-  description: z.string().max(512).optional(),
+  title:       z.string().max(RUBRIC_LIMITS.criterionTitle),
+  description: z.string().max(RUBRIC_LIMITS.criterionDescription).optional(),
   weight:      z.number().min(0).max(100),
   levels:      z.array(rubricLevelSchema).min(1).max(10),
 });
+const rubricCriteriaSchema = (max: number) => z.preprocess(normalizeRubricCriteria, z.array(rubricCriterionConfigSchema).max(max));
 
 const activityConfigSchema = z.looseObject({
   numericConfig: z.object({
@@ -159,7 +164,7 @@ const activityConfigSchema = z.looseObject({
     allowedLevels: z.array(z.any()).optional(),
   }).optional(),
   rubricConfig: z.object({
-    criteria: z.array(rubricCriterionConfigSchema).max(20),
+    criteria: rubricCriteriaSchema(20),
   }).optional(),
   calculatedConfig: z.object({
     formula:       z.string().max(1024),
@@ -252,7 +257,7 @@ export const rubricTemplateSchema = baseEntitySchema.extend({
   category:    z.string().max(32),
   description: z.string().max(512).optional(),
   isDefault:   z.boolean().optional(),
-  criteria:    z.array(rubricCriterionConfigSchema).max(20),
+  criteria:    rubricCriteriaSchema(20),
 });
 
 // ==========================================

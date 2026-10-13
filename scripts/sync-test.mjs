@@ -186,6 +186,22 @@ const setGrade = async (page, row, value) => {
   expect('i surt la franja d\'avís amb la classe', (await banner.count()) > 0 && (await banner.innerText()).includes('5è A'));
   expect('cap conflicte fals', (await b.evaluate(() => JSON.parse(localStorage.getItem('mestral_sync_conflicts') || '[]').length)) === 0);
 
+  // ===== Una rúbrica amb un criteri sense títol al fitxer de Drive =====
+  // Abans: «El fitxer de Drive té un format que no reconeixem» i la classe deixava de sincronitzar-se
+  {
+    const f = drive.files.get(fileId); const content = JSON.parse(f.content);
+    content.entities.activities.push({ ...A[0], id: 'a2', code: 'A2', title: 'Exposició', evaluationType: 'RUBRIC', updatedAt: new Date().toISOString(),
+      config: { rubricConfig: { criteria: [{ id: 'c1', weight: 1, levels: [{ title: 'Excel·lent', points: 4, description: 'Molt bé' }, { title: 'No assolit', points: 1, description: 'Encara no' }] }] } } });
+    f.content = JSON.stringify(content); f.version++; f.modifiedTime = new Date().toISOString();
+    await a.reload(); await a.locator('tbody tr').first().waitFor(); await sleep(500);
+    const ok = await waitPhase(a, ['IDLE'], 15000);
+    const local = await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      return new Promise(res => { const q = db.transaction('activities').objectStore('activities').get('a2'); q.onsuccess = () => res(q.result); });
+    });
+    expect('un criteri de rúbrica sense títol a Drive no atura la sincronització', ok && local?.config?.rubricConfig?.criteria?.[0]?.title === '', await badge(a));
+  }
+
   // ===== Ordinador C: Mestral buit (res per sincronitzar en obrir) =====
   // Abans la primera passada, sense res a fer, deixava la còpia «en marxa» per
   // sempre: el botó es quedava en «Per desar» i no es pujava res.
