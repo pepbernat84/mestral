@@ -7,7 +7,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
-- [x] **Desplegada la 1.20.1** (13-10-2026). Per a les properes: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+- [x] **Desplegada la 1.23.0** (14-10-2026). Per a les properes: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
       (i, si el `git pull` llista el `Caddyfile`, `docker compose up -d --force-recreate caddy`).
       Abans, mira que a GitHub → Actions «Proves» estigui en verd (✓) per a l'últim commit de `main`.
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
