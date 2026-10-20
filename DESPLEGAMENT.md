@@ -199,6 +199,21 @@ s'uneix a la xarxa `mestral_default` i porta les peticions a
 Tunnels → Public hostnames), `mestral.online` i `www.mestral.online` apunten a aquest
 servei; `www` es redirigeix a `mestral.online`.
 
+Detalls que cal tenir bé (la caiguda del 20-10-2026 venia d'aquí):
+
+- **Token**: al fitxer `~/serveis/cloudflared/.env` (`TUNNEL_TOKEN=eyJ…`, permisos 600,
+  fora de git). És el text llarg que surt després de `--token` a Tunnels → mac-mini →
+  instal·lar connector (Docker); **no** és el *Tunnel ID*. Sense `.env`, el contenidor
+  no arrenca.
+- **Rutes** (Tunnels → mac-mini → Routes): `mestral.online` i `www.mestral.online` →
+  Service URL **`http://mestral-caddy:8081`** (amb `http://`).
+- **DNS** (mestral.online → DNS → Records): `mestral.online` i `www` han de ser
+  **CNAME** → `<Tunnel ID>.cfargotunnel.com` (Proxied). Si hi queda un registre `A` cap a
+  la IP de casa, el trànsit no passa pel túnel (error 523 si el router no hi arriba).
+- `compose.yaml` del túnel té `restart: unless-stopped`: es torna a aixecar sol si el
+  Mac es reinicia. Comprovació: `docker logs --tail 20 cloudflared | grep -i registered`
+  i, al tauler, el túnel *Healthy*.
+
 Mentre els ports 80/443 del router continuïn oberts, l'entrada directa amb Let's
 Encrypt també funciona. Per tancar-los: treu la redirecció del router i, si vols,
 els `ports` de Caddy a `docker-compose.yml` (o fes servir `docker-compose.tunnel.yml`

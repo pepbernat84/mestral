@@ -28,12 +28,17 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
      `stats.env` (a partir de `stats.env.example`, hash entre cometes simples).
   3. Afegir a `.env`: `COMPOSE_FILE=docker-compose.yml:docker-compose.stats.yml`.
   4. `docker compose up -d` i obrir https://stats.mestral.online.
-- [x] **Cloudflare Tunnel** en marxa: túnel compartit a `~/serveis/cloudflared` que entra per
-      `mestral-caddy:8081` (DESPLEGAMENT.md §4 «Cloudflare Tunnel compartit»).
-- [ ] **Tancar els ports 80/443 del router** quan vulguis deixar només el túnel (i, si vols, treure
-      els `ports` de Caddy a `docker-compose.yml`).
-- [ ] **Ethernet** al Mac mini (amb el túnel ja no cal tocar els ports del router): en connectar-lo, tornar a fixar la IP (`networksetup
-      -setmanualwithdhcprouter "Ethernet" ...`) i actualitzar la regla de ports del router.
+- [x] **Cloudflare Tunnel** en marxa de debò (20-10-2026): túnel `mac-mini` a `~/serveis/cloudflared`
+      (token a `.env`), rutes `mestral.online` i `www` → `http://mestral-caddy:8081`, DNS en CNAME
+      al túnel (DESPLEGAMENT.md §4 «Cloudflare Tunnel compartit»). Abans d'aquell dia la web
+      encara entrava pels ports del router (registres `A`) i va caure en reiniciar-se el Mac.
+- [x] **Ethernet** al Mac mini: IP fixada a `192.168.68.54` (`networksetup -setmanualwithdhcprouter`);
+      la Wi‑Fi torna a anar per DHCP.
+- [ ] **Al Deco**: reservar la IP `192.168.68.54` per al Mac mini i **tancar els ports 80/443**
+      (amb el túnel ja no calen; la regla antiga apuntava a la IP de la Wi‑Fi). Si vols, treure
+      també els `ports` de Caddy a `docker-compose.yml`.
+- [ ] Esborrar els túnels que no facin servei i revisar que l'autoavaluació (si ha de sortir a
+      internet) tingui la seva ruta al túnel `mac-mini` (`http://autoavaluacio-pilot:8080`).
 
 ## App d'iPhone, iPad i Mac (IOS.md)
 
