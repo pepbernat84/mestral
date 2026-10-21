@@ -53,7 +53,21 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [ ] Posar l'ID i el secret com a secrets del repositori a GitHub i passar-me l'ID (per a
       `.env.production` i `public/administradors.html`).
 - [ ] Actions → «App d'escriptori» → Run workflow; instal·lar-la i fer la llista de proves.
-- [ ] Més endavant: signar l'instal·lador (Azure Trusted Signing) o publicar-la a la Microsoft Store.
+- [ ] **Microsoft Store** (quan l'app de Windows funcioni):
+  1. Compte de desenvolupador a https://partner.microsoft.com (particular: gratuït; cal
+     verificar la identitat, pot tardar uns dies: es pot començar ja).
+  2. Paquet **MSIX** generat a GitHub (Microsoft el signa: no cal certificat; la Store fa les
+     actualitzacions). El preparo jo.
+  3. Fitxa: nom, descripció, categoria Educació, captures (mín. 1366×768), icones, URL de la
+     política de privadesa, contacte de suport, qüestionari d'edats. Textos: els preparo jo.
+  4. Notes per al revisor: explicar què aporta l'app a més de la web (inici de sessió nadiu de
+     Google que no caduca), perquè la Store no accepta «una web dins una finestra».
+  5. Revisió d'1-3 dies. Les novetats de Mestral arriben sense passar per la Store; només cal un
+     paquet nou si canvia `desktop/`.
+  - Alternativa ràpida (no recomanada): PWABuilder genera l'MSIX de la PWA, però la sessió de
+    Google tornaria a caducar cada hora.
+- [ ] Pàgina de descàrrega a mestral.online («Descarrega per a Windows», amb l'avís de
+      SmartScreen: «Més informació → Executa igualment» mentre no estigui signada).
 
 ## Comptes de centre (Google Workspace for Education)
 
