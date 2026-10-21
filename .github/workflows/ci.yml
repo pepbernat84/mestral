@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   web:
-    runs-on: ubuntu-latest
+    # Fixat: Playwright 1.56 no sap instal·lar les dependències de Chromium a Ubuntu 26
+    # (ubuntu-latest hi passa des del 19-10-2026). Canviar-ho en actualitzar Playwright.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
