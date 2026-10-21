@@ -75,7 +75,16 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       No es pot saltar (ni amb la verificació de Google): ho ha d'autoritzar l'administrador.
       Pàgina per a administradors: https://mestral.online/administradors.html; l'app ofereix
       «Copiar el missatge per a l'administrador» quan falla l'inici de sessió.
-- [ ] Quan hi hagi el Client ID de l'app d'iOS, afegir-lo a public/administradors.html.
+- [ ] **Els centres que ja han autoritzat la web hauran d'autoritzar també les apps.** L'autorització
+      de la consola de Google Workspace va per identificador de client OAuth, i cada app en té un
+      de propi (web, «App d'escriptori» de Windows, «iOS» d'iPhone/iPad/Mac).
+  1. Quan es creïn els clients d'escriptori i d'iOS, passar-me els dos **identificadors** (no els
+     secrets).
+  2. Jo els afegeixo a `public/administradors.html` (els tres junts, cadascun amb «Copiar») i al
+     missatge «Copiar el missatge per a l'administrador» de l'app.
+  3. **Abans de publicar les apps**, avisar els centres que ja tenen la web autoritzada perquè hi
+     afegeixin els dos nous (mateixos passos, una sola vegada).
+  - Als centres que no restringeixen apps de tercers no cal fer res.
 
 ## A l'app (cal versió nova)
 
