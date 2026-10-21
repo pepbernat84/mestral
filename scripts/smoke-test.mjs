@@ -46,7 +46,20 @@ const step = async (name, fn) => {
   } catch (err) {
     failures.push(`${name}: ${err.message.split('\n')[0]}`);
     console.log(`  ✗ ${name}\n      ${err.message.split('\n')[0]}`);
+    // A GitHub Actions surt com a avís al resum (es veu sense obrir el registre)
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=Prova de fum::${name}: ${err.message.split('\n')[0]}`);
   }
+};
+/** Espera que una condició es compleixi (les màquines de GitHub són més lentes). */
+const until = async (fn, ms = 5000) => {
+  const t = Date.now();
+  let last;
+  while (Date.now() - t < ms) {
+    last = await fn();
+    if (last) return last;
+    await new Promise(r => setTimeout(r, 150));
+  }
+  return last;
 };
 const expect = (cond, message) => { if (!cond) throw new Error(message); };
 
@@ -55,6 +68,11 @@ try {
   await waitForServer();
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+  // SMOKE_SLOW=6 simula un ordinador 6 vegades més lent (com les màquines de GitHub)
+  if (process.env.SMOKE_SLOW) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_SLOW) || 4 });
+  }
   const jsErrors = [];
   page.on('pageerror', e => jsErrors.push(e.message));
   page.on('console', msg => {
@@ -92,7 +110,8 @@ try {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
     await cell(5).focus();
     await page.keyboard.type('AE', { delay: 80 });
-    await page.waitForTimeout(900);
+    await until(async () => (await cell(5).innerText()).trim() === 'AE');
+    await page.waitForTimeout(900); // si la «A» hagués valgut sola, el següent ja tindria nota
     const a = (await cell(5).innerText()).trim(), b = (await cell(6).innerText()).trim();
     expect(a === 'AE' && (b === '-' || b === ''), `alumne 6: ${a}, alumne 7: ${b}`);
     await page.keyboard.press('Escape');
@@ -118,12 +137,16 @@ try {
     const open = () => page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
     await open();
     const box = () => page.locator('textarea[aria-label^="Observació per a"]').first();
+    await box().waitFor();
     await box().fill('Prova de fum: observació');
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(800);
+    await box().waitFor({ state: 'hidden' });
+    await page.waitForTimeout(500);
     await open();
-    const text = await box().inputValue();
+    await box().waitFor();
+    const text = await until(async () => { const v = await box().inputValue(); return v === 'Prova de fum: observació' ? v : ''; }) || await box().inputValue();
     await page.keyboard.press('Escape');
+    await box().waitFor({ state: 'hidden' });
     expect(text === 'Prova de fum: observació', `s'ha trobat «${text}»`);
   });
 
