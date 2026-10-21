@@ -16,7 +16,7 @@
  * descartin la memòria cau anterior.
  */
 
-const CACHE_NAME = 'mestral-v53';
+const CACHE_NAME = 'mestral-v54';
 
 const APP_SHELL = [
   './',
@@ -70,6 +70,18 @@ self.addEventListener('fetch', event => {
         if (response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+          return response;
+        }
+        // El servidor no respon bé (p. ex. Cloudflare torna 52x o 530 quan el
+        // Mac mini està aturat): és com estar sense connexió. Abans es mostrava
+        // la pàgina d'error en lloc de l'app desada, i Mestral «queia» per a
+        // tothom encara que el tingués al navegador.
+        if (response && response.status >= 500) {
+          return caches.match(request).then(cached => {
+            if (cached) return cached;
+            if (request.mode === 'navigate') return caches.match('./index.html').then(index => index || response);
+            return response;
+          });
         }
         return response;
       })

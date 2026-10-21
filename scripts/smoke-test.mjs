@@ -11,6 +11,7 @@
  *   npm run build && npm run smoke
  */
 
+import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
@@ -106,6 +107,27 @@ try {
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });
+  });
+
+  // La web caiguda (Cloudflare torna 530 quan el Mac mini no respon): qui ja
+  // havia obert Mestral l'ha de poder continuar fent servir des de la còpia desada.
+  await step('amb el servidor caigut, s\'obre la còpia desada', async () => {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); // ara la pàgina ja la controla el service worker
+    await page.waitForTimeout(800);
+    // Al mateix port, un servidor que respon com Cloudflare amb el Mac mini aturat
+    server.kill();
+    await new Promise(r => setTimeout(r, 500));
+    const down = http.createServer((_, res) => { res.writeHead(530, { 'Content-Type': 'text/plain' }); res.end('error code: 1033'); });
+    await new Promise(r => down.listen(PORT, r));
+    try {
+      await page.reload();
+      await page.waitForTimeout(1500);
+      const text = await page.locator('body').innerText();
+      expect(!text.includes('error code') && text.includes('Graella de Notes'), `s'ha vist: ${text.slice(0, 80)}`);
+    } finally {
+      down.close();
+    }
   });
 
   await step('cap error de JavaScript', async () => {
