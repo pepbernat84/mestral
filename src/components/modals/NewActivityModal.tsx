@@ -78,6 +78,10 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
       setExtraAreas([]);
       setAreaWeights({});
       setFormula('');
+      // Abans es quedava el màxim de l'activitat anterior (p. ex. 20) i la següent
+      // es comptava sobre 20 sense que el docent ho veiés
+      setMaxScore(10);
+      setDecimalPlaces(2);
       setDate(new Date().toISOString().split('T')[0]);
       setTerm(defaultTerm ?? termForDate(new Date()));
     }

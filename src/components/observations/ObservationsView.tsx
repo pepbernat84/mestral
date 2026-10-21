@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
-import { useToast } from '../common/Toast';
+import { AutosaveTextarea } from '../common/AutosaveTextarea';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { FileText } from '../icons/Icons';
 
@@ -10,44 +10,13 @@ interface ObservationsViewProps {
 }
 
 export const ObservationsView: React.FC<ObservationsViewProps> = ({ students }) => {
-  const { success } = useToast();
-  
-  // Local state for fast typing
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  
-  useEffect(() => {
-    const initial: Record<string, string> = {};
-    students.forEach(s => {
-      initial[s.id] = s.notes || '';
-    });
-    setNotes(initial);
-  }, [students]);
-
-  const handleSaveNotes = async (student: Student, newNotes: string) => {
-    if (student.notes === newNotes) return; // Cap canvi
-    
-    // Desa l'històric
-    const originalNotes = student.notes || '';
-    
-    try {
-      const updated = { ...student, notes: newNotes };
-      await nativeDb.put('students', updated);
-      
-      success(
-        'Observació desada',
-        `S'ha guardat al diari de ${student.name}.`,
-        {
-          label: 'Desfer',
-          onClick: async () => {
-            const restored = { ...student, notes: originalNotes };
-            await nativeDb.put('students', restored);
-            setNotes(prev => ({ ...prev, [student.id]: originalNotes }));
-          }
-        }
-      );
-    } catch (e) {
-      console.error(e);
-    }
+  // Es desa mentre s'escriu i en sortir de la pantalla (AutosaveTextarea). Abans
+  // només es desava en sortir del quadre (recarregar perdia el text) i sense
+  // updatedAt, així que la sincronització amb Drive no sabia que havia canviat.
+  const saveNotes = async (studentId: string, text: string) => {
+    const current = await nativeDb.get<Student>('students', studentId);
+    if (!current || (current.notes || '') === text) return;
+    await nativeDb.put('students', { ...current, notes: text, updatedAt: new Date().toISOString() });
   };
 
   return (
@@ -57,7 +26,7 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students }) 
         <div>
           <h2 className="text-amber-900 font-bold text-lg mb-1">Diari d'Aula i Observacions</h2>
           <p className="text-amber-800 text-sm leading-relaxed">
-            Escriu incidències, control de deures, notes de comportament o comentaris d'entrevistes amb famílies per a cada alumne. Es desen automàticament en sortir del quadre de text.
+            Escriu incidències, control de deures, notes de comportament o comentaris d'entrevistes amb famílies per a cada alumne. Es desen automàticament mentre escrius.
           </p>
         </div>
       </div>
@@ -73,18 +42,13 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students }) 
               </div>
             </div>
             <div className="flex-1 w-full relative">
-              <textarea
-                value={notes[s.id] ?? ''}
-                onChange={e => setNotes(prev => ({ ...prev, [s.id]: e.target.value }))}
-                onBlur={e => handleSaveNotes(s, e.target.value)}
+              <AutosaveTextarea
+                value={s.notes || ''}
+                onSave={text => saveNotes(s.id, text)}
                 placeholder={`Afegeix una observació per a ${s.name}...`}
+                aria-label={`Diari d'aula de ${s.name} ${s.firstSurname}`}
                 className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 focus:bg-white focus:ring-4 focus:ring-amber-500/20 focus:border-amber-400 outline-none transition-all resize-y min-h-[100px]"
               />
-              {notes[s.id] && notes[s.id] !== (s.notes || '') && (
-                <div className="absolute bottom-4 right-4 text-[11px] font-bold text-amber-500 uppercase tracking-wide bg-white px-2 py-1 rounded-md shadow-sm border border-amber-100">
-                  Sense desar...
-                </div>
-              )}
             </div>
           </div>
         ))}

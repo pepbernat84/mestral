@@ -616,14 +616,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             ) : (
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500 to-sky-700 text-white font-black text-xs flex items-center justify-center ring-1 ring-white/20 shrink-0">
-                {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'JB'}
+                {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'M'}
               </div>
             )}
 
             {!isCollapsed && (
               <div className="min-w-0">
                 <div className="text-xs font-bold text-white truncate">
-                  {currentUser?.name || 'Josep Bernat'}
+                  {currentUser?.name || (isLocalMode ? 'Mode local' : 'Docent')}
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
                   {currentUser?.email || (isLocalMode ? 'Dades només en aquest dispositiu' : 'Conselleria d\'Educació')}

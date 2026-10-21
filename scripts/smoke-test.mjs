@@ -87,6 +87,46 @@ try {
     await page.getByRole('button', { name: 'Tancar', exact: true }).click();
   });
 
+  // Errors trobats pel panell de docents (v1.24.0): que no tornin
+  await step('escriure «AE» en una cel·la qualitativa no toca l\'alumne següent', async () => {
+    const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
+    await cell(5).focus();
+    await page.keyboard.type('AE', { delay: 80 });
+    await page.waitForTimeout(900);
+    const a = (await cell(5).innerText()).trim(), b = (await cell(6).innerText()).trim();
+    expect(a === 'AE' && (b === '-' || b === ''), `alumne 6: ${a}, alumne 7: ${b}`);
+    await page.keyboard.press('Escape');
+  });
+
+  await step('la puntuació màxima no passa a l\'activitat següent', async () => {
+    await page.getByText('Nova Activitat', { exact: true }).click();
+    await page.getByPlaceholder('Ex: Control de Fraccions').fill('Projecte sobre 20');
+    const max = page.locator('input[type=number][max="100"]');
+    await max.fill('20');
+    await page.getByRole('button', { name: 'Crear Activitat' }).click();
+    await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden' });
+    await page.getByText('Nova Activitat', { exact: true }).click();
+    await page.getByPlaceholder('Ex: Control de Fraccions').waitFor();
+    let value = '';
+    for (let i = 0; i < 20 && value !== '10'; i++) { await page.waitForTimeout(100); value = await max.inputValue(); }
+    await page.getByRole('button', { name: 'Cancel·lar' }).last().click();
+    await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden' });
+    expect(value === '10', `la nova activitat surt sobre ${value}`);
+  });
+
+  await step('tancar els butlletins amb Esc no perd l\'observació', async () => {
+    const open = () => page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
+    await open();
+    const box = () => page.locator('textarea[aria-label^="Observació per a"]').first();
+    await box().fill('Prova de fum: observació');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+    await open();
+    const text = await box().inputValue();
+    await page.keyboard.press('Escape');
+    expect(text === 'Prova de fum: observació', `s'ha trobat «${text}»`);
+  });
+
   for (const view of ["Plànol d'Aula", "Diari d'aula", 'Assistència', 'Butlletins', 'Graella de Notes']) {
     await step(`vista «${view}»`, async () => {
       await page.locator('aside').getByRole('button', { name: new RegExp(view) }).first().click();

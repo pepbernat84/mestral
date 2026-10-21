@@ -4,12 +4,14 @@
  */
 
 import React, { useState } from 'react';
+import { AutosaveTextarea } from '../common/AutosaveTextarea';
+import { ReportTerm, previousReportComment, reportCommentFor, withReportComment } from '../../services/reports/report-comments';
 import { printCurrentPage } from '../../services/native/platform';
 import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { X, MestralLogo, Printer } from '../icons/Icons';
-import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels } from '../../types/models';
+import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { activityAreas, isInArea } from '../../services/calculations/activity-areas';
@@ -47,15 +49,14 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   // Les observacions de les rúbriques poden ser notes internes del docent:
   // només surten al butlletí si es demana expressament.
   const [includeFeedback, setIncludeFeedback] = useState(false);
-  const [savingCommentFor, setSavingCommentFor] = useState<string | null>(null);
-
-  const saveReportComment = async (student: Student, text: string) => {
-    setSavingCommentFor(student.id);
-    try {
-      await nativeDb.put('students', { ...student, reportComment: text || undefined, updatedAt: new Date().toISOString() });
-    } finally {
-      setSavingCommentFor(null);
-    }
+  // Es desa mentre s'escriu i en tancar (AutosaveTextarea): abans, tancar amb Esc
+  // perdia l'observació. Es llegeix l'alumne de la base de dades en el moment de
+  // desar per no trepitjar cap altre camp que hagi canviat mentrestant.
+  const saveReportComment = async (studentId: string, term: ReportTerm, text: string) => {
+    const current = await nativeDb.get<Student>('students', studentId);
+    if (!current) return;
+    if (reportCommentFor(current, term) === text.trim()) return;
+    await nativeDb.put('students', { ...withReportComment(current, term, text.trim()), updatedAt: new Date().toISOString() });
   };
 
   if (!isOpen) return null;
@@ -263,7 +264,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                     <h3 className="text-base font-bold text-slate-900">{nameOf(student)}</h3>
                     <p className="text-xs text-slate-500 mt-0.5">{group.name}</p>
                   </div>
-                  {finalGrade && selectedSubject === 'ALL' && bySubject.length > 1 && (
+                  {finalGrade && selectedSubject === 'ALL' && bySubject.length > 1 && showsGlobalAverageInReport(group) && (
                     <div className="text-right pl-4 border-l border-slate-200">
                       <div className="text-[11px] uppercase tracking-wider font-medium text-slate-500">Mitjana global</div>
                       <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">{finalGrade.score}</div>
@@ -376,19 +377,25 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                   <span className="block font-semibold text-xs text-slate-800 uppercase tracking-wider">
                     Observacions de la tutoria
                   </span>
-                  <textarea
+                  <AutosaveTextarea
+                    key={`${student.id}-${selectedTerm}`}
                     className="print:hidden w-full text-xs text-slate-700 leading-relaxed bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                     rows={3}
-                    defaultValue={student.reportComment ?? ''}
-                    placeholder={generalComment || "Escriu una observació per a aquest alumne/a (si es deixa buit, s'usa l'observació comuna)."}
-                    aria-label={`Observació per a ${nameOf(student)}`}
-                    onBlur={e => {
-                      if ((e.target.value || '') !== (student.reportComment || '')) saveReportComment(student, e.target.value.trim());
-                    }}
+                    value={reportCommentFor(student, selectedTerm)}
+                    onSave={text => saveReportComment(student.id, selectedTerm, text)}
+                    placeholder={generalComment || `Escriu l'observació d'aquest alumne/a per al ${termLabel.toLowerCase()} (si es deixa buit, s'usa l'observació comuna).`}
+                    aria-label={`Observació per a ${nameOf(student)} (${termLabel})`}
                   />
-                  {savingCommentFor === student.id && <span className="print:hidden text-[11px] text-slate-500">Desant...</span>}
+                  {(() => {
+                    const prev = previousReportComment(student, selectedTerm);
+                    return prev ? (
+                      <p className="print:hidden text-[11px] text-slate-500 leading-relaxed">
+                        <span className="font-semibold">{prev.term === 'T1' ? '1r' : prev.term === 'T2' ? '2n' : '3r'} trimestre:</span> {prev.text}
+                      </p>
+                    ) : null;
+                  })()}
                   <p className="hidden print:block text-xs text-slate-700 leading-relaxed">
-                    {student.reportComment || generalComment || '—'}
+                    {reportCommentFor(student, selectedTerm) || generalComment || '—'}
                   </p>
                 </div>
 

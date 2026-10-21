@@ -5,7 +5,7 @@
 import { check } from './helpers';
 import { blankRubric, blankCriterion, rubricLevelCount, rubricHasContent, levelsToDropHaveContent, resizeRubricLevels, untitledCriteria, fillUntitledCriteria, criteriaListLabel } from '../src/services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../src/services/activities/yes-no-scale';
-import { quickLevelForKey } from '../src/components/grading/cells/quick-level';
+import { quickLevelForKey, typedLevel } from '../src/components/grading/cells/quick-level';
 import { qualitativeLevelScore } from '../src/services/calculations/grade-normalization';
 import { DEFAULT_QUALITATIVE_LEVELS, RubricCriterionConfig } from '../src/types/models';
 
@@ -65,4 +65,23 @@ check('altres tecles no fan res', quickLevelForKey('Z', yn) === undefined && qui
   check('si es desa igualment, es diuen «Criteri N»',
     fillUntitledCriteria(criteria as any).map(c => c.title).join('|') === 'Fluïdesa|Criteri 2|Criteri 3|Criteri 4');
   check('el missatge diu quins', criteriaListLabel([2]) === 'el criteri 2' && criteriaListLabel([2, 4]) === 'els criteris 2 i 4' && criteriaListLabel([1, 3, 4]) === 'els criteris 1, 3 i 4');
+}
+
+// Escriure el codi sencer en una cel·la qualitativa (abans «AE» posava NA + AE a dos alumnes)
+{
+  const L = DEFAULT_QUALITATIVE_LEVELS;
+  const a = typedLevel('A', L);
+  check('la «A» sola espera la segona lletra (i, si no n\'arriba cap, és NA)', a.wait && !a.level && a.fallback?.code === 'NA');
+  check('«AE», «AN», «AS» i «NA» escrits sencers posen aquell nivell',
+    typedLevel('AE', L).level?.code === 'AE' && typedLevel('AN', L).level?.code === 'AN' && typedLevel('as', L).level?.code === 'AS' && typedLevel('NA', L).level?.code === 'NA');
+  check('la «N» espera (pot ser NA) i, sola, és AN', typedLevel('N', L).wait && typedLevel('N', L).fallback?.code === 'AN');
+  check('E, S i els números són immediats',
+    typedLevel('E', L).level?.code === 'AE' && !typedLevel('E', L).wait && typedLevel('S', L).level?.code === 'AS' && typedLevel('3', L).level?.code === 'AS');
+  const yn = [
+    { code: 'SI', label: 'Sí', shortLabel: 'Sí', color: '' },
+    { code: 'NO', label: 'No', shortLabel: 'No', color: '' },
+    { code: 'AV', label: 'A vegades', shortLabel: 'A vegades', color: '' },
+  ] as any;
+  check('a l\'escala Sí/No les inicials continuen sent immediates',
+    typedLevel('S', yn).level?.code === 'SI' && typedLevel('N', yn).level?.code === 'NO' && typedLevel('A', yn).level?.code === 'AV');
 }

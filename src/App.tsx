@@ -55,6 +55,28 @@ import { SyncAttentionBanner } from './components/sync/SyncAttentionBanner';
 /** Última classe oberta en aquest navegador (per tornar-hi en obrir l'app). */
 const LAST_GROUP_KEY = 'mestral_last_group';
 
+/**
+ * «Continuar en mode local» es recorda en aquest dispositiu. Abans anava a
+ * sessionStorage i cada vegada que s'obria Mestral tornava a sortir la pantalla
+ * d'entrada (el docent pensava «on són les meves classes?»).
+ */
+const LOCAL_MODE_KEY = 'mestral_local_mode';
+function readLocalMode(): boolean {
+  try {
+    return localStorage.getItem(LOCAL_MODE_KEY) === 'true' || sessionStorage.getItem(LOCAL_MODE_KEY) === 'true' || sessionStorage.getItem('nc_local_mode') === 'true';
+  } catch {
+    return false;
+  }
+}
+function rememberLocalMode(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(LOCAL_MODE_KEY, 'true');
+    else localStorage.removeItem(LOCAL_MODE_KEY);
+    sessionStorage.removeItem(LOCAL_MODE_KEY);
+    sessionStorage.removeItem('nc_local_mode');
+  } catch { /* sense emmagatzematge: només aquesta vegada */ }
+}
+
 const AppInner: React.FC = () => {
   const { success, error: toastError, info, toast } = useToast();
 
@@ -83,18 +105,12 @@ const AppInner: React.FC = () => {
   }, [toast]);
   const pwa = usePwaInstall();
   const [currentUser, setCurrentUser] = useState<GoogleUserInfo | null>(() => GoogleAuthService.getStoredUser());
-  const [isLocalMode, setIsLocalMode] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return sessionStorage.getItem('mestral_local_mode') === 'true' || sessionStorage.getItem('nc_local_mode') === 'true';
-    }
-    return false;
-  });
+  const [isLocalMode, setIsLocalMode] = useState<boolean>(readLocalMode);
 
   const handleLoginSuccess = (user: GoogleUserInfo) => {
     setCurrentUser(user);
     setIsLocalMode(false);
-    sessionStorage.removeItem('mestral_local_mode');
-    sessionStorage.removeItem('nc_local_mode');
+    rememberLocalMode(false);
     success('Sessió iniciada', `Benvingut/da ${user.name || user.email}!`);
     // Puja el que hagi quedat pendent i mira la classe oberta
     void autoSync.syncNow();
@@ -102,7 +118,7 @@ const AppInner: React.FC = () => {
 
   const handleContinueOffline = () => {
     setIsLocalMode(true);
-    sessionStorage.setItem('mestral_local_mode', 'true');
+    rememberLocalMode(true);
     info('Mode Local Actiu', 'Estàs treballant en mode local. La sincronització al núvol romandrà desactivada.');
   };
 
@@ -189,8 +205,7 @@ const AppInner: React.FC = () => {
     GoogleAuthService.signOut(false);
     setCurrentUser(null);
     setIsLocalMode(false);
-    sessionStorage.removeItem('mestral_local_mode');
-    sessionStorage.removeItem('nc_local_mode');
+    rememberLocalMode(false);
     info('Sessió tancada', 'Has tancat la sessió correctament.');
   };
 
@@ -301,7 +316,10 @@ const AppInner: React.FC = () => {
   // d'una llista buida real: si no, el primer render sempre sembla "base de dades buida".
   const groupsQuery = useNativeLiveQuery(async () => {
     const list = await nativeDb.getAll<Group>('groups');
-    return list.filter(g => !g.isDeleted);
+    // Per nom (abans sortien en l'ordre intern de la base de dades)
+    return list
+      .filter(g => !g.isDeleted)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ca', { numeric: true, sensitivity: 'base' }));
   }, []);
   const isDbReady = groupsQuery !== undefined;
 
@@ -354,8 +372,21 @@ const AppInner: React.FC = () => {
 
   const groups = groupsQuery || [];
 
+  // Classe acabada de crear o importar: encara no és a `groups` (la llista es
+  // rellegeix un instant després). Sense això, l'efecte de sota la trobava a faltar
+  // i tornava a la classe anterior: crear una classe no hi entrava.
+  const justCreatedGroupRef = useRef<string | null>(null);
+  const openNewGroup = (id: string) => {
+    justCreatedGroupRef.current = id;
+    setSelectedGroupId(id);
+  };
+
   // En obrir l'app, la classe que el docent tenia oberta (abans sempre la primera)
   useEffect(() => {
+    if (selectedGroupId && selectedGroupId === justCreatedGroupRef.current) {
+      if (!groups.some(g => g.id === selectedGroupId)) return; // encara arribant
+      justCreatedGroupRef.current = null;
+    }
     if (groups.length > 0 && (!selectedGroupId || !groups.some(g => g.id === selectedGroupId))) {
       let remembered: string | null = null;
       try { remembered = localStorage.getItem(LAST_GROUP_KEY); } catch { /* sense emmagatzematge */ }
@@ -414,7 +445,7 @@ const AppInner: React.FC = () => {
   // a posar notes de veritat.
   const handleSeedDemoData = async () => {
     const demoGroupId = await seedCompleteDemoData();
-    setSelectedGroupId(demoGroupId);
+    openNewGroup(demoGroupId);
   };
 
   /**
@@ -551,8 +582,7 @@ const AppInner: React.FC = () => {
           onSignOut={handleSignOut}
           onPromptSignIn={() => {
             setIsLocalMode(false);
-            sessionStorage.removeItem('mestral_local_mode');
-            sessionStorage.removeItem('nc_local_mode');
+            rememberLocalMode(false);
           }}
           onSyncComplete={() => {}}
           onInstallPwa={!pwa.isInstalled && !pwa.isStandalone ? pwa.handleInstallClick : undefined}
@@ -757,7 +787,7 @@ const AppInner: React.FC = () => {
         isOpen={isDriveClassesOpen}
         onClose={() => setIsDriveClassesOpen(false)}
         onImported={ids => {
-          if (ids.length > 0) setSelectedGroupId(ids[0]);
+          if (ids.length > 0) openNewGroup(ids[0]);
           success(ids.length === 1 ? 'Classe importada del Drive' : `${ids.length} classes importades del Drive`, 'A partir d\'ara es mantenen sincronitzades.');
         }}
       />
@@ -770,7 +800,7 @@ const AppInner: React.FC = () => {
         currentGroupId={selectedGroupId}
         canUseDrive={!!currentUser}
         onImported={(group, count, isNewClass) => {
-          setSelectedGroupId(group.id);
+          openNewGroup(group.id);
           success(
             isNewClass ? `Classe ${group.name} creada` : count === 1 ? 'S\'ha afegit 1 activitat' : `S'han afegit ${count} activitats`,
             isNewClass
@@ -903,7 +933,7 @@ const AppInner: React.FC = () => {
       <NewGroupModal
         isOpen={isNewGroupModalOpen}
         onClose={() => setIsNewGroupModalOpen(false)}
-        onCreated={(group: Group) => setSelectedGroupId(group.id)}
+        onCreated={(group: Group) => openNewGroup(group.id)}
       />
     </div>
     </StudentNamingProvider>

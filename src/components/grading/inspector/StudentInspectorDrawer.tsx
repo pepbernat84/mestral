@@ -78,8 +78,10 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
     saveTimeoutRef.current = setTimeout(async () => {
       if (!student) return;
       try {
+        // L'alumne de la base de dades, no el d'aquest moment: no trepitjar altres camps
+        const current = await nativeDb.get<typeof student>('students', student.id);
         await nativeDb.put('students', {
-          ...student,
+          ...(current ?? student),
           notes: newNotes,
           updatedAt: new Date().toISOString(),
         });

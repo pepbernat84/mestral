@@ -85,7 +85,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
   const handleDeleteStudent = async (id: string, fullName: string) => {
     const ok = await requestConfirm({
       title: `Eliminar ${fullName} de la classe?`,
-      message: 'Les seves notes es conserven a l\'històric però deixarà de sortir a la graella i als butlletins.',
+      message: 'Deixarà de sortir a la graella i als butlletins (la foto s\'esborra). Just després ho podràs desfer.',
       confirmLabel: 'Eliminar l\'alumne',
       danger: true,
     });
@@ -99,7 +99,14 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
         st.avatarUrl = undefined; // RGPD: Purgar la imatge immediatament
         st.updatedAt = new Date().toISOString();
         await nativeDb.put('students', st);
-        success('Alumne eliminat', `${fullName} s'ha eliminat de la classe.`);
+        success('Alumne eliminat', `${fullName} s'ha eliminat de la classe.`, {
+          label: 'Desfer',
+          onClick: () => {
+            void nativeDb.get<Student>('students', id).then(current => {
+              if (current) return nativeDb.put('students', { ...current, isDeleted: false, updatedAt: new Date().toISOString() });
+            });
+          },
+        });
       }
     } catch (err: any) {
       error('Error en eliminar l\'alumne', err?.message);

@@ -7,7 +7,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { QualitativeGradeValue, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption } from '../../../types/models';
 import { Check, Trash2 } from '../../icons/Icons';
-import { quickLevelForKey } from './quick-level';
+import { quickLevelForKey, typedLevel } from './quick-level';
 
 interface QualitativeCellProps {
   gradeValue: QualitativeGradeValue | null;
@@ -35,6 +35,10 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  /** Lletra escrita que espera la segona (p. ex. «A» d'«AE»). */
+  const typedRef = useRef('');
+  const typedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (typedTimer.current) clearTimeout(typedTimer.current); }, []);
 
   const openDropdown = () => {
     if (isOpen) {
@@ -140,17 +144,48 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
     return false;
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    const key = e.key.toUpperCase();
+  const applyQuick = (level: QualitativeLevelOption) => {
+    handleSelect(level);
+    navigateNext('down');
+  };
 
-    // Assignació ràpida amb números (1, 2, 3… per ordre) o inicials, i passa a
-    // l'alumne següent. Amb l'escala oficial: E, N, S, A (AE, AN, AS, NA). Amb
-    // escales pròpies (p. ex. Sí / No / A vegades): la inicial de cada nivell.
-    const quick = quickLevelForKey(key, allowedLevels);
+  const clearTyped = () => {
+    if (typedTimer.current) clearTimeout(typedTimer.current);
+    typedTimer.current = null;
+    typedRef.current = '';
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Assignació ràpida amb números (1, 2, 3… per ordre), amb el codi sencer
+    // (AE, AN, AS, NA) o amb inicials, i passa a l'alumne següent. Vegeu
+    // typedLevel: una lletra que pot començar un altre codi espera la segona.
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && (/^\p{L}$/u.test(e.key) || /^[1-9]$/.test(e.key))) {
+      const typed = (typedRef.current + e.key).slice(-2);
+      let result = typedLevel(typed, allowedLevels);
+      // Dues lletres que no fan cap codi: es torna a començar amb l'última
+      if (typed.length === 2 && !result.level) result = typedLevel(e.key, allowedLevels);
+      if (result.level || result.wait) e.preventDefault();
+      clearTyped();
+      if (result.level) {
+        applyQuick(result.level);
+        return;
+      }
+      if (result.wait) {
+        typedRef.current = e.key;
+        const fallback = result.fallback;
+        typedTimer.current = setTimeout(() => {
+          typedRef.current = '';
+          typedTimer.current = null;
+          if (fallback) applyQuick(fallback);
+        }, 700);
+        return;
+      }
+    }
+    if (typedRef.current) clearTyped();
+    const quick = /^[1-9]$/.test(e.key) ? quickLevelForKey(e.key, allowedLevels) : undefined;
     if (quick) {
       e.preventDefault();
-      handleSelect(quick);
-      navigateNext('down');
+      applyQuick(quick);
       return;
     }
     if (e.key === 'Backspace' || e.key === 'Delete') {
@@ -187,7 +222,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         onClick={openDropdown}
         onKeyDown={handleKeyDown}
         aria-label={`Avaluar ${studentName} a l'activitat ${activityTitle} (Qualitatiu)`}
-        title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Prem 1 (AE), 2 (AN), 3 (AS), 4 (NA) o Fletxes`}
+        title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Escriu el codi (AE, AN, AS, NA) o prem 1-4`}
         className={`w-full h-full flex items-center justify-center cursor-pointer focus:ring-2 focus:ring-emerald-500 focus:outline-none rounded-lg transition-all duration-200 px-1 touch-manipulation relative select-none ${
           isSaving
             ? 'bg-emerald-50/90 ring-2 ring-emerald-400/80 shadow-2xs'
@@ -226,7 +261,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         >
           <div className="px-2.5 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
             <span>Nivell d'Assoliment</span>
-            <span className="font-mono text-[11px] text-slate-500 font-medium">1..{allowedLevels.length}</span>
+            <span className="font-mono text-[11px] text-slate-500 font-medium normal-case" title="Escriu el codi (p. ex. AE) o el número">1-{allowedLevels.length} o codi</span>
           </div>
           {allowedLevels.map((lvl, idx) => (
             <button

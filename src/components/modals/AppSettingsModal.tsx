@@ -158,7 +158,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                   type="text"
                   value={settings.teacherName}
                   onChange={e => setSettings({ ...settings, teacherName: e.target.value })}
-                  placeholder="Ex: Josep Bernat Sánchez Moner"
+                  placeholder="Ex: Maria Pons Riera"
                   className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-sky-500 outline-none"
                 />
               </div>

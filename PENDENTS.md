@@ -108,10 +108,65 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 ## Propostes de funcions (per triar)
 
-- [ ] Comentaris de butlletí suggerits segons la nota i l'àrea (editables).
+Del panell de docents (simulat, 21-10-2026): tutora de primària, professor de mates d'ESO,
+especialista itinerant (tauleta/mòbil), mestre de PT i cap d'estudis. Els errors que hi van
+sortir ja estan corregits a la v1.24.0; això són les propostes, agrupades. Cal contrastar-les
+amb docents reals.
+
+**Final de trimestre (el que més temps estalvia)**
+- [ ] Banc de frases pròpies per als comentaris del butlletí, amb el nom de l'alumne posat sol
+      (i suggeriments segons la nota i l'àrea, editables).
+- [ ] Recorregut guiat per passar les notes al GestIB: alumne per alumne, en l'ordre del GestIB,
+      nivell ben gros i marca de «fet». O exportació «per al GestIB» (GEST-ID + nivell).
+- [ ] Butlletí configurable pel centre: logo del centre, text «el butlletí oficial és el del
+      GestIB», escala IN/SU/BÉ/NT/EX amb nota entera a ESO.
+
+**Nota final defensable (secundària)**
+- [ ] Marcar una fórmula com a **nota de l'àrea** (que vagi a «Per àrea» i al butlletí), per a les
+      recuperacions (`MAX(examen, recuperació)`).
+- [ ] NP (= 0) i «Exempt» a les cel·les, i avís quan a una fórmula li falta una nota.
+- [ ] Categories amb percentatge (exàmens 70 %, treball 15 %…) i desglossament de la nota final.
+- [ ] Lligar activitats a criteris d'avaluació i competències específiques, amb nota per criteri.
+- [ ] Exportar la graella a CSV/Excel (notes com a nombres, no «8,5 AN»).
+- [ ] Pesos amb dos decimals (ara el camp no accepta 0,25).
+
+**Avaluació adaptada (NESE/NEE)**
+- [ ] Marcar l'alumne amb NESE/NEE i ACS/PI per àrees (icona a la graella).
+- [ ] Activitats només per a alguns alumnes (sense columnes buides per a la resta).
+- [ ] Exempt d'una activitat (fora de la mitjana) i «(ACS)» a l'àrea del butlletí.
+- [ ] Objectius del PI a la fitxa, amb estat per trimestre.
+
+**Seguiment de l'alumne**
+- [ ] Observacions amb data, autor i etiqueta, en ordre cronològic (no un sol quadre).
+- [ ] Una observació curta a qualsevol nota (p. ex. «ha fet la prova amb més temps»), no només a rúbriques.
+- [ ] Recompte de faltes i retards a la fitxa i al butlletí.
 - [ ] Gràfic d'evolució de les notes a la fitxa de l'alumne.
 - [ ] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes).
+
+**Mòbil i tauleta (especialistes)**
+- [ ] Canviador de classe ràpid des de la barra de dalt i amb la barra plegada (darreres classes a dalt).
+- [ ] Mode «una activitat × tots els alumnes»: llista vertical amb botons grossos, un toc per alumne.
+- [ ] Passar llista a pantalla completa (toc = falta, toc llarg = retard) i sense llistes duplicades del mateix dia.
+- [ ] Nom de l'alumne sempre visible a la «Fitxa alumne» al mòbil; desplegable AE/AN/AS/NA que no surti de la pantalla.
+- [ ] Recordar la darrera vista; copiar una activitat a diverses classes alhora; activitats Sí/No amb pes 0.
+
+**Centre**
+- [ ] PIN en obrir l'app i dades xifrades a l'ordinador (portàtil perdut o compartit).
+- [ ] «Enviar les meves notes d'àrea al tutor» (especialistes → junta) sense obrir tota la classe.
+- [ ] Traspàs d'una sola classe (exportar-la, o crear la de l'any següent a partir d'ella).
+- [ ] Rols de co-tutoria per àrea; barem de nivell protegit dins l'estructura compartida.
+- [ ] Pàgina per a equips directius: pla de desplegament, guió de formació, FAQ i registre de canvis.
+- [ ] Material per al DPD del centre (clàusula per a famílies, esborrany per al registre de tractaments).
+
+**Accessibilitat**
+- [ ] Graella amb lector de pantalla: la nota dins l'etiqueta de la cel·la, avís en desar, focus visible.
+- [ ] Menú qualitatiu amb Enter i fletxes; etiquetes lligades als camps dels formularis.
+- [ ] Mida de lletra, alt contrast i mode fosc a Ajustos; contrast dels «-» de les cel·les buides.
+- [ ] Enllaç «saltar al contingut»; botons Fitxa/Butlletí amb el nom de l'alumne.
+
+**Altres**
 - [ ] Accés amb Microsoft (OneDrive): aturat fins que la Conselleria aprovi l'aplicació.
+- [ ] Noms de l'alumnat tallats a la graella a 1366 px; importar del GestIB en majúscules → format de nom.
 
 ## A valorar més endavant (amb dades d'ús)
 

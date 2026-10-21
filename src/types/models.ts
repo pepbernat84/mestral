@@ -391,6 +391,15 @@ export interface Group extends BaseEntity {
   studentSortBy?: 'SURNAME' | 'NAME';
   /** Color de la columna de mitjana de la graella (clau de column-colors.ts). */
   averageColumnColor?: string;
+  /**
+   * Mostrar la «Mitjana global» (totes les àrees) al butlletí. Si no es diu: no a
+   * primària (no és una nota oficial i confon les famílies), sí a la resta.
+   */
+  showGlobalAverageInReport?: boolean;
+}
+
+export function showsGlobalAverageInReport(group: Pick<Group, 'showGlobalAverageInReport' | 'stage'>): boolean {
+  return group.showGlobalAverageInReport ?? !(group.stage === 'EP' || group.stage === undefined);
 }
 
 
@@ -420,8 +429,10 @@ export interface Student extends BaseEntity {
   email?: string;
   /** Diari d'aula (ús intern del docent) */
   notes?: string;
-  /** Observació personal que surt al butlletí per a la família */
+  /** Observació personal que surt al butlletí (versió antiga, un sol camp; ara compta com la del 1r trimestre) */
   reportComment?: string;
+  /** Observació del butlletí per trimestre (vegeu services/reports/report-comments.ts) */
+  reportComments?: Partial<Record<'T1' | 'T2' | 'T3' | 'ALL', string>>;
   /** Registre d'entrevistes amb la família (ús intern del tutor/a) */
   familyMeetings?: FamilyMeeting[];
 }

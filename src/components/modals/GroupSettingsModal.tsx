@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { Group, SubjectOption, Activity, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage } from '../../types/models';
+import { Group, SubjectOption, Activity, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
 import { X, Check, Plus, Trash2, MestralLogo, Eye, EyeOff } from '../icons/Icons';
-import { showNotice } from '../common/ConfirmDialog';
+import { showNotice, requestConfirm } from '../common/ConfirmDialog';
 import { isInArea } from '../../services/calculations/activity-areas';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -39,6 +39,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const [nameFormat, setNameFormat] = useState<'SURNAME_FIRST' | 'NAME_FIRST'>('SURNAME_FIRST');
   const [sortBy, setSortBy] = useState<'SURNAME' | 'NAME'>('SURNAME');
   const [averageColor, setAverageColor] = useState<string | undefined>(undefined);
+  const [showGlobalAvg, setShowGlobalAvg] = useState(true);
 
   useEffect(() => {
     if (isOpen && group) {
@@ -63,6 +64,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       setNameFormat(group.studentNameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : 'SURNAME_FIRST');
       setSortBy(group.studentSortBy === 'NAME' ? 'NAME' : 'SURNAME');
       setAverageColor(group.averageColumnColor);
+      setShowGlobalAvg(showsGlobalAverageInReport(group));
       if (focusSection === 'subjects') {
         setTimeout(() => subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
       }
@@ -74,6 +76,35 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   }, [isOpen, group]);
 
   if (!isOpen || !group) return null;
+
+  /** Es marca com a esborrada (es pot desfer just després) i surt de la llista de classes. */
+  const handleDeleteGroup = async () => {
+    const ok = await requestConfirm({
+      title: `Eliminar la classe «${group.name}»?`,
+      message:
+        'Deixarà de sortir en aquest ordinador, amb el seu alumnat, les activitats i les notes. ' +
+        'Si la vols conservar, fes abans una còpia de seguretat. Si té còpia a Google Drive, el fitxer de Drive no s\'esborra ' +
+        '(el pots esborrar des de Drive).',
+      confirmLabel: 'Eliminar la classe',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const current = (await nativeDb.get<Group>('groups', group.id)) ?? group;
+      await nativeDb.put('groups', { ...current, isDeleted: true, updatedAt: new Date().toISOString() });
+      success('Classe eliminada', `«${group.name}» ja no surt en aquest ordinador.`, {
+        label: 'Desfer',
+        onClick: () => {
+          void nativeDb.get<Group>('groups', group.id).then(g =>
+            g ? nativeDb.put('groups', { ...g, isDeleted: false, updatedAt: new Date().toISOString() }) : undefined
+          );
+        },
+      });
+      onClose();
+    } catch (err: any) {
+      error('No s\'ha pogut eliminar la classe', err?.message);
+    }
+  };
 
   const handleSave = async () => {
     if (!name.trim()) return;
@@ -108,6 +139,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         studentNameFormat: nameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : undefined,
         studentSortBy: sortBy === 'NAME' ? 'NAME' : undefined,
         averageColumnColor: averageColor,
+        showGlobalAverageInReport: showGlobalAvg,
         updatedAt: new Date().toISOString()
       };
 
@@ -311,6 +343,18 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
           <div className="space-y-4">
             <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Informes i Butlletins</h3>
+            <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showGlobalAvg}
+                onChange={e => setShowGlobalAvg(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-sky-600"
+              />
+              <span>
+                Mostrar la «Mitjana global» al butlletí
+                <span className="block text-[11px] text-slate-500">A primària no és una nota oficial (per defecte no surt). Les notes per àrea surten sempre.</span>
+              </span>
+            </label>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">Nom del Centre (CEIP / CC)</label>
               <input
@@ -515,6 +559,15 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
         {/* Footer */}
         <div className="p-6 bg-slate-50 rounded-b-2xl border-t border-slate-100 flex justify-end space-x-3 shrink-0">
+          {/* La Guia ho explicava, però no hi era: només es podia esborrar tot l'ordinador */}
+          <button
+            type="button"
+            onClick={handleDeleteGroup}
+            className="mr-auto flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+          >
+            <Trash2 size={16} />
+            <span>Eliminar aquesta classe</span>
+          </button>
           <button
             onClick={onClose}
             className="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200/50 rounded-xl transition"

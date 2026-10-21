@@ -65,10 +65,16 @@ export const seedCompleteDemoData = async (): Promise<string> => {
       createdAt: now, updatedAt: now
     },
     {
-      id: 'a3', groupId, code: 'A3', title: 'Mitjana de Mates (calculada)', subject: 'MATES', date: today,
+      id: 'a3', groupId, code: 'A3', title: 'Problemes', subject: 'MATES', date: today,
+      evaluationType: 'NUMERIC', term: 'T1', weight: 1, config: { numericConfig: { minScore: 0, maxScore: 10, step: 0.25 } },
+      createdAt: now, updatedAt: now
+    },
+    {
+      // Abans feia MITJANA(A1, A2) i A2 és de Català: la «Mitjana de Mates» no ho era
+      id: 'a4', groupId, code: 'A4', title: 'Mitjana de Mates (calculada)', subject: 'MATES', date: today,
       term: 'T1', weight: 0, evaluationType: 'CALCULATED', config: {
         calculatedConfig: {
-          formula: 'MITJANA(A1, A2)',
+          formula: 'MITJANA(A1, A3)',
           decimalPlaces: 2
         }
       },
@@ -87,6 +93,11 @@ export const seedCompleteDemoData = async (): Promise<string> => {
     { id: 'g8', studentId: 's4', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AS', label: 'Assoliment satisfactori' }, createdAt: now, updatedAt: now },
     { id: 'g9', studentId: 's5', activityId: 'a1', groupId, value: { type: 'NUMERIC', score: 7.25, maxScore: 10 }, createdAt: now, updatedAt: now },
     { id: 'g10', studentId: 's5', activityId: 'a2', groupId, value: { type: 'QUALITATIVE', level: 'AN', label: 'Assoliment notable' }, createdAt: now, updatedAt: now },
+    { id: 'g11', studentId: 's1', activityId: 'a3', groupId, value: { type: 'NUMERIC', score: 9, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g12', studentId: 's2', activityId: 'a3', groupId, value: { type: 'NUMERIC', score: 5, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g13', studentId: 's3', activityId: 'a3', groupId, value: { type: 'NUMERIC', score: 8.5, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g14', studentId: 's4', activityId: 'a3', groupId, value: { type: 'NUMERIC', score: 6.5, maxScore: 10 }, createdAt: now, updatedAt: now },
+    { id: 'g15', studentId: 's5', activityId: 'a3', groupId, value: { type: 'NUMERIC', score: 7, maxScore: 10 }, createdAt: now, updatedAt: now },
   ];
 
   await resetDemoGroupData(groupId);

@@ -48,6 +48,7 @@ const SETTINGS_KEYS = [
   'hiddenSubjects',
   'customQualitativeLevels',
   'averageColumnColor',
+  'showGlobalAverageInReport',
   'studentNameFormat',
   'studentSortBy',
 ] as const;
@@ -129,6 +130,7 @@ const settingsSchema = groupSchema
     hiddenSubjects: true,
     customQualitativeLevels: true,
     averageColumnColor: true,
+    showGlobalAverageInReport: true,
     studentNameFormat: true,
     studentSortBy: true,
   })

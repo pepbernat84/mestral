@@ -228,6 +228,10 @@ export const NumericCell: React.FC<NumericCellProps> = ({
           }`}
         >
           {score.toLocaleString('ca-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+          {/* Si no és sobre 10, es diu: un 6 sobre 20 no és un 6 */}
+          {maxScore !== 10 && (
+            <span className="ml-0.5 text-[10px] font-semibold text-slate-500">/{maxScore.toLocaleString('ca-ES')}</span>
+          )}
         </span>
       ) : (
         <span className="text-slate-400 text-xs group-hover:text-slate-500 font-mono">-</span>

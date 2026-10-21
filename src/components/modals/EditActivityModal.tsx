@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { showNotice, requestConfirm } from '../common/ConfirmDialog';
+import { useToast } from '../common/Toast';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus, CheckSquare } from '../icons/Icons';
 import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
@@ -40,6 +41,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   onUpdated,
   onDeleted,
 }) => {
+  const { success } = useToast();
   const [title, setTitle] = useState(activity.title);
   const [shortTitle, setShortTitle] = useState(activity.shortTitle ?? '');
   const [color, setColor] = useState<string | undefined>(activity.color);
@@ -173,7 +175,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   const handleDelete = async () => {
     const ok = await requestConfirm({
       title: `Eliminar l'activitat «${activity.title}»?`,
-      message: 'Les notes existents es conservaran a l\'històric, però la columna desapareixerà de la graella.',
+      message: 'La columna i les seves notes deixaran de sortir a la graella i als butlletins. Just després ho podràs desfer.',
       confirmLabel: "Eliminar l'activitat",
       danger: true,
     });
@@ -186,6 +188,15 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
         updatedAt: new Date().toISOString(),
       };
       await nativeDb.put('activities', softDeleted);
+      // Només es marca com a esborrada: es pot recuperar tal qual (amb les notes)
+      success('Activitat eliminada', `«${activity.title}» ja no surt a la graella.`, {
+        label: 'Desfer',
+        onClick: () => {
+          void nativeDb.get<Activity>('activities', activity.id).then(current =>
+            nativeDb.put('activities', { ...(current ?? activity), isDeleted: false, updatedAt: new Date().toISOString() })
+          );
+        },
+      });
       if (onDeleted) onDeleted();
       onClose();
     } catch (err) {

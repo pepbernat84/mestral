@@ -1168,9 +1168,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <span>Descarregar Còpia de Seguretat</span>
                 </span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Feu clic a la icona de <strong>Descarregar</strong> (fletxa cap avall) a la barra d'eines. Es
-                  descarregarà un arxiu <code>.json</code> complet amb tots els grups, alumnes, activitats i
-                  qualificacions.
+                  Feu clic a la icona de <strong>Descarregar</strong> (fletxa cap avall) de la barra lateral i
+                  trieu una contrasenya. Es descarregarà un fitxer <code>.encrypted.json</code> xifrat amb tots els
+                  grups, alumnes, activitats i qualificacions. Sense la contrasenya no es pot obrir: no l'oblideu.
+                  També podeu activar les còpies automàtiques a Configuració.
                 </p>
               </div>
 
@@ -1181,7 +1182,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
                   Si canvieu d'ordinador a casa o a l'escola, només heu de fer clic a la icona de <strong>Pujar</strong>{' '}
-                  (fletxa cap amunt) i seleccionar l'arxiu <code>.json</code> de la còpia.
+                  (fletxa cap amunt), triar el fitxer de la còpia i escriure'n la contrasenya.
                 </p>
               </div>
             </div>
@@ -1193,8 +1194,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </span>
               <p className="text-rose-900 text-[11px] leading-relaxed">
                 Si utilitzeu un ordinador comunitari del centre educatiu, recordeu que a la configuració podeu
-                utilitzar l'opció de <strong>Purgar / Netejar dades locals</strong> abans de marxar perquè ningú
-                altre pugui accedir a les dades dels vostres alumnes.
+                fer servir <strong>«Esborrar totes les dades d'aquest ordinador»</strong> (Configuració) abans de
+                marxar: Mestral no té contrasenya pròpia i qui obrís el navegador després veuria les vostres classes.
               </p>
             </div>
           </div>
@@ -1250,12 +1251,16 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
               <span className="font-bold text-slate-900 text-xs block">
-                ❓ És 100% legal segons la LOPDGDD i el RGPD Escolar?
+                ❓ I la protecció de dades (RGPD i LOPDGDD)?
               </span>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                <strong>Sí, compleix la normativa més exigent.</strong> Cap dada no viatja mai a servidors comercials
-                d'empreses privades ni s'utilitza per a anuncis o rastreig. La informació resideix exclusivament al
-                vostre dispositiu i al compte corporatiu oficial docent autoritzat per la Conselleria d'Educació.
+                Mestral està pensat per posar-ho fàcil, però <strong>el compliment depèn de com s'usa</strong>. No hi
+                ha cap servidor de Mestral amb dades de l'alumnat, ni publicitat ni rastreig: les dades es desen al
+                vostre dispositiu i, si ho activau, al vostre Google Drive (Google és qui guarda aquests fitxers; el
+                web de Mestral el lliura Cloudflare, que no veu cap dada de l'alumnat). El responsable del tractament
+                és el <strong>centre</strong>: seguiu les indicacions de la direcció i del delegat de protecció de
+                dades, i feu servir preferentment el compte corporatiu (@educaib.eu). Més detalls a la{' '}
+                <a href="./privacitat.html" target="_blank" rel="noopener noreferrer" className="underline">política de privadesa</a>.
               </p>
             </div>
 
@@ -1264,9 +1269,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 ❓ Com puc tancar o arxivar un grup a final de curs?
               </span>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                Recomanem descarregar una còpia de seguretat JSON des de la barra superior per guardar l'historial del
-                curs al vostre ordinador. Després podeu anar a <strong>"Ajustos de la Classe"</strong> i esborrar el
-                grup de la memòria de treball per començar el nou curs ben net.
+                Primer feu una còpia de seguretat (barra lateral → icona de descàrrega; va xifrada amb la vostra
+                contrasenya) per guardar el curs. Després, a <strong>«Ajustos de la Classe»</strong>, el botó
+                <strong> «Eliminar aquesta classe»</strong> la treu d'aquest ordinador (es pot desfer just després).
+                Si tenia còpia a Google Drive, el fitxer de Drive no s'esborra.
               </p>
             </div>
           </div>
@@ -1315,7 +1321,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
               Guia oficial per a mestres i professorat: avaluació competencial LOMLOE, GestIB, plànol d'aula,
-              equips cooperatius, dreceres de teclat, fórmules, rúbriques i funcionament segur 100% Local-First.
+              equips cooperatius, dreceres de teclat, fórmules, rúbriques i dades al vostre dispositiu.
             </p>
           </div>
         </div>
@@ -1401,23 +1407,23 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   Privadesa, Seguretat i RGPD
                 </span>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
-                  Dades 100% als Comptes Corporatius Docents
+                  Dades al vostre dispositiu i al vostre Drive
                 </h2>
               </div>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              <strong>Cap dada d'alumnat no s'envia mai a servidors privats de tercers.</strong> Tot es guarda
-              localment al vostre dispositiu (<code className="text-[11px] bg-slate-100 px-1 py-0.5 rounded font-mono">IndexedDB</code>)
-              i, si activau la sincronització, a la vostra pròpia unitat de Google Drive del compte oficial del
-              professorat (ex: <code className="text-[11px] bg-sky-50 text-sky-800 px-1 py-0.5 rounded font-mono">@educaib.eu</code>).
+              <strong>Mestral no té cap servidor amb dades de l'alumnat.</strong> Tot es guarda en aquest
+              dispositiu i, si activau la sincronització, a la vostra unitat de Google Drive. Us recomanam el
+              compte corporatiu del professorat (<code className="text-[11px] bg-sky-50 text-sky-800 px-1 py-0.5 rounded font-mono">@educaib.eu</code>),
+              que està cobert pel contracte del centre amb Google.
             </p>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
             <span className="flex items-center space-x-1 text-sky-900 font-bold">
               <Check className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Compliment de la LOPDGDD i el RGPD Escolar</span>
+              <span>Sense servidor de dades de l'alumnat</span>
             </span>
             <span>Sense rastrejadors ni publicitat</span>
           </div>
@@ -1600,38 +1606,39 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
           </div>
           <div>
             <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400">
-              GARANTIA DE CONFORMITAT AMB LA NORMATIVA
+              PROTECCIÓ DE DADES
             </span>
             <h3 className="text-lg font-black text-white tracking-tight">
-              Protecció de Dades de Menors i Compliment del RGPD
+              Com tracta Mestral les dades de l'alumnat
             </h3>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-400">
           <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
-            <span className="font-bold text-white block">1. Sense servidors externs</span>
+            <span className="font-bold text-white block">1. Sense servidor de dades</span>
             <p className="text-[11px] leading-relaxed text-slate-400">
-              Mestral ha estat desenvolupada sota el paradigma <em>Local-First</em>. No hi ha servidors centrals,
-              analítiques de seguiment ni comunicacions amb empreses privades. Totes les dades romanen en el vostre
-              ordinador o tauleta.
+              Les dades es desen al vostre ordinador o tauleta. No hi ha cap servidor de Mestral que les rebi, ni
+              analítiques ni publicitat. El web es lliura a través de Cloudflare, que només veu l'adreça IP i el
+              fitxer demanat, mai les notes ni els noms de l'alumnat.
             </p>
           </div>
 
           <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
-            <span className="font-bold text-white block">2. Comptes corporatius escolars</span>
+            <span className="font-bold text-white block">2. Google Drive, si ho activau</span>
             <p className="text-[11px] leading-relaxed text-slate-400">
-              La sincronització al núvol utilitza de forma exclusiva l'emmagatzematge del compte corporatiu oficial del
-              professorat (com Google Workspace for Education de la Conselleria d'Educació). Les dades mai no surten de
-              l'entorn protegit del centre.
+              Cada classe es desa a la vostra unitat de Drive, amb un permís limitat als fitxers de Mestral. Amb el
+              compte corporatiu (Google Workspace for Education) s'aplica el contracte del centre amb Google; amb un
+              compte personal, no. Per això recomanam el corporatiu.
             </p>
           </div>
 
           <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
-            <span className="font-bold text-white block">3. Sobirania total del docent</span>
+            <span className="font-bold text-white block">3. Responsabilitat del centre i del docent</span>
             <p className="text-[11px] leading-relaxed text-slate-400">
-              Com a mestre/a, vosaltres sou els únics custodis dels fitxers i registres d'avaluació. Podeu esborrar,
-              extreure o purgar les dades en qualsevol moment amb un sol clic sense necessitat de sol·licituds a tercers.
+              El responsable del tractament és el centre. Mestral us dona les eines (còpies xifrades, esborrar una
+              classe o totes les dades, permisos limitats), però no té contrasenya pròpia: en un ordinador compartit,
+              esborrau les dades en acabar o protegiu la sessió de l'ordinador.
             </p>
           </div>
         </div>

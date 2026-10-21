@@ -103,6 +103,7 @@ export const groupSchema = baseEntitySchema.extend({
   studentNameFormat: z.string().max(32).optional(),
   studentSortBy:     z.string().max(32).optional(),
   averageColumnColor: z.string().max(32).optional(),
+  showGlobalAverageInReport: z.boolean().optional(),
 });
 
 
@@ -125,14 +126,21 @@ export const studentSchema = baseEntitySchema.extend({
   // un domini mal escrit...) i és un camp purament informatiu. Rebutjar la còpia
   // sencera per això deixava el docent amb un fitxer xifrat que no podia obrir.
   email:        z.string().max(256).optional(),
-  notes:        z.string().max(2048).optional(),
-  reportComment: z.string().max(2048).optional(),
+  // Límits generosos: un text llarg no ha de fer rebutjar el fitxer de Drive sencer
+  notes:        z.string().max(50_000).optional(),
+  reportComment: z.string().max(10_000).optional(),
+  reportComments: z.looseObject({
+    T1:  z.string().max(10_000).optional(),
+    T2:  z.string().max(10_000).optional(),
+    T3:  z.string().max(10_000).optional(),
+    ALL: z.string().max(10_000).optional(),
+  }).optional(),
   familyMeetings: z.array(z.looseObject({
     id:         uuidLike,
     date:       isoDateString,
     attendees:  z.string().max(256).optional(),
-    summary:    z.string().max(4000),
-    agreements: z.string().max(4000).optional(),
+    summary:    z.string().max(20_000),
+    agreements: z.string().max(20_000).optional(),
   })).max(200).optional(),
 });
 
