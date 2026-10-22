@@ -941,6 +941,18 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   PDF complet.
                 </p>
               </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Observacions per trimestre i banc de frases:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Cada alumne té una observació per trimestre (es desa mentre escriviu, i es veu la del trimestre
+                  anterior). Sota l'observació, <strong>«Frases»</strong> obre el vostre banc de frases: primer les
+                  <strong> suggerides</strong> per a aquell alumne segons les seves notes, i un clic l'afegeix amb el seu
+                  nom. A «Gestionar les frases» podeu crear-ne de pròpies (escriviu <code>{'{nom}'}</code> on vulgueu
+                  el nom), lligar-les a una àrea o a un nivell, o començar amb les frases d'exemple. Amb Google Drive,
+                  el banc és el mateix a tots els vostres ordinadors.
+                </p>
+              </div>
             </div>
 
             <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 text-[11px] flex items-start space-x-2">

@@ -21,9 +21,9 @@
  * El banc no té dades de l'alumnat.
  */
 
-import type { RubricTemplate } from '../../types/models';
+import type { CommentPhrase, RubricTemplate } from '../../types/models';
 import type { KeyValueStorage } from '../gdrive/pending-sync';
-import { rubricTemplateSchema } from '../backup/backup-schema';
+import { commentPhraseSchema, rubricTemplateSchema } from '../backup/backup-schema';
 
 export const BANK_FILE_NAME = 'Mestral_Banc_Rubriques.json';
 /** Clau del compte del banc al registre de comptes (pending-sync.ts). */
@@ -35,6 +35,8 @@ export interface RubricBankFile {
   version: 1;
   updatedAt: string;
   templates: RubricTemplate[];
+  /** Banc de frases per als comentaris del butlletí (des de la v1.25.0). */
+  phrases?: CommentPhrase[];
 }
 
 // ---------------------------------------------------------------- fusió (lògica pura)
@@ -44,20 +46,23 @@ const time = (t: { updatedAt?: string }) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-export interface BankMergeResult {
+type BankItem = { id: string; updatedAt?: string; isDefault?: boolean };
+
+export interface BankMergeResult<T extends BankItem = RubricTemplate> {
   /** El banc sencer després de fusionar (el que es puja). */
-  merged: RubricTemplate[];
-  /** Rúbriques que s'han d'escriure en aquest ordinador (noves o més recents a Drive). */
-  toWriteLocally: RubricTemplate[];
+  merged: T[];
+  /** Elements que s'han d'escriure en aquest ordinador (nous o més recents a Drive). */
+  toWriteLocally: T[];
   /** Cal pujar el fitxer (hi ha canvis d'aquest ordinador que Drive no té). */
   needsUpload: boolean;
 }
 
-export function mergeRubricBank(local: RubricTemplate[], remote: RubricTemplate[], remoteFileExists: boolean): BankMergeResult {
+/** Fusió element per element (rúbriques o frases): guanya el canvi més recent. */
+export function mergeRubricBank<T extends BankItem>(local: T[], remote: T[], remoteFileExists: boolean): BankMergeResult<T> {
   const localMap = new Map(local.filter(t => !t.isDefault).map(t => [t.id, t]));
   const remoteMap = new Map(remote.filter(t => !t.isDefault).map(t => [t.id, t]));
-  const merged: RubricTemplate[] = [];
-  const toWriteLocally: RubricTemplate[] = [];
+  const merged: T[] = [];
+  const toWriteLocally: T[] = [];
   let needsUpload = !remoteFileExists && localMap.size > 0;
   for (const id of new Set([...localMap.keys(), ...remoteMap.keys()])) {
     const l = localMap.get(id);
@@ -97,8 +102,20 @@ export function parseRubricBankFile(raw: unknown): RubricTemplate[] | null {
   return out;
 }
 
-export function buildRubricBankFile(templates: RubricTemplate[], now: Date = new Date()): RubricBankFile {
-  return { app: 'Mestral', kind: 'RUBRIC_BANK', version: 1, updatedAt: now.toISOString(), templates };
+/** Les frases del fitxer del banc (un fitxer antic, sense frases, en dona cap). */
+export function parseBankPhrases(raw: unknown): CommentPhrase[] {
+  const f = raw as Partial<RubricBankFile> | null;
+  if (!f || !Array.isArray(f.phrases)) return [];
+  const out: CommentPhrase[] = [];
+  for (const p of f.phrases) {
+    const parsed = commentPhraseSchema.safeParse(p);
+    if (parsed.success) out.push(parsed.data as unknown as CommentPhrase);
+  }
+  return out;
+}
+
+export function buildRubricBankFile(templates: RubricTemplate[], now: Date = new Date(), phrases: CommentPhrase[] = []): RubricBankFile {
+  return { app: 'Mestral', kind: 'RUBRIC_BANK', version: 1, updatedAt: now.toISOString(), templates, phrases };
 }
 
 // ---------------------------------------------------------------- canvis pendents

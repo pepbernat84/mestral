@@ -211,6 +211,15 @@ const setGrade = async (page, row, value) => {
   expect('una rúbrica desada al banc es puja a Drive', bankUp, [...drive.files.values()].map(f => f.name).join(', '));
   await a.keyboard.press('Escape');
 
+  // ===== Frases per als comentaris: A afegeix les d'exemple (van al mateix fitxer del banc) =====
+  await a.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
+  await a.getByRole('button', { name: /▸ Frases/ }).first().click();
+  await a.getByRole('button', { name: /afegeix les d'exemple/ }).first().click();
+  await a.getByRole('button', { name: "Afegir les frases d'exemple" }).click();
+  let phrasesUp = false; for (let i = 0; i < 40 && !phrasesUp; i++) { await sleep(250); phrasesUp = [...drive.files.values()].some(f => f.name === 'Mestral_Banc_Rubriques.json' && f.content.includes('trimestre excel')); }
+  expect('les frases dels comentaris es pugen a Drive', phrasesUp);
+  await a.keyboard.press('Escape'); await sleep(300); await a.keyboard.press('Escape'); await sleep(300);
+
   // ===== Ordinador C: Mestral buit (res per sincronitzar en obrir) =====
   // Abans la primera passada, sense res a fer, deixava la còpia «en marxa» per
   // sempre: el botó es quedava en «Per desar» i no es pujava res.
@@ -235,6 +244,12 @@ const setGrade = async (page, row, value) => {
   await a.reload(); await a.locator('tbody tr').first().waitFor();
   let goneInA = false; for (let i = 0; i < 40 && !goneInA; i++) { await sleep(250); goneInA = (await bankTemplates(a)).some(t => t.title === "Rúbrica d'expressió escrita" && t.isDeleted); }
   expect('esborrar-la del banc en un ordinador l\'esborra a l\'altre', goneInA);
+  const phrasesInC = await c.evaluate(async () => {
+    const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+    if (!db.objectStoreNames.contains('comment_phrases')) return 0;
+    return new Promise(res => { const q = db.transaction('comment_phrases').objectStore('comment_phrases').getAll(); q.onsuccess = () => res(q.result.length); });
+  });
+  expect('a l\'altre ordinador hi ha les mateixes frases', phrasesInC >= 10, String(phrasesInC));
   expect('cap error de JavaScript', pcA.errors.length + pcB.errors.length + pcC.errors.length === 0, [...pcA.errors, ...pcB.errors, ...pcC.errors].join(' | '));
   await browser.close();
 })().catch(e => { failures.push(e.message.split('\n')[0]); console.error(e); }).finally(() => {

@@ -38,7 +38,7 @@ export function groupIdsOf(storeName: string, items: unknown[]): string[] {
 }
 
 const DB_NAME = 'NotesCatilena_NativeDB';
-const DB_VERSION = 2; // Incremented for rubric_templates store
+const DB_VERSION = 3; // 2: rubric_templates · 3: comment_phrases
 
 export class NativeIndexedDB {
   private db: IDBDatabase | null = null;
@@ -85,6 +85,11 @@ export class NativeIndexedDB {
         if (!db.objectStoreNames.contains('rubric_templates')) {
           const templateStore = db.createObjectStore('rubric_templates', { keyPath: 'id' });
           templateStore.createIndex('category', 'category', { unique: false });
+        }
+
+        // 6. Banc de frases per als comentaris del butlletí
+        if (!db.objectStoreNames.contains('comment_phrases')) {
+          db.createObjectStore('comment_phrases', { keyPath: 'id' });
         }
       };
 
@@ -319,7 +324,7 @@ export class NativeIndexedDB {
 
   public async clearAllStores(): Promise<void> {
     const db = await this.getDb();
-    const storeNames = ['groups', 'students', 'activities', 'grades', 'rubric_templates'];
+    const storeNames = ['groups', 'students', 'activities', 'grades', 'rubric_templates', 'comment_phrases'];
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeNames, 'readwrite');
       storeNames.forEach(name => {

@@ -260,6 +260,13 @@ export const gradeSchema = baseEntitySchema.extend({
   feedback:   z.string().max(1024).optional(),
 });
 
+export const commentPhraseSchema = baseEntitySchema.extend({
+  text:     z.string().min(1).max(4000),
+  area:     z.string().max(64).optional(),
+  level:    z.string().max(16).optional(),
+  category: z.string().max(128).optional(),
+});
+
 export const rubricTemplateSchema = baseEntitySchema.extend({
   title:       z.string().min(1).max(256),
   category:    z.string().max(32),
@@ -282,6 +289,7 @@ export const backupPayloadSchema = z.object({
     activities:       z.array(activitySchema).max(50_000),
     grades:           z.array(gradeSchema).max(500_000),
     rubric_templates: z.array(rubricTemplateSchema).max(1000).optional(),
+    comment_phrases: z.array(commentPhraseSchema).max(5000).optional(),
   }),
 });
 

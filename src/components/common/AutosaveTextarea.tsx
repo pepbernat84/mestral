@@ -10,7 +10,7 @@
  * text pendent, es desa en aquell moment.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 interface AutosaveTextareaProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'defaultValue' | 'onChange'> {
   /** Valor desat. Si canvia des de fora (sincronització) i no hi ha res pendent, s'actualitza. */
@@ -21,8 +21,16 @@ interface AutosaveTextareaProps extends Omit<React.TextareaHTMLAttributes<HTMLTe
   showStatus?: boolean;
 }
 
-export const AutosaveTextarea: React.FC<AutosaveTextareaProps> = ({ value, onSave, delayMs = 800, showStatus = true, onBlur, ...rest }) => {
+/** Per afegir text des de fora (p. ex. una frase del banc de comentaris). */
+export interface AutosaveTextareaHandle {
+  /** Canvia tot el text a partir de l'actual (i el desa com si s'hagués escrit). */
+  update: (fn: (current: string) => string) => void;
+}
+
+export const AutosaveTextarea = forwardRef<AutosaveTextareaHandle, AutosaveTextareaProps>(({ value, onSave, delayMs = 800, showStatus = true, onBlur, ...rest }, ref) => {
   const [text, setText] = useState(value);
+  const textRef = useRef(value);
+  textRef.current = text;
   const [status, setStatus] = useState<'idle' | 'pending' | 'saved'>('idle');
   const pending = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,6 +53,17 @@ export const AutosaveTextarea: React.FC<AutosaveTextareaProps> = ({ value, onSav
       .catch(err => console.error('[Autosave] No s\'ha pogut desar:', err));
   };
 
+  const change = (next: string) => {
+    textRef.current = next; // dos clics seguits abans de repintar no s'han de trepitjar
+    setText(next);
+    pending.current = next;
+    setStatus('pending');
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, delayMs);
+  };
+
+  useImperativeHandle(ref, () => ({ update: fn => change(fn(textRef.current)) }));
+
   // En desaparèixer (tancar amb Esc, canviar de pantalla), es desa el que quedi
   useEffect(() => () => flush(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -60,13 +79,7 @@ export const AutosaveTextarea: React.FC<AutosaveTextareaProps> = ({ value, onSav
       <textarea
         {...rest}
         value={text}
-        onChange={e => {
-          setText(e.target.value);
-          pending.current = e.target.value;
-          setStatus('pending');
-          if (timer.current) clearTimeout(timer.current);
-          timer.current = setTimeout(flush, delayMs);
-        }}
+        onChange={e => change(e.target.value)}
         onBlur={e => {
           flush();
           onBlur?.(e);
@@ -79,4 +92,5 @@ export const AutosaveTextarea: React.FC<AutosaveTextareaProps> = ({ value, onSav
       )}
     </>
   );
-};
+});
+AutosaveTextarea.displayName = 'AutosaveTextarea';

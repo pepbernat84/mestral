@@ -3,16 +3,19 @@
  * Printable Student Evaluation Report Cards for Families (Individual or Whole Class in PDF)
  */
 
-import React, { useState } from 'react';
-import { AutosaveTextarea } from '../common/AutosaveTextarea';
+import React, { useRef, useState } from 'react';
+import { AutosaveTextarea, AutosaveTextareaHandle } from '../common/AutosaveTextarea';
+import { PhrasePicker } from './PhrasePicker';
+import { PhraseBankModal } from './PhraseBankModal';
+import { appendPhrase } from '../../services/reports/comment-phrases';
 import { ReportTerm, previousReportComment, reportCommentFor, withReportComment } from '../../services/reports/report-comments';
 import { printCurrentPage } from '../../services/native/platform';
 import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { X, MestralLogo, Printer } from '../icons/Icons';
-import { Student, Activity, Grade, Group, SubjectType, getGroupSubjects, getGroupQualitativeLevels, showsGlobalAverageInReport } from '../../types/models';
-import { nativeDb } from '../../db/native-db';
+import { Student, Activity, Grade, Group, SubjectType, CommentPhrase, getGroupSubjects, getGroupQualitativeLevels, showsGlobalAverageInReport } from '../../types/models';
+import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { activityAreas, isInArea } from '../../services/calculations/activity-areas';
 
@@ -52,6 +55,14 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   // Es desa mentre s'escriu i en tancar (AutosaveTextarea): abans, tancar amb Esc
   // perdia l'observació. Es llegeix l'alumne de la base de dades en el moment de
   // desar per no trepitjar cap altre camp que hagi canviat mentrestant.
+  // Banc de frases per als comentaris (el del docent, no de la classe)
+  const phrases = useNativeLiveQuery(async () => {
+    const list = await nativeDb.getAll<CommentPhrase>('comment_phrases');
+    return list.filter(p => !p.isDeleted);
+  }, []) ?? [];
+  const [isPhraseBankOpen, setIsPhraseBankOpen] = useState(false);
+  const commentRefs = useRef<Record<string, AutosaveTextareaHandle | null>>({});
+
   const saveReportComment = async (studentId: string, term: ReportTerm, text: string) => {
     const current = await nativeDb.get<Student>('students', studentId);
     if (!current) return;
@@ -379,12 +390,23 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                   </span>
                   <AutosaveTextarea
                     key={`${student.id}-${selectedTerm}`}
+                    ref={h => { commentRefs.current[student.id] = h; }}
                     className="print:hidden w-full text-xs text-slate-700 leading-relaxed bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                     rows={3}
                     value={reportCommentFor(student, selectedTerm)}
                     onSave={text => saveReportComment(student.id, selectedTerm, text)}
                     placeholder={generalComment || `Escriu l'observació d'aquest alumne/a per al ${termLabel.toLowerCase()} (si es deixa buit, s'usa l'observació comuna).`}
                     aria-label={`Observació per a ${nameOf(student)} (${termLabel})`}
+                  />
+                  <PhrasePicker
+                    phrases={phrases}
+                    firstName={student.name}
+                    context={{
+                      levelByArea: Object.fromEntries(bySubject.filter(x => x.final?.levelCode).map(x => [x.subject.code, x.final!.levelCode])),
+                      overallLevel: finalGrade?.code ?? undefined,
+                    }}
+                    onPick={text => commentRefs.current[student.id]?.update(current => appendPhrase(current, text))}
+                    onManage={() => setIsPhraseBankOpen(true)}
                   />
                   {(() => {
                     const prev = previousReportComment(student, selectedTerm);
@@ -420,6 +442,12 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
           })}
         </div>
       </div>
+      <PhraseBankModal
+        isOpen={isPhraseBankOpen}
+        onClose={() => setIsPhraseBankOpen(false)}
+        phrases={phrases}
+        subjects={getGroupSubjects(group)}
+      />
     </ModalOverlay>
   );
 };

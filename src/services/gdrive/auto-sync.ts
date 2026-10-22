@@ -246,7 +246,7 @@ export class AutoSyncController {
    * `store`: si és el de les classes, potser s'ha activat o desactivat la còpia.
    */
   notifyLocalChange(groupIds: string[], store?: string): void {
-    if (store === 'rubric_templates' && this.deps.bank) {
+    if ((store === 'rubric_templates' || store === 'comment_phrases') && this.deps.bank) {
       this.deps.bank.markPending();
       this.bankDue = true;
       this.scheduleRun();

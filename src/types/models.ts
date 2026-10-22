@@ -219,6 +219,21 @@ export interface RubricTemplate extends BaseEntity {
   importedFromFileId?: string;
 }
 
+/**
+ * Frase del banc de comentaris del butlletí (services/reports/comment-phrases.ts).
+ * No és de cap classe: és del docent, com el banc de rúbriques.
+ */
+export interface CommentPhrase extends BaseEntity {
+  /** Text; `{nom}` es canvia pel nom de l'alumne en inserir-la. */
+  text: string;
+  /** Àrea (codi de matèria) per a la qual se suggereix; sense = qualsevol. */
+  area?: string;
+  /** Nivell (AE, AN, AS, NA) per al qual se suggereix; sense = qualsevol. */
+  level?: string;
+  /** Agrupació lliure per trobar-la (Actitud, Esforç, Lectura…). */
+  category?: string;
+}
+
 // ==========================================
 // 5. CORE RELATIONAL ENTITIES (with Sync Metadata)
 // ==========================================

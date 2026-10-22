@@ -8,7 +8,7 @@
  */
 
 import { nativeDb } from '../../db/native-db';
-import { Group, Student, Activity, Grade, RubricTemplate } from '../../types/models';
+import { Group, Student, Activity, Grade, RubricTemplate, CommentPhrase } from '../../types/models';
 import { encryptBackup, decryptBackup, isEncryptedEnvelope } from '../crypto/backup-crypto';
 import { validateBackupPayload } from './backup-schema';
 import { gradeCellKey } from '../gdrive/grade-dedupe';
@@ -19,18 +19,19 @@ import { saveTextFile } from '../native/platform';
 
 /** Totes les dades del quadern d'aquest dispositiu, tal com van a la còpia. */
 export async function collectBackupPayload() {
-  const [groups, students, activities, grades, rubricTemplates] = await Promise.all([
+  const [groups, students, activities, grades, rubricTemplates, commentPhrases] = await Promise.all([
     nativeDb.getAll<Group>('groups'),
     nativeDb.getAll<Student>('students'),
     nativeDb.getAll<Activity>('activities'),
     nativeDb.getAll<Grade>('grades'),
     nativeDb.getAll<RubricTemplate>('rubric_templates').catch(() => [] as RubricTemplate[]),
+    nativeDb.getAll<CommentPhrase>('comment_phrases').catch(() => [] as CommentPhrase[]),
   ]);
   return {
     version:    APP_VERSION,
     exportedAt: new Date().toISOString(),
     app:        'Mestral' as const,
-    data: { groups, students, activities, grades, rubric_templates: rubricTemplates },
+    data: { groups, students, activities, grades, rubric_templates: rubricTemplates, comment_phrases: commentPhrases },
   };
 }
 
@@ -170,6 +171,7 @@ export class BackupService {
             nativeDb.bulkPut('activities',        data.data.activities),
             nativeDb.bulkPut('grades',            data.data.grades),
             nativeDb.bulkPut('rubric_templates',  data.data.rubric_templates ?? []),
+            nativeDb.bulkPut('comment_phrases',   data.data.comment_phrases ?? []),
           ]);
 
           console.info(

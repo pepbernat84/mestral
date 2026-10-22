@@ -5,7 +5,7 @@
 import { check } from './helpers';
 import {
   mergeRubricBank, parseRubricBankFile, buildRubricBankFile,
-  markBankPending, bankPendingSeq, clearBankPendingIfUnchanged,
+  markBankPending, bankPendingSeq, clearBankPendingIfUnchanged, parseBankPhrases,
 } from '../src/services/rubrics/rubric-bank-sync';
 import { isRubricInBank } from '../src/services/rubrics/rubric-levels';
 import { RubricTemplate } from '../src/types/models';
@@ -65,4 +65,15 @@ check('les rúbriques model de Mestral no es pugen',
   changed[0].levels[0].description = 'diferent';
   check('una rúbrica carregada del banc (sense tocar) ja hi és; si es canvia, no',
     isRubricInBank(same, bank) && !isRubricInBank(changed, bank));
+}
+
+// Frases del banc de comentaris: van al mateix fitxer i es fusionen igual
+{
+  const phrase = (id: string, updatedAt: string, extra = {}) => ({ id, text: `Frase ${id}`, createdAt: '2026-10-01T00:00:00.000Z', updatedAt, ...extra });
+  const file = buildRubricBankFile([], new Date('2026-10-22T00:00:00Z'), [phrase('p1', '2026-10-10T00:00:00Z'), { id: 'p2', text: '', updatedAt: '2026-10-10T00:00:00Z' } as any]);
+  const parsed = parseBankPhrases(JSON.parse(JSON.stringify(file)));
+  check('les frases van al fitxer del banc (una de malmesa no fa perdre les altres)', parsed.length === 1 && parsed[0].id === 'p1');
+  check('un fitxer antic, sense frases, no en dona cap', parseBankPhrases({ app: 'Mestral', kind: 'RUBRIC_BANK', version: 1, templates: [] }).length === 0);
+  const r = mergeRubricBank([phrase('p1', '2026-10-12T00:00:00Z', { text: 'Nova' })], parsed, true);
+  check('la frase editada aquí guanya i es puja', r.needsUpload && r.merged[0].text === 'Nova');
 }

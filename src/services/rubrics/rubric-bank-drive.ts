@@ -5,7 +5,7 @@
  */
 
 import { nativeDb, SYNC_WRITE } from '../../db/native-db';
-import type { Group, RubricTemplate } from '../../types/models';
+import type { CommentPhrase, Group, RubricTemplate } from '../../types/models';
 import { GoogleDriveClient, DriveFileNotFoundError } from '../gdrive/client';
 import { GoogleAuthService } from '../gdrive/auth';
 import { isCloudSyncEnabled } from '../gdrive/sync-policy';
@@ -17,6 +17,7 @@ import {
   buildRubricBankFile,
   clearBankPendingIfUnchanged,
   mergeRubricBank,
+  parseBankPhrases,
   parseRubricBankFile,
 } from './rubric-bank-sync';
 
@@ -31,11 +32,12 @@ async function findBankFiles(folderId: string): Promise<string[]> {
     .map(f => f.id);
 }
 
-async function readBank(fileId: string): Promise<RubricTemplate[] | 'missing'> {
+async function readBank(fileId: string): Promise<{ templates: RubricTemplate[]; phrases: CommentPhrase[] } | 'missing'> {
   try {
-    const parsed = parseRubricBankFile(await GoogleDriveClient.readJsonFile<unknown>(fileId));
+    const raw = await GoogleDriveClient.readJsonFile<unknown>(fileId);
+    const parsed = parseRubricBankFile(raw);
     if (!parsed) throw new Error('El fitxer del banc de rúbriques a Drive no té el format de Mestral.');
-    return parsed;
+    return { templates: parsed, phrases: parseBankPhrases(raw) };
   } catch (err) {
     if (err instanceof DriveFileNotFoundError) return 'missing';
     throw err;
@@ -62,14 +64,16 @@ export async function syncRubricBankWithDrive(): Promise<boolean> {
     // La versió, ABANS de llegir: si canvia abans d'escriure, algú hi ha escrit entremig
     const versionAtRead = fileIds[0] ? await GoogleDriveClient.getFileVersion(fileIds[0]) : null;
     let remote: RubricTemplate[] = [];
-    let firstContent: RubricTemplate[] | null = null;
+    let remotePhrases: CommentPhrase[] = [];
+    let firstContent: { templates: RubricTemplate[]; phrases: CommentPhrase[] } | null = null;
     const present: string[] = [];
     for (const id of fileIds) {
       const r = await readBank(id);
       if (r === 'missing') continue;
       present.push(id);
       if (firstContent === null) firstContent = r;
-      remote = mergeRubricBank(remote, r, true).merged;
+      remote = mergeRubricBank(remote, r.templates, true).merged;
+      remotePhrases = mergeRubricBank(remotePhrases, r.phrases, true).merged;
     }
     if (present.length === 0 && cachedFile) {
       cachedFile = null; // esborrat o canviat: es torna a buscar
@@ -78,14 +82,19 @@ export async function syncRubricBankWithDrive(): Promise<boolean> {
     }
     const fileId = present[0] ?? null;
     // Fitxers duplicats: el principal ha de quedar amb tot
-    const duplicatesNeedMerge = present.length > 1 && mergeRubricBank(remote, firstContent ?? [], true).needsUpload;
+    const duplicatesNeedMerge = present.length > 1 && (
+      mergeRubricBank(remote, firstContent?.templates ?? [], true).needsUpload ||
+      mergeRubricBank(remotePhrases, firstContent?.phrases ?? [], true).needsUpload
+    );
 
     const local = await nativeDb.getAll<RubricTemplate>('rubric_templates');
+    const localPhrases = await nativeDb.getAll<CommentPhrase>('comment_phrases');
     const result = mergeRubricBank(local, remote, fileId !== null);
-    if (result.needsUpload || duplicatesNeedMerge) {
+    const phraseResult = mergeRubricBank(localPhrases, remotePhrases, fileId !== null);
+    if (result.needsUpload || phraseResult.needsUpload || duplicatesNeedMerge) {
       // Algú hi ha escrit mentre fusionàvem: es torna a llegir (com les classes)
       if (fileId && fileId === fileIds[0] && attempt < 3 && (await GoogleDriveClient.getFileVersion(fileId)) !== versionAtRead) continue;
-      const written = await GoogleDriveClient.writeJsonFile(BANK_FILE_NAME, buildRubricBankFile(result.merged), folderId, fileId ?? undefined);
+      const written = await GoogleDriveClient.writeJsonFile(BANK_FILE_NAME, buildRubricBankFile(result.merged, new Date(), phraseResult.merged), folderId, fileId ?? undefined);
       cachedFile = { account, fileId: written };
     } else if (fileId) {
       cachedFile = { account, fileId };
@@ -96,6 +105,14 @@ export async function syncRubricBankWithDrive(): Promise<boolean> {
         'rubric_templates',
         result.toWriteLocally,
         new Map(local.map(t => [t.id, t.updatedAt])),
+        SYNC_WRITE
+      );
+    }
+    if (phraseResult.toWriteLocally.length > 0) {
+      await nativeDb.bulkPutIfUnchanged(
+        'comment_phrases',
+        phraseResult.toWriteLocally,
+        new Map(localPhrases.map(p => [p.id, p.updatedAt])),
         SYNC_WRITE
       );
     }

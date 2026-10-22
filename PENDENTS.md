@@ -114,8 +114,8 @@ sortir ja estan corregits a la v1.24.0; això són les propostes, agrupades. Cal
 amb docents reals.
 
 **Final de trimestre (el que més temps estalvia)**
-- [ ] Banc de frases pròpies per als comentaris del butlletí, amb el nom de l'alumne posat sol
-      (i suggeriments segons la nota i l'àrea, editables).
+- [x] Banc de frases pròpies per als comentaris del butlletí, amb el nom de l'alumne posat sol
+      i suggeriments segons la nota i l'àrea (v1.25.0; sincronitzat amb Drive i a les còpies).
 - [ ] Recorregut guiat per passar les notes al GestIB: alumne per alumne, en l'ordre del GestIB,
       nivell ben gros i marca de «fet». O exportació «per al GestIB» (GEST-ID + nivell).
 - [ ] Butlletí configurable pel centre: logo del centre, text «el butlletí oficial és el del
