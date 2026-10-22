@@ -795,6 +795,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           activities={activities.filter(a => !a.isDeleted && (selectedTerm === 'ALL' || a.term === selectedTerm))}
           scorer={scorer}
           termLabel={selectedTerm === 'ALL' ? 'tot el curs' : { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm]}
+          term={selectedTerm}
+          allStudents={students}
         />
       ) : viewMode === 'OBSERVATIONS' ? (
         <ObservationsView students={students} />

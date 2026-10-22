@@ -943,6 +943,16 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </div>
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Passar les notes al GestIB pas a pas:</span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Trieu el trimestre i obriu <strong>Vista → Per àrea</strong> → <strong>«Passar al GestIB pas a pas»</strong>.
+                  Tria l'àrea (com al GestIB, que va per matèria) i Mestral us mostra l'alumnat en el mateix ordre que
+                  el GestIB (per llinatges), amb el nivell ben gros. Poseu la nota al GestIB i premeu <strong>Retorn</strong>:
+                  queda marcat com a fet i passa al següent. Podeu aturar-vos quan vulgueu: el progrés es recorda.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Observacions per trimestre i banc de frases:</span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
                   Cada alumne té una observació per trimestre (es desa mentre escriviu, i es veu la del trimestre

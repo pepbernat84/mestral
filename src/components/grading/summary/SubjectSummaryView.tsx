@@ -20,6 +20,7 @@ import { StudentAvatar } from '../../common/StudentAvatar';
 import { activityAreas } from '../../../services/calculations/activity-areas';
 
 import { useStudentNaming } from '../../common/StudentNaming';
+import { GestibTransferModal } from '../../gestib/GestibTransferModal';
 interface SubjectSummaryViewProps {
   group: Group;
   students: Student[];
@@ -27,11 +28,16 @@ interface SubjectSummaryViewProps {
   activities: Activity[];
   scorer: GroupScorer;
   termLabel: string;
+  /** Trimestre (T1, T2, T3, ALL): el progrés de «Passar al GestIB» es recorda per trimestre. */
+  term: string;
+  /** Tot l'alumnat (sense el filtre de cerca) per al recorregut del GestIB. */
+  allStudents?: Student[];
 }
 
-export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel }) => {
+export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents }) => {
   const { display: nameOf } = useStudentNaming();
   const [copied, setCopied] = useState(false);
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const withLevels = showsQualitativeLevels(group);
 
   // Només les matèries que tenen alguna activitat avaluable en aquest filtre.
@@ -112,6 +118,14 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setIsTransferOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition"
+            title="Alumne per alumne, en l'ordre del GestIB, amb una marca de «fet»"
+          >
+            <span>Passar al GestIB pas a pas</span>
+          </button>
+          <button
+            type="button"
             onClick={handleCopy}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition"
             title="Copiar la taula per enganxar-la a un full de càlcul"
@@ -172,6 +186,17 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
           </tfoot>
         </table>
       </div>
+      <GestibTransferModal
+        isOpen={isTransferOpen}
+        onClose={() => setIsTransferOpen(false)}
+        group={group}
+        students={allStudents ?? students}
+        activities={activities}
+        subjects={subjects}
+        scorer={scorer}
+        term={term}
+        termLabel={termLabel}
+      />
     </div>
   );
 };

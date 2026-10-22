@@ -45,6 +45,10 @@ const step = async (name, fn) => {
     console.log(`  ✓ ${name}`);
   } catch (err) {
     failures.push(`${name}: ${err.message.split('\n')[0]}`);
+    if (process.env.SMOKE_DEBUG) {
+      console.log(err.message.split('\n').slice(0, 6).join('\n'));
+      await globalThis.__smokePage?.screenshot({ path: `${process.env.SMOKE_DEBUG}/fallada-${name.replace(/[^a-z0-9]+/gi, '_')}.png` }).catch(() => {});
+    }
     console.log(`  ✗ ${name}\n      ${err.message.split('\n')[0]}`);
     // A GitHub Actions surt com a avís al resum (es veu sense obrir el registre)
     if (process.env.GITHUB_ACTIONS) console.log(`::error title=Prova de fum::${name}: ${err.message.split('\n')[0]}`);
@@ -68,6 +72,7 @@ try {
   await waitForServer();
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+  globalThis.__smokePage = page;
   // SMOKE_SLOW=6 simula un ordinador 6 vegades més lent (com les màquines de GitHub)
   if (process.env.SMOKE_SLOW) {
     const cdp = await page.context().newCDPSession(page);
@@ -148,6 +153,21 @@ try {
     await page.keyboard.press('Escape');
     await box().waitFor({ state: 'hidden' });
     expect(text === 'Prova de fum: observació', `s'ha trobat «${text}»`);
+  });
+
+  await step('passar al GestIB pas a pas', async () => {
+    await page.getByRole('button', { name: /Vista:/ }).filter({ visible: true }).first().click();
+    await page.getByText('Per àrea', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Passar al GestIB pas a pas' }).click();
+    await page.getByText(/Alumne 1 de \d+/).waitFor();
+    await page.keyboard.press('Enter');
+    const moved = await until(async () => (await page.getByText(/Alumne 2 de \d+/).count()) > 0);
+    // Deixar-ho com estava (el progrés es desa)
+    await page.getByRole('button', { name: /Tornar a començar aquesta àrea/ }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /Vista:/ }).filter({ visible: true }).first().click();
+    await page.getByText('Graella', { exact: true }).first().click();
+    expect(moved, 'Retorn no ha passat a l\'alumne següent');
   });
 
   for (const view of ["Plànol d'Aula", "Diari d'aula", 'Assistència', 'Butlletins', 'Graella de Notes']) {

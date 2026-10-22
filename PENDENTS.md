@@ -116,8 +116,9 @@ amb docents reals.
 **Final de trimestre (el que més temps estalvia)**
 - [x] Banc de frases pròpies per als comentaris del butlletí, amb el nom de l'alumne posat sol
       i suggeriments segons la nota i l'àrea (v1.25.0; sincronitzat amb Drive i a les còpies).
-- [ ] Recorregut guiat per passar les notes al GestIB: alumne per alumne, en l'ordre del GestIB,
-      nivell ben gros i marca de «fet». O exportació «per al GestIB» (GEST-ID + nivell).
+- [x] Recorregut guiat per passar les notes al GestIB: alumne per alumne, en l'ordre del GestIB,
+      nivell ben gros i marca de «fet» que es recorda (v1.26.0, Vista → Per àrea).
+- [ ] Exportació «per al GestIB» (GEST-ID + nivell) quan se sàpiga si el GestIB pot importar.
 - [ ] Butlletí configurable pel centre: logo del centre, text «el butlletí oficial és el del
       GestIB», escala IN/SU/BÉ/NT/EX amb nota entera a ESO.
 

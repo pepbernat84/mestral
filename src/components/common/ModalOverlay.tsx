@@ -45,6 +45,12 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // La funció de tancar es llegeix d'una referència: si el pare la passa escrita
+  // directament (`onClose={() => …}`), és nova a cada pintada, i abans això tornava
+  // a executar l'efecte de sota, que en acabar retornava el focus al botó que havia
+  // obert el modal. El focus sortia del modal i Esc ja no el tancava.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [labelledBy, setLabelledBy] = React.useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -67,9 +73,9 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (!onClose) return;
+        if (!onCloseRef.current) return;
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab') {
@@ -96,7 +102,7 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
       // Torna el focus a qui va obrir el modal, si encara hi és.
       if (opener && document.contains(opener)) opener.focus();
     };
-  }, [onClose, titleId]);
+  }, [titleId]);
 
   return createPortal(
     <div
