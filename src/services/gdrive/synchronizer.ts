@@ -5,7 +5,7 @@
 
 import { nativeDb, SYNC_WRITE } from '../../db/native-db';
 import { Group, Student, Activity, Grade, GradeValue, BaseEntity } from '../../types/models';
-import { SyncPayload, SyncResult, SyncConflict } from '../../types/sync';
+import { SyncPayload, SyncResult, SyncConflict, DriveFileInfo } from '../../types/sync';
 import { GoogleDriveClient } from './client';
 import { readRemoteForSync } from './remote-read';
 import { GoogleAuthService } from './auth';
@@ -15,6 +15,7 @@ import { withoutAvatar, isCloudSyncEnabled } from './sync-policy';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { validateSyncPayload } from '../backup/backup-schema';
 import { normalizeActivityRubric } from '../rubrics/rubric-normalize';
+import { CLASS_FILE_PREFIX, groupIdOfPayload, planDuplicates, readFileGroups, writeFileGroups } from './drive-duplicates';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
 function formatGradeValue(value: GradeValue | null | undefined): string {
@@ -94,15 +95,13 @@ export class SyncEngine {
     const sanitizedGroupName = localGroup.name.replace(/[^a-zA-Z0-9àèéíòóúÀÈÉÍÒÓÚçÇ·_-]/g, '_');
     const fileName = `Notes_${sanitizedGroupName}_${localGroup.academicYear}.json`;
 
-    let driveFileId = localGroup.driveFileId;
-
-    if (!driveFileId) {
-      const existingFiles = await GoogleDriveClient.listGroupDataFiles(appFolderId);
-      const match = existingFiles.find(f => f.name === fileName);
-      if (match) {
-        driveFileId = match.id;
-      }
-    }
+    // Quin fitxer és el d'aquesta classe, i si n'hi ha de duplicats (drive-duplicates.ts).
+    // Abans: si la classe no en tenia cap d'apuntat, se cercava pel NOM del fitxer, i si
+    // el seu no es podia llegir se'n creava un de nou; dos ordinadors podien acabar
+    // sincronitzant la mateixa classe amb fitxers diferents sense saber-ho.
+    const classFiles = await resolveClassFiles(appFolderId, groupId, localGroup.driveFileId);
+    let driveFileId = classFiles.canonicalId;
+    const duplicateFiles = classFiles.extras;
 
     // Les fotos es queden aquí. Es comparen i es pugen llistes sense foto perquè
     // la fusió sigui simètrica i no generi conflictes falsos.
@@ -150,6 +149,26 @@ export class SyncEngine {
         // L'esquema és més permissiu que el tipus (camps opcionals com createdAt):
         // el motor de fusió ja tracta aquests casos com les còpies restaurades.
         remotePayload = validation.data as unknown as SyncPayload;
+      }
+
+      // Fitxers duplicats de la mateixa classe: el seu contingut s'hi afegeix com si
+      // fos del fitxer bo (guanya la versió més recent de cada element)
+      for (const extra of duplicateFiles) {
+        const e = extra.payload.entities;
+        if (!remotePayload) {
+          remotePayload = extra.payload;
+          continue;
+        }
+        const r = remotePayload.entities;
+        remotePayload = {
+          ...remotePayload,
+          entities: {
+            group: new Date(e.group.updatedAt).getTime() > new Date(r.group.updatedAt).getTime() ? e.group : r.group,
+            students: mergeEntities('student', r.students, e.students).merged,
+            activities: mergeEntities('activity', r.activities, e.activities).merged,
+            grades: mergeEntities('grade', r.grades, e.grades).merged,
+          },
+        };
       }
 
       const remoteStudentsRaw = remotePayload?.entities.students || [];
@@ -332,6 +351,22 @@ export class SyncEngine {
     const latestGroup = (await nativeDb.get<Group>('groups', groupId)) ?? mergedGroup;
     await nativeDb.put('groups', { ...latestGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp }, SYNC_WRITE);
 
+    // 9. Els duplicats ja són dins el fitxer bo: a la paperera de Drive (30 dies)
+    if (duplicateFiles.length > 0) {
+      const cache = readFileGroups();
+      for (const extra of duplicateFiles) {
+        try {
+          await GoogleDriveClient.trashFile(extra.id);
+          delete cache[extra.id];
+          console.info(`[SyncEngine] Fitxer duplicat de «${latestGroup.name}» fusionat i enviat a la paperera (${extra.id}).`);
+        } catch (err) {
+          // Es tornarà a fusionar la propera vegada (és idempotent)
+          console.warn('[SyncEngine] No s\'ha pogut enviar el duplicat a la paperera:', (err as Error)?.message);
+        }
+      }
+      writeFileGroups(cache);
+    }
+
     return {
       success: true,
       groupId,
@@ -346,4 +381,49 @@ export class SyncEngine {
       timestamp: syncTimestamp,
     };
   }
+}
+
+/**
+ * El fitxer de Drive d'una classe i els seus duplicats (vegeu drive-duplicates.ts).
+ * Si no es pot llistar Drive, se segueix amb el fitxer apuntat (com abans).
+ */
+async function resolveClassFiles(
+  appFolderId: string,
+  groupId: string,
+  currentId: string | undefined
+): Promise<{ canonicalId: string | undefined; extras: { id: string; payload: SyncPayload }[] }> {
+  let files: DriveFileInfo[];
+  try {
+    files = await GoogleDriveClient.listGroupDataFiles(appFolderId);
+  } catch {
+    return { canonicalId: currentId, extras: [] };
+  }
+  // De quina classe és cada fitxer propi (es llegeix una sola vegada i es recorda)
+  const known = readFileGroups();
+  const cache: Record<string, string> = {};
+  for (const f of files) {
+    if (f.sharedWithMe || !f.name.startsWith(CLASS_FILE_PREFIX)) continue;
+    if (known[f.id]) {
+      cache[f.id] = known[f.id];
+      continue;
+    }
+    try {
+      const g = groupIdOfPayload(await GoogleDriveClient.readJsonFile<unknown>(f.id));
+      if (g) cache[f.id] = g;
+    } catch { /* il·legible ara: es provarà la propera vegada */ }
+  }
+  writeFileGroups(cache);
+
+  const plan = planDuplicates(groupId, currentId, files, new Map(Object.entries(cache)));
+  if (plan.skip) return { canonicalId: currentId, extras: [] };
+  const extras: { id: string; payload: SyncPayload }[] = [];
+  for (const id of plan.extraIds) {
+    try {
+      const validation = validateSyncPayload(await GoogleDriveClient.readJsonFile<unknown>(id));
+      if (validation.success && validation.data.groupId === groupId) {
+        extras.push({ id, payload: validation.data as unknown as SyncPayload });
+      }
+    } catch { /* no es pot llegir: no es fusiona ni s'esborra */ }
+  }
+  return { canonicalId: plan.canonicalId, extras };
 }

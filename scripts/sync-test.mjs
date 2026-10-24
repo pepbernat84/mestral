@@ -46,7 +46,7 @@ async function driveHandler(route) {
     const q = url.searchParams.get('q') || '';
     if (q.includes('vnd.google-apps.folder')) return json(route, { files: drive.folder ? [{ id: drive.folder, name: 'Mestral' }] : [] });
     if (q.includes('sharedWithMe')) return json(route, { files: [] });
-    return json(route, { files: [...drive.files.entries()].map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
+    return json(route, { files: [...drive.files.entries()].filter(([, f]) => !f.trashed).map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
   }
   if (p === '/drive/v3/files' && method === 'POST') { drive.folder = 'carpeta1'; return json(route, { id: drive.folder }); }
   let m = p.match(/^\/drive\/v3\/files\/([^/]+)$/);
@@ -54,6 +54,10 @@ async function driveHandler(route) {
     const f = drive.files.get(m[1]); if (!f) return json(route, { error: { code: 404 } }, 404);
     if (url.searchParams.get('alt') === 'media') return route.fulfill({ status: 200, contentType: 'application/json', body: f.content });
     return json(route, { version: String(f.version), modifiedTime: f.modifiedTime });
+  }
+  if (m && method === 'PATCH') { // enviar a la paperera
+    const f = drive.files.get(m[1]); if (f && JSON.parse(req.postData() || '{}').trashed) { f.trashed = true; drive.log.push('TRASH'); }
+    return json(route, { id: m[1] });
   }
   m = p.match(/^\/upload\/drive\/v3\/files\/([^/]+)$/);
   if (m && method === 'PATCH') {
@@ -201,6 +205,29 @@ const setGrade = async (page, row, value) => {
       return new Promise(res => { const q = db.transaction('activities').objectStore('activities').get('a2'); q.onsuccess = () => res(q.result); });
     });
     expect('un criteri de rúbrica sense títol a Drive no atura la sincronització', ok && local?.config?.rubricConfig?.criteria?.[0]?.title === '', await badge(a));
+  }
+
+  // ===== La mateixa classe en dos fitxers de Drive (cas real) =====
+  // Un altre ordinador va crear un segon fitxer de 5è A amb una activitat que només hi és.
+  {
+    const original = drive.files.get(fileId);
+    const content = JSON.parse(original.content);
+    content.entities.activities.push({ ...A[0], id: 'a-dup', code: 'A9', title: 'Activitat del duplicat', updatedAt: new Date().toISOString() });
+    drive.files.set('fitxer0', { name: original.name, content: JSON.stringify(content), version: 1, modifiedTime: new Date().toISOString() });
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let merged = false; for (let i = 0; i < 60 && !merged; i++) { await sleep(250); merged = drive.log.includes('TRASH'); }
+    await waitPhase(a, ['IDLE'], 15000);
+    const local = await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+      const g = await new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result); });
+      return { dup: all.some(x => x.id === 'a-dup' && !x.isDeleted), driveFileId: g.driveFileId };
+    });
+    const kept = drive.files.get('fitxer0');
+    expect('dos fitxers de la mateixa classe: es fusionen en un (el mateix per a tothom)',
+      merged && local.dup && local.driveFileId === 'fitxer0' && drive.files.get(fileId).trashed === true
+      && kept.content.includes('Activitat del duplicat') && kept.content.includes('"id": "a2"'),
+      JSON.stringify({ merged, ...local }));
   }
 
   // ===== Banc de rúbriques: A en desa una =====

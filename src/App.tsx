@@ -12,6 +12,7 @@ import { seedCompleteDemoData, DEMO_GROUP_ID } from './db/demo-data';
 import { ensureActivityCodes, saveGrade } from './db/operations';
 import { Group, Student, Activity, Grade } from './types/models';
 import { GoogleAuthService, GoogleUserInfo } from './services/gdrive/auth';
+import { usesAppSignIn } from './services/gdrive/native-auth';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { BackupService } from './services/backup/backup-service';
 import { ToastProvider, useToast } from './components/common/Toast';
@@ -352,6 +353,9 @@ const AppInner: React.FC = () => {
   useEffect(() => {
     if (!currentUser || !isDbReady) return;
     if (driveCheckedForRef.current === currentUser.email) return;
+    // Amb la sessió caducada (web: dura 1 h) caldria la finestra de Google, i el
+    // navegador la bloqueja si no ve d'un clic. Ja es mirarà quan es renovi.
+    if (!usesAppSignIn() && !GoogleAuthService.isAuthenticated()) return;
     driveCheckedForRef.current = currentUser.email;
     findImportableDriveClasses()
       .then(result => {

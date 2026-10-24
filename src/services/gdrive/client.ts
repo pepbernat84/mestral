@@ -135,6 +135,27 @@ export class GoogleDriveClient {
   }
 
   /**
+   * Envia un fitxer a la paperera de Drive (es pot recuperar durant 30 dies).
+   * Només els fitxers creats per Mestral (permís drive.file).
+   */
+  public static async trashFile(fileId: string): Promise<void> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    if (token.startsWith('mock_')) {
+      localStorage.removeItem(`mock_drive_${fileId}`);
+      return;
+    }
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+      method: 'PATCH',
+      headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashed: true }),
+    });
+    if (!res.ok && res.status !== 404) {
+      throw new Error(`No s'ha pogut enviar el fitxer a la paperera: ${res.status} ${res.statusText}`);
+    }
+  }
+
+  /**
    * Marca de versió actual del fitxer, per detectar escriptures d'altres docents.
    *
    * Drive manté un enter `version` que s'incrementa a cada modificació. El fem
