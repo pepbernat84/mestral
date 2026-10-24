@@ -1,0 +1,64 @@
+/**
+ * src/services/gdrive/sync-notices.ts
+ *
+ * Avisos per al docent sobre el fitxer de Drive d'una classe.
+ *
+ * PER QUÈ: si el fitxer d'una classe desapareixia de Drive (esborrat o mogut) o hi
+ * havia dues còpies de la mateixa classe, Mestral ho arreglava en silenci. El
+ * docent no sabia que potser tenia feina en un altre ordinador o que havia esborrat
+ * un fitxer sense voler. Ara la sincronització en deixa constància (un esdeveniment
+ * que l'App mostra com a avís) quan ha acabat bé, amb les dades ja a lloc.
+ */
+
+export const SYNC_NOTICE_EVENT = 'mestral-sync-notice';
+
+export type SyncNoticeKind =
+  /** El fitxer apuntat ja no hi era i no n'hi havia cap altre: se n'ha creat un de nou. */
+  | 'FILE_RECREATED'
+  /** El fitxer apuntat ja no hi era: s'ha fet servir una altra còpia de la classe. */
+  | 'FILE_ADOPTED'
+  /** Hi havia diverses còpies de la classe: s'han unificat. */
+  | 'DUPLICATES_MERGED';
+
+export interface SyncNotice {
+  kind: SyncNoticeKind;
+  groupId: string;
+  groupName: string;
+  /** Quantes còpies sobrants s'han fusionat (DUPLICATES_MERGED). */
+  count?: number;
+}
+
+export function describeSyncNotice(n: SyncNotice): { title: string; description: string } {
+  const name = `«${n.groupName}»`;
+  switch (n.kind) {
+    case 'FILE_RECREATED':
+      return {
+        title: `No s'ha trobat a Drive el fitxer de ${name}`,
+        description:
+          "Potser s'ha esborrat o mogut des de Google Drive. S'ha creat un fitxer nou amb les dades d'aquest dispositiu. " +
+          "Si tens aquesta classe en un altre ordinador, obre-la allà amb Mestral perquè s'hi afegeixi la seva feina. " +
+          "Si l'has esborrat sense voler, el trobaràs a la paperera de Drive.",
+      };
+    case 'FILE_ADOPTED':
+      return {
+        title: `El fitxer de Drive de ${name} ha canviat`,
+        description:
+          "El fitxer que feia servir aquest dispositiu ja no hi era, però a Drive n'hi havia una altra còpia de la mateixa " +
+          "classe: s'ha fet servir aquesta i s'hi han afegit les dades d'aquí. No s'ha perdut res.",
+      };
+    case 'DUPLICATES_MERGED': {
+      const copies = (n.count ?? 1) + 1;
+      return {
+        title: `${copies} còpies de ${name} a Drive s'han unificat`,
+        description:
+          `Diversos ordinadors desaven aquesta classe en fitxers diferents i no es veien entre ells. Ara tota la feina és en un ` +
+          `sol fitxer. Les còpies sobrants són a la paperera de Google Drive (30 dies), per si de cas.`,
+      };
+    }
+  }
+}
+
+export function emitSyncNotice(notice: SyncNotice): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<SyncNotice>(SYNC_NOTICE_EVENT, { detail: notice }));
+}

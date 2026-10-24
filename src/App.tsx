@@ -13,6 +13,7 @@ import { ensureActivityCodes, saveGrade } from './db/operations';
 import { Group, Student, Activity, Grade } from './types/models';
 import { GoogleAuthService, GoogleUserInfo } from './services/gdrive/auth';
 import { usesAppSignIn } from './services/gdrive/native-auth';
+import { SYNC_NOTICE_EVENT, SyncNotice, describeSyncNotice } from './services/gdrive/sync-notices';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { BackupService } from './services/backup/backup-service';
 import { ToastProvider, useToast } from './components/common/Toast';
@@ -261,6 +262,25 @@ const AppInner: React.FC = () => {
       window.removeEventListener('mestral-db-error', handleDbError);
     };
   }, [toastError]);
+
+  // Avisos de la sincronització sobre el fitxer de Drive d'una classe (sync-notices.ts):
+  // fitxer desaparegut, adoptat o còpies unificades. Es queden fins que el docent els tanca.
+  useEffect(() => {
+    const onNotice = (e: Event) => {
+      const notice = (e as CustomEvent<SyncNotice>).detail;
+      if (!notice) return;
+      const { title, description } = describeSyncNotice(notice);
+      toast({
+        variant: notice.kind === 'FILE_RECREATED' ? 'warning' : 'info',
+        title,
+        description,
+        durationMs: 10 * 60_000,
+        key: `sync-notice-${notice.groupId}-${notice.kind}`,
+      });
+    };
+    window.addEventListener(SYNC_NOTICE_EVENT, onNotice);
+    return () => window.removeEventListener(SYNC_NOTICE_EVENT, onNotice);
+  }, [toast]);
 
   useEffect(() => {
     GoogleAuthService.initGoogleClient().catch(err => {

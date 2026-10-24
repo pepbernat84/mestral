@@ -16,6 +16,7 @@ import { dedupeGradesByCell } from './grade-dedupe';
 import { validateSyncPayload } from '../backup/backup-schema';
 import { normalizeActivityRubric } from '../rubrics/rubric-normalize';
 import { CLASS_FILE_PREFIX, groupIdOfPayload, planDuplicates, readFileGroups, writeFileGroups } from './drive-duplicates';
+import { SyncNotice, emitSyncNotice } from './sync-notices';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
 function formatGradeValue(value: GradeValue | null | undefined): string {
@@ -102,6 +103,15 @@ export class SyncEngine {
     const classFiles = await resolveClassFiles(appFolderId, groupId, localGroup.driveFileId);
     let driveFileId = classFiles.canonicalId;
     const duplicateFiles = classFiles.extras;
+    // Avisos per al docent (sync-notices.ts): es mostren quan la sincronització acaba bé
+    const notices: SyncNotice[] = [];
+    const knownFileId = localGroup.driveFileId;
+    if (knownFileId && driveFileId && driveFileId !== knownFileId && !duplicateFiles.some(d => d.id === knownFileId)) {
+      notices.push({ kind: 'FILE_ADOPTED', groupId, groupName: localGroup.name });
+    }
+    if (duplicateFiles.length > 0) {
+      notices.push({ kind: 'DUPLICATES_MERGED', groupId, groupName: localGroup.name, count: duplicateFiles.length });
+    }
 
     // Les fotos es queden aquí. Es comparen i es pugen llistes sense foto perquè
     // la fusió sigui simètrica i no generi conflictes falsos.
@@ -131,6 +141,9 @@ export class SyncEngine {
       );
       if (driveFileId && !remoteRead.driveFileId) {
         console.warn(`[SyncEngine] Remote file ${driveFileId} no longer exists, will create new.`);
+        if (!notices.some(n => n.kind === 'FILE_RECREATED')) {
+          notices.push({ kind: 'FILE_RECREATED', groupId, groupName: localGroup.name });
+        }
       }
       driveFileId = remoteRead.driveFileId;
 
@@ -350,6 +363,8 @@ export class SyncEngine {
     //    Sobre el grup tal com és ara (el docent el pot haver canviat mentrestant).
     const latestGroup = (await nativeDb.get<Group>('groups', groupId)) ?? mergedGroup;
     await nativeDb.put('groups', { ...latestGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp }, SYNC_WRITE);
+
+    notices.forEach(emitSyncNotice);
 
     // 9. Els duplicats ja són dins el fitxer bo: a la paperera de Drive (30 dies)
     if (duplicateFiles.length > 0) {

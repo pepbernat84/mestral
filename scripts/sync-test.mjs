@@ -228,6 +228,16 @@ const setGrade = async (page, row, value) => {
       merged && local.dup && local.driveFileId === 'fitxer0' && drive.files.get(fileId).trashed === true
       && kept.content.includes('Activitat del duplicat') && kept.content.includes('"id": "a2"'),
       JSON.stringify({ merged, ...local }));
+    const toastText = await a.locator('body').innerText();
+    expect('i el docent en rep l\'avís', /còpies de «5è A» a Drive s'han unificat/.test(toastText));
+
+    // El fitxer de la classe s'esborra de Drive (p. ex. el docent sense voler)
+    drive.files.delete('fitxer0');
+    const createsBefore = drive.log.filter(x => x === 'CREATE').length;
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let recreated = false; for (let i = 0; i < 60 && !recreated; i++) { await sleep(250); recreated = drive.log.filter(x => x === 'CREATE').length > createsBefore; }
+    let warned = false; for (let i = 0; i < 20 && !warned; i++) { await sleep(250); warned = /No s'ha trobat a Drive el fitxer de «5è A»/.test(await a.locator('body').innerText()); }
+    expect('si el fitxer desapareix de Drive, se\'n crea un de nou i s\'avisa el docent', recreated && warned, JSON.stringify({ recreated, warned }));
   }
 
   // ===== Banc de rúbriques: A en desa una =====

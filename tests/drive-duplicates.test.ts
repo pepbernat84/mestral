@@ -4,6 +4,7 @@
  */
 import { check } from './helpers';
 import { planDuplicates, groupIdOfPayload } from '../src/services/gdrive/drive-duplicates';
+import { describeSyncNotice } from '../src/services/gdrive/sync-notices';
 
 const file = (id: string, name = 'Notes_5è_2026-2027.json', sharedWithMe = false) =>
   ({ id, name, modifiedTime: '', sharedWithMe, owners: [] });
@@ -30,3 +31,6 @@ check('si encara no se sap de quina classe és el fitxer apuntat, no es canvia r
 check('els fitxers que no són de classe (banc, rúbriques) no compten',
   planDuplicates('g5', 'a', [file('a'), file('0', 'Mestral_Banc_Rubriques.json')], groups({ a: 'g5', '0': 'g5' })).extraIds.length === 0);
 check('groupId d\'un fitxer', groupIdOfPayload({ groupId: 'g5' }) === 'g5' && groupIdOfPayload({}) === null && groupIdOfPayload(null) === null);
+
+check('avisos per al docent', describeSyncNotice({ kind: 'DUPLICATES_MERGED', groupId: 'g', groupName: '5è', count: 1 }).title === "2 còpies de «5è» a Drive s'han unificat"
+  && /paperera/.test(describeSyncNotice({ kind: 'FILE_RECREATED', groupId: 'g', groupName: '5è' }).description));
