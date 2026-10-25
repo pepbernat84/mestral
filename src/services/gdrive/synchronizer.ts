@@ -15,7 +15,10 @@ import { withoutAvatar, isCloudSyncEnabled } from './sync-policy';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { validateSyncPayload } from '../backup/backup-schema';
 import { normalizeActivityRubric } from '../rubrics/rubric-normalize';
-import { CLASS_FILE_PREFIX, groupIdOfPayload, planDuplicates, readFileGroups, writeFileGroups } from './drive-duplicates';
+import {
+  CLASS_FILE_PREFIX, groupIdOfPayload, planDuplicates, readFileGroups, readSharedFileIds, rememberSharedFile,
+  trashedSharedToRestore, writeFileGroups,
+} from './drive-duplicates';
 import { SyncNotice, emitSyncNotice } from './sync-notices';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
@@ -102,15 +105,22 @@ export class SyncEngine {
     // sincronitzant la mateixa classe amb fitxers diferents sense saber-ho.
     const classFiles = await resolveClassFiles(appFolderId, groupId, localGroup.driveFileId);
     let driveFileId = classFiles.canonicalId;
-    const duplicateFiles = classFiles.extras;
+    // Es fusionen totes; a la paperera només hi van les que no comparteix ningú
+    const duplicateFiles = [...classFiles.extras, ...classFiles.mergeOnly];
     // Avisos per al docent (sync-notices.ts): es mostren quan la sincronització acaba bé
     const notices: SyncNotice[] = [];
     const knownFileId = localGroup.driveFileId;
-    if (knownFileId && driveFileId && driveFileId !== knownFileId && !duplicateFiles.some(d => d.id === knownFileId)) {
-      notices.push({ kind: 'FILE_ADOPTED', groupId, groupName: localGroup.name });
-    }
-    if (duplicateFiles.length > 0) {
-      notices.push({ kind: 'DUPLICATES_MERGED', groupId, groupName: localGroup.name, count: duplicateFiles.length });
+    if (classFiles.restored) {
+      notices.push({ kind: 'SHARED_FILE_RESTORED', groupId, groupName: localGroup.name });
+    } else if (classFiles.rejoinedShared) {
+      notices.push({ kind: 'SHARED_FILE_REJOINED', groupId, groupName: localGroup.name });
+    } else {
+      if (knownFileId && driveFileId && driveFileId !== knownFileId && !duplicateFiles.some(d => d.id === knownFileId)) {
+        notices.push({ kind: 'FILE_ADOPTED', groupId, groupName: localGroup.name });
+      }
+      if (classFiles.extras.length > 0) {
+        notices.push({ kind: 'DUPLICATES_MERGED', groupId, groupName: localGroup.name, count: classFiles.extras.length });
+      }
     }
 
     // Les fotos es queden aquí. Es comparen i es pugen llistes sense foto perquè
@@ -139,6 +149,16 @@ export class SyncEngine {
       const remoteRead = await readRemoteForSync(driveFileId, id =>
         GoogleDriveClient.readJsonFile<SyncPayload>(id)
       );
+      if (driveFileId && !remoteRead.driveFileId && readSharedFileIds().has(driveFileId)) {
+        // Classe que ens va compartir un altre docent: una còpia nova seria només
+        // nostra i ja no veuríem mai els seus canvis (ni ells els nostres)
+        throw new Error(
+          `No es pot obrir a Google Drive el fitxer compartit de «${localGroup.name}»: potser qui te la va compartir ` +
+          "l'ha esborrat o t'ha tret l'accés. No s'ha desat res al núvol per no separar-vos en dues còpies; " +
+          "la teva feina continua en aquest dispositiu. Demana-li que te la torni a compartir i obre " +
+          "«Classes al Drive» → «Triar classes compartides amb mi»."
+        );
+      }
       if (driveFileId && !remoteRead.driveFileId) {
         console.warn(`[SyncEngine] Remote file ${driveFileId} no longer exists, will create new.`);
         if (!notices.some(n => n.kind === 'FILE_RECREATED')) {
@@ -366,10 +386,11 @@ export class SyncEngine {
 
     notices.forEach(emitSyncNotice);
 
-    // 9. Els duplicats ja són dins el fitxer bo: a la paperera de Drive (30 dies)
-    if (duplicateFiles.length > 0) {
+    // 9. Els duplicats ja són dins el fitxer bo: a la paperera de Drive (30 dies).
+    //    Els compartits amb altres docents no: ells encara hi poden estar desant.
+    if (classFiles.extras.length > 0) {
       const cache = readFileGroups();
-      for (const extra of duplicateFiles) {
+      for (const extra of classFiles.extras) {
         try {
           await GoogleDriveClient.trashFile(extra.id);
           delete cache[extra.id];
@@ -402,43 +423,89 @@ export class SyncEngine {
  * El fitxer de Drive d'una classe i els seus duplicats (vegeu drive-duplicates.ts).
  * Si no es pot llistar Drive, se segueix amb el fitxer apuntat (com abans).
  */
+const trashCheckedGroups = new Set<string>();
+
 async function resolveClassFiles(
   appFolderId: string,
   groupId: string,
   currentId: string | undefined
-): Promise<{ canonicalId: string | undefined; extras: { id: string; payload: SyncPayload }[] }> {
+): Promise<{
+  canonicalId: string | undefined;
+  /** Es fusionen i van a la paperera. */
+  extras: { id: string; payload: SyncPayload }[];
+  /** Es fusionen però es queden (compartides amb altres docents). */
+  mergeOnly: { id: string; payload: SyncPayload }[];
+  /** S'ha tret de la paperera la còpia compartida de la classe. */
+  restored: boolean;
+  /** Aquest dispositiu torna al fitxer que li van compartir. */
+  rejoinedShared: boolean;
+}> {
+  const unchanged = { canonicalId: currentId, extras: [], mergeOnly: [], restored: false, rejoinedShared: false };
   let files: DriveFileInfo[];
   try {
     files = await GoogleDriveClient.listGroupDataFiles(appFolderId);
   } catch {
-    return { canonicalId: currentId, extras: [] };
+    return unchanged;
   }
-  // De quina classe és cada fitxer propi (es llegeix una sola vegada i es recorda)
+  // De quina classe és cada fitxer (es llegeix una sola vegada i es recorda)
   const known = readFileGroups();
   const cache: Record<string, string> = {};
-  for (const f of files) {
-    if (f.sharedWithMe || !f.name.startsWith(CLASS_FILE_PREFIX)) continue;
+  const learnGroup = async (f: DriveFileInfo) => {
+    if (!f.name.startsWith(CLASS_FILE_PREFIX)) return;
     if (known[f.id]) {
       cache[f.id] = known[f.id];
-      continue;
+      return;
     }
     try {
       const g = groupIdOfPayload(await GoogleDriveClient.readJsonFile<unknown>(f.id));
       if (g) cache[f.id] = g;
     } catch { /* il·legible ara: es provarà la propera vegada */ }
+  };
+  for (const f of files) await learnGroup(f);
+  for (const f of files) if (f.sharedWithMe && (f.id === currentId || cache[f.id] === groupId)) rememberSharedFile(f.id);
+
+  // La còpia compartida d'aquesta classe és a la paperera (hi va anar en unificar
+  // duplicats amb la v1.26.1): es recupera, perquè els co-tutors hi continuen desant
+  // (una vegada per classe cada cop que s'obre Mestral: és una consulta més a Drive)
+  let restored = false;
+  if (!trashCheckedGroups.has(groupId) && !files.some(f => f.sharedWithMe && f.id === currentId)) {
+    trashCheckedGroups.add(groupId);
+    try {
+      const trashed = (await GoogleDriveClient.listTrashedClassFiles(appFolderId)).filter(f => f.shared);
+      for (const f of trashed) await learnGroup(f);
+      const toRestore = trashedSharedToRestore(groupId, files, trashed, new Map(Object.entries(cache)));
+      if (toRestore) {
+        await GoogleDriveClient.restoreFile(toRestore);
+        files = [...files, trashed.find(f => f.id === toRestore)!];
+        restored = true;
+        console.info(`[SyncEngine] Fitxer compartit de la classe recuperat de la paperera (${toRestore}).`);
+      }
+    } catch (err) {
+      console.warn('[SyncEngine] No s\'ha pogut revisar la paperera de Drive:', (err as Error)?.message);
+    }
   }
   writeFileGroups(cache);
 
   const plan = planDuplicates(groupId, currentId, files, new Map(Object.entries(cache)));
-  if (plan.skip) return { canonicalId: currentId, extras: [] };
-  const extras: { id: string; payload: SyncPayload }[] = [];
-  for (const id of plan.extraIds) {
-    try {
-      const validation = validateSyncPayload(await GoogleDriveClient.readJsonFile<unknown>(id));
-      if (validation.success && validation.data.groupId === groupId) {
-        extras.push({ id, payload: validation.data as unknown as SyncPayload });
-      }
-    } catch { /* no es pot llegir: no es fusiona ni s'esborra */ }
-  }
-  return { canonicalId: plan.canonicalId, extras };
+  if (plan.skip) return unchanged;
+  const readAll = async (ids: string[]) => {
+    const out: { id: string; payload: SyncPayload }[] = [];
+    for (const id of ids) {
+      try {
+        const validation = validateSyncPayload(await GoogleDriveClient.readJsonFile<unknown>(id));
+        if (validation.success && validation.data.groupId === groupId) {
+          out.push({ id, payload: validation.data as unknown as SyncPayload });
+        }
+      } catch { /* no es pot llegir: no es fusiona ni s'esborra */ }
+    }
+    return out;
+  };
+  const canonical = files.find(f => f.id === plan.canonicalId);
+  return {
+    canonicalId: plan.canonicalId,
+    extras: await readAll(plan.extraIds),
+    mergeOnly: await readAll(plan.mergeOnlyIds),
+    restored,
+    rejoinedShared: !!canonical?.sharedWithMe && plan.canonicalId !== currentId,
+  };
 }

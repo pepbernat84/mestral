@@ -96,10 +96,10 @@ export class GoogleDriveClient {
     }
 
     const folderQuery = `'${appFolderId}' in parents and mimeType = 'application/json' and trashed = false`;
-    const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQuery)}&fields=files(id,name,modifiedTime,owners,size)&pageSize=100`;
+    const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQuery)}&fields=files(id,name,modifiedTime,owners,size,shared)&pageSize=100`;
 
     const sharedQuery = `sharedWithMe = true and mimeType = 'application/json' and trashed = false and name contains 'Notes_'`;
-    const sharedUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sharedQuery)}&fields=files(id,name,modifiedTime,owners,size)&pageSize=100`;
+    const sharedUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sharedQuery)}&fields=files(id,name,modifiedTime,owners,size,shared)&pageSize=100`;
 
     const [ownedRes, sharedRes] = await Promise.all([
       fetch(folderUrl, { headers: this.getHeaders(token) }),
@@ -114,6 +114,7 @@ export class GoogleDriveClient {
       name: f.name,
       modifiedTime: f.modifiedTime,
       sharedWithMe: false,
+      shared: f.shared === true,
       owners: f.owners || [],
       size: f.size,
     }));
@@ -123,6 +124,7 @@ export class GoogleDriveClient {
       name: f.name,
       modifiedTime: f.modifiedTime,
       sharedWithMe: true,
+      shared: true,
       owners: f.owners || [],
       size: f.size,
     }));
@@ -152,6 +154,43 @@ export class GoogleDriveClient {
     });
     if (!res.ok && res.status !== 404) {
       throw new Error(`No s'ha pogut enviar el fitxer a la paperera: ${res.status} ${res.statusText}`);
+    }
+  }
+
+  /** Fitxers de classe propis que són a la paperera de Drive (dins la carpeta de Mestral). */
+  public static async listTrashedClassFiles(appFolderId: string): Promise<DriveFileInfo[]> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    if (token.startsWith('mock_')) return [];
+    const q = `'${appFolderId}' in parents and mimeType = 'application/json' and trashed = true and name contains 'Notes_'`;
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,shared)&pageSize=100`,
+      { headers: this.getHeaders(token) }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.files || []).map((f: any) => ({
+      id: f.id,
+      name: f.name,
+      modifiedTime: f.modifiedTime,
+      sharedWithMe: false,
+      shared: f.shared === true,
+      owners: [],
+    }));
+  }
+
+  /** Treu un fitxer de la paperera de Drive. */
+  public static async restoreFile(fileId: string): Promise<void> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    if (token.startsWith('mock_')) return;
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+      method: 'PATCH',
+      headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashed: false }),
+    });
+    if (!res.ok) {
+      throw new Error(`No s'ha pogut treure el fitxer de la paperera: ${res.status} ${res.statusText}`);
     }
   }
 

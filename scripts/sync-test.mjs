@@ -36,7 +36,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------------- Drive fals, compartit pels dos «ordinadors» ----------------
 const drive = { files: new Map(), folder: null, n: 0, patchDelay: 0, allDelay: 0, offline: false, log: [] };
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-async function driveHandler(route) {
+async function driveHandler(route, view = {}) {
   const req = route.request(); const url = new URL(req.url()); const method = req.method(); const page = req.frame()?.page();
   if (drive.allDelay) await sleep(drive.allDelay);
   if (drive.offline) return route.abort('internetdisconnected');
@@ -45,8 +45,11 @@ async function driveHandler(route) {
   if (p === '/drive/v3/files' && method === 'GET') {
     const q = url.searchParams.get('q') || '';
     if (q.includes('vnd.google-apps.folder')) return json(route, { files: drive.folder ? [{ id: drive.folder, name: 'Mestral' }] : [] });
-    if (q.includes('sharedWithMe')) return json(route, { files: [] });
-    return json(route, { files: [...drive.files.entries()].filter(([, f]) => !f.trashed).map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
+    const list = keep => json(route, { files: [...drive.files.entries()].filter(([, f]) => keep(f)).map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, shared: !!(f.shared || f.sharedWithMe), owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
+    // Compartits amb mi: només els veu l'ordinador de la co-tutora
+    if (q.includes('sharedWithMe')) return list(f => view.cotutor && f.sharedWithMe && !f.trashed);
+    if (q.includes('trashed = true')) return list(f => f.trashed && !f.sharedWithMe);
+    return list(f => !f.trashed && !f.sharedWithMe);
   }
   if (p === '/drive/v3/files' && method === 'POST') { drive.folder = 'carpeta1'; return json(route, { id: drive.folder }); }
   let m = p.match(/^\/drive\/v3\/files\/([^/]+)$/);
@@ -55,8 +58,10 @@ async function driveHandler(route) {
     if (url.searchParams.get('alt') === 'media') return route.fulfill({ status: 200, contentType: 'application/json', body: f.content });
     return json(route, { version: String(f.version), modifiedTime: f.modifiedTime });
   }
-  if (m && method === 'PATCH') { // enviar a la paperera
-    const f = drive.files.get(m[1]); if (f && JSON.parse(req.postData() || '{}').trashed) { f.trashed = true; drive.log.push('TRASH'); }
+  if (m && method === 'PATCH') { // enviar a la paperera o treure'n
+    const f = drive.files.get(m[1]); const t = JSON.parse(req.postData() || '{}').trashed;
+    if (f && t === true) { f.trashed = true; drive.log.push('TRASH'); }
+    if (f && t === false) { f.trashed = false; drive.log.push('RESTORE'); }
     return json(route, { id: m[1] });
   }
   m = p.match(/^\/upload\/drive\/v3\/files\/([^/]+)$/);
@@ -83,9 +88,9 @@ const gradeInDrive = (studentId) => {
 };
 
 // ---------------- Un «ordinador»: context de navegador amb sessió de Google ----------------
-async function computer(browser, name, tokenMinutes = 50) {
+async function computer(browser, name, tokenMinutes = 50, view = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 850 } });
-  await ctx.route('https://www.googleapis.com/**', driveHandler);
+  await ctx.route('https://www.googleapis.com/**', route => driveHandler(route, view));
   await ctx.route('https://accounts.google.com/**', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await ctx.route('https://apis.google.com/**', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await ctx.addInitScript(([mins]) => {
@@ -238,6 +243,71 @@ const setGrade = async (page, row, value) => {
     let recreated = false; for (let i = 0; i < 60 && !recreated; i++) { await sleep(250); recreated = drive.log.filter(x => x === 'CREATE').length > createsBefore; }
     let warned = false; for (let i = 0; i < 20 && !warned; i++) { await sleep(250); warned = /No s'ha trobat a Drive el fitxer de «5è A»/.test(await a.locator('body').innerText()); }
     expect('si el fitxer desapareix de Drive, se\'n crea un de nou i s\'avisa el docent', recreated && warned, JSON.stringify({ recreated, warned }));
+  }
+
+  // ===== Co-tutoria: la còpia COMPARTIDA va anar a la paperera en unificar duplicats (cas real) =====
+  // La co-tutora hi ha continuat desant feina que la tutora no veia
+  {
+    const currentId = await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      return new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result.driveFileId); });
+    });
+    const content = JSON.parse(drive.files.get(currentId).content);
+    content.entities.activities.push({ ...A[0], id: 'a-cotutora', code: 'A14', title: 'Activitat de la co-tutora', updatedAt: new Date().toISOString() });
+    drive.files.set('zzcompartit', { name: drive.files.get(currentId).name, content: JSON.stringify(content), version: 1, modifiedTime: new Date().toISOString(), shared: true, trashed: true });
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let restored = false; for (let i = 0; i < 60 && !restored; i++) { await sleep(250); restored = drive.log.includes('RESTORE'); }
+    await waitPhase(a, ['IDLE'], 15000);
+    const local = await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+      const g = await new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result); });
+      return { cotutora: all.some(x => x.id === 'a-cotutora' && !x.isDeleted), driveFileId: g.driveFileId };
+    });
+    const comp = drive.files.get('zzcompartit');
+    expect('la còpia compartida que era a la paperera es recupera i torna a ser la de la classe',
+      restored && !comp.trashed && local.cotutora && local.driveFileId === 'zzcompartit' && drive.files.get(currentId).trashed === true
+      && comp.content.includes('"id": "a2"'),
+      JSON.stringify({ restored, ...local, trashedOld: drive.files.get(currentId).trashed }));
+    let told = false; for (let i = 0; i < 20 && !told; i++) { await sleep(250); told = /S'ha recuperat el fitxer compartit de «5è A»/.test(await a.locator('body').innerText()); }
+    expect('i la tutora en rep l\'avís', told);
+  }
+
+  // ===== Co-tutoria: l'ordinador de la co-tutora desava en una còpia pròpia =====
+  {
+    const G7 = { ...G, id: 'g7', name: '7è B' };
+    const S7 = S.map(s => ({ ...s, id: `${s.id}_7`, groupId: 'g7' }));
+    const act = (id, title) => ({ ...A[0], id, groupId: 'g7', title, updatedAt: new Date().toISOString() });
+    const payload = activities => JSON.stringify({ version: 1, groupId: 'g7', groupName: '7è B', academicYear: G.academicYear, lastSyncedAt: now, syncedBy: 'mestra@prova.cat', deviceOrigin: 'prova', entities: { group: G7, students: S7, activities, grades: [] } }, null, 2);
+    drive.files.set('propiD', { name: 'Notes_7è_B_2026-2027.json', content: payload([act('act-propia', 'Feina de la co-tutora')]), version: 1, modifiedTime: now });
+    drive.files.set('compD', { name: 'Notes_7è_B_2026-2027.json', content: payload([act('act-tutora', 'Activitat de la tutora')]), version: 1, modifiedTime: now, sharedWithMe: true });
+    const pcD = await computer(browser, 'D', 50, { cotutor: true });
+    const d = await pcD.open();
+    await seed(d, { ...G7, driveFileId: 'propiD', lastSyncedAt: now }, S7, [act('act-propia', 'Feina de la co-tutora')], []);
+    await d.reload(); await d.locator('tbody tr').first().waitFor();
+    let joined = false; for (let i = 0; i < 60 && !joined; i++) { await sleep(250); joined = drive.files.get('compD').content.includes('act-propia'); }
+    await waitPhase(d, ['IDLE'], 15000);
+    const local = await d.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+      const g = await new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g7'); q.onsuccess = () => res(q.result); });
+      return { tutora: all.some(x => x.id === 'act-tutora'), driveFileId: g.driveFileId };
+    });
+    expect('la co-tutora torna al fitxer compartit: hi afegeix la seva feina i veu la de la tutora',
+      joined && local.tutora && local.driveFileId === 'compD' && drive.files.get('propiD').trashed === true,
+      JSON.stringify({ joined, ...local }));
+    let told = false; for (let i = 0; i < 20 && !told; i++) { await sleep(250); told = /«7è B» torna a anar amb el fitxer compartit/.test(await d.locator('body').innerText()); }
+    expect('i en rep l\'avís', told);
+
+    // La tutora li treu l'accés: NO es crea una còpia privada en silenci
+    drive.files.delete('compD');
+    const createsBefore = drive.log.filter(x => x === 'CREATE').length;
+    await d.reload(); await d.locator('tbody tr').first().waitFor();
+    const stopped = await waitPhase(d, ['ERROR'], 15000);
+    expect('si perd l\'accés al fitxer compartit, s\'atura i ho diu (sense crear-ne un de nou)',
+      stopped && drive.log.filter(x => x === 'CREATE').length === createsBefore, await badge(d));
+    await d.close();
+    pcD.errors.length = 0;
   }
 
   // ===== Banc de rúbriques: A en desa una =====

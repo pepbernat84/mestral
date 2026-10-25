@@ -17,7 +17,15 @@
  *    aquests van a la paperera de Drive (recuperables 30 dies);
  *  - si el fitxer conegut ja no existeix, s'adopta el que hi hagi per a la classe
  *    abans de crear-ne un de nou.
- * Els fitxers compartits per un altre docent (co-tutoria) no es toquen mai.
+ *
+ * CO-TUTORIA (cas real, octubre de 2026): la classe era compartida amb una
+ * companya, i la unificació de duplicats (v1.26.1) va enviar a la paperera
+ * justament la còpia COMPARTIDA perquè tenia l'identificador «gran». La
+ * companya seguia desant-hi i la tutora no ho veia mai, i al revés. Ara:
+ *  - entre les còpies pròpies, guanya la que està compartida amb altres docents;
+ *  - una còpia compartida no s'envia mai a la paperera (només s'hi fusiona);
+ *  - si el co-tutor té una còpia pròpia de la classe i també veu el fitxer que li
+ *    van compartir, la seva feina s'afegeix al compartit i torna a fer servir aquest.
  *
  * La decisió és lògica pura (es pot provar sense Drive).
  */
@@ -32,14 +40,18 @@ export interface DuplicatePlan {
   canonicalId: string | undefined;
   /** Altres fitxers propis de la mateixa classe: es fusionen i van a la paperera. */
   extraIds: string[];
-  /** No es fa res (fitxer compartit per un altre docent, o sense llistat). */
+  /** Fitxers propis compartits amb altres docents: es fusionen però no s'esborren mai. */
+  mergeOnlyIds: string[];
+  /** No es fa res (sense llistat, o fitxer que encara no s'ha pogut llegir). */
   skip: boolean;
 }
+
+const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * @param currentId fitxer que la classe té apuntat (pot no existir ja)
  * @param files llistat de Drive (propis i compartits amb mi)
- * @param groupIdOf classe de cada fitxer propi (els que no s'han pogut llegir, absents)
+ * @param groupIdOf classe de cada fitxer (els que no s'han pogut llegir, absents)
  */
 export function planDuplicates(
   groupId: string,
@@ -47,23 +59,77 @@ export function planDuplicates(
   files: DriveFileInfo[],
   groupIdOf: Map<string, string>
 ): DuplicatePlan {
-  // Classe compartida per un altre docent: el fitxer bo és el seu, no es toca res
-  if (currentId && files.some(f => f.id === currentId && f.sharedWithMe)) {
-    return { canonicalId: currentId, extraIds: [], skip: true };
+  const ofClass = (f: DriveFileInfo) => f.name.startsWith(CLASS_FILE_PREFIX) && groupIdOf.get(f.id) === groupId;
+  const mineFiles = files.filter(f => !f.sharedWithMe && ofClass(f));
+  const mine = mineFiles.map(f => f.id).sort(byId);
+
+  // Classe compartida per un altre docent: el fitxer bo és el seu. Si aquest
+  // dispositiu n'havia fet una còpia pròpia, la seva feina s'hi afegeix.
+  const current = currentId ? files.find(f => f.id === currentId) : undefined;
+  if (current?.sharedWithMe) {
+    return { canonicalId: currentId, extraIds: mine, mergeOnlyIds: [], skip: false };
   }
   // El fitxer apuntat és nostre però encara no sabem de quina classe és (no s'ha
   // pogut llegir): de moment no es canvia res, per no deixar-lo enrere sense fusionar
-  if (currentId && files.some(f => f.id === currentId && !f.sharedWithMe) && !groupIdOf.has(currentId)) {
-    return { canonicalId: currentId, extraIds: [], skip: true };
+  if (current && !groupIdOf.has(current.id)) {
+    return { canonicalId: currentId, extraIds: [], mergeOnlyIds: [], skip: true };
   }
-  const mine = files
-    .filter(f => !f.sharedWithMe && f.name.startsWith(CLASS_FILE_PREFIX) && groupIdOf.get(f.id) === groupId)
-    .map(f => f.id)
-    .sort();
-  if (mine.length === 0) return { canonicalId: currentId, extraIds: [], skip: false };
-  // El primer per ordre d'identificador: tots els ordinadors trien el mateix
-  const canonicalId = mine[0];
-  return { canonicalId, extraIds: mine.slice(1), skip: false };
+  // Aquest dispositiu desava en una còpia pròpia però veu el fitxer que li van
+  // compartir: hi torna (abans cadascú treballava en el seu sense saber-ho)
+  const sharedToMe = files.filter(f => f.sharedWithMe && ofClass(f)).map(f => f.id).sort(byId);
+  if (sharedToMe.length > 0) {
+    return { canonicalId: sharedToMe[0], extraIds: mine, mergeOnlyIds: [], skip: false };
+  }
+  if (mine.length === 0) return { canonicalId: currentId, extraIds: [], mergeOnlyIds: [], skip: false };
+  // Guanya la còpia compartida amb altres docents (és la que ells veuen); si no
+  // n'hi ha cap, la primera per ordre d'identificador: tots els ordinadors trien el mateix
+  const sharedMine = mineFiles.filter(f => f.shared).map(f => f.id).sort(byId);
+  const canonicalId = sharedMine[0] ?? mine[0];
+  return {
+    canonicalId,
+    extraIds: mine.filter(id => id !== canonicalId && !sharedMine.includes(id)),
+    mergeOnlyIds: sharedMine.filter(id => id !== canonicalId),
+    skip: false,
+  };
+}
+
+/**
+ * Una còpia pròpia a la paperera que cal recuperar: la classe hi és, està
+ * compartida amb altres docents i no en queda cap altra de compartida fora de la
+ * paperera (una versió anterior de Mestral la hi va enviar en unificar duplicats).
+ */
+export function trashedSharedToRestore(
+  groupId: string,
+  files: DriveFileInfo[],
+  trashed: DriveFileInfo[],
+  groupIdOf: Map<string, string>
+): string | undefined {
+  const isOurs = (f: DriveFileInfo) => !f.sharedWithMe && f.name.startsWith(CLASS_FILE_PREFIX) && groupIdOf.get(f.id) === groupId;
+  if (files.some(f => isOurs(f) && f.shared)) return undefined;
+  return trashed.filter(f => isOurs(f) && f.shared).map(f => f.id).sort(byId)[0];
+}
+
+// ---------------------------------------------------------------- fitxers compartits amb mi
+
+const SHARED_KEY = 'mestral_shared_class_files_v1';
+
+/** Fitxers de classe que un altre docent ha compartit amb aquest (es recorden sempre). */
+export function readSharedFileIds(storage: KeyValueStorage | null = defaultStorage()): Set<string> {
+  try {
+    const list = JSON.parse(storage?.getItem(SHARED_KEY) || '[]');
+    return new Set(Array.isArray(list) ? list.filter((x: unknown) => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function rememberSharedFile(fileId: string, storage: KeyValueStorage | null = defaultStorage()): void {
+  const ids = readSharedFileIds(storage);
+  if (ids.has(fileId)) return;
+  ids.add(fileId);
+  try {
+    storage?.setItem(SHARED_KEY, JSON.stringify([...ids]));
+  } catch { /* sense emmagatzematge */ }
 }
 
 // ---------------------------------------------------------------- quina classe hi ha a cada fitxer

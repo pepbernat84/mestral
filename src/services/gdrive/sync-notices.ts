@@ -18,7 +18,11 @@ export type SyncNoticeKind =
   /** El fitxer apuntat ja no hi era: s'ha fet servir una altra còpia de la classe. */
   | 'FILE_ADOPTED'
   /** Hi havia diverses còpies de la classe: s'han unificat. */
-  | 'DUPLICATES_MERGED';
+  | 'DUPLICATES_MERGED'
+  /** La còpia compartida amb altres docents era a la paperera: s'ha recuperat. */
+  | 'SHARED_FILE_RESTORED'
+  /** Aquest dispositiu desava en una còpia pròpia d'una classe compartida: torna al fitxer compartit. */
+  | 'SHARED_FILE_REJOINED';
 
 export interface SyncNotice {
   kind: SyncNoticeKind;
@@ -55,6 +59,22 @@ export function describeSyncNotice(n: SyncNotice): { title: string; description:
           `sol fitxer. Les còpies sobrants són a la paperera de Google Drive (30 dies), per si de cas.`,
       };
     }
+    case 'SHARED_FILE_RESTORED':
+      return {
+        title: `S'ha recuperat el fitxer compartit de ${name}`,
+        description:
+          "Una versió anterior de Mestral, en unificar còpies duplicades, havia enviat a la paperera la còpia que compartiu " +
+          "amb altres docents. S'ha tret de la paperera i s'hi ha afegit la feina d'aquí: ara tots tornau a treballar " +
+          "sobre el mateix fitxer. Quan els altres docents obrin Mestral, hi veuran els teus canvis i tu els seus.",
+      };
+    case 'SHARED_FILE_REJOINED':
+      return {
+        title: `${name} torna a anar amb el fitxer compartit`,
+        description:
+          "Aquest dispositiu desava la classe en una còpia pròpia i no veia els canvis dels altres docents (ni ells els teus). " +
+          "S'hi ha afegit la teva feina i ara tots treballau sobre el mateix fitxer. La còpia pròpia és a la paperera de " +
+          "Google Drive (30 dies), per si de cas.",
+      };
   }
 }
 

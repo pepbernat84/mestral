@@ -18,6 +18,8 @@ export interface DriveFileInfo {
   name: string;
   modifiedTime: string;
   sharedWithMe: boolean;
+  /** Compartit amb algú (Drive `shared`): per a un fitxer propi, té co-tutors. */
+  shared?: boolean;
   owners: { displayName: string; emailAddress: string }[];
   size?: string;
 }
