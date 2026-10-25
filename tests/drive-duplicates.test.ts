@@ -53,12 +53,10 @@ check('classe compartida per un altre docent: es queda amb el seu fitxer i no en
 }
 {
   const trashed = [sharedOwn('comp'), file('vell')];
-  check('la còpia compartida que és a la paperera es recupera',
-    trashedSharedToRestore('g5', [file('17bul')], trashed, groups({ '17bul': 'g5', comp: 'g5', vell: 'g5' })) === 'comp');
-  check('...però no si ja n\'hi ha una de compartida fora de la paperera',
-    trashedSharedToRestore('g5', [sharedOwn('x')], trashed, groups({ x: 'g5', comp: 'g5' })) === undefined);
-  check('...ni si és d\'una altra classe o no està compartida',
-    trashedSharedToRestore('g5', [], trashed, groups({ comp: 'g6', vell: 'g5' })) === undefined);
+  check('les còpies compartides que són a la paperera es recuperen (encara que n\'hi hagi una altra de compartida)',
+    trashedSharedToRestore('g5', [...trashed, sharedOwn('comp2')], groups({ comp: 'g5', comp2: 'g5', vell: 'g5' })).join() === 'comp,comp2');
+  check('...però no les d\'una altra classe ni les que no estan compartides',
+    trashedSharedToRestore('g5', trashed, groups({ comp: 'g6', vell: 'g5' })).length === 0);
 }
 {
   const mem = new Map<string, string>();

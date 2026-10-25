@@ -94,19 +94,21 @@ export function planDuplicates(
 }
 
 /**
- * Una còpia pròpia a la paperera que cal recuperar: la classe hi és, està
- * compartida amb altres docents i no en queda cap altra de compartida fora de la
- * paperera (una versió anterior de Mestral la hi va enviar en unificar duplicats).
+ * Còpies pròpies de la classe a la paperera que cal recuperar: les compartides amb
+ * altres docents (una versió anterior de Mestral les hi va enviar en unificar
+ * duplicats, i els co-tutors hi continuen desant). Totes, encara que n'hi hagi una
+ * altra de compartida fora de la paperera: cas real, la tutora havia compartit la
+ * classe des de dos dispositius i cadascun tenia la seva còpia.
  */
 export function trashedSharedToRestore(
   groupId: string,
-  files: DriveFileInfo[],
   trashed: DriveFileInfo[],
   groupIdOf: Map<string, string>
-): string | undefined {
-  const isOurs = (f: DriveFileInfo) => !f.sharedWithMe && f.name.startsWith(CLASS_FILE_PREFIX) && groupIdOf.get(f.id) === groupId;
-  if (files.some(f => isOurs(f) && f.shared)) return undefined;
-  return trashed.filter(f => isOurs(f) && f.shared).map(f => f.id).sort(byId)[0];
+): string[] {
+  return trashed
+    .filter(f => !f.sharedWithMe && f.shared && f.name.startsWith(CLASS_FILE_PREFIX) && groupIdOf.get(f.id) === groupId)
+    .map(f => f.id)
+    .sort(byId);
 }
 
 // ---------------------------------------------------------------- fitxers compartits amb mi

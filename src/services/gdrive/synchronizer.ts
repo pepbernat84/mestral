@@ -384,6 +384,18 @@ export class SyncEngine {
     const latestGroup = (await nativeDb.get<Group>('groups', groupId)) ?? mergedGroup;
     await nativeDb.put('groups', { ...latestGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp }, SYNC_WRITE);
 
+    // 7b. Altres còpies compartides de la classe (un co-tutor hi pot estar desant):
+    //     reben el mateix resultat, perquè qui les faci servir vegi la feina de tots.
+    //     Si algú hi ha escrit mentrestant, no es trepitja: es fusionarà la propera vegada.
+    for (const other of classFiles.mergeOnly) {
+      try {
+        if ((await GoogleDriveClient.getFileVersion(other.id)) !== other.version) continue;
+        await GoogleDriveClient.writeJsonFile(fileName, finalPayload, appFolderId, other.id);
+      } catch (err) {
+        console.warn('[SyncEngine] No s\'ha pogut actualitzar una altra còpia compartida:', (err as Error)?.message);
+      }
+    }
+
     notices.forEach(emitSyncNotice);
 
     // 9. Els duplicats ja són dins el fitxer bo: a la paperera de Drive (30 dies).
@@ -433,8 +445,8 @@ async function resolveClassFiles(
   canonicalId: string | undefined;
   /** Es fusionen i van a la paperera. */
   extras: { id: string; payload: SyncPayload }[];
-  /** Es fusionen però es queden (compartides amb altres docents). */
-  mergeOnly: { id: string; payload: SyncPayload }[];
+  /** Es fusionen però es queden (compartides amb altres docents) i reben el resultat. */
+  mergeOnly: { id: string; payload: SyncPayload; version: string | null }[];
   /** S'ha tret de la paperera la còpia compartida de la classe. */
   restored: boolean;
   /** Aquest dispositiu torna al fitxer que li van compartir. */
@@ -473,12 +485,11 @@ async function resolveClassFiles(
     try {
       const trashed = (await GoogleDriveClient.listTrashedClassFiles(appFolderId)).filter(f => f.shared);
       for (const f of trashed) await learnGroup(f);
-      const toRestore = trashedSharedToRestore(groupId, files, trashed, new Map(Object.entries(cache)));
-      if (toRestore) {
-        await GoogleDriveClient.restoreFile(toRestore);
-        files = [...files, trashed.find(f => f.id === toRestore)!];
+      for (const id of trashedSharedToRestore(groupId, trashed, new Map(Object.entries(cache)))) {
+        await GoogleDriveClient.restoreFile(id);
+        files = [...files, trashed.find(f => f.id === id)!];
         restored = true;
-        console.info(`[SyncEngine] Fitxer compartit de la classe recuperat de la paperera (${toRestore}).`);
+        console.info(`[SyncEngine] Fitxer compartit de la classe recuperat de la paperera (${id}).`);
       }
     } catch (err) {
       console.warn('[SyncEngine] No s\'ha pogut revisar la paperera de Drive:', (err as Error)?.message);
@@ -489,12 +500,13 @@ async function resolveClassFiles(
   const plan = planDuplicates(groupId, currentId, files, new Map(Object.entries(cache)));
   if (plan.skip) return unchanged;
   const readAll = async (ids: string[]) => {
-    const out: { id: string; payload: SyncPayload }[] = [];
+    const out: { id: string; payload: SyncPayload; version: string | null }[] = [];
     for (const id of ids) {
       try {
+        const version = await GoogleDriveClient.getFileVersion(id);
         const validation = validateSyncPayload(await GoogleDriveClient.readJsonFile<unknown>(id));
         if (validation.success && validation.data.groupId === groupId) {
-          out.push({ id, payload: validation.data as unknown as SyncPayload });
+          out.push({ id, payload: validation.data as unknown as SyncPayload, version });
         }
       } catch { /* no es pot llegir: no es fusiona ni s'esborra */ }
     }

@@ -271,6 +271,26 @@ const setGrade = async (page, row, value) => {
       JSON.stringify({ restored, ...local, trashedOld: drive.files.get(currentId).trashed }));
     let told = false; for (let i = 0; i < 20 && !told; i++) { await sleep(250); told = /S'ha recuperat el fitxer compartit de «5è A»/.test(await a.locator('body').innerText()); }
     expect('i la tutora en rep l\'avís', told);
+
+    // La tutora havia compartit la classe des de dos dispositius: una còpia compartida
+    // fora de la paperera i una altra a dins, amb feina de la co-tutora (cas real)
+    const c2 = JSON.parse(comp.content);
+    c2.entities.activities.push({ ...A[0], id: 'a-cotutora-2', code: 'A15', title: 'Més feina de la co-tutora', updatedAt: new Date().toISOString() });
+    drive.files.set('zzz2', { name: comp.name, content: JSON.stringify(c2), version: 1, modifiedTime: new Date().toISOString(), shared: true, trashed: true });
+    const restoresBefore = drive.log.filter(x => x === 'RESTORE').length;
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let again = false; for (let i = 0; i < 60 && !again; i++) { await sleep(250); again = drive.log.filter(x => x === 'RESTORE').length > restoresBefore; }
+    let both = false; for (let i = 0; i < 60 && !both; i++) { await sleep(250); both = drive.files.get('zzz2').content.includes('"id": "a-cotutora"') && drive.files.get('zzcompartit').content.includes('a-cotutora-2'); }
+    await waitPhase(a, ['IDLE'], 15000);
+    const local2 = await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+      const g = await new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result); });
+      return { cotutora2: all.some(x => x.id === 'a-cotutora-2' && !x.isDeleted), driveFileId: g.driveFileId };
+    });
+    expect('amb dues còpies compartides, es recupera la de la paperera i totes dues queden iguals',
+      again && both && local2.cotutora2 && local2.driveFileId === 'zzcompartit' && !drive.files.get('zzz2').trashed && !drive.files.get('zzcompartit').trashed,
+      JSON.stringify({ again, both, ...local2 }));
   }
 
   // ===== Co-tutoria: l'ordinador de la co-tutora desava en una còpia pròpia =====
