@@ -34,11 +34,25 @@ import type { DriveFileInfo } from '../../types/sync';
 import type { KeyValueStorage } from './pending-sync';
 
 export const CLASS_FILE_PREFIX = 'Notes_';
+/**
+ * Còpies ja fusionades: Mestral no esborra mai cap fitxer (ni a la paperera); les
+ * reanomena «Fusionada_<data>_Notes_…» i les deixa on són, per si de cas.
+ */
+export const MERGED_FILE_PREFIX = 'Fusionada_';
+
+export function mergedFileName(original: string, day: string): string {
+  return original.startsWith(MERGED_FILE_PREFIX) ? original : `${MERGED_FILE_PREFIX}${day}_${original}`;
+}
+
+/** Fitxer de classe de Mestral (en ús o ja fusionat). */
+export function isClassFileName(name: string): boolean {
+  return name.startsWith(CLASS_FILE_PREFIX) || name.startsWith(MERGED_FILE_PREFIX);
+}
 
 export interface DuplicatePlan {
   /** Fitxer amb què s'ha de sincronitzar (undefined: no n'hi ha cap; se'n crearà un). */
   canonicalId: string | undefined;
-  /** Altres fitxers propis de la mateixa classe: es fusionen i van a la paperera. */
+  /** Altres fitxers propis de la mateixa classe: es fusionen i es marquen com a fusionats. */
   extraIds: string[];
   /** Fitxers propis compartits amb altres docents: es fusionen però no s'esborren mai. */
   mergeOnlyIds: string[];
@@ -54,6 +68,26 @@ const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * @param groupIdOf classe de cada fitxer (els que no s'han pogut llegir, absents)
  */
 export function planDuplicates(
+  groupId: string,
+  currentId: string | undefined,
+  files: DriveFileInfo[],
+  groupIdOf: Map<string, string>
+): DuplicatePlan {
+  const plan = planCore(groupId, currentId, files, groupIdOf);
+  // Aquest dispositiu encara apunta a una còpia que un altre ja va fusionar: torna
+  // al fitxer bo, i el que hi hagi desat mentrestant s'hi afegeix
+  const current = currentId ? files.find(f => f.id === currentId) : undefined;
+  if (
+    !plan.skip && current && !current.sharedWithMe && current.name.startsWith(MERGED_FILE_PREFIX)
+    && groupIdOf.get(current.id) === groupId && plan.canonicalId && plan.canonicalId !== current.id
+    && !plan.extraIds.includes(current.id)
+  ) {
+    return { ...plan, extraIds: [...plan.extraIds, current.id] };
+  }
+  return plan;
+}
+
+function planCore(
   groupId: string,
   currentId: string | undefined,
   files: DriveFileInfo[],

@@ -14,6 +14,7 @@ import { Group, Student, Activity, Grade } from './types/models';
 import { GoogleAuthService, GoogleUserInfo } from './services/gdrive/auth';
 import { usesAppSignIn } from './services/gdrive/native-auth';
 import { SYNC_NOTICE_EVENT, SyncNotice, describeSyncNotice } from './services/gdrive/sync-notices';
+import { ensureDailySnapshotsForAll } from './services/safety/class-snapshots';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { BackupService } from './services/backup/backup-service';
 import { ToastProvider, useToast } from './components/common/Toast';
@@ -271,7 +272,7 @@ const AppInner: React.FC = () => {
       if (!notice) return;
       const { title, description } = describeSyncNotice(notice);
       toast({
-        variant: notice.kind === 'FILE_RECREATED' ? 'warning' : 'info',
+        variant: notice.kind === 'FILE_RECREATED' || notice.kind === 'COTUTOR_SILENT' ? 'warning' : 'info',
         title,
         description,
         durationMs: 10 * 60_000,
@@ -281,6 +282,15 @@ const AppInner: React.FC = () => {
     window.addEventListener(SYNC_NOTICE_EVENT, onNotice);
     return () => window.removeEventListener(SYNC_NOTICE_EVENT, onNotice);
   }, [toast]);
+
+  // Còpia diària de cada classe dins Mestral (services/safety): en obrir i, si es
+  // queda obert, cada hora (així també hi ha la del dia següent)
+  useEffect(() => {
+    const run = () => { void ensureDailySnapshotsForAll().catch(err => console.warn('[Còpies]', err)); };
+    const first = window.setTimeout(run, 4000);
+    const hourly = window.setInterval(run, 60 * 60_000);
+    return () => { window.clearTimeout(first); window.clearInterval(hourly); };
+  }, []);
 
   useEffect(() => {
     GoogleAuthService.initGoogleClient().catch(err => {

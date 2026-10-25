@@ -4,6 +4,7 @@
  */
 
 import { Group, Student, Activity, Grade } from './models';
+import type { DeviceMap } from '../services/gdrive/device-presence';
 
 export type SyncStatus = 'IDLE' | 'PENDING' | 'SYNCING' | 'OFFLINE' | 'ERROR' | 'SUCCESS' | 'CONFLICT';
 
@@ -36,6 +37,10 @@ export interface SyncPayload {
   lastSyncedAt: string; // ISO timestamp
   syncedBy: string; // Teacher Email
   deviceOrigin: string; // Device client UUID
+  /** Qui hi desa i des de quin dispositiu (vegeu gdrive/device-presence.ts). */
+  devices?: DeviceMap;
+  /** Des de quan el fitxer registra `devices`. */
+  devicesSince?: string;
   entities: {
     group: Group;
     students: Student[];

@@ -16,10 +16,14 @@ import { dedupeGradesByCell } from './grade-dedupe';
 import { validateSyncPayload } from '../backup/backup-schema';
 import { normalizeActivityRubric } from '../rubrics/rubric-normalize';
 import {
-  CLASS_FILE_PREFIX, groupIdOfPayload, planDuplicates, readFileGroups, readSharedFileIds, rememberSharedFile,
-  trashedSharedToRestore, writeFileGroups,
+  groupIdOfPayload, isClassFileName, mergedFileName, planDuplicates, readFileGroups, readSharedFileIds,
+  rememberSharedFile, trashedSharedToRestore, writeFileGroups,
 } from './drive-duplicates';
 import { SyncNotice, emitSyncNotice } from './sync-notices';
+import { ensureBeforeSyncSnapshot, ensureDailySnapshot } from '../safety/class-snapshots';
+import { localDay } from '../safety/snapshot-plan';
+import { DeviceMap, getDeviceId, mergePresence, silentCotutors, thisDeviceLabel } from './device-presence';
+import { APP_VERSION } from '../../version';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
 function formatGradeValue(value: GradeValue | null | undefined): string {
@@ -133,6 +137,8 @@ export class SyncEngine {
     let mergedActivitiesResult!: MergeOutcome<Activity>;
     let mergedGradesResult!: MergeOutcome<Grade>;
     let mergedGroup: Group = { ...localGroup };
+    /** Registre de qui hi desa (device-presence.ts) de cada còpia que es fusiona. */
+    let presenceMaps: { devices?: DeviceMap; since?: string }[] = [];
 
     // 3-4. Baixar, fusionar i comprovar que ningú no ha escrit mentrestant.
     //
@@ -183,6 +189,7 @@ export class SyncEngine {
         // el motor de fusió ja tracta aquests casos com les còpies restaurades.
         remotePayload = validation.data as unknown as SyncPayload;
       }
+      presenceMaps = [remotePayload, ...duplicateFiles.map(d => d.payload)].map(p => ({ devices: p?.devices, since: p?.devicesSince }));
 
       // Fitxers duplicats de la mateixa classe: el seu contingut s'hi afegeix com si
       // fos del fitxer bo (guanya la versió més recent de cada element)
@@ -322,6 +329,18 @@ export class SyncEngine {
       );
     }
 
+    // 4d. Abans d'escriure-hi canvis que vénen d'un altre dispositiu o docent, una
+    //     còpia de la classe tal com és (snapshot-plan.ts): si la fusió s'equivoca,
+    //     es pot tornar enrere. Una fallada aquí no atura la sincronització.
+    if (totalAppliedRemote > 0 || duplicateGrades.length > 0) {
+      try {
+        await ensureDailySnapshot(groupId);
+        await ensureBeforeSyncSnapshot(groupId);
+      } catch (err) {
+        console.warn('[SyncEngine] No s\'ha pogut fer la còpia abans de sincronitzar:', (err as Error)?.message);
+      }
+    }
+
     // 5. Update Local Database with Merged State.
     //    En local sí que hi tornam a posar la foto de cada alumne.
     //    `lastSyncedAt` encara NO s'avança: només quan la pujada hagi anat bé.
@@ -355,6 +374,15 @@ export class SyncEngine {
     }
 
     // 6. Build the updated SyncPayload to push back to Google Drive
+    const now = new Date(syncTimestamp);
+    const devices = mergePresence(presenceMaps.map(p => p.devices), getDeviceId(), {
+      email: userEmail,
+      name: user?.name || undefined,
+      label: thisDeviceLabel(),
+      lastSyncedAt: syncTimestamp,
+      appVersion: APP_VERSION,
+    }, now);
+    const devicesSince = presenceMaps.map(p => p.since).filter((x): x is string => !!x).sort()[0] ?? syncTimestamp;
     const finalPayload: SyncPayload = {
       version: 1,
       groupId: mergedGroup.id,
@@ -363,6 +391,8 @@ export class SyncEngine {
       lastSyncedAt: syncTimestamp,
       syncedBy: userEmail,
       deviceOrigin: DEVICE_ID,
+      devices,
+      devicesSince,
       entities: {
         group: mergedGroup,
         students: mergedStudentsResult.merged, // sense fotos: mai pugen a Drive
@@ -397,22 +427,22 @@ export class SyncEngine {
     }
 
     notices.forEach(emitSyncNotice);
+    // Docents amb accés que fa dies que no hi desen (no atura res: va a part)
+    void warnSilentCotutors(groupId, latestGroup.name, uploadedFileId, devices, devicesSince, userEmail);
 
-    // 9. Els duplicats ja són dins el fitxer bo: a la paperera de Drive (30 dies).
-    //    Els compartits amb altres docents no: ells encara hi poden estar desant.
-    if (classFiles.extras.length > 0) {
-      const cache = readFileGroups();
-      for (const extra of classFiles.extras) {
-        try {
-          await GoogleDriveClient.trashFile(extra.id);
-          delete cache[extra.id];
-          console.info(`[SyncEngine] Fitxer duplicat de «${latestGroup.name}» fusionat i enviat a la paperera (${extra.id}).`);
-        } catch (err) {
-          // Es tornarà a fusionar la propera vegada (és idempotent)
-          console.warn('[SyncEngine] No s\'ha pogut enviar el duplicat a la paperera:', (err as Error)?.message);
-        }
+    // 9. Els duplicats ja són dins el fitxer bo. No s'esborren (ni a la paperera):
+    //    es reanomenen «Fusionada_…» i es queden a la carpeta, per si de cas.
+    //    Els compartits amb altres docents ni això: ells encara hi poden estar desant.
+    for (const extra of classFiles.extras) {
+      const newName = mergedFileName(extra.name, localDay(new Date()));
+      if (newName === extra.name) continue;
+      try {
+        await GoogleDriveClient.renameFile(extra.id, newName);
+        console.info(`[SyncEngine] Còpia duplicada de «${latestGroup.name}» fusionada i reanomenada (${extra.id}).`);
+      } catch (err) {
+        // Es tornarà a fusionar la propera vegada (és idempotent)
+        console.warn('[SyncEngine] No s\'ha pogut reanomenar la còpia fusionada:', (err as Error)?.message);
       }
-      writeFileGroups(cache);
     }
 
     return {
@@ -437,16 +467,46 @@ export class SyncEngine {
  */
 const trashCheckedGroups = new Set<string>();
 
+const COTUTOR_CHECK_KEY = 'mestral_cotutor_check_v1';
+const COTUTOR_CHECK_EVERY_MS = 3 * 24 * 60 * 60_000;
+
+/**
+ * Avís si un docent amb accés a la classe fa dies que no hi desa (device-presence.ts).
+ * Com a màxim cada 3 dies per classe: consulta els permisos del fitxer a Drive.
+ */
+async function warnSilentCotutors(
+  groupId: string,
+  groupName: string,
+  fileId: string,
+  devices: DeviceMap,
+  devicesSince: string,
+  myEmail: string
+): Promise<void> {
+  try {
+    const checks: Record<string, number> = JSON.parse(localStorage.getItem(COTUTOR_CHECK_KEY) || '{}');
+    if (Date.now() - (checks[groupId] ?? 0) < COTUTOR_CHECK_EVERY_MS) return;
+    checks[groupId] = Date.now();
+    localStorage.setItem(COTUTOR_CHECK_KEY, JSON.stringify(checks));
+    const permissions = await GoogleDriveClient.listFilePermissions(fileId);
+    const silent = silentCotutors(permissions, devices, devicesSince, myEmail, new Date());
+    if (silent.length > 0) {
+      emitSyncNotice({ kind: 'COTUTOR_SILENT', groupId, groupName, people: silent.map(p => p.name || p.email) });
+    }
+  } catch (err) {
+    console.warn('[SyncEngine] No s\'ha pogut comprovar els co-tutors:', (err as Error)?.message);
+  }
+}
+
 async function resolveClassFiles(
   appFolderId: string,
   groupId: string,
   currentId: string | undefined
 ): Promise<{
   canonicalId: string | undefined;
-  /** Es fusionen i van a la paperera. */
-  extras: { id: string; payload: SyncPayload }[];
+  /** Es fusionen i es reanomenen «Fusionada_…». */
+  extras: { id: string; name: string; payload: SyncPayload }[];
   /** Es fusionen però es queden (compartides amb altres docents) i reben el resultat. */
-  mergeOnly: { id: string; payload: SyncPayload; version: string | null }[];
+  mergeOnly: { id: string; name: string; payload: SyncPayload; version: string | null }[];
   /** S'ha tret de la paperera la còpia compartida de la classe. */
   restored: boolean;
   /** Aquest dispositiu torna al fitxer que li van compartir. */
@@ -463,7 +523,7 @@ async function resolveClassFiles(
   const known = readFileGroups();
   const cache: Record<string, string> = {};
   const learnGroup = async (f: DriveFileInfo) => {
-    if (!f.name.startsWith(CLASS_FILE_PREFIX)) return;
+    if (!isClassFileName(f.name)) return;
     if (known[f.id]) {
       cache[f.id] = known[f.id];
       return;
@@ -500,13 +560,13 @@ async function resolveClassFiles(
   const plan = planDuplicates(groupId, currentId, files, new Map(Object.entries(cache)));
   if (plan.skip) return unchanged;
   const readAll = async (ids: string[]) => {
-    const out: { id: string; payload: SyncPayload; version: string | null }[] = [];
+    const out: { id: string; name: string; payload: SyncPayload; version: string | null }[] = [];
     for (const id of ids) {
       try {
         const version = await GoogleDriveClient.getFileVersion(id);
         const validation = validateSyncPayload(await GoogleDriveClient.readJsonFile<unknown>(id));
         if (validation.success && validation.data.groupId === groupId) {
-          out.push({ id, payload: validation.data as unknown as SyncPayload, version });
+          out.push({ id, name: files.find(f => f.id === id)?.name ?? '', payload: validation.data as unknown as SyncPayload, version });
         }
       } catch { /* no es pot llegir: no es fusiona ni s'esborra */ }
     }

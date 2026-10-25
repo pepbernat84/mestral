@@ -93,6 +93,35 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [ ] Repassar la política de privadesa i les condicions (`public/privacitat.html`,
       `public/condicions.html`) per si vols canviar-hi res.
 
+## Blindar el desat i la sincronització
+
+Principis: Mestral no esborra mai res pel seu compte; cada classe té un sol fitxer i se sap
+quin és; «Tot desat» només surt quan és veritat; qualsevol desajust es mostra al docent.
+
+**Fase 1 (fet, v1.27.0):** còpies diàries de cada classe dins Mestral (30 dies) i abans de
+rebre canvis d'un altre dispositiu, amb «Recuperar»; les còpies fusionades es reanomenen
+«Fusionada_…» en lloc d'anar a la paperera; registre de qui desa a cada fitxer i avís si un
+co-tutor amb accés fa 10 dies que no hi desa; panell «Seguretat i sincronització» a la
+configuració de la classe, amb «Copiar l'estat» (sense dades d'alumnes).
+
+- [ ] **Fase 2 · un sol fitxer per classe, comprovat**
+  - Marcar cada fitxer de Drive amb l'identificador de la classe (`appProperties`) i
+    trobar-ne les còpies per aquí, sense llegir-les ni dependre del nom.
+  - No crear mai un segon fitxer d'una classe que ja s'ha sincronitzat: si el fitxer no
+    apareix, aturar i preguntar al docent (avui, si és seu, se'n crea un de nou i s'avisa).
+  - Després de pujar, tornar a llegir el fitxer i comprovar-hi el que s'ha escrit.
+  - Recuperar versions anteriors des de l'historial de revisions de Drive.
+  - Unificar també els fitxers de dos dispositius de la mateixa persona que no es veuen.
+- [ ] **Fase 3 · proves molt més dures**
+  - Prova automàtica amb tres «ordinadors» i dos docents que fa centenars d'operacions a
+    l'atzar (talls de xarxa, sessió caducada, fitxers esborrats) i comprova que tots acaben
+    veient el mateix i que no es perd cap nota.
+  - Prova real amb dos comptes de Google, obligatòria abans de publicar canvis de
+    sincronització.
+  - Canvis de sincronització primer a un dispositiu de prova una setmana.
+- [ ] Les versions 1.26.x i anteriors no saben que una còpia «Fusionada_…» ja no és la bona:
+      si algun dispositiu no s'actualitza, hi continuaria desant. Comprovar-ho al panell.
+
 ## Exportar les notes al GestIB (en espera del servei tècnic)
 
 - [ ] **Preguntar al servei tècnic del GestIB** com s'activa el botó d'importar notes (no tothom

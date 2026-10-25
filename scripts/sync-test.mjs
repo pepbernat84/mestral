@@ -62,6 +62,8 @@ async function driveHandler(route, view = {}) {
     const f = drive.files.get(m[1]); const t = JSON.parse(req.postData() || '{}').trashed;
     if (f && t === true) { f.trashed = true; drive.log.push('TRASH'); }
     if (f && t === false) { f.trashed = false; drive.log.push('RESTORE'); }
+    const newName = JSON.parse(req.postData() || '{}').name;
+    if (f && newName) { f.name = newName; drive.log.push('RENAME'); }
     return json(route, { id: m[1] });
   }
   m = p.match(/^\/upload\/drive\/v3\/files\/([^/]+)$/);
@@ -144,6 +146,11 @@ const setGrade = async (page, row, value) => {
   await waitPhase(a, ['IDLE'], 20000);
   expect('la primera sincronització crea el fitxer a Drive', drive.log.includes('CREATE') && gradeInDrive('s1') === 5, drive.log.join(','));
   expect('el botó diu «Tot desat»', (await badge(a)).startsWith('IDLE «Tot desat'), await badge(a));
+  {
+    const devices = Object.values(JSON.parse([...drive.files.values()][0].content).devices || {});
+    expect('el fitxer de Drive registra qui hi desa i des de quin dispositiu',
+      devices.length === 1 && devices[0].email === 'mestra@prova.cat' && /^Web/.test(devices[0].label) && !!devices[0].appVersion, JSON.stringify(devices));
+  }
 
   // ===== Tancar just després de posar una nota (xarxa lenta) =====
   drive.patchDelay = 4000;
@@ -220,7 +227,7 @@ const setGrade = async (page, row, value) => {
     content.entities.activities.push({ ...A[0], id: 'a-dup', code: 'A9', title: 'Activitat del duplicat', updatedAt: new Date().toISOString() });
     drive.files.set('fitxer0', { name: original.name, content: JSON.stringify(content), version: 1, modifiedTime: new Date().toISOString() });
     await a.reload(); await a.locator('tbody tr').first().waitFor();
-    let merged = false; for (let i = 0; i < 60 && !merged; i++) { await sleep(250); merged = drive.log.includes('TRASH'); }
+    let merged = false; for (let i = 0; i < 60 && !merged; i++) { await sleep(250); merged = drive.log.includes('RENAME'); }
     await waitPhase(a, ['IDLE'], 15000);
     const local = await a.evaluate(async () => {
       const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
@@ -229,8 +236,9 @@ const setGrade = async (page, row, value) => {
       return { dup: all.some(x => x.id === 'a-dup' && !x.isDeleted), driveFileId: g.driveFileId };
     });
     const kept = drive.files.get('fitxer0');
-    expect('dos fitxers de la mateixa classe: es fusionen en un (el mateix per a tothom)',
-      merged && local.dup && local.driveFileId === 'fitxer0' && drive.files.get(fileId).trashed === true
+    expect('dos fitxers de la mateixa classe: es fusionen en un (el mateix per a tothom) i l\'altre no s\'esborra',
+      merged && local.dup && local.driveFileId === 'fitxer0' && !drive.files.get(fileId).trashed && drive.files.get(fileId).name.startsWith('Fusionada_')
+      && !drive.log.includes('TRASH')
       && kept.content.includes('Activitat del duplicat') && kept.content.includes('"id": "a2"'),
       JSON.stringify({ merged, ...local }));
     const toastText = await a.locator('body').innerText();
@@ -266,9 +274,9 @@ const setGrade = async (page, row, value) => {
     });
     const comp = drive.files.get('zzcompartit');
     expect('la còpia compartida que era a la paperera es recupera i torna a ser la de la classe',
-      restored && !comp.trashed && local.cotutora && local.driveFileId === 'zzcompartit' && drive.files.get(currentId).trashed === true
+      restored && !comp.trashed && local.cotutora && local.driveFileId === 'zzcompartit' && drive.files.get(currentId).name.startsWith('Fusionada_')
       && comp.content.includes('"id": "a2"'),
-      JSON.stringify({ restored, ...local, trashedOld: drive.files.get(currentId).trashed }));
+      JSON.stringify({ restored, ...local, oldName: drive.files.get(currentId).name }));
     let told = false; for (let i = 0; i < 20 && !told; i++) { await sleep(250); told = /S'ha recuperat el fitxer compartit de «5è A»/.test(await a.locator('body').innerText()); }
     expect('i la tutora en rep l\'avís', told);
 
@@ -314,7 +322,7 @@ const setGrade = async (page, row, value) => {
       return { tutora: all.some(x => x.id === 'act-tutora'), driveFileId: g.driveFileId };
     });
     expect('la co-tutora torna al fitxer compartit: hi afegeix la seva feina i veu la de la tutora',
-      joined && local.tutora && local.driveFileId === 'compD' && drive.files.get('propiD').trashed === true,
+      joined && local.tutora && local.driveFileId === 'compD' && drive.files.get('propiD').name.startsWith('Fusionada_') && !drive.files.get('propiD').trashed,
       JSON.stringify({ joined, ...local }));
     let told = false; for (let i = 0; i < 20 && !told; i++) { await sleep(250); told = /«7è B» torna a anar amb el fitxer compartit/.test(await d.locator('body').innerText()); }
     expect('i en rep l\'avís', told);
@@ -328,6 +336,41 @@ const setGrade = async (page, row, value) => {
       stopped && drive.log.filter(x => x === 'CREATE').length === createsBefore, await badge(d));
     await d.close();
     pcD.errors.length = 0;
+  }
+
+  // ===== Còpies de la classe: fer-ne una, canviar una nota i recuperar-la =====
+  {
+    const fileOfA = async () => drive.files.get(await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      return new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result.driveFileId); });
+    }));
+    const scoreInDrive = async sid => JSON.parse((await fileOfA()).content).entities.grades.find(x => x.studentId === sid && !x.isDeleted)?.value?.score;
+    const before = await localGrade(a, 's1');
+    const openPanel = async () => {
+      await a.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
+      await a.getByRole('button', { name: /Seguretat i sincronització/ }).click();
+      await a.getByTestId('class-safety').waitFor();
+    };
+    await openPanel();
+    await a.getByRole('button', { name: 'Fer-ne una ara' }).click();
+    await a.getByTestId('class-snapshots').locator('li', { hasText: 'Feta a mà' }).first().waitFor();
+    const panelText = await a.getByTestId('class-safety').innerText();
+    expect('el panell mostra l\'estat de la sincronització i les còpies de la classe',
+      /Tot correcte|Dispositius que hi desen/.test(panelText) && /Còpia del dia|Feta a mà/.test(panelText), panelText.slice(0, 300));
+    await a.keyboard.press('Escape'); await sleep(200); await a.keyboard.press('Escape'); await sleep(300);
+
+    const changed = before === 2 ? 3 : 2;
+    await setGrade(a, 0, changed);
+    let up = false; for (let i = 0; i < 60 && !up; i++) { await sleep(250); up = (await scoreInDrive('s1')) === changed; }
+    await openPanel();
+    await a.getByTestId('class-snapshots').locator('li', { hasText: 'Feta a mà' }).first().getByRole('button', { name: 'Recuperar' }).click();
+    await a.getByRole('button', { name: 'Recuperar aquesta còpia' }).click();
+    let back = false; for (let i = 0; i < 60 && !back; i++) { await sleep(250); back = (await localGrade(a, 's1')) === before; }
+    let backInDrive = false; for (let i = 0; i < 60 && !backInDrive; i++) { await sleep(250); backInDrive = (await scoreInDrive('s1')) === before; }
+    const kinds = await a.getByTestId('class-snapshots').innerText();
+    expect('recuperar una còpia torna la nota al valor d\'abans, també a Drive, i deixa una còpia de com era',
+      up && back && backInDrive && /Abans de recuperar una còpia/.test(kinds), JSON.stringify({ before, changed, up, back, backInDrive }));
+    await a.keyboard.press('Escape'); await sleep(200); await a.keyboard.press('Escape'); await sleep(300);
   }
 
   // ===== Banc de rúbriques: A en desa una =====

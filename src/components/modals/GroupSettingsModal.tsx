@@ -9,6 +9,8 @@ import { isInArea } from '../../services/calculations/activity-areas';
 import { v4 as uuidv4 } from 'uuid';
 
 import { ColumnColorPicker } from '../common/ColumnColorPicker';
+import { ClassSafetyModal } from '../sync/ClassSafetyModal';
+import { Shield } from '../icons/Icons';
 interface GroupSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -40,6 +42,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const [sortBy, setSortBy] = useState<'SURNAME' | 'NAME'>('SURNAME');
   const [averageColor, setAverageColor] = useState<string | undefined>(undefined);
   const [showGlobalAvg, setShowGlobalAvg] = useState(true);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   useEffect(() => {
     if (isOpen && group) {
@@ -249,7 +252,20 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
         {/* Content (Scrollable) */}
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
-          
+
+          {/* Còpies automàtiques i estat de la sincronització (components/sync/ClassSafetyModal) */}
+          <button
+            type="button"
+            onClick={() => setSafetyOpen(true)}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-left transition cursor-pointer"
+          >
+            <Shield className="w-5 h-5 text-sky-700 shrink-0" />
+            <span className="flex-1">
+              <span className="block text-sm font-bold text-sky-900">Seguretat i sincronització</span>
+              <span className="block text-xs text-sky-800">Còpies automàtiques de la classe (recuperar com estava un altre dia) i estat de la còpia a Drive.</span>
+            </span>
+          </button>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">Nom de la classe *</label>
@@ -584,6 +600,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           </button>
         </div>
       </div>
+      {safetyOpen && <ClassSafetyModal groupId={group.id} groupName={group.name} onClose={() => setSafetyOpen(false)} />}
     </ModalOverlay>
   );
 };

@@ -137,24 +137,49 @@ export class GoogleDriveClient {
   }
 
   /**
-   * Envia un fitxer a la paperera de Drive (es pot recuperar durant 30 dies).
-   * Només els fitxers creats per Mestral (permís drive.file).
+   * Canvia el nom d'un fitxer. Mestral no esborra mai cap fitxer de classe (ni a la
+   * paperera): les còpies ja fusionades es reanomenen i es queden on són.
    */
-  public static async trashFile(fileId: string): Promise<void> {
+  public static async renameFile(fileId: string, name: string): Promise<void> {
     const token = await GoogleAuthService.getAccessToken();
     if (!token) throw new Error('Not authenticated with Google Drive.');
-    if (token.startsWith('mock_')) {
-      localStorage.removeItem(`mock_drive_${fileId}`);
-      return;
-    }
+    if (token.startsWith('mock_')) return;
     const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
       method: 'PATCH',
       headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trashed: true }),
+      body: JSON.stringify({ name }),
     });
-    if (!res.ok && res.status !== 404) {
-      throw new Error(`No s'ha pogut enviar el fitxer a la paperera: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+      throw new Error(`No s'ha pogut canviar el nom del fitxer: ${res.status} ${res.statusText}`);
     }
+  }
+
+  /** Dades d'un fitxer per al panell d'estat de la sincronització. Null si no s'hi pot accedir. */
+  public static async getFileDetails(fileId: string): Promise<{
+    name: string;
+    modifiedTime: string;
+    trashed: boolean;
+    shared: boolean;
+    owners: { displayName: string; emailAddress: string }[];
+    lastModifyingUser?: { displayName?: string; emailAddress?: string };
+  } | null> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) return null;
+    if (token.startsWith('mock_')) return null;
+    const fields = 'name,modifiedTime,trashed,shared,owners(displayName,emailAddress),lastModifyingUser(displayName,emailAddress)';
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${encodeURIComponent(fields)}`, {
+      headers: this.getHeaders(token),
+    });
+    if (!res.ok) return null;
+    const f = await res.json();
+    return {
+      name: f.name,
+      modifiedTime: f.modifiedTime,
+      trashed: f.trashed === true,
+      shared: f.shared === true,
+      owners: f.owners || [],
+      lastModifyingUser: f.lastModifyingUser,
+    };
   }
 
   /** Fitxers de classe propis que són a la paperera de Drive (dins la carpeta de Mestral). */

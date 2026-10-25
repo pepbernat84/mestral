@@ -401,6 +401,15 @@ export function useNativeLiveQuery<T>(
  */
 export async function purgeAllLocalData(): Promise<void> {
   await nativeDb.clearAllStores();
+  // Les còpies automàtiques de les classes (services/safety/class-snapshots.ts)
+  await new Promise<void>(resolve => {
+    try {
+      const req = indexedDB.deleteDatabase('Mestral_Copies');
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
   sessionStorage.clear();
   try { localStorage.clear(); } catch { /* noop */ }
 }

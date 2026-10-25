@@ -22,7 +22,9 @@ export type SyncNoticeKind =
   /** La còpia compartida amb altres docents era a la paperera: s'ha recuperat. */
   | 'SHARED_FILE_RESTORED'
   /** Aquest dispositiu desava en una còpia pròpia d'una classe compartida: torna al fitxer compartit. */
-  | 'SHARED_FILE_REJOINED';
+  | 'SHARED_FILE_REJOINED'
+  /** Un docent amb accés a la classe fa dies que no hi desa (potser desa en un altre fitxer). */
+  | 'COTUTOR_SILENT';
 
 export interface SyncNotice {
   kind: SyncNoticeKind;
@@ -30,6 +32,8 @@ export interface SyncNotice {
   groupName: string;
   /** Quantes còpies sobrants s'han fusionat (DUPLICATES_MERGED). */
   count?: number;
+  /** Docents que fa dies que no hi desen (COTUTOR_SILENT). */
+  people?: string[];
 }
 
 export function describeSyncNotice(n: SyncNotice): { title: string; description: string } {
@@ -56,7 +60,21 @@ export function describeSyncNotice(n: SyncNotice): { title: string; description:
         title: `${copies} còpies de ${name} a Drive s'han unificat`,
         description:
           `Diversos ordinadors desaven aquesta classe en fitxers diferents i no es veien entre ells. Ara tota la feina és en un ` +
-          `sol fitxer. Les còpies sobrants són a la paperera de Google Drive (30 dies), per si de cas.`,
+          `sol fitxer. Les còpies sobrants no s'esborren: es queden a la carpeta de Mestral del teu Drive amb el nom ` +
+          `«Fusionada_…», per si de cas.`,
+      };
+    }
+    case 'COTUTOR_SILENT': {
+      const people = n.people ?? [];
+      const who = people.length <= 1 ? (people[0] ?? 'Un docent') : `${people.slice(0, -1).join(', ')} i ${people[people.length - 1]}`;
+      const plural = people.length > 1;
+      return {
+        title: `${who} ${plural ? 'fa dies que no desen' : 'fa dies que no desa'} a ${name}`,
+        description:
+          `${plural ? 'Tenen' : 'Té'} accés a aquesta classe, però el fitxer de Drive no en registra cap desat recent. ` +
+          `Si ${plural ? 'hi han treballat' : 'hi ha treballat'}, pot ser que el seu Mestral desi en un altre fitxer i no vegeu ` +
+          `la feina de l'altre. Obriu tots dos «Configuració de la classe» → «Seguretat i sincronització» i comprovau que ` +
+          `hi surt el mateix fitxer.`,
       };
     }
     case 'SHARED_FILE_RESTORED':
@@ -72,8 +90,8 @@ export function describeSyncNotice(n: SyncNotice): { title: string; description:
         title: `${name} torna a anar amb el fitxer compartit`,
         description:
           "Aquest dispositiu desava la classe en una còpia pròpia i no veia els canvis dels altres docents (ni ells els teus). " +
-          "S'hi ha afegit la teva feina i ara tots treballau sobre el mateix fitxer. La còpia pròpia és a la paperera de " +
-          "Google Drive (30 dies), per si de cas.",
+          "S'hi ha afegit la teva feina i ara tots treballau sobre el mateix fitxer. La còpia pròpia no s'esborra: es queda " +
+          "a la carpeta de Mestral del teu Drive amb el nom «Fusionada_…», per si de cas.",
       };
   }
 }

@@ -330,6 +330,15 @@ export const syncPayloadSchema = z.object({
   lastSyncedAt: isoDateString,
   syncedBy:     z.string().max(256),
   deviceOrigin: z.string().max(64),
+  /** Qui hi desa i des de quin dispositiu (device-presence.ts). Opcional: els fitxers antics no en tenen. */
+  devices: z.record(z.string().max(64), z.object({
+    email:        z.string().max(256),
+    name:         z.string().max(128).optional(),
+    label:        z.string().max(128),
+    lastSyncedAt: isoDateString,
+    appVersion:   z.string().max(32).optional(),
+  })).optional(),
+  devicesSince: isoDateString.optional(),
   entities: z.object({
     group:      groupSchema,
     students:   z.array(studentSchema).max(10_000),
