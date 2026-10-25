@@ -26,3 +26,4 @@ public/vendor/
 # App d'escriptori (Tauri)
 desktop/target/
 desktop/gen/
+smoke-debug/

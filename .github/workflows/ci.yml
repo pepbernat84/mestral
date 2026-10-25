@@ -45,7 +45,18 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '0'
 
       - name: Prova de fum al navegador
-        run: npm run smoke
+        run: mkdir -p smoke-debug && npm run smoke
+        env:
+          # Captura de pantalla de cada pas que falli (per veure què tapava la pantalla)
+          SMOKE_DEBUG: smoke-debug
+
+      - name: Desar les captures si la prova de fum falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-prova-de-fum
+          path: smoke-debug/
+          retention-days: 14
 
       - name: Sincronització amb Drive entre dos ordinadors (Drive fals)
         run: npm run sync-test
