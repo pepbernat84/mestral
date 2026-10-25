@@ -166,10 +166,16 @@ export class SyncEngine {
         );
       }
       if (driveFileId && !remoteRead.driveFileId) {
-        console.warn(`[SyncEngine] Remote file ${driveFileId} no longer exists, will create new.`);
-        if (!notices.some(n => n.kind === 'FILE_RECREATED')) {
-          notices.push({ kind: 'FILE_RECREATED', groupId, groupName: localGroup.name });
-        }
+        // La classe ja tenia fitxer i ha desaparegut (i no se n'ha trobat cap altra
+        // còpia, ni per la marca de la classe). Abans se'n creava un de nou en
+        // silenci: si l'original tornava (paperera, un altre dispositiu), la feina
+        // quedava separada en dos fitxers. Ara s'atura i decideix el docent.
+        throw new Error(
+          `No s'ha trobat a Google Drive el fitxer de «${localGroup.name}». No s'ha creat cap fitxer nou per no ` +
+          "separar la feina en dues còpies; la teva feina continua en aquest dispositiu. Si l'has esborrat sense voler, " +
+          "treu-lo de la paperera de Drive. Si vols començar un fitxer nou: Configuració del grup → «Seguretat i " +
+          "sincronització» → «Crear un fitxer nou a Drive»."
+        );
       }
       driveFileId = remoteRead.driveFileId;
 
@@ -401,13 +407,27 @@ export class SyncEngine {
       },
     };
 
-    // 7. Write back to Google Drive
-    const uploadedFileId = await GoogleDriveClient.writeJsonFile(
-      fileName,
-      finalPayload,
-      appFolderId,
-      driveFileId
-    );
+    // 7. Write back to Google Drive. Es comprova que Drive ha desat exactament el
+    //    que s'ha enviat (MD5): si no, no es diu «Tot desat» i es torna a provar.
+    //    Una versió per dia es guarda per sempre a l'historial de Drive (es pot
+    //    recuperar des del panell «Seguretat i sincronització»).
+    const keepForever = !!driveFileId && shouldKeepRevision(driveFileId, localDay(new Date()));
+    const written = await GoogleDriveClient.writeClassFile(fileName, finalPayload, groupId, appFolderId, driveFileId, { keepForever });
+    // (si l'MD5 no quadra, es torna a llegir el fitxer i es compara el contingut:
+    //  una falsa alarma no ha d'aturar mai la sincronització)
+    if (written.verified === false && !(await sameContentInDrive(written.id, finalPayload))) {
+      throw new Error(
+        "Google Drive no ha desat exactament el que s'hi ha enviat (la comprovació després de desar no coincideix). " +
+        "Els teus canvis continuen en aquest dispositiu; es tornarà a provar en un moment."
+      );
+    }
+    if (keepForever) rememberKeptRevision(written.id, localDay(new Date()));
+    const uploadedFileId = written.id;
+    // Fitxers d'abans de la v1.28: se'ls posa la marca de la classe
+    if (classFiles.needsMark && uploadedFileId === classFiles.canonicalId) {
+      await GoogleDriveClient.markClassFile(uploadedFileId, groupId).catch(err =>
+        console.warn('[SyncEngine] No s\'ha pogut marcar el fitxer de la classe:', (err as Error)?.message));
+    }
 
     // 8. Ara sí: la pujada ha anat bé, deixam constància de la sincronització.
     //    Sobre el grup tal com és ara (el docent el pot haver canviat mentrestant).
@@ -420,7 +440,7 @@ export class SyncEngine {
     for (const other of classFiles.mergeOnly) {
       try {
         if ((await GoogleDriveClient.getFileVersion(other.id)) !== other.version) continue;
-        await GoogleDriveClient.writeJsonFile(fileName, finalPayload, appFolderId, other.id);
+        await GoogleDriveClient.writeClassFile(fileName, finalPayload, groupId, appFolderId, other.id);
       } catch (err) {
         console.warn('[SyncEngine] No s\'ha pogut actualitzar una altra còpia compartida:', (err as Error)?.message);
       }
@@ -461,11 +481,35 @@ export class SyncEngine {
   }
 }
 
-/**
- * El fitxer de Drive d'una classe i els seus duplicats (vegeu drive-duplicates.ts).
- * Si no es pot llistar Drive, se segueix amb el fitxer apuntat (com abans).
- */
 const trashCheckedGroups = new Set<string>();
+
+/** El fitxer de Drive conté exactament aquestes dades? */
+async function sameContentInDrive(fileId: string, payload: unknown): Promise<boolean> {
+  try {
+    return JSON.stringify(await GoogleDriveClient.readJsonFile<unknown>(fileId)) === JSON.stringify(payload);
+  } catch {
+    return false;
+  }
+}
+
+// Una versió per dia i fitxer es guarda per sempre a l'historial de Drive
+const KEPT_REVISION_KEY = 'mestral_kept_revision_v1';
+
+function shouldKeepRevision(fileId: string, day: string): boolean {
+  try {
+    return JSON.parse(localStorage.getItem(KEPT_REVISION_KEY) || '{}')[fileId] !== day;
+  } catch {
+    return false;
+  }
+}
+
+function rememberKeptRevision(fileId: string, day: string): void {
+  try {
+    const map = JSON.parse(localStorage.getItem(KEPT_REVISION_KEY) || '{}');
+    map[fileId] = day;
+    localStorage.setItem(KEPT_REVISION_KEY, JSON.stringify(map));
+  } catch { /* sense emmagatzematge */ }
+}
 
 const COTUTOR_CHECK_KEY = 'mestral_cotutor_check_v1';
 const COTUTOR_CHECK_EVERY_MS = 3 * 24 * 60 * 60_000;
@@ -497,6 +541,10 @@ async function warnSilentCotutors(
   }
 }
 
+/**
+ * El fitxer de Drive d'una classe i els seus duplicats (vegeu drive-duplicates.ts).
+ * Si no es pot llistar Drive, se segueix amb el fitxer apuntat (com abans).
+ */
 async function resolveClassFiles(
   appFolderId: string,
   groupId: string,
@@ -511,19 +559,35 @@ async function resolveClassFiles(
   restored: boolean;
   /** Aquest dispositiu torna al fitxer que li van compartir. */
   rejoinedShared: boolean;
+  /** El fitxer bo encara no porta la marca de la classe. */
+  needsMark: boolean;
 }> {
-  const unchanged = { canonicalId: currentId, extras: [], mergeOnly: [], restored: false, rejoinedShared: false };
+  const unchanged = { canonicalId: currentId, extras: [], mergeOnly: [], restored: false, rejoinedShared: false, needsMark: false };
   let files: DriveFileInfo[];
   try {
     files = await GoogleDriveClient.listGroupDataFiles(appFolderId);
   } catch {
     return unchanged;
   }
+  // També els que porten la marca de la classe, siguin on siguin (moguts de carpeta,
+  // compartits amb un altre nom...). Si la cerca falla, n'hi ha prou amb el llistat.
+  try {
+    const marked = await GoogleDriveClient.findClassFiles(groupId);
+    const byId = new Map(files.map(f => [f.id, f]));
+    for (const f of marked) byId.set(f.id, { ...f, ...byId.get(f.id), groupId: f.groupId });
+    files = [...byId.values()];
+  } catch (err) {
+    console.warn('[SyncEngine] No s\'ha pogut cercar per la marca de la classe:', (err as Error)?.message);
+  }
   // De quina classe és cada fitxer (es llegeix una sola vegada i es recorda)
   const known = readFileGroups();
   const cache: Record<string, string> = {};
   const learnGroup = async (f: DriveFileInfo) => {
     if (!isClassFileName(f.name)) return;
+    if (f.groupId) {
+      cache[f.id] = f.groupId;
+      return;
+    }
     if (known[f.id]) {
       cache[f.id] = known[f.id];
       return;
@@ -579,5 +643,6 @@ async function resolveClassFiles(
     mergeOnly: await readAll(plan.mergeOnlyIds),
     restored,
     rejoinedShared: !!canonical?.sharedWithMe && plan.canonicalId !== currentId,
+    needsMark: !!canonical && canonical.groupId !== groupId,
   };
 }

@@ -104,14 +104,17 @@ rebre canvis d'un altre dispositiu, amb «Recuperar»; les còpies fusionades es
 co-tutor amb accés fa 10 dies que no hi desa; panell «Seguretat i sincronització» a la
 configuració de la classe, amb «Copiar l'estat» (sense dades d'alumnes).
 
-- [ ] **Fase 2 · un sol fitxer per classe, comprovat**
-  - Marcar cada fitxer de Drive amb l'identificador de la classe (`appProperties`) i
-    trobar-ne les còpies per aquí, sense llegir-les ni dependre del nom.
-  - No crear mai un segon fitxer d'una classe que ja s'ha sincronitzat: si el fitxer no
-    apareix, aturar i preguntar al docent (avui, si és seu, se'n crea un de nou i s'avisa).
-  - Després de pujar, tornar a llegir el fitxer i comprovar-hi el que s'ha escrit.
-  - Recuperar versions anteriors des de l'historial de revisions de Drive.
-  - Unificar també els fitxers de dos dispositius de la mateixa persona que no es veuen.
+**Fase 2 (fet, v1.28.0):** cada fitxer de classe porta una marca invisible amb l'identificador
+de la classe (`appProperties`) i les còpies es troben per aquí, encara que s'hagin mogut de
+carpeta; Mestral ja no crea mai pel seu compte un fitxer nou per a una classe que ja en tenia
+(s'atura, avisa, i el docent el pot crear des del panell); després de pujar es comprova amb
+l'MD5 de Drive que s'ha desat exactament el que s'ha enviat (si no quadra, es torna a llegir el
+fitxer abans de donar error); una versió per dia es marca per guardar-la sempre a l'historial
+de Drive i el panell en deixa recuperar qualsevol.
+
+- [ ] Comprovar amb comptes reals que els clients d'escriptori i d'iOS són al mateix projecte
+      de Google Cloud que la web: si no, amb `drive.file` no veurien els fitxers creats per la
+      web (ni la marca de la classe).
 - [ ] **Fase 3 · proves molt més dures**
   - Prova automàtica amb tres «ordinadors» i dos docents que fa centenars d'operacions a
     l'atzar (talls de xarxa, sessió caducada, fitxers esborrats) i comprova que tots acaben

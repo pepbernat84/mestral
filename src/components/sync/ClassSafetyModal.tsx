@@ -18,6 +18,9 @@ import {
 } from '../../services/gdrive/sync-diagnostics';
 import { listSnapshots, restoreSnapshot, takeSnapshot } from '../../services/safety/class-snapshots';
 import { ClassSnapshot, SnapshotKind } from '../../services/safety/snapshot-plan';
+import {
+  ClassVersion, describeClassVersion, listClassVersions, restoreClassVersion, startNewDriveFile,
+} from '../../services/gdrive/class-file-actions';
 
 interface ClassSafetyModalProps {
   groupId: string;
@@ -47,6 +50,8 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
   const [loadingDiag, setLoadingDiag] = useState(true);
   const [snapshots, setSnapshots] = useState<ClassSnapshot[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [versions, setVersions] = useState<ClassVersion[] | null>(null);
+  const [versionsError, setVersionsError] = useState<string | null>(null);
 
   const loadDiag = useCallback(async () => {
     setLoadingDiag(true);
@@ -124,7 +129,68 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
     }
   };
 
+  const handleNewFile = async () => {
+    if (busy) return;
+    const ok = await requestConfirm({
+      title: 'Crear un fitxer nou a Drive per a aquesta classe?',
+      message:
+        'Fes-ho només si el fitxer d\'abans s\'ha perdut de veritat (mira primer la paperera de Google Drive). ' +
+        'Es crearà un fitxer nou amb les dades d\'aquest dispositiu. Si la classe era compartida, els altres docents ' +
+        'l\'hauran de tornar a afegir: compartiu-la de nou des de «Co-tutoria».',
+      confirmLabel: 'Crear un fitxer nou',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await startNewDriveFile(groupId);
+      success('Fitxer nou creat', `«${groupName}» es torna a desar a Google Drive.`);
+      await loadDiag();
+    } catch (err) {
+      error('No s\'ha pogut crear el fitxer', (err as Error)?.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadVersions = async () => {
+    setVersionsError(null);
+    try {
+      setVersions(await listClassVersions(groupId));
+    } catch (err) {
+      setVersionsError((err as Error)?.message ?? String(err));
+    }
+  };
+
+  const handleRestoreVersion = async (v: ClassVersion) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { counts } = await describeClassVersion(groupId, v);
+      setBusy(false);
+      const ok = await requestConfirm({
+        title: `Recuperar «${groupName}» com estava a Drive el ${when(v.modifiedTime)}?`,
+        message:
+          `La classe tornarà a tenir ${counts.students} alumnes, ${counts.activities} activitats i ${counts.grades} notes, ` +
+          'com en aquella versió de Google Drive. El que s\'hagi fet després es desfà. Abans es desa una còpia de com és ara. ' +
+          'Si la classe és compartida, els altres docents també la veuran recuperada.',
+        confirmLabel: 'Recuperar aquesta versió',
+        danger: true,
+      });
+      if (!ok) return;
+      setBusy(true);
+      await restoreClassVersion(groupId, v);
+      success('Classe recuperada', `«${groupName}» torna a estar com a Drive el ${when(v.modifiedTime)}.`);
+      await loadSnapshots();
+    } catch (err) {
+      error('No s\'ha pogut recuperar la versió', (err as Error)?.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const warnings = diag ? diagnosticsWarnings(diag, new Date()) : [];
+  const fileMissing = !!diag?.syncEnabled && diag.signedIn && !!diag.fileId && diag.file === null;
 
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
@@ -184,6 +250,13 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
                   </ul>
                 )}
 
+                {fileMissing && (
+                  <button type="button" onClick={() => void handleNewFile()} aria-busy={busy}
+                    className="px-3 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg">
+                    Crear un fitxer nou a Drive
+                  </button>
+                )}
+
                 <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-xs">
                   <dt className="font-semibold text-slate-500">Fitxer</dt>
                   <dd className="break-all">{diag.file ? `${diag.file.name}` : diag.fileId ?? 'encara no n\'hi ha'} {diag.fileId && <span className="text-slate-400">({diag.fileId.slice(0, 8)}…)</span>}</dd>
@@ -241,6 +314,48 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
               </>
             )}
           </section>
+
+          {/* ---------------- Historial de Drive ---------------- */}
+          {diag?.syncEnabled && diag.signedIn && diag.fileId && diag.file && (
+            <section className="space-y-3 pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                  <Cloud className="w-4 h-4" /> Versions anteriors a Google Drive
+                </h3>
+                {versions === null && (
+                  <button type="button" onClick={() => void loadVersions()}
+                    className="px-2.5 py-1 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">
+                    Mostrar-les
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-slate-500">
+                Drive guarda les versions anteriors del fitxer de la classe (les recents, i una per dia per sempre).
+                Serveixen encara que aquest ordinador s'espatlli.
+              </p>
+              {versionsError && <p className="text-rose-700 text-xs">No s'han pogut llegir: {versionsError}</p>}
+              {versions?.length === 0 && <p className="text-slate-500 text-xs">Encara no n'hi ha cap.</p>}
+              {versions && versions.length > 0 && (
+                <ul className="divide-y divide-slate-100 border border-slate-100 rounded-xl max-h-64 overflow-y-auto" data-testid="drive-versions">
+                  {versions.map(v => (
+                    <li key={v.id} className="flex items-center gap-3 px-3 py-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-slate-800">{when(v.modifiedTime)}</p>
+                        <p className="text-xs text-slate-500">
+                          {v.lastModifyingUser?.displayName || v.lastModifyingUser?.emailAddress || 'Desat'}
+                          {v.keepForever ? ' · es guarda sempre' : ''}
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => void handleRestoreVersion(v)} aria-busy={busy}
+                        className="px-2.5 py-1 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg aria-busy:opacity-50 shrink-0">
+                        Recuperar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
 
           {/* ---------------- Còpies automàtiques ---------------- */}
           <section className="space-y-3 pt-4 border-t border-slate-100">

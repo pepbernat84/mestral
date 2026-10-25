@@ -14,6 +14,7 @@
 
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
 
 const PORT = 4321;
 const APP = `http://localhost:${PORT}/`;
@@ -34,7 +35,16 @@ function expect(name, ok, detail = '') {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------------- Drive fals, compartit pels dos «ordinadors» ----------------
-const drive = { files: new Map(), folder: null, n: 0, patchDelay: 0, allDelay: 0, offline: false, log: [] };
+const drive = { files: new Map(), folder: null, n: 0, patchDelay: 0, allDelay: 0, offline: false, corruptNext: false, log: [] };
+const md5 = text => createHash('md5').update(Buffer.from(text, 'utf8')).digest('hex');
+/** Desa el contingut com a versió nova del fitxer (amb historial, com Drive). */
+function storeContent(f, content, keepForever) {
+  // Drive «espatllat»: desa una altra cosa (prova de la comprovació després de desar)
+  if (drive.corruptNext) { drive.corruptNext = false; content = content.replace('"version": 1', '"version": 2'); drive.log.push('CORRUPT'); }
+  f.content = content; f.version = (f.version || 0) + 1; f.modifiedTime = new Date().toISOString();
+  f.revisions = [...(f.revisions || []), { id: `rev${f.version}`, modifiedTime: f.modifiedTime, content, keepForever: !!keepForever }];
+  return md5(content);
+}
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 async function driveHandler(route, view = {}) {
   const req = route.request(); const url = new URL(req.url()); const method = req.method(); const page = req.frame()?.page();
@@ -45,14 +55,23 @@ async function driveHandler(route, view = {}) {
   if (p === '/drive/v3/files' && method === 'GET') {
     const q = url.searchParams.get('q') || '';
     if (q.includes('vnd.google-apps.folder')) return json(route, { files: drive.folder ? [{ id: drive.folder, name: 'Mestral' }] : [] });
-    const list = keep => json(route, { files: [...drive.files.entries()].filter(([, f]) => keep(f)).map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, shared: !!(f.shared || f.sharedWithMe), owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
+    const list = keep => json(route, { files: [...drive.files.entries()].filter(([, f]) => keep(f)).map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, shared: !!(f.shared || f.sharedWithMe), ownedByMe: !f.sharedWithMe, appProperties: f.appProperties, owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
+    // Cerca per la marca de la classe (appProperties)
+    const marked = q.match(/appProperties has \{ key='mestralGroupId' and value='([^']+)' \}/);
+    if (marked) return list(f => !f.trashed && f.appProperties?.mestralGroupId === marked[1] && (!f.sharedWithMe || view.cotutor));
     // Compartits amb mi: només els veu l'ordinador de la co-tutora
     if (q.includes('sharedWithMe')) return list(f => view.cotutor && f.sharedWithMe && !f.trashed);
     if (q.includes('trashed = true')) return list(f => f.trashed && !f.sharedWithMe);
-    return list(f => !f.trashed && !f.sharedWithMe);
+    return list(f => !f.trashed && !f.sharedWithMe && !f.elsewhere);
   }
   if (p === '/drive/v3/files' && method === 'POST') { drive.folder = 'carpeta1'; return json(route, { id: drive.folder }); }
-  let m = p.match(/^\/drive\/v3\/files\/([^/]+)$/);
+  let m = p.match(/^\/drive\/v3\/files\/([^/]+)\/revisions(?:\/([^/]+))?$/);
+  if (m && method === 'GET') {
+    const f = drive.files.get(m[1]); if (!f) return json(route, { error: { code: 404 } }, 404);
+    if (m[2]) { const r = (f.revisions || []).find(x => x.id === m[2]); return r ? route.fulfill({ status: 200, contentType: 'application/json', body: r.content }) : json(route, {}, 404); }
+    return json(route, { revisions: (f.revisions || []).map(r => ({ id: r.id, modifiedTime: r.modifiedTime, keepForever: r.keepForever })) });
+  }
+  m = p.match(/^\/drive\/v3\/files\/([^/]+)$/);
   if (m && method === 'GET') {
     const f = drive.files.get(m[1]); if (!f) return json(route, { error: { code: 404 } }, 404);
     if (url.searchParams.get('alt') === 'media') return route.fulfill({ status: 200, contentType: 'application/json', body: f.content });
@@ -64,6 +83,8 @@ async function driveHandler(route, view = {}) {
     if (f && t === false) { f.trashed = false; drive.log.push('RESTORE'); }
     const newName = JSON.parse(req.postData() || '{}').name;
     if (f && newName) { f.name = newName; drive.log.push('RENAME'); }
+    const props = JSON.parse(req.postData() || '{}').appProperties;
+    if (f && props) { f.appProperties = { ...f.appProperties, ...props }; drive.log.push('MARK'); }
     return json(route, { id: m[1] });
   }
   m = p.match(/^\/upload\/drive\/v3\/files\/([^/]+)$/);
@@ -71,15 +92,19 @@ async function driveHandler(route, view = {}) {
     const body = req.postData();
     if (drive.patchDelay) await sleep(drive.patchDelay);
     if (page && page.isClosed()) { drive.log.push('pujada perduda en tancar'); return; } // la pàgina s'ha tancat: no arriba
-    const f = drive.files.get(m[1]); f.content = body; f.version++; f.modifiedTime = new Date().toISOString();
+    const f = drive.files.get(m[1]);
+    const keep = url.searchParams.get('keepRevisionForever') === 'true';
+    if (keep && drive.keepLimitReached) return json(route, { error: { code: 400, message: 'The maximum number of revisions that can be kept forever has been reached' } }, 400);
+    const md5Checksum = storeContent(f, body, keep);
     drive.log.push('PATCH');
-    return json(route, { id: m[1] });
+    return json(route, { id: m[1], md5Checksum });
   }
   if (p === '/upload/drive/v3/files' && method === 'POST') {
     const body = req.postData(); const parts = body.split(/\r\n--[-0-9]+(?:--)?\r?\n?/).filter(x => x.includes('{'));
     const meta = JSON.parse(parts[0].slice(parts[0].indexOf('{'))); const content = parts[1].slice(parts[1].indexOf('{'));
-    const id = 'fitxer' + (++drive.n); drive.files.set(id, { name: meta.name, content, version: 1, modifiedTime: new Date().toISOString() });
-    drive.log.push('CREATE'); return json(route, { id });
+    const id = 'fitxer' + (++drive.n); const f = { name: meta.name, appProperties: meta.appProperties };
+    drive.files.set(id, f); const md5Checksum = storeContent(f, content);
+    drive.log.push('CREATE'); return json(route, { id, md5Checksum });
   }
   return json(route, {}, 404);
 }
@@ -148,6 +173,7 @@ const setGrade = async (page, row, value) => {
   expect('el botó diu «Tot desat»', (await badge(a)).startsWith('IDLE «Tot desat'), await badge(a));
   {
     const devices = Object.values(JSON.parse([...drive.files.values()][0].content).devices || {});
+    expect('el fitxer de la classe porta la marca de la classe (appProperties)', [...drive.files.values()][0].appProperties?.mestralGroupId === 'g5a');
     expect('el fitxer de Drive registra qui hi desa i des de quin dispositiu',
       devices.length === 1 && devices[0].email === 'mestra@prova.cat' && /^Web/.test(devices[0].label) && !!devices[0].appVersion, JSON.stringify(devices));
   }
@@ -244,13 +270,23 @@ const setGrade = async (page, row, value) => {
     const toastText = await a.locator('body').innerText();
     expect('i el docent en rep l\'avís', /còpies de «5è A» a Drive s'han unificat/.test(toastText));
 
-    // El fitxer de la classe s'esborra de Drive (p. ex. el docent sense voler)
+    // El fitxer de la classe s'esborra de Drive (p. ex. el docent sense voler).
+    // Abans se'n creava un de nou en silenci; ara s'atura i ho decideix el docent.
     drive.files.delete('fitxer0');
     const createsBefore = drive.log.filter(x => x === 'CREATE').length;
     await a.reload(); await a.locator('tbody tr').first().waitFor();
+    const stopped = await waitPhase(a, ['ERROR'], 15000);
+    expect('si el fitxer desapareix de Drive, NO se\'n crea un de nou: s\'atura i ho diu',
+      stopped && drive.log.filter(x => x === 'CREATE').length === createsBefore, await badge(a));
+    await a.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
+    await a.getByRole('button', { name: /Seguretat i sincronització/ }).click();
+    await a.getByRole('button', { name: 'Crear un fitxer nou a Drive' }).click();
+    await a.getByRole('button', { name: 'Crear un fitxer nou', exact: true }).click();
     let recreated = false; for (let i = 0; i < 60 && !recreated; i++) { await sleep(250); recreated = drive.log.filter(x => x === 'CREATE').length > createsBefore; }
-    let warned = false; for (let i = 0; i < 20 && !warned; i++) { await sleep(250); warned = /No s'ha trobat a Drive el fitxer de «5è A»/.test(await a.locator('body').innerText()); }
-    expect('si el fitxer desapareix de Drive, se\'n crea un de nou i s\'avisa el docent', recreated && warned, JSON.stringify({ recreated, warned }));
+    await waitPhase(a, ['IDLE'], 15000);
+    const created = [...drive.files.values()].find(f => f.appProperties?.mestralGroupId === 'g5a' && !f.name.startsWith('Fusionada_'));
+    expect('...i el docent el pot crear des del panell (ja amb la marca de la classe)', recreated && !!created && (await badge(a)).startsWith('IDLE'), await badge(a));
+    await a.keyboard.press('Escape'); await sleep(200); await a.keyboard.press('Escape'); await sleep(300);
   }
 
   // ===== Co-tutoria: la còpia COMPARTIDA va anar a la paperera en unificar duplicats (cas real) =====
@@ -371,6 +407,65 @@ const setGrade = async (page, row, value) => {
     expect('recuperar una còpia torna la nota al valor d\'abans, també a Drive, i deixa una còpia de com era',
       up && back && backInDrive && /Abans de recuperar una còpia/.test(kinds), JSON.stringify({ before, changed, up, back, backInDrive }));
     await a.keyboard.press('Escape'); await sleep(200); await a.keyboard.press('Escape'); await sleep(300);
+  }
+
+  // ===== Fase 2: fitxer mogut, comprovació després de desar i versions de Drive =====
+  {
+    const groupOfA = () => a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      return new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result); });
+    });
+    // El fitxer s'ha mogut fora de la carpeta de Mestral i aquest dispositiu l'ha perdut de vista
+    const fileId = (await groupOfA()).driveFileId;
+    drive.files.get(fileId).elsewhere = true;
+    await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const g = await new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result); });
+      await new Promise(res => { const tx = db.transaction('groups', 'readwrite'); tx.objectStore('groups').put({ ...g, driveFileId: 'perdut' }); tx.oncomplete = res; });
+    });
+    const createsBefore = drive.log.filter(x => x === 'CREATE').length;
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let found = false; for (let i = 0; i < 60 && !found; i++) { await sleep(250); found = (await groupOfA()).driveFileId === fileId; }
+    expect('un fitxer mogut de carpeta es troba per la marca de la classe (sense crear-ne cap de nou)',
+      found && drive.log.filter(x => x === 'CREATE').length === createsBefore, (await groupOfA()).driveFileId);
+    drive.files.get(fileId).elsewhere = false;
+    await waitPhase(a, ['IDLE'], 15000);
+
+    // Drive desa una cosa diferent de la que s'ha enviat: no es diu «Tot desat»
+    drive.corruptNext = true;
+    const before = await localGrade(a, 's2');
+    await setGrade(a, 1, before === 6 ? 8 : 6);
+    const caught = await waitPhase(a, ['ERROR'], 15000);
+    expect('si Drive no desa exactament el que s\'ha enviat, no diu «Tot desat»', caught && drive.log.includes('CORRUPT'), await badge(a));
+    // (els avisos de la cantonada tapen el botó de la franja: es prem directament)
+    await a.getByTestId('sync-attention').getByRole('button').dispatchEvent('click');
+    const ok = await waitPhase(a, ['IDLE'], 15000);
+    const sOk = JSON.parse(drive.files.get(fileId).content).entities.grades.find(g => g.studentId === 's2' && !g.isDeleted)?.value?.score;
+    expect('...i en tornar-ho a provar queda ben desat', ok && sOk === (before === 6 ? 8 : 6), `${await badge(a)} ${sOk}`);
+
+    // Drive ja no en deixa guardar més «per sempre»: es desa igualment
+    drive.keepLimitReached = true;
+    await a.evaluate(() => localStorage.removeItem('mestral_kept_revision_v1'));
+    const s3 = await localGrade(a, 's3');
+    await setGrade(a, 2, s3 === 7 ? 5 : 7);
+    let saved = false; for (let i = 0; i < 60 && !saved; i++) { await sleep(250); saved = JSON.parse(drive.files.get(fileId).content).entities.grades.find(g => g.studentId === 's3' && !g.isDeleted)?.value?.score === (s3 === 7 ? 5 : 7); }
+    expect('si Drive ja no guarda més versions «per sempre», es desa igualment', saved && (await waitPhase(a, ['IDLE'], 10000)), await badge(a));
+    drive.keepLimitReached = false;
+
+    // Versions anteriors a Drive (una per dia es guarda per sempre)
+    await a.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
+    await a.getByRole('button', { name: /Seguretat i sincronització/ }).click();
+    await a.getByRole('button', { name: 'Mostrar-les' }).click();
+    await a.getByTestId('drive-versions').waitFor();
+    const versionsText = await a.getByTestId('drive-versions').innerText();
+    await a.getByTestId('drive-versions').getByRole('button', { name: 'Recuperar' }).last().dispatchEvent('click');
+    const asked = await a.getByRole('button', { name: 'Recuperar aquesta versió' }).waitFor({ timeout: 10000 }).then(() => true, () => false);
+    expect('el panell mostra les versions de Drive (alguna es guarda per sempre) i en deixa recuperar una',
+      /es guarda sempre/.test(versionsText) && asked, versionsText.replace(/\n/g, ' | ').slice(0, 600));
+    await a.getByRole('button', { name: /Cancel/ }).last().click().catch(() => {});
+    await sleep(200);
+    await a.getByTestId('class-safety').getByRole('button', { name: 'Tancar' }).dispatchEvent('click');
+    await sleep(200); await a.keyboard.press('Escape'); await sleep(300);
   }
 
   // ===== Banc de rúbriques: A en desa una =====

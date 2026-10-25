@@ -22,6 +22,8 @@ export type SyncErrorKind =
   | 'INVALID_FILE'
   | 'CONCURRENT_EDIT'
   | 'NOT_ENABLED'
+  /** Drive no ha desat exactament el que s'hi ha enviat. */
+  | 'VERIFY_FAILED'
   /** La classe es desa al Drive d'un altre compte (ordinador compartit). */
   | 'OTHER_ACCOUNT'
   | 'UNKNOWN';
@@ -70,9 +72,21 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
     return make('SESSION_EXPIRED', 'Sessió caducada', 'La sessió de Google ha caducat',
       "Google demana tornar a confirmar qui ets (passa cada cert temps). Prem «Iniciar sessió» i la sincronització continuarà.", true);
   }
+  if (m.includes('fitxer compartit de')) {
+    return make('FILE_MISSING', 'Fitxer no trobat', "No es pot obrir el fitxer compartit de la classe",
+      "Potser qui te la va compartir l'ha esborrat o t'ha tret l'accés. Demana-li que te la torni a compartir i obre «Classes al Drive» → «Triar classes compartides amb mi».");
+  }
+  if (m.includes("no s'ha trobat a google drive el fitxer")) {
+    return make('FILE_MISSING', 'Fitxer no trobat', "El fitxer de la classe ja no és a Google Drive",
+      "Mestral no n'ha creat cap de nou per no separar la feina en dues còpies. Si l'has esborrat, treu-lo de la paperera de Drive; si s'ha perdut, ves a Configuració del grup → «Seguretat i sincronització» → «Crear un fitxer nou a Drive».");
+  }
+  if (m.includes('comprovació després de desar')) {
+    return make('VERIFY_FAILED', 'Comprovació fallida', "Drive no ha desat bé els canvis",
+      "Google Drive no ha desat exactament el que s'hi ha enviat. Es tornarà a provar sol d'aquí a un moment; si continua, envia'ns el detall tècnic.");
+  }
   if (name === 'DriveFileNotFoundError' || m.includes('ja no existeix') || m.includes(' 404')) {
     return make('FILE_MISSING', 'Fitxer no trobat', "El fitxer de la classe ja no és a Google Drive",
-      "Algú l'ha esborrat, mogut a la paperera o t'ha retirat l'accés. Si és una classe compartida, demana al tutor que la torni a compartir; si és teva, en tornar a sincronitzar se'n crearà un de nou.");
+      "Algú l'ha esborrat, mogut a la paperera o t'ha retirat l'accés. Si és una classe compartida, demana al tutor que la torni a compartir; si és teva, treu-lo de la paperera o, a Configuració del grup → «Seguretat i sincronització», crea'n un de nou.");
   }
   if (m.includes('forbidden') || m.includes(' 403') || m.includes('insufficient')) {
     return make('NO_PERMISSION', 'Sense permís', "No tens permís per escriure en aquest fitxer",

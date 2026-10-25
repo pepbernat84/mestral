@@ -127,14 +127,24 @@ export async function ensureDailySnapshotsForAll(at = new Date()): Promise<void>
 export async function restoreSnapshot(snapshotIdToRestore: string): Promise<ClassSnapshot> {
   const snap = await request<ClassSnapshot | undefined>('readonly', s => s.get(snapshotIdToRestore) as IDBRequest<ClassSnapshot | undefined>);
   if (!snap) throw new Error('Aquesta còpia ja no existeix.');
-  const current = await readClass(snap.groupId);
-  if (current) await takeSnapshot(snap.groupId, 'BEFORE_RESTORE');
+  await restoreClassData(snap.groupId, snap.data);
+  return snap;
+}
+
+/**
+ * Torna la classe a l'estat d'unes dades (una còpia d'aquí o una versió de
+ * l'historial de Drive). Abans en fa una còpia «abans de recuperar».
+ */
+export async function restoreClassData(groupId: string, data: ClassData): Promise<void> {
+  if (data.group.id !== groupId) throw new Error('Aquestes dades són d\'una altra classe.');
+  const current = await readClass(groupId);
+  if (current) await takeSnapshot(groupId, 'BEFORE_RESTORE');
   const now = new Date().toISOString();
-  const base: ClassData = current ?? { group: snap.data.group, students: [], activities: [], grades: [] };
-  const plan = planRestore(base, snap.data, now);
+  const base: ClassData = current ?? { group: data.group, students: [], activities: [], grades: [] };
+  const plan = planRestore(base, data, now);
 
   // Les fotos actuals dels alumnes es conserven
-  const avatars = new Map((await nativeDb.queryByIndex<Student>('students', 'groupId', snap.groupId)).filter(s => s.avatarUrl).map(s => [s.id, s.avatarUrl]));
+  const avatars = new Map((await nativeDb.queryByIndex<Student>('students', 'groupId', groupId)).filter(s => s.avatarUrl).map(s => [s.id, s.avatarUrl]));
   const students = plan.students.map(s => (avatars.has(s.id) ? { ...s, avatarUrl: avatars.get(s.id) } : s));
 
   const db = await nativeDb.getDb();
@@ -149,9 +159,8 @@ export async function restoreSnapshot(snapshotIdToRestore: string): Promise<Clas
     tx.onabort = () => reject(tx.error ?? new Error('No s\'ha pogut recuperar la còpia'));
   });
   for (const store of ['groups', 'students', 'activities', 'grades']) {
-    const detail: DbChangeDetail = { store, groupIds: [snap.groupId], origin: 'user' };
+    const detail: DbChangeDetail = { store, groupIds: [groupId], origin: 'user' };
     window.dispatchEvent(new CustomEvent('mestral-db-change', { detail }));
   }
-  return snap;
 }
 

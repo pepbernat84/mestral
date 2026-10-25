@@ -6,11 +6,34 @@
 import { GoogleAuthService } from './auth';
 import { DriveFileInfo } from '../../types/sync';
 import { DriveFileNotFoundError } from './drive-errors';
+import { md5Hex } from './md5';
 
 export { DriveFileNotFoundError };
 
 export const APP_FOLDER_NAME = 'Mestral_Data';
 export const LEGACY_APP_FOLDER_NAME = 'Notes_Catilena_Data';
+
+/**
+ * Marca invisible (appProperties) amb l'identificador de la classe a cada fitxer
+ * de classe: les còpies d'una classe es troben per aquí, sense llegir-les ni
+ * dependre del nom ni de la carpeta on siguin.
+ */
+export const CLASS_GROUP_PROPERTY = 'mestralGroupId';
+
+/** Resultat d'escriure el fitxer d'una classe. */
+export interface ClassFileWrite {
+  id: string;
+  /** true: Drive ha desat exactament el que s'ha enviat; null: no s'ha pogut comprovar. */
+  verified: boolean | null;
+}
+
+export interface DriveRevision {
+  id: string;
+  modifiedTime: string;
+  size?: string;
+  keepForever?: boolean;
+  lastModifyingUser?: { displayName?: string; emailAddress?: string };
+}
 
 export interface DrivePermission {
   id: string;
@@ -96,10 +119,10 @@ export class GoogleDriveClient {
     }
 
     const folderQuery = `'${appFolderId}' in parents and mimeType = 'application/json' and trashed = false`;
-    const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQuery)}&fields=files(id,name,modifiedTime,owners,size,shared)&pageSize=100`;
+    const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQuery)}&fields=files(id,name,modifiedTime,owners,size,shared,appProperties)&pageSize=100`;
 
     const sharedQuery = `sharedWithMe = true and mimeType = 'application/json' and trashed = false and name contains 'Notes_'`;
-    const sharedUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sharedQuery)}&fields=files(id,name,modifiedTime,owners,size,shared)&pageSize=100`;
+    const sharedUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sharedQuery)}&fields=files(id,name,modifiedTime,owners,size,shared,appProperties)&pageSize=100`;
 
     const [ownedRes, sharedRes] = await Promise.all([
       fetch(folderUrl, { headers: this.getHeaders(token) }),
@@ -117,6 +140,7 @@ export class GoogleDriveClient {
       shared: f.shared === true,
       owners: f.owners || [],
       size: f.size,
+      groupId: f.appProperties?.[CLASS_GROUP_PROPERTY],
     }));
 
     const sharedFiles: DriveFileInfo[] = (sharedData.files || []).map((f: any) => ({
@@ -127,6 +151,7 @@ export class GoogleDriveClient {
       shared: true,
       owners: f.owners || [],
       size: f.size,
+      groupId: f.appProperties?.[CLASS_GROUP_PROPERTY],
     }));
 
     const fileMap = new Map<string, DriveFileInfo>();
@@ -134,6 +159,125 @@ export class GoogleDriveClient {
     sharedFiles.forEach(f => fileMap.set(f.id, f));
 
     return Array.from(fileMap.values());
+  }
+
+  /** Fitxers de classe (propis o compartits) amb la marca d'aquesta classe, siguin on siguin. */
+  public static async findClassFiles(groupId: string): Promise<DriveFileInfo[]> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    if (token.startsWith('mock_')) return [];
+    const q = `appProperties has { key='${CLASS_GROUP_PROPERTY}' and value='${groupId.replace(/'/g, "\\'")}' } and trashed = false`;
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,owners,ownedByMe,shared,appProperties)&pageSize=100`,
+      { headers: this.getHeaders(token) }
+    );
+    if (!res.ok) throw new Error(`No s'han pogut cercar els fitxers de la classe: ${res.status} ${res.statusText}`);
+    const data = await res.json();
+    return (data.files || []).map((f: any) => ({
+      id: f.id,
+      name: f.name,
+      modifiedTime: f.modifiedTime,
+      sharedWithMe: f.ownedByMe === false,
+      shared: f.shared === true,
+      owners: f.owners || [],
+      groupId: f.appProperties?.[CLASS_GROUP_PROPERTY],
+    }));
+  }
+
+  /** Posa la marca de la classe a un fitxer que encara no en té (fitxers d'abans de la v1.28). */
+  public static async markClassFile(fileId: string, groupId: string): Promise<void> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    if (token.startsWith('mock_')) return;
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+      method: 'PATCH',
+      headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ appProperties: { [CLASS_GROUP_PROPERTY]: groupId } }),
+    });
+    if (!res.ok) throw new Error(`No s'ha pogut marcar el fitxer: ${res.status} ${res.statusText}`);
+  }
+
+  /**
+   * Escriu el fitxer d'una classe i comprova que Drive hi ha desat exactament el
+   * que s'ha enviat (MD5 que calcula Drive contra el d'aquí). Si es crea, ja porta
+   * la marca de la classe. `keepForever`: aquesta versió no caduca a l'historial
+   * de Drive (se'n guarda una per dia; vegeu synchronizer.ts).
+   */
+  public static async writeClassFile(
+    fileName: string,
+    payload: unknown,
+    groupId: string,
+    parentFolderId: string,
+    existingFileId: string | undefined,
+    options: { keepForever?: boolean } = {}
+  ): Promise<ClassFileWrite> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    const jsonString = JSON.stringify(payload, null, 2);
+    if (token.startsWith('mock_')) {
+      return { id: await this.writeJsonFile(fileName, payload, parentFolderId, existingFileId), verified: null };
+    }
+    const params = `fields=id,md5Checksum${options.keepForever ? '&keepRevisionForever=true' : ''}`;
+    let res: Response;
+    if (existingFileId) {
+      res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=media&${params}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: jsonString,
+      });
+    } else {
+      const boundary = '-------314159265358979323846';
+      const metadata = {
+        name: fileName,
+        mimeType: 'application/json',
+        parents: [parentFolderId],
+        appProperties: { [CLASS_GROUP_PROPERTY]: groupId },
+      };
+      const body =
+        `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}` +
+        `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${jsonString}\r\n--${boundary}--`;
+      res = await fetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&${params}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body,
+      });
+    }
+    if (!res.ok) {
+      // Drive només en guarda 200 «per sempre» per fitxer: si ja n'hi ha prou, es desa
+      // igualment sense marcar la versió (la sincronització no s'ha d'aturar per això)
+      if (options.keepForever && res.status === 400) {
+        return this.writeClassFile(fileName, payload, groupId, parentFolderId, existingFileId, {});
+      }
+      throw new Error(`${existingFileId ? 'Failed to update' : 'Failed to create'} Drive file: ${res.status} ${res.statusText}`);
+    }
+    const data = await res.json();
+    const remote = typeof data.md5Checksum === 'string' ? data.md5Checksum : null;
+    return { id: data.id, verified: remote ? remote === md5Hex(new TextEncoder().encode(jsonString)) : null };
+  }
+
+  /** Versions anteriors del fitxer que guarda Drive (de la més nova a la més antiga). */
+  public static async listRevisions(fileId: string): Promise<DriveRevision[]> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    if (token.startsWith('mock_')) return [];
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${fileId}/revisions?pageSize=200&fields=${encodeURIComponent('revisions(id,modifiedTime,size,keepForever,lastModifyingUser(displayName,emailAddress))')}`,
+      { headers: this.getHeaders(token) }
+    );
+    if (!res.ok) throw new Error(`No s'han pogut llegir les versions de Drive: ${res.status} ${res.statusText}`);
+    const data = await res.json();
+    return ((data.revisions || []) as DriveRevision[]).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+  }
+
+  /** Contingut d'una versió anterior del fitxer. */
+  public static async readRevision<T>(fileId: string, revisionId: string): Promise<T> {
+    const token = await GoogleAuthService.getAccessToken();
+    if (!token) throw new Error('Not authenticated with Google Drive.');
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/revisions/${revisionId}?alt=media`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(`No s'ha pogut llegir aquesta versió: ${res.status} ${res.statusText}`);
+    return await res.json();
   }
 
   /**

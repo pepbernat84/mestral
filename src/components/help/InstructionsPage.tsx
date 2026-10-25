@@ -1179,7 +1179,11 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 un altre dia amb un clic (abans es desa una còpia de com és ara, per si us equivocau). Al mateix lloc
                 es veu l'estat de la còpia a Drive: quin fitxer fa servir la classe, qui hi té accés i quan hi ha desat
                 cada docent. El botó «Copiar l'estat» el copia en text, sense cap dada d'alumnes, per demanar ajuda.
-                Aquestes còpies són en el mateix ordinador: protegeixen d'errors, no d'un ordinador espatllat.
+                Aquestes còpies són en el mateix ordinador: protegeixen d'errors, no d'un ordinador espatllat. Per a
+                això, al mateix panell hi ha les <strong>versions anteriors a Google Drive</strong> (Drive en guarda
+                les recents, i Mestral en marca una per dia perquè es guardi sempre), que també es poden recuperar.
+                Si el fitxer d'una classe desapareix de Drive, Mestral no en crea un de nou pel seu compte: avisa, i
+                des del panell podeu crear-ne un de nou si de veritat s'ha perdut.
               </p>
             </div>
 

@@ -21,6 +21,8 @@ export interface DriveFileInfo {
   sharedWithMe: boolean;
   /** Compartit amb algú (Drive `shared`): per a un fitxer propi, té co-tutors. */
   shared?: boolean;
+  /** Classe del fitxer segons la seva marca a Drive (appProperties), si en té. */
+  groupId?: string;
   owners: { displayName: string; emailAddress: string }[];
   size?: string;
 }

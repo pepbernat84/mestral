@@ -83,7 +83,11 @@ export function diagnosticsWarnings(d: ClassSyncDiagnostics, now: Date): Diagnos
   if (!d.fileId) {
     out.push({ level: 'warning', text: 'Aquesta classe encara no té fitxer a Drive: es crearà en la propera sincronització.' });
   } else if (d.file === null) {
-    out.push({ level: 'error', text: 'No es pot obrir el fitxer de la classe a Drive (potser s\'ha esborrat o t\'han tret l\'accés).' });
+    out.push({
+      level: 'error',
+      text: 'No es pot obrir el fitxer de la classe a Drive (potser s\'ha esborrat o t\'han tret l\'accés). Mira primer la ' +
+        'paperera de Google Drive; si s\'ha perdut de veritat, pots crear-ne un de nou amb el botó de sota.',
+    });
   } else if (d.file?.trashed) {
     out.push({ level: 'error', text: 'El fitxer de la classe és a la paperera de Drive. Treu-lo de la paperera perquè els altres docents el puguin fer servir.' });
   }

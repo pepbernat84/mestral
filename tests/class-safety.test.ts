@@ -123,3 +123,20 @@ const gr = (id: string, s: string, a: string, score: number, extra = {}) =>
   const q = planDuplicates('g', 'bo', [file('bo', 'Notes_5è.json'), file('fus', 'Fusionada_2026-10-25_Notes_5è.json')], groups);
   check('les còpies ja fusionades no es tornen a fusionar', q.canonicalId === 'bo' && q.extraIds.length === 0);
 }
+
+// ---------------- fase 2: comprovació després de desar i missatges ----------------
+import { createHash } from 'node:crypto';
+import { md5Hex } from '../src/services/gdrive/md5';
+import { explainSyncError } from '../src/services/gdrive/sync-errors';
+{
+  const samples = ['', 'a', 'Notes_5è_A «Exposició» · l·l ç', 'x'.repeat(55), 'y'.repeat(56), 'z'.repeat(64), JSON.stringify({ a: 'é'.repeat(5000) }, null, 2)];
+  check('MD5 igual que el de Drive (comparat amb el de Node, també amb accents i mides límit)',
+    samples.every(t => md5Hex(new TextEncoder().encode(t)) === createHash('md5').update(Buffer.from(t, 'utf8')).digest('hex')));
+}
+check('missatge: fitxer de la classe no trobat (no se\'n crea cap de nou)',
+  explainSyncError(new Error("No s'ha trobat a Google Drive el fitxer de «5è». No s'ha creat cap fitxer nou")).kind === 'FILE_MISSING'
+  && /Crear un fitxer nou a Drive/.test(explainSyncError(new Error("No s'ha trobat a Google Drive el fitxer de «5è».")).hint));
+check('missatge: Drive no ha desat bé',
+  explainSyncError(new Error("Google Drive no ha desat exactament el que s'hi ha enviat (la comprovació després de desar no coincideix).")).kind === 'VERIFY_FAILED');
+check('missatge: fitxer compartit inaccessible',
+  /Triar classes compartides amb mi/.test(explainSyncError(new Error('No es pot obrir a Google Drive el fitxer compartit de «5è»')).hint));
