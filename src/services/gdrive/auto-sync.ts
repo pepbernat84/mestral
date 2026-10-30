@@ -74,6 +74,11 @@ export interface AutoSyncDeps {
   isSignedIn: () => boolean;
   /** Correu del compte actual (per no barrejar classes de comptes diferents). */
   currentAccount?: () => string | null;
+  /**
+   * El compte actual pot obrir el fitxer de Drive de la classe (és co-tutor de la
+   * classe). Aleshores no és un ordinador compartit: les dades ja són seves també.
+   */
+  accountCanOpenClass?: (groupId: string) => Promise<boolean>;
   isOnline: () => boolean;
   explainError: (err: unknown, online: boolean) => SyncErrorExplanation;
   storage?: KeyValueStorage | null;
@@ -377,14 +382,19 @@ export class AutoSyncController {
     // Ordinador compartit: la classe es desa al Drive d'un altre compte
     const account = this.deps.currentAccount();
     const owner = syncAccountOf(groupId, this.deps.storage);
-    if (account && owner && owner !== account) {
+    // (cas real, octubre de 2026: una classe en co-tutoria quedava bloquejada amb
+    //  «es desa al Drive d'un altre compte» i el missatge suggeria «Canviar de
+    //  compte», que l'hauria separat en dos fitxers. Si el compte actual ja pot
+    //  obrir el fitxer de la classe, és co-tutor: es sincronitza amb normalitat.)
+    if (account && owner && owner !== account && !(await this.accountCanOpen(groupId))) {
       return {
         kind: 'OTHER_ACCOUNT',
         short: 'Altre compte',
         title: `«${group.name}» es desa al Drive d'un altre compte`,
         hint:
-          `Aquesta classe es desa al Google Drive de ${owner}, no al de ${account}. Per seguretat no es puja al teu. ` +
-          `Si és teva, inicia la sessió amb ${owner}; si vols passar-la a aquest compte, fes servir «Canviar de compte» a Configuració. ` +
+          `Aquesta classe es desa al Google Drive de ${owner}, i ${account} no hi té accés. Per seguretat no es puja al teu Drive. ` +
+          `Si és teva, inicia la sessió amb ${owner}. Si és una classe compartida amb ${account}, ves a «Classes al Drive» → ` +
+          '«Triar classes compartides amb mi» i tria-la. No facis servir «Canviar de compte»: crearia una còpia separada. ' +
           'Els canvis segueixen desats en aquest ordinador.',
         technical: `owner=${owner} current=${account}`,
         needsLogin: false,
@@ -401,6 +411,14 @@ export class AutoSyncController {
       return null;
     } catch (err) {
       return this.deps.explainError(err, this.deps.isOnline());
+    }
+  }
+
+  private async accountCanOpen(groupId: string): Promise<boolean> {
+    try {
+      return (await this.deps.accountCanOpenClass?.(groupId)) === true;
+    } catch {
+      return false;
     }
   }
 

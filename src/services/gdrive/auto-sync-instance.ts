@@ -15,6 +15,7 @@ import { nativeDb } from '../../db/native-db';
 import { Group } from '../../types/models';
 import { bankPendingSeq, markBankPending } from '../rubrics/rubric-bank-sync';
 import { syncRubricBankWithDrive } from '../rubrics/rubric-bank-drive';
+import { GoogleDriveClient } from './client';
 
 export const autoSync = new AutoSyncController({
   syncGroup: async groupId => {
@@ -29,6 +30,13 @@ export const autoSync = new AutoSyncController({
   getGroup: groupId => nativeDb.get<Group>('groups', groupId),
   isSignedIn: () => !!GoogleAuthService.getStoredUser(),
   currentAccount: () => GoogleAuthService.getStoredUser()?.email?.toLowerCase() || null,
+  accountCanOpenClass: async groupId => {
+    if (!usesAppSignIn() && !GoogleAuthService.isAuthenticated()) return false;
+    const group = await nativeDb.get<Group>('groups', groupId);
+    if (!group?.driveFileId) return false;
+    const details = await GoogleDriveClient.getFileDetails(group.driveFileId);
+    return !!details && !details.trashed;
+  },
   isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
   explainError: explainSyncError,
   bank: {

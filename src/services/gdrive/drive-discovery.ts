@@ -18,7 +18,7 @@ import { validateSyncPayload } from '../backup/backup-schema';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { RUBRIC_FILE_PREFIX } from '../rubrics/rubric-share-format';
 import { BANK_FILE_NAME } from '../rubrics/rubric-bank-sync';
-import { MERGED_FILE_PREFIX } from './drive-duplicates';
+import { MERGED_FILE_PREFIX, rememberSharedFile } from './drive-duplicates';
 
 export interface DriveClassCandidate {
   file: DriveFileInfo;
@@ -98,17 +98,22 @@ export async function findImportableDriveClasses(): Promise<DriveDiscoveryResult
  * converteix en candidat. Retorna null si no és una classe de Mestral o si ja
  * és en aquest dispositiu.
  */
-export async function readDriveClassFromFile(fileId: string, fileName: string): Promise<DriveClassCandidate | null> {
+export async function readDriveClassFromFile(
+  fileId: string,
+  fileName: string
+): Promise<DriveClassCandidate | { linked: Group } | null> {
   const raw = await GoogleDriveClient.readJsonFile<unknown>(fileId);
   const validation = validateSyncPayload(raw);
   if (!validation.success) return null;
   const payload = validation.data as unknown as SyncPayload;
   const local = await nativeDb.get<Group>('groups', payload.groupId);
   if (local && !local.isDeleted) {
-    if (local.driveFileId !== fileId) {
-      await nativeDb.put('groups', { ...local, driveFileId: fileId, syncEnabled: true }, SYNC_WRITE);
-    }
-    return null;
+    // La classe ja és aquí: s'enllaça al fitxer triat (el compartit). Abans de la
+    // propera sincronització, la feina d'aquí s'hi afegeix (drive-duplicates.ts)
+    const linked = { ...local, driveFileId: fileId, syncEnabled: true };
+    if (local.driveFileId !== fileId || !local.syncEnabled) await nativeDb.put('groups', linked, SYNC_WRITE);
+    rememberSharedFile(fileId);
+    return { linked };
   }
   return {
     file: { id: fileId, name: fileName, modifiedTime: payload.lastSyncedAt, sharedWithMe: true, owners: [] },

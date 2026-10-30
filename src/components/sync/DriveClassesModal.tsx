@@ -13,6 +13,8 @@ import { Cloud, RefreshCw, X, Users, Check } from '../icons/Icons';
 import { DriveClassCandidate, findImportableDriveClasses, importDriveClass, readDriveClassFromFile } from '../../services/gdrive/drive-discovery';
 import { pickSharedFiles } from '../../services/gdrive/picker';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
+import { autoSync } from '../../services/gdrive/auto-sync-instance';
+import { useToast } from '../common/Toast';
 
 interface DriveClassesModalProps {
   isOpen: boolean;
@@ -28,6 +30,7 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
+  const { success } = useToast();
 
   const load = async () => {
     setIsLoading(true);
@@ -69,12 +72,23 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
       if (picked.length === 0) return;
       setIsLoading(true);
       const found: DriveClassCandidate[] = [];
+      const linked: string[] = [];
       for (const f of picked) {
         const c = await readDriveClassFromFile(f.id, f.name);
-        if (c) found.push(c);
+        if (c && 'linked' in c) linked.push(c.linked.name);
+        else if (c) found.push(c);
+      }
+      if (linked.length > 0) {
+        // Ja eren aquí: queden enllaçades al fitxer compartit i es sincronitzen ara
+        success(
+          linked.length === 1 ? `«${linked[0]}» ja va amb el fitxer compartit` : `${linked.length} classes ja van amb el fitxer compartit`,
+          'La feina d\'aquest dispositiu s\'hi afegeix ara mateix i veureu tots els mateixos canvis.'
+        );
+        void autoSync.syncNow();
       }
       if (found.length === 0) {
-        setError('Els fitxers triats no són classes de Mestral, o ja són en aquest dispositiu (en aquest cas ja queden enllaçats per sincronitzar).');
+        if (linked.length === 0) setError('Els fitxers triats no són classes de Mestral.');
+        else onClose();
         return;
       }
       setCandidates(prev => [...found, ...prev.filter(p => !found.some(f => f.groupId === p.groupId))]);
