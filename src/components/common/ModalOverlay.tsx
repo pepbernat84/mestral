@@ -19,7 +19,7 @@
  * capçalera fixa de la graella (z-30, més avall al DOM) se li pintava a sobre.
  */
 
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 interface ModalOverlayProps {
@@ -53,7 +53,7 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
   onCloseRef.current = onClose;
   const [labelledBy, setLabelledBy] = React.useState<string | undefined>(undefined);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const opener = document.activeElement as HTMLElement | null;
@@ -66,10 +66,19 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
     }
 
     // Focus inicial: el que ho demani, si no el primer control, si no el diàleg.
+    // Abans de pintar (useLayoutEffect) i no «un moment després»: si el docent (o
+    // un ordinador lent) premia una tecla just en veure el diàleg, anava al botó
+    // de darrere i es perdia (la prova de fum fallava a vegades al CI per això).
     const preferred =
       root.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ??
       root.querySelector<HTMLElement>(FOCUSABLE);
-    setTimeout(() => (preferred ?? root).focus(), 0);
+    (preferred ?? root).focus();
+    // Per si un fill encara no hi era (es pinta en un segon temps)
+    setTimeout(() => {
+      if (!root.contains(document.activeElement)) {
+        (root.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ?? root.querySelector<HTMLElement>(FOCUSABLE) ?? root).focus();
+      }
+    }, 0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
