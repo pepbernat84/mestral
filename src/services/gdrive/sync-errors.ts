@@ -78,7 +78,7 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
   }
   if (m.includes("no s'ha trobat a google drive el fitxer")) {
     return make('FILE_MISSING', 'Fitxer no trobat', "El fitxer de la classe ja no és a Google Drive",
-      "Mestral no n'ha creat cap de nou per no separar la feina en dues còpies. Si l'has esborrat, treu-lo de la paperera de Drive; si s'ha perdut, ves a Configuració del grup → «Seguretat i sincronització» → «Crear un fitxer nou a Drive».");
+      "Mestral no n'ha creat cap de nou per no separar la feina en dues còpies. Si l'has esborrat, treu-lo de la paperera de Drive; si s'ha perdut, ves a «Ajustos de la Classe» → «Seguretat i sincronització» → «Crear un fitxer nou a Drive».");
   }
   if (m.includes('comprovació després de desar')) {
     return make('VERIFY_FAILED', 'Comprovació fallida', "Drive no ha desat bé els canvis",
@@ -86,7 +86,7 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
   }
   if (name === 'DriveFileNotFoundError' || m.includes('ja no existeix') || m.includes(' 404')) {
     return make('FILE_MISSING', 'Fitxer no trobat', "El fitxer de la classe ja no és a Google Drive",
-      "Algú l'ha esborrat, mogut a la paperera o t'ha retirat l'accés. Si és una classe compartida, demana al tutor que la torni a compartir; si és teva, treu-lo de la paperera o, a Configuració del grup → «Seguretat i sincronització», crea'n un de nou.");
+      "Algú l'ha esborrat, mogut a la paperera o t'ha retirat l'accés. Si és una classe compartida, demana al tutor que la torni a compartir; si és teva, treu-lo de la paperera o, a «Ajustos de la Classe» → «Seguretat i sincronització», crea'n un de nou.");
   }
   if (m.includes('forbidden') || m.includes(' 403') || m.includes('insufficient')) {
     return make('NO_PERMISSION', 'Sense permís', "No tens permís per escriure en aquest fitxer",

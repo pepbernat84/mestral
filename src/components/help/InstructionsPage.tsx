@@ -1175,7 +1175,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <p className="text-sky-900 text-[11px] leading-relaxed">
                 Sense fer res, Mestral guarda una còpia de cada classe cada dia (les dels darrers 30 dies) i una altra
                 just abans de rebre canvis d'un altre ordinador o d'un co-tutor. Si alguna cosa surt malament, a{' '}
-                <strong>Configuració del grup → Seguretat i sincronització</strong> podeu tornar la classe a com estava
+                <strong>Ajustos de la Classe → Seguretat i sincronització</strong> podeu tornar la classe a com estava
                 un altre dia amb un clic (abans es desa una còpia de com és ara, per si us equivocau). Al mateix lloc
                 es veu l'estat de la còpia a Drive: quin fitxer fa servir la classe, qui hi té accés i quan hi ha desat
                 cada docent. El botó «Copiar l'estat» el copia en text, sense cap dada d'alumnes, per demanar ajuda.

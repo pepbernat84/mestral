@@ -73,7 +73,7 @@ export function describeSyncNotice(n: SyncNotice): { title: string; description:
         description:
           `${plural ? 'Tenen' : 'Té'} accés a aquesta classe, però el fitxer de Drive no en registra cap desat recent. ` +
           `Si ${plural ? 'hi han treballat' : 'hi ha treballat'}, pot ser que el seu Mestral desi en un altre fitxer i no vegeu ` +
-          `la feina de l'altre. Obriu tots dos «Configuració de la classe» → «Seguretat i sincronització» i comprovau que ` +
+          `la feina de l'altre. Obriu tots dos «Ajustos de la Classe» → «Seguretat i sincronització» i comprovau que ` +
           `hi surt el mateix fitxer.`,
       };
     }
