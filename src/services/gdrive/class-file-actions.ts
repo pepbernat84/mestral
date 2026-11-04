@@ -18,6 +18,8 @@ import { restoreClassData } from '../safety/class-snapshots';
 import { countLive } from '../safety/snapshot-plan';
 import { DriveRevision, GoogleDriveClient } from './client';
 import { autoSync } from './auto-sync-instance';
+import { pickSharedFiles } from './picker';
+import { readDriveClassFromFile } from './drive-discovery';
 
 /**
  * La classe deixa d'apuntar al fitxer que no es troba i en la propera
@@ -36,6 +38,36 @@ export async function startNewDriveFile(groupId: string): Promise<void> {
   // Escriptura del docent (no de la sincronització): marca la classe per pujar-la
   await nativeDb.put<Group>('groups', rest as Group);
   await autoSync.syncNow();
+}
+
+export type PickClassFileOutcome =
+  /** S'ha triat el fitxer d'aquesta classe: queda enllaçada i es sincronitza ara. */
+  | { status: 'LINKED' }
+  | { status: 'CANCELLED' }
+  /** El fitxer triat és d'una altra classe, o no és de Mestral. */
+  | { status: 'WRONG_FILE'; detail: string };
+
+/**
+ * «Triar el fitxer ara»: obre el selector de Google (fitxers compartits i propis)
+ * perquè aquest compte doni accés a Mestral al fitxer de la classe. Google només
+ * deixa obrir un fitxer que Mestral no ha creat amb aquest compte si el docent el
+ * tria aquí; abans calia anar a «Classes al Drive» per fer-ho.
+ */
+export async function pickClassFileFor(groupId: string): Promise<PickClassFileOutcome> {
+  const group = await nativeDb.get<Group>('groups', groupId);
+  if (!group) throw new Error('No s\'ha trobat la classe.');
+  const picked = await pickSharedFiles(`Tria el fitxer «Notes_…» de «${group.name}»`, { includeMine: true });
+  if (picked.length === 0) return { status: 'CANCELLED' };
+  const others: string[] = [];
+  for (const f of picked) {
+    const result = await readDriveClassFromFile(f.id, f.name);
+    if (result && 'linked' in result && result.linked.id === groupId) {
+      await autoSync.syncNow();
+      return { status: 'LINKED' };
+    }
+    others.push(result && 'linked' in result ? `«${result.linked.name}»` : result ? `«${result.groupName}»` : `«${f.name}» (no és de Mestral)`);
+  }
+  return { status: 'WRONG_FILE', detail: `El fitxer triat és d'una altra classe: ${others.join(', ')}.` };
 }
 
 export interface ClassVersion extends DriveRevision {

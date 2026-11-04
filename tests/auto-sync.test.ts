@@ -247,9 +247,11 @@ checkAsync('el missatge d\'altre compte ja no recomana «Canviar de compte»', a
   markPending(['a'], new Date(), storage);
   const b = setup({ storage, account: 'b@centre.cat', canOpen: false });
   await b.c.syncNow();
-  const hint = b.c.getState().error?.hint ?? '';
+  const err = b.c.getState().error;
+  const hint = err?.hint ?? '';
   b.c.stop();
-  return /Triar la classe al Drive/.test(hint) && /No facis servir «Canviar de compte»/.test(hint);
+  return /Triar el fitxer ara/.test(hint) && /No facis servir «Canviar de compte»/.test(hint)
+    && err?.action === 'PICK_CLASS_FILE' && err?.groupId === 'a';
 });
 
 checkAsync('si no es pot comprovar l\'accés al fitxer, es diu el motiu real (no «altre compte»)', async () => {

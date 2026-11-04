@@ -42,6 +42,13 @@ export interface SyncErrorExplanation {
   technical: string;
   /** El botó principal del diàleg hauria de tornar a iniciar sessió. */
   needsLogin: boolean;
+  /**
+   * Es resol triant el fitxer de la classe amb el selector de Google (el compte
+   * encara no hi té accés): els avisos hi posen el botó «Triar el fitxer ara».
+   */
+  action?: 'PICK_CLASS_FILE';
+  /** Classe de l'error (si és d'una sola classe). */
+  groupId?: string;
 }
 
 const SAFE = "Els teus canvis segueixen desats en aquest dispositiu; no s'ha perdut res.";
@@ -53,6 +60,7 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
 
   const make = (kind: SyncErrorKind, short: string, title: string, hint: string, needsLogin = false): SyncErrorExplanation =>
     ({ kind, short, title, hint: `${hint} ${SAFE}`, technical, needsLogin });
+  const pickable = (...args: Parameters<typeof make>): SyncErrorExplanation => ({ ...make(...args), action: 'PICK_CLASS_FILE' });
 
   if (!online || m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed') || m.includes('network')) {
     return make('OFFLINE', 'Sense connexió', 'Sense connexió a internet',
@@ -79,8 +87,8 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
       "Google demana tornar a confirmar qui ets (passa cada cert temps). Prem «Iniciar sessió» i la sincronització continuarà.", true);
   }
   if (m.includes('fitxer compartit de')) {
-    return make('FILE_MISSING', 'Fitxer no trobat', "No es pot obrir el fitxer compartit de la classe",
-      "Potser qui te la va compartir l'ha esborrat o t'ha tret l'accés. Demana-li que te la torni a compartir i obre «Classes al Drive» → «Triar la classe al Drive».");
+    return pickable('FILE_MISSING', 'Fitxer no trobat', "No es pot obrir el fitxer compartit de la classe",
+      "Prem «Triar el fitxer ara» i, a la finestra de Google, tria el fitxer «Notes_…» d'aquesta classe. Si no hi surt, potser qui te la va compartir l'ha esborrat o t'ha tret l'accés: demana-li que te la torni a compartir.");
   }
   if (m.includes("no s'ha trobat a google drive el fitxer")) {
     return make('FILE_MISSING', 'Fitxer no trobat', "El fitxer de la classe ja no és a Google Drive",

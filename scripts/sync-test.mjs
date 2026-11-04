@@ -370,6 +370,8 @@ const setGrade = async (page, row, value) => {
     const stopped = await waitPhase(d, ['ERROR'], 15000);
     expect('si perd l\'accés al fitxer compartit, s\'atura i ho diu (sense crear-ne un de nou)',
       stopped && drive.log.filter(x => x === 'CREATE').length === createsBefore, await badge(d));
+    let offered = false; for (let i = 0; i < 20 && !offered; i++) { await sleep(250); offered = (await d.getByRole('button', { name: 'Triar el fitxer ara' }).count()) > 0; }
+    expect('...i ofereix «Triar el fitxer ara» per tornar-hi a donar accés', offered);
     await d.close();
     pcD.errors.length = 0;
   }

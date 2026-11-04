@@ -11,20 +11,24 @@ import React, { useState } from 'react';
 import { AlertTriangle } from '../icons/Icons';
 import { resumeSync, useAutoSyncState } from '../../services/gdrive/auto-sync-instance';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
+import { PICK_CLASS_FILE_LABEL, usePickClassFile } from './usePickClassFile';
 
 export const SyncAttentionBanner: React.FC = () => {
   const sync = useAutoSyncState();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const pickClassFile = usePickClassFile();
 
   if (sync.phase !== 'ERROR' || !sync.error || sync.pendingGroups.length === 0) return null;
 
   const names = sync.pendingGroups.map(g => g.name);
+  const pickFor = sync.error.action === 'PICK_CLASS_FILE' ? sync.error.groupId : undefined;
   const handleResume = async () => {
     setBusy(true);
     setMessage(null);
     try {
-      await resumeSync();
+      if (pickFor) await pickClassFile(pickFor);
+      else await resumeSync();
     } catch (err) {
       setMessage(explainSyncError(err, navigator.onLine).hint);
     } finally {
@@ -50,7 +54,7 @@ export const SyncAttentionBanner: React.FC = () => {
         disabled={busy}
         className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-60 shrink-0"
       >
-        {busy ? 'Reprenent…' : sync.error.needsLogin ? 'Iniciar sessió i reprendre' : 'Tornar-ho a provar'}
+        {busy ? 'Un moment…' : pickFor ? PICK_CLASS_FILE_LABEL : sync.error.needsLogin ? 'Iniciar sessió i reprendre' : 'Tornar-ho a provar'}
       </button>
     </div>
   );

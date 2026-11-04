@@ -25,6 +25,7 @@ import { Group } from '../../types/models';
 import { isCloudSyncEnabled } from '../../services/gdrive/sync-policy';
 import { GoogleUser } from '../../types/sync';
 import { ConflictReviewModal } from './ConflictReviewModal';
+import { PICK_CLASS_FILE_LABEL, usePickClassFile } from './usePickClassFile';
 import {
   ConflictLogEntry,
   getUnresolvedConflicts,
@@ -62,6 +63,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
   );
   const lastToastedErrorRef = useRef<string | null>(null);
   const { toast } = useToast();
+  const pickClassFile = usePickClassFile();
 
   // Cal el grup sencer (no només l'id) per saber si el docent ha autoritzat pujar-lo al núvol.
   const currentGroup = useNativeLiveQuery(async () => {
@@ -97,14 +99,17 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     // La sessió caducada ja té el seu avís («Renovar») i la franja de dalt
     if (lastToastedErrorRef.current === err.kind || err.kind === 'CONCURRENT_EDIT' || err.needsLogin) return;
     lastToastedErrorRef.current = err.kind;
+    const pickFor = err.action === 'PICK_CLASS_FILE' ? err.groupId : undefined;
     toast({
       variant: err.kind === 'OFFLINE' ? 'warning' : 'error',
       title: err.title,
       description: `${err.hint} Els canvis queden desats en aquest ordinador i es pujaran quan es pugui.`,
-      durationMs: 12_000,
+      // Cal triar el fitxer: l'avís es queda fins que es fa (o es tanca)
+      durationMs: pickFor ? 10 * 60_000 : 12_000,
       key: 'sync-error',
+      ...(pickFor ? { action: { label: PICK_CLASS_FILE_LABEL, onClick: () => void pickClassFile(pickFor) } } : {}),
     });
-  }, [sync.error, toast]);
+  }, [sync.error, toast, pickClassFile]);
 
   // Avisa l'App quan acaba una sincronització
   const lastSuccessRef = useRef(sync.lastSuccessAt);
@@ -198,10 +203,15 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
           `${err.hint}` +
           (pendingNames ? `\n\nCanvis que encara no són a Drive (estan desats en aquest ordinador): ${pendingNames}.` : '') +
           `\n\nDetall tècnic: ${err.technical}`,
-        confirmLabel: err.needsLogin ? 'Iniciar sessió i reprendre' : 'Tornar-ho a provar',
+        confirmLabel: err.action === 'PICK_CLASS_FILE' && err.groupId ? PICK_CLASS_FILE_LABEL
+          : err.needsLogin ? 'Iniciar sessió i reprendre' : 'Tornar-ho a provar',
         cancelLabel: 'Tancar',
       });
       if (!ok) return;
+      if (err.action === 'PICK_CLASS_FILE' && err.groupId) {
+        await pickClassFile(err.groupId);
+        return;
+      }
     }
     try {
       await resumeSync();

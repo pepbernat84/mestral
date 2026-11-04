@@ -395,7 +395,7 @@ export class AutoSyncController {
       } catch (err) {
         // No s'ha pogut comprovar (sessió, permís de Drive...): es diu el motiu real,
         // no «un altre compte», que faria pensar en una altra cosa
-        return this.deps.explainError(err, this.deps.isOnline());
+        return { ...this.deps.explainError(err, this.deps.isOnline()), groupId };
       }
     }
     if (account && owner && owner !== account && !canOpen) {
@@ -406,11 +406,13 @@ export class AutoSyncController {
         hint:
           `Amb la sessió de ${account}, Mestral encara no pot obrir el fitxer de Google Drive d'aquesta classe ` +
           `(en aquest ordinador l'ha desat abans ${owner}). Per seguretat no s'hi ha desat res. ` +
-          `Si ${account} també treballa en aquesta classe, ves a «Classes al Drive» → «Triar la classe al Drive» ` +
-          'i tria el fitxer «Notes_…» d\'aquesta classe (pot ser a «Compartit amb mi» o al teu Drive). ' +
+          `Si ${account} també treballa en aquesta classe, prem «Triar el fitxer ara» i, a la finestra de Google, ` +
+          'tria el fitxer «Notes_…» d\'aquesta classe (pot ser a «Compartit amb mi» o a «El meu Drive»). ' +
           'No facis servir «Canviar de compte»: crearia una còpia separada. Els canvis segueixen desats en aquest ordinador.',
         technical: `owner=${owner} current=${account}`,
         needsLogin: false,
+        action: 'PICK_CLASS_FILE',
+        groupId,
       };
     }
     const seq = pendingSeq(groupId, this.deps.storage);
@@ -423,7 +425,7 @@ export class AutoSyncController {
       this.set({ lastSuccessAt: this.deps.now().toISOString(), lastAppliedRemote: result.appliedRemoteChanges });
       return null;
     } catch (err) {
-      return this.deps.explainError(err, this.deps.isOnline());
+      return { ...this.deps.explainError(err, this.deps.isOnline()), groupId };
     }
   }
 
