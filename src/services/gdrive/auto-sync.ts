@@ -386,7 +386,17 @@ export class AutoSyncController {
     //  «es desa al Drive d'un altre compte» i el missatge suggeria «Canviar de
     //  compte», que l'hauria separat en dos fitxers. Si el compte actual ja pot
     //  obrir el fitxer de la classe, és co-tutor: es sincronitza amb normalitat.)
-    if (account && owner && owner !== account && !(await this.accountCanOpen(groupId))) {
+    let canOpen: boolean | null = null;
+    if (account && owner && owner !== account) {
+      try {
+        canOpen = (await this.deps.accountCanOpenClass?.(groupId)) === true;
+      } catch (err) {
+        // No s'ha pogut comprovar (sessió, permís de Drive...): es diu el motiu real,
+        // no «un altre compte», que faria pensar en una altra cosa
+        return this.deps.explainError(err, this.deps.isOnline());
+      }
+    }
+    if (account && owner && owner !== account && !canOpen) {
       return {
         kind: 'OTHER_ACCOUNT',
         short: 'Altre compte',
@@ -411,14 +421,6 @@ export class AutoSyncController {
       return null;
     } catch (err) {
       return this.deps.explainError(err, this.deps.isOnline());
-    }
-  }
-
-  private async accountCanOpen(groupId: string): Promise<boolean> {
-    try {
-      return (await this.deps.accountCanOpenClass?.(groupId)) === true;
-    } catch {
-      return false;
     }
   }
 

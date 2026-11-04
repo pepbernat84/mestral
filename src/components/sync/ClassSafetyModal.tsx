@@ -258,6 +258,8 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
                 )}
 
                 <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-xs">
+                  <dt className="font-semibold text-slate-500">Sessió iniciada</dt>
+                  <dd className="break-all">{diag.myEmail ?? '—'}</dd>
                   <dt className="font-semibold text-slate-500">Fitxer</dt>
                   <dd className="break-all">{diag.file ? `${diag.file.name}` : diag.fileId ?? 'encara no n\'hi ha'} {diag.fileId && <span className="text-slate-400">({diag.fileId.slice(0, 8)}…)</span>}</dd>
                   {diag.file && <>

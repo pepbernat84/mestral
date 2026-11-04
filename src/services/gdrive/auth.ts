@@ -21,6 +21,17 @@ import {
 import { nativeInit, nativeSignIn, nativeGetAccessToken, nativeSignOut, usesAppSignIn } from './native-auth';
 import { GOOGLE_SCOPES } from './scopes';
 
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_SCOPE_MISSING_KEY = 'mestral_drive_scope_missing';
+
+function driveScopeMissing(): boolean {
+  try {
+    return localStorage.getItem(DRIVE_SCOPE_MISSING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export type { GoogleUserInfo, GoogleTokenInfo };
 
 /**
@@ -155,6 +166,15 @@ export class GoogleAuthService {
           return;
         }
 
+        // A la pantalla de Google, el permís de Drive és una casella que es pot
+        // desmarcar: aleshores l'inici de sessió va bé però cap consulta a Drive no
+        // funciona. Es recorda perquè el proper «Iniciar sessió» torni a mostrar-la.
+        try {
+          const driveGranted = google.accounts.oauth2.hasGrantedAllScopes?.(response, DRIVE_SCOPE) ?? true;
+          if (driveGranted) localStorage.removeItem(DRIVE_SCOPE_MISSING_KEY);
+          else localStorage.setItem(DRIVE_SCOPE_MISSING_KEY, '1');
+        } catch { /* sense emmagatzematge */ }
+
         const expiresAt = Date.now() + (response.expires_in || 3600) * 1000;
         storeToken({ access_token: response.access_token, expires_in: response.expires_in || 3600, expiresAt });
 
@@ -286,7 +306,8 @@ export class GoogleAuthService {
       };
 
       GoogleAuthService.tokenClient.requestAccessToken({
-        prompt: options.selectAccount ? 'select_account' : '',
+        // Si l'última vegada no es va donar el permís de Drive, es torna a demanar
+        prompt: driveScopeMissing() ? 'consent' : options.selectAccount ? 'select_account' : '',
         // Compte suggerit (p. ex. el de l'app d'iPhone quan tria fitxers a Safari)
         ...(options.loginHint ? { login_hint: options.loginHint } : {}),
       });

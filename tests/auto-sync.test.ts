@@ -25,7 +25,7 @@ class MemoryStorage implements KeyValueStorage {
 const group = (id: string, extra: Partial<Group> = {}): Group =>
   ({ id, name: id.toUpperCase(), academicYear: '2026-2027', createdAt: '', updatedAt: '', syncEnabled: true, ...extra } as Group);
 
-function setup(options: { groups?: Group[]; storage?: MemoryStorage; failWith?: () => unknown; syncDelayMs?: number; failOnly?: string; account?: string; canOpen?: boolean } = {}) {
+function setup(options: { groups?: Group[]; storage?: MemoryStorage; failWith?: () => unknown; syncDelayMs?: number; failOnly?: string; account?: string; canOpen?: boolean | 'error' } = {}) {
   const groups = new Map((options.groups ?? [group('a'), group('b'), group('local', { syncEnabled: false })]).map(g => [g.id, g]));
   const storage = options.storage ?? new MemoryStorage();
   const synced: string[] = [];
@@ -40,7 +40,10 @@ function setup(options: { groups?: Group[]; storage?: MemoryStorage; failWith?: 
     getGroup: async id => groups.get(id),
     isSignedIn: () => true,
     currentAccount: () => options.account ?? null,
-    accountCanOpenClass: async () => options.canOpen === true,
+    accountCanOpenClass: async () => {
+      if (options.canOpen === 'error') throw Object.assign(new Error('403 insufficientPermissions'), { kind: 'DRIVE_PERMISSION_MISSING' });
+      return options.canOpen === true;
+    },
     isOnline: () => true,
     explainError: (err: any): SyncErrorExplanation => ({
       kind: err?.kind ?? 'NETWORK', short: 'Error', title: 'Error', hint: '', technical: String(err?.message ?? err),
@@ -247,6 +250,19 @@ checkAsync('el missatge d\'altre compte ja no recomana «Canviar de compte»', a
   const hint = b.c.getState().error?.hint ?? '';
   b.c.stop();
   return /Triar classes compartides amb mi/.test(hint) && /No facis servir «Canviar de compte»/.test(hint);
+});
+
+checkAsync('si no es pot comprovar l\'accés al fitxer, es diu el motiu real (no «altre compte»)', async () => {
+  const storage = new MemoryStorage();
+  const a = setup({ storage, account: 'a@centre.cat' });
+  a.c.notifyLocalChange(['a']);
+  await sleep(50);
+  markPending(['a'], new Date(), storage);
+  const b = setup({ storage, account: 'b@centre.cat', canOpen: 'error' });
+  await b.c.syncNow();
+  const st = b.c.getState();
+  b.c.stop();
+  return b.synced.length === 0 && st.error?.kind === 'DRIVE_PERMISSION_MISSING';
 });
 
 checkAsync('les classes només locals ni es marquen ni fan avisar en tancar', async () => {

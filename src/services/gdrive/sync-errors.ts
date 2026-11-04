@@ -24,6 +24,8 @@ export type SyncErrorKind =
   | 'NOT_ENABLED'
   /** Drive no ha desat exactament el que s'hi ha enviat. */
   | 'VERIFY_FAILED'
+  /** La sessió no porta el permís de Google Drive (la casella de Google sense marcar). */
+  | 'DRIVE_PERMISSION_MISSING'
   /** La classe es desa al Drive d'un altre compte (ordinador compartit). */
   | 'OTHER_ACCOUNT'
   | 'UNKNOWN';
@@ -67,6 +69,10 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
   if (m.includes("no s'ha completat l'inici de sessió") || m.includes('popup') || m.includes('bloquejat la finestra') || m.includes("s'ha tancat la finestra")) {
     return make('POPUP_BLOCKED', 'Cal iniciar sessió', "Cal tornar a iniciar sessió amb Google",
       "La sessió de Google ha caducat i el navegador no ha deixat obrir la finestra per renovar-la. Prem «Iniciar sessió» i, si el navegador bloqueja finestres emergents, permet-les per a mestral.online.", true);
+  }
+  if (m.includes('insufficient authentication scopes') || m.includes('access_token_scope_insufficient') || m.includes('insufficientpermissions')) {
+    return make('DRIVE_PERMISSION_MISSING', 'Falta permís de Drive', "Google no ha donat permís a Mestral per desar a Drive",
+      "En iniciar la sessió, a la pantalla de Google no es va marcar el permís de Google Drive. Prem «Iniciar sessió» i, a la pantalla de Google, marca la casella «Veure, editar, crear i suprimir només els fitxers específics de Google Drive que utilitzes amb aquesta aplicació».", true);
   }
   if (m.includes('not authenticated') || m.includes('unauthorized') || m.includes(' 401') || m.includes('invalid credentials') || m.includes('no inicialitzat')) {
     return make('SESSION_EXPIRED', 'Sessió caducada', 'La sessió de Google ha caducat',

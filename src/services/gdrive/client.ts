@@ -43,6 +43,21 @@ export interface DrivePermission {
   photoLink?: string;
 }
 
+/**
+ * Error de Drive amb el codi HTTP i el motiu que dona Google. Abans només s'hi
+ * posava `statusText`, que arriba buit amb HTTP/2: el docent veia «Failed to query
+ * Google Drive:» i no se sabia si era la sessió, el permís de Drive o un altre cas.
+ */
+export async function driveFailure(what: string, res: Response): Promise<Error> {
+  let detail = '';
+  try {
+    const body = await res.clone().json();
+    const reason = body?.error?.errors?.[0]?.reason ?? body?.error?.status;
+    detail = [reason, body?.error?.message].filter(Boolean).join(' · ');
+  } catch { /* sense cos JSON */ }
+  return new Error(`${what}: ${res.status}${res.statusText ? ` ${res.statusText}` : ''}${detail ? ` — ${detail}` : ''}`);
+}
+
 export class GoogleDriveClient {
   private static getHeaders(token: string, contentType = 'application/json') {
     return {
@@ -70,7 +85,7 @@ export class GoogleDriveClient {
     });
 
     if (!res.ok) {
-      throw new Error(`Failed to query Google Drive: ${res.statusText}`);
+      throw await driveFailure(`Failed to query Google Drive`, res);
     }
 
     const data = await res.json();
@@ -92,7 +107,7 @@ export class GoogleDriveClient {
     });
 
     if (!createRes.ok) {
-      throw new Error(`Failed to create app folder in Google Drive: ${createRes.statusText}`);
+      throw await driveFailure(`Failed to create app folder in Google Drive`, createRes);
     }
 
     const newFolder = await createRes.json();
@@ -171,7 +186,7 @@ export class GoogleDriveClient {
       `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,owners,ownedByMe,shared,appProperties)&pageSize=100`,
       { headers: this.getHeaders(token) }
     );
-    if (!res.ok) throw new Error(`No s'han pogut cercar els fitxers de la classe: ${res.status} ${res.statusText}`);
+    if (!res.ok) throw await driveFailure(`No s'han pogut cercar els fitxers de la classe`, res);
     const data = await res.json();
     return (data.files || []).map((f: any) => ({
       id: f.id,
@@ -194,7 +209,7 @@ export class GoogleDriveClient {
       headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ appProperties: { [CLASS_GROUP_PROPERTY]: groupId } }),
     });
-    if (!res.ok) throw new Error(`No s'ha pogut marcar el fitxer: ${res.status} ${res.statusText}`);
+    if (!res.ok) throw await driveFailure(`No s'ha pogut marcar el fitxer`, res);
   }
 
   /**
@@ -248,7 +263,7 @@ export class GoogleDriveClient {
       if (options.keepForever && res.status === 400) {
         return this.writeClassFile(fileName, payload, groupId, parentFolderId, existingFileId, {});
       }
-      throw new Error(`${existingFileId ? 'Failed to update' : 'Failed to create'} Drive file: ${res.status} ${res.statusText}`);
+      throw await driveFailure(existingFileId ? 'Failed to update Drive file' : 'Failed to create Drive file', res);
     }
     const data = await res.json();
     const remote = typeof data.md5Checksum === 'string' ? data.md5Checksum : null;
@@ -264,7 +279,7 @@ export class GoogleDriveClient {
       `https://www.googleapis.com/drive/v3/files/${fileId}/revisions?pageSize=200&fields=${encodeURIComponent('revisions(id,modifiedTime,size,keepForever,lastModifyingUser(displayName,emailAddress))')}`,
       { headers: this.getHeaders(token) }
     );
-    if (!res.ok) throw new Error(`No s'han pogut llegir les versions de Drive: ${res.status} ${res.statusText}`);
+    if (!res.ok) throw await driveFailure(`No s'han pogut llegir les versions de Drive`, res);
     const data = await res.json();
     return ((data.revisions || []) as DriveRevision[]).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
   }
@@ -276,7 +291,7 @@ export class GoogleDriveClient {
     const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/revisions/${revisionId}?alt=media`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new Error(`No s'ha pogut llegir aquesta versió: ${res.status} ${res.statusText}`);
+    if (!res.ok) throw await driveFailure(`No s'ha pogut llegir aquesta versió`, res);
     return await res.json();
   }
 
@@ -294,11 +309,11 @@ export class GoogleDriveClient {
       body: JSON.stringify({ name }),
     });
     if (!res.ok) {
-      throw new Error(`No s'ha pogut canviar el nom del fitxer: ${res.status} ${res.statusText}`);
+      throw await driveFailure(`No s'ha pogut canviar el nom del fitxer`, res);
     }
   }
 
-  /** Dades d'un fitxer per al panell d'estat de la sincronització. Null si no s'hi pot accedir. */
+  /** Dades d'un fitxer per al panell d'estat de la sincronització. Null si Drive diu que no hi és (404). */
   public static async getFileDetails(fileId: string): Promise<{
     name: string;
     modifiedTime: string;
@@ -314,7 +329,10 @@ export class GoogleDriveClient {
     const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${encodeURIComponent(fields)}`, {
       headers: this.getHeaders(token),
     });
-    if (!res.ok) return null;
+    // Només un 404 vol dir «no hi és o no hi tens accés»; la resta (sessió,
+    // permís de Drive, Google saturat) és un error i no s'ha de confondre amb això
+    if (res.status === 404) return null;
+    if (!res.ok) throw await driveFailure('No s\'ha pogut consultar el fitxer de la classe', res);
     const f = await res.json();
     return {
       name: f.name,
@@ -359,7 +377,7 @@ export class GoogleDriveClient {
       body: JSON.stringify({ trashed: false }),
     });
     if (!res.ok) {
-      throw new Error(`No s'ha pogut treure el fitxer de la paperera: ${res.status} ${res.statusText}`);
+      throw await driveFailure(`No s'ha pogut treure el fitxer de la paperera`, res);
     }
   }
 
@@ -414,7 +432,7 @@ export class GoogleDriveClient {
       throw new DriveFileNotFoundError(fileId);
     }
     if (!res.ok) {
-      throw new Error(`Failed to download file from Google Drive: ${res.status} ${res.statusText}`);
+      throw await driveFailure(`Failed to download file from Google Drive`, res);
     }
 
     return await res.json();
@@ -456,7 +474,7 @@ export class GoogleDriveClient {
       });
 
       if (!res.ok) {
-        throw new Error(`Failed to update Drive file: ${res.statusText}`);
+        throw await driveFailure(`Failed to update Drive file`, res);
       }
 
       const data = await res.json();
@@ -492,7 +510,7 @@ export class GoogleDriveClient {
       });
 
       if (!res.ok) {
-        throw new Error(`Failed to create Drive file: ${res.statusText}`);
+        throw await driveFailure(`Failed to create Drive file`, res);
       }
 
       const data = await res.json();
@@ -590,7 +608,7 @@ export class GoogleDriveClient {
     });
 
     if (!res.ok) {
-      throw new Error(`Failed to remove permission: ${res.statusText}`);
+      throw await driveFailure(`Failed to remove permission`, res);
     }
   }
 }

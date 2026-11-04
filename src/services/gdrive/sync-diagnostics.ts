@@ -15,6 +15,7 @@ import { Group } from '../../types/models';
 import { GoogleAuthService } from './auth';
 import { GoogleDriveClient } from './client';
 import { usesAppSignIn } from './native-auth';
+import { explainSyncError } from './sync-errors';
 import { CLASS_FILE_PREFIX, MERGED_FILE_PREFIX, readFileGroups } from './drive-duplicates';
 import { DeviceMap, getDeviceId, lastSeenByEmail, silentCotutors } from './device-presence';
 
@@ -61,6 +62,8 @@ export interface ClassSyncDiagnostics {
     lastModifiedBy?: string;
   } | null;
   lastSyncedAt?: string;
+  /** No s'ha pogut consultar Drive (sessió, permís de Drive...): el detail de l'error. */
+  driveError?: string;
   people: DiagnosticsPerson[];
   devices: DiagnosticsDevice[];
   devicesSince?: string;
@@ -82,6 +85,9 @@ export function diagnosticsWarnings(d: ClassSyncDiagnostics, now: Date): Diagnos
   }
   if (!d.fileId) {
     out.push({ level: 'warning', text: 'Aquesta classe encara no té fitxer a Drive: es crearà en la propera sincronització.' });
+  } else if (d.driveError) {
+    const ex = explainSyncError(new Error(d.driveError));
+    out.push({ level: 'error', text: `No s'ha pogut consultar Google Drive: ${ex.title}. ${ex.hint}` });
   } else if (d.file === null) {
     out.push({
       level: 'error',
@@ -118,6 +124,7 @@ export function diagnosticsText(d: ClassSyncDiagnostics, now: Date): string {
     `Còpia a Drive: ${d.syncEnabled ? 'activada' : 'desactivada'} · Sessió de Google: ${d.signedIn ? `sí (${d.myEmail ?? '?'})` : 'no'}`,
     `Fitxer: ${d.fileId ?? '(cap)'}${d.file ? ` · «${d.file.name}» · propietari: ${d.file.owner ?? '?'}${d.file.trashed ? ' · A LA PAPERERA' : ''}` : d.file === null ? ' · NO ES POT OBRIR' : ''}`,
     `Darrera sincronització d'aquest dispositiu: ${d.lastSyncedAt ?? 'mai'}`,
+    ...(d.driveError ? [`Error de Drive: ${d.driveError}`] : []),
     `Docents amb accés:`,
     ...d.people.map(p => `  - ${p.name ?? ''} <${p.email}> ${p.role} · darrer desat: ${p.lastSeen ?? 'cap'}`),
     `Dispositius que hi desen (des de ${d.devicesSince ?? '?'}):`,
@@ -150,8 +157,14 @@ export async function collectClassSyncDiagnostics(groupId: string): Promise<Clas
   const me = (base.myEmail ?? '').toLowerCase();
   let devices: DeviceMap = {};
   if (group.driveFileId) {
-    const details = await GoogleDriveClient.getFileDetails(group.driveFileId).catch(() => null);
-    base.file = details && {
+    // (null només si Drive diu que no hi és; qualsevol altre error es mostra tal qual)
+    let details: Awaited<ReturnType<typeof GoogleDriveClient.getFileDetails>> | undefined;
+    try {
+      details = await GoogleDriveClient.getFileDetails(group.driveFileId);
+    } catch (err) {
+      base.driveError = (err as Error)?.message ?? String(err);
+    }
+    base.file = details === undefined ? undefined : details && {
       name: details.name,
       modifiedTime: details.modifiedTime,
       trashed: details.trashed,
@@ -192,6 +205,8 @@ export async function collectClassSyncDiagnostics(groupId: string): Promise<Clas
         current: f.id === group.driveFileId,
       }))
       .sort((a, b) => Number(b.current) - Number(a.current) || b.modifiedTime.localeCompare(a.modifiedTime));
-  } catch { /* sense llistat */ }
+  } catch (err) {
+    base.driveError ??= (err as Error)?.message ?? String(err);
+  }
   return base;
 }

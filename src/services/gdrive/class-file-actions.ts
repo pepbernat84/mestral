@@ -26,6 +26,12 @@ import { autoSync } from './auto-sync-instance';
 export async function startNewDriveFile(groupId: string): Promise<void> {
   const group = await nativeDb.get<Group>('groups', groupId);
   if (!group) throw new Error('No s\'ha trobat la classe.');
+  // Només si Drive confirma que el fitxer d'abans no hi és (404). Si la consulta
+  // falla per un altre motiu (sessió, permís de Drive), crear-ne un de nou
+  // separaria la classe en dues còpies: getFileDetails llança l'error i s'atura.
+  if (group.driveFileId && (await GoogleDriveClient.getFileDetails(group.driveFileId)) !== null) {
+    throw new Error('El fitxer d\'aquesta classe encara és a Google Drive: no cal crear-ne cap de nou. Torna a comprovar l\'estat.');
+  }
   const { driveFileId: _old, ...rest } = group;
   // Escriptura del docent (no de la sincronització): marca la classe per pujar-la
   await nativeDb.put<Group>('groups', rest as Group);
