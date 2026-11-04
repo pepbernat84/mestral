@@ -39,7 +39,7 @@ import {
   pendingGroupIds,
   pendingSeq,
   setSyncAccount,
-  syncAccountOf,
+  syncAccountsOf,
 } from './pending-sync';
 
 export type AutoSyncPhase =
@@ -381,7 +381,9 @@ export class AutoSyncController {
     }
     // Ordinador compartit: la classe es desa al Drive d'un altre compte
     const account = this.deps.currentAccount();
-    const owner = syncAccountOf(groupId, this.deps.storage);
+    // Comptes que ja l'han sincronitzada aquí (co-tutores al mateix ordinador)
+    const known = syncAccountsOf(groupId, this.deps.storage);
+    const owner = account && known.length > 0 && !known.includes(account) ? known[known.length - 1] : null;
     // (cas real, octubre de 2026: una classe en co-tutoria quedava bloquejada amb
     //  «es desa al Drive d'un altre compte» i el missatge suggeria «Canviar de
     //  compte», que l'hauria separat en dos fitxers. Si el compte actual ja pot

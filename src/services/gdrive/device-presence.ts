@@ -119,6 +119,11 @@ export function getDeviceId(storage: KeyValueStorage | null = defaultStorage()):
   }
 }
 
+/** Clau del registre: dispositiu i compte (dues sessions al mateix ordinador, dues entrades). */
+export function presenceKey(deviceId: string, email: string): string {
+  return `${deviceId}:${email.toLowerCase()}`.slice(0, 64);
+}
+
 /** Descripció llegible d'aquest dispositiu, a partir del navegador. */
 export function describeDevice(userAgent: string, installed: boolean): string {
   const os =

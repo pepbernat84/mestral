@@ -22,7 +22,7 @@ import {
 import { SyncNotice, emitSyncNotice } from './sync-notices';
 import { ensureBeforeSyncSnapshot, ensureDailySnapshot } from '../safety/class-snapshots';
 import { localDay } from '../safety/snapshot-plan';
-import { DeviceMap, getDeviceId, mergePresence, silentCotutors, thisDeviceLabel } from './device-presence';
+import { DeviceMap, getDeviceId, mergePresence, presenceKey, silentCotutors, thisDeviceLabel } from './device-presence';
 import { APP_VERSION } from '../../version';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
@@ -381,13 +381,16 @@ export class SyncEngine {
 
     // 6. Build the updated SyncPayload to push back to Google Drive
     const now = new Date(syncTimestamp);
-    const devices = mergePresence(presenceMaps.map(p => p.devices), getDeviceId(), {
+    // Per dispositiu i compte: dues co-tutores al mateix ordinador són dues entrades
+    const devices = mergePresence(presenceMaps.map(p => p.devices), presenceKey(getDeviceId(), userEmail), {
       email: userEmail,
       name: user?.name || undefined,
       label: thisDeviceLabel(),
       lastSyncedAt: syncTimestamp,
       appVersion: APP_VERSION,
     }, now);
+    // (el registre d'abans de la v1.28.4 anava només per dispositiu: ja és a l'entrada nova)
+    if (devices[getDeviceId()]?.email.toLowerCase() === userEmail.toLowerCase()) delete devices[getDeviceId()];
     const devicesSince = presenceMaps.map(p => p.since).filter((x): x is string => !!x).sort()[0] ?? syncTimestamp;
     const finalPayload: SyncPayload = {
       version: 1,

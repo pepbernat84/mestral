@@ -265,6 +265,26 @@ checkAsync('si no es pot comprovar l\'accés al fitxer, es diu el motiu real (no
   return b.synced.length === 0 && st.error?.kind === 'DRIVE_PERMISSION_MISSING';
 });
 
+checkAsync('dues co-tutores al mateix ordinador: cadascuna pot tornar amb la seva sessió', async () => {
+  const storage = new MemoryStorage();
+  const a = setup({ storage, account: 'a@centre.cat' });
+  a.c.notifyLocalChange(['a']);
+  await sleep(50);
+  a.c.stop();
+  // La co-tutora B (té accés al fitxer) hi entra i sincronitza
+  markPending(['a'], new Date(), storage);
+  const b = setup({ storage, account: 'b@centre.cat', canOpen: true });
+  await b.c.syncNow();
+  b.c.stop();
+  // Torna A: encara que la comprovació d'accés no respongués, ja la coneix
+  markPending(['a'], new Date(), storage);
+  const a2 = setup({ storage, account: 'a@centre.cat', canOpen: false });
+  await a2.c.syncNow();
+  const st = a2.c.getState();
+  a2.c.stop();
+  return b.synced.join() === 'a' && a2.synced.join() === 'a' && !st.error;
+});
+
 checkAsync('les classes només locals ni es marquen ni fan avisar en tancar', async () => {
   const { c, storage } = setup();
   c.notifyLocalChange(['local']);

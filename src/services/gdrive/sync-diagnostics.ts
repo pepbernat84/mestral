@@ -17,7 +17,7 @@ import { GoogleDriveClient } from './client';
 import { usesAppSignIn } from './native-auth';
 import { explainSyncError } from './sync-errors';
 import { CLASS_FILE_PREFIX, MERGED_FILE_PREFIX, readFileGroups } from './drive-duplicates';
-import { DeviceMap, getDeviceId, lastSeenByEmail, silentCotutors } from './device-presence';
+import { DeviceMap, getDeviceId, lastSeenByEmail, presenceKey, silentCotutors } from './device-presence';
 
 export interface DiagnosticsPerson {
   email: string;
@@ -187,7 +187,7 @@ export async function collectClassSyncDiagnostics(groupId: string): Promise<Clas
   }
   const myDevice = getDeviceId();
   base.devices = Object.entries(devices)
-    .map(([id, p]) => ({ id, label: p.label, email: p.email, name: p.name, lastSyncedAt: p.lastSyncedAt, appVersion: p.appVersion, thisDevice: id === myDevice }))
+    .map(([id, p]) => ({ id, label: p.label, email: p.email, name: p.name, lastSyncedAt: p.lastSyncedAt, appVersion: p.appVersion, thisDevice: id === myDevice || id === presenceKey(myDevice, base.myEmail ?? '') }))
     .sort((a, b) => b.lastSyncedAt.localeCompare(a.lastSyncedAt));
 
   try {

@@ -122,19 +122,35 @@ export function pendingGroupIds(storage: KeyValueStorage | null | undefined = de
 const ACCOUNTS_KEY = 'mestral_sync_accounts_v1';
 
 export function syncAccountOf(groupId: string, storage: KeyValueStorage | null | undefined = defaultStorage()): string | null {
+  const accounts = syncAccountsOf(groupId, storage);
+  return accounts.length > 0 ? accounts[accounts.length - 1] : null;
+}
+
+/**
+ * Tots els comptes que han sincronitzat la classe en aquest ordinador.
+ *
+ * Abans se'n recordava només l'últim: dues co-tutores que feien servir el mateix
+ * ordinador, cadascuna amb la seva sessió, es bloquejaven l'una a l'altra amb
+ * «es desa al Drive d'un altre compte» (cas real, novembre de 2026).
+ */
+export function syncAccountsOf(groupId: string, storage: KeyValueStorage | null | undefined = defaultStorage()): string[] {
   try {
-    const map = JSON.parse(storage?.getItem(ACCOUNTS_KEY) || '{}');
-    return typeof map[groupId] === 'string' ? map[groupId] : null;
+    const value = JSON.parse(storage?.getItem(ACCOUNTS_KEY) || '{}')[groupId];
+    if (typeof value === 'string') return [value];
+    return Array.isArray(value) ? value.filter((x: unknown): x is string => typeof x === 'string') : [];
   } catch {
-    return null;
+    return [];
   }
 }
+
+const MAX_ACCOUNTS_PER_CLASS = 6;
 
 export function setSyncAccount(groupId: string, email: string, storage: KeyValueStorage | null | undefined = defaultStorage()): void {
   try {
     const map = JSON.parse(storage?.getItem(ACCOUNTS_KEY) || '{}');
-    if (map[groupId] === email) return;
-    map[groupId] = email;
+    const before = syncAccountsOf(groupId, storage);
+    if (before[before.length - 1] === email) return;
+    map[groupId] = [...before.filter(a => a !== email), email].slice(-MAX_ACCOUNTS_PER_CLASS);
     storage?.setItem(ACCOUNTS_KEY, JSON.stringify(map));
   } catch { /* sense emmagatzematge */ }
 }
