@@ -139,7 +139,7 @@ check('missatge: fitxer de la classe no trobat (no se\'n crea cap de nou)',
 check('missatge: Drive no ha desat bé',
   explainSyncError(new Error("Google Drive no ha desat exactament el que s'hi ha enviat (la comprovació després de desar no coincideix).")).kind === 'VERIFY_FAILED');
 check('missatge: fitxer compartit inaccessible',
-  /Triar classes compartides amb mi/.test(explainSyncError(new Error('No es pot obrir a Google Drive el fitxer compartit de «5è»')).hint));
+  /Triar la classe al Drive/.test(explainSyncError(new Error('No es pot obrir a Google Drive el fitxer compartit de «5è»')).hint));
 
 check('missatge: falta el permís de Google Drive (casella sense marcar)',
   (() => { const e = explainSyncError(new Error('Failed to query Google Drive: 403 — insufficientPermissions · Request had insufficient authentication scopes.')); return e.kind === 'DRIVE_PERMISSION_MISSING' && e.needsLogin; })());

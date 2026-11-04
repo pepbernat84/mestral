@@ -162,7 +162,7 @@ export class SyncEngine {
           `No es pot obrir a Google Drive el fitxer compartit de «${localGroup.name}»: potser qui te la va compartir ` +
           "l'ha esborrat o t'ha tret l'accés. No s'ha desat res al núvol per no separar-vos en dues còpies; " +
           "la teva feina continua en aquest dispositiu. Demana-li que te la torni a compartir i obre " +
-          "«Classes al Drive» → «Triar classes compartides amb mi»."
+          "«Classes al Drive» → «Triar la classe al Drive»."
         );
       }
       if (driveFileId && !remoteRead.driveFileId) {

@@ -68,7 +68,7 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
   const handlePickShared = async () => {
     setError(null);
     try {
-      const picked = await pickSharedFiles('Tria les classes que t\'han compartit');
+      const picked = await pickSharedFiles('Tria el fitxer de la classe (compartit amb tu o teu)', { includeMine: true });
       if (picked.length === 0) return;
       setIsLoading(true);
       const found: DriveClassCandidate[] = [];
@@ -81,7 +81,7 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
       if (linked.length > 0) {
         // Ja eren aquí: queden enllaçades al fitxer compartit i es sincronitzen ara
         success(
-          linked.length === 1 ? `«${linked[0]}» ja va amb el fitxer compartit` : `${linked.length} classes ja van amb el fitxer compartit`,
+          linked.length === 1 ? `«${linked[0]}» ja va amb el fitxer triat` : `${linked.length} classes ja van amb el fitxer triat`,
           'La feina d\'aquest dispositiu s\'hi afegeix ara mateix i veureu tots els mateixos canvis.'
         );
         void autoSync.syncNow();
@@ -187,7 +187,7 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
               <strong className="text-slate-800">T'han compartit una classe i no surt aquí?</strong> Per privadesa, Google només
               deixa que Mestral vegi un fitxer compartit després que tu el triïs.{' '}
               <button type="button" onClick={handlePickShared} className="font-bold text-sky-700 hover:text-sky-900 underline">
-                Triar classes compartides amb mi
+                Triar la classe al Drive (compartida amb mi o meva)
               </button>
             </div>
           )}

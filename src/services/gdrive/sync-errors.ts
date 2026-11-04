@@ -80,7 +80,7 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
   }
   if (m.includes('fitxer compartit de')) {
     return make('FILE_MISSING', 'Fitxer no trobat', "No es pot obrir el fitxer compartit de la classe",
-      "Potser qui te la va compartir l'ha esborrat o t'ha tret l'accés. Demana-li que te la torni a compartir i obre «Classes al Drive» → «Triar classes compartides amb mi».");
+      "Potser qui te la va compartir l'ha esborrat o t'ha tret l'accés. Demana-li que te la torni a compartir i obre «Classes al Drive» → «Triar la classe al Drive».");
   }
   if (m.includes("no s'ha trobat a google drive el fitxer")) {
     return make('FILE_MISSING', 'Fitxer no trobat', "El fitxer de la classe ja no és a Google Drive",

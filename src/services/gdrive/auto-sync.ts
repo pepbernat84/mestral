@@ -402,12 +402,13 @@ export class AutoSyncController {
       return {
         kind: 'OTHER_ACCOUNT',
         short: 'Altre compte',
-        title: `«${group.name}» es desa al Drive d'un altre compte`,
+        title: `«${group.name}»: aquest compte encara no pot obrir el fitxer de la classe`,
         hint:
-          `Aquesta classe es desa al Google Drive de ${owner}, i ${account} no hi té accés. Per seguretat no es puja al teu Drive. ` +
-          `Si és teva, inicia la sessió amb ${owner}. Si és una classe compartida amb ${account}, ves a «Classes al Drive» → ` +
-          '«Triar classes compartides amb mi» i tria-la. No facis servir «Canviar de compte»: crearia una còpia separada. ' +
-          'Els canvis segueixen desats en aquest ordinador.',
+          `Amb la sessió de ${account}, Mestral encara no pot obrir el fitxer de Google Drive d'aquesta classe ` +
+          `(en aquest ordinador l'ha desat abans ${owner}). Per seguretat no s'hi ha desat res. ` +
+          `Si ${account} també treballa en aquesta classe, ves a «Classes al Drive» → «Triar la classe al Drive» ` +
+          'i tria el fitxer «Notes_…» d\'aquesta classe (pot ser a «Compartit amb mi» o al teu Drive). ' +
+          'No facis servir «Canviar de compte»: crearia una còpia separada. Els canvis segueixen desats en aquest ordinador.',
         technical: `owner=${owner} current=${account}`,
         needsLogin: false,
       };

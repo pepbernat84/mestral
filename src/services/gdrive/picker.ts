@@ -53,18 +53,18 @@ import type { PickedFile } from './picker-bridge';
  * Obre el selector mostrant els fitxers JSON compartits amb el docent i
  * retorna els que tria (buit si cancel·la).
  */
-export async function pickSharedFiles(title: string): Promise<PickedFile[]> {
+export async function pickSharedFiles(title: string, options: { includeMine?: boolean } = {}): Promise<PickedFile[]> {
   // A l'app el selector de Google no funciona dins la vista web (la clau està
   // lligada a mestral.online): es tria a Safari i es torna a l'app.
   if (isNativeApp()) {
     const { pickSharedFilesViaSafari } = await import('./picker-bridge');
     return pickSharedFilesViaSafari(title);
   }
-  return pickSharedFilesWeb(title);
+  return pickSharedFilesWeb(title, undefined, options);
 }
 
 /** Selector de Google dins la pàgina (web). `loginHint`: compte que cal fer servir. */
-export async function pickSharedFilesWeb(title: string, loginHint?: string): Promise<PickedFile[]> {
+export async function pickSharedFilesWeb(title: string, loginHint?: string, options: { includeMine?: boolean } = {}): Promise<PickedFile[]> {
   const apiKey = (import.meta as any).env?.VITE_GOOGLE_API_KEY as string | undefined;
   const clientId = GoogleAuthService.getClientId();
   if (!apiKey || !clientId) {
@@ -86,13 +86,27 @@ export async function pickSharedFilesWeb(title: string, loginHint?: string): Pro
       .setIncludeFolders(false)
       .setMode(google.picker.DocsViewMode.LIST);
 
-    const picker = new google.picker.PickerBuilder()
+    // També els fitxers propis (`includeMine`): Google només deixa que Mestral obri
+    // els que ell mateix ha creat amb aquest compte o els que el docent tria aquí.
+    // Cas real: dues co-tutores al mateix ordinador; el fitxer de la classe era de
+    // la tutora però el seu Mestral no el podia obrir, i aquí només sortien els compartits.
+    const mine = options.includeMine
+      ? new google.picker.DocsView(google.picker.ViewId.DOCS)
+        .setMimeTypes('application/json')
+        .setOwnedByMe(true)
+        .setIncludeFolders(false)
+        .setMode(google.picker.DocsViewMode.LIST)
+      : null;
+
+    const builder = new google.picker.PickerBuilder()
       .setTitle(title)
       .setLocale('ca')
       .setAppId(appId)
       .setOAuthToken(token)
       .setDeveloperKey(apiKey)
-      .addView(view)
+      .addView(view);
+    if (mine) builder.addView(mine);
+    const picker = builder
       .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
       .setCallback((data: any) => {
         const action = data[google.picker.Response.ACTION];

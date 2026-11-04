@@ -14,6 +14,7 @@ import { nativeDb, SYNC_WRITE } from '../../db/native-db';
 import { Group, Student, Activity, Grade } from '../../types/models';
 import { DriveFileInfo, SyncPayload } from '../../types/sync';
 import { GoogleDriveClient } from './client';
+import { GoogleAuthService } from './auth';
 import { validateSyncPayload } from '../backup/backup-schema';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { RUBRIC_FILE_PREFIX } from '../rubrics/rubric-share-format';
@@ -112,7 +113,10 @@ export async function readDriveClassFromFile(
     // propera sincronització, la feina d'aquí s'hi afegeix (drive-duplicates.ts)
     const linked = { ...local, driveFileId: fileId, syncEnabled: true };
     if (local.driveFileId !== fileId || !local.syncEnabled) await nativeDb.put('groups', linked, SYNC_WRITE);
-    rememberSharedFile(fileId);
+    // (només si és d'un altre docent: el selector ara també mostra els fitxers propis)
+    const me = GoogleAuthService.getStoredUser()?.email?.toLowerCase();
+    const details = await GoogleDriveClient.getFileDetails(fileId).catch(() => null);
+    if (details && !details.owners.some(o => o.emailAddress?.toLowerCase() === me)) rememberSharedFile(fileId);
     return { linked };
   }
   return {

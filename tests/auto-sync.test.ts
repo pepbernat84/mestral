@@ -249,7 +249,7 @@ checkAsync('el missatge d\'altre compte ja no recomana «Canviar de compte»', a
   await b.c.syncNow();
   const hint = b.c.getState().error?.hint ?? '';
   b.c.stop();
-  return /Triar classes compartides amb mi/.test(hint) && /No facis servir «Canviar de compte»/.test(hint);
+  return /Triar la classe al Drive/.test(hint) && /No facis servir «Canviar de compte»/.test(hint);
 });
 
 checkAsync('si no es pot comprovar l\'accés al fitxer, es diu el motiu real (no «altre compte»)', async () => {
