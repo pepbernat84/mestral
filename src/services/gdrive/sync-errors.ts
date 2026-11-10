@@ -24,6 +24,10 @@ export type SyncErrorKind =
   | 'NOT_ENABLED'
   /** Drive no ha desat exactament el que s'hi ha enviat. */
   | 'VERIFY_FAILED'
+  /** Una dada d'aquest dispositiu no passaria la validació: no es puja (no ha de fer malbé el fitxer). */
+  | 'INVALID_LOCAL'
+  /** El fitxer enllaçat és d'una altra classe. */
+  | 'WRONG_FILE'
   /** La sessió no porta el permís de Google Drive (la casella de Google sense marcar). */
   | 'DRIVE_PERMISSION_MISSING'
   /** La classe es desa al Drive d'un altre compte (ordinador compartit). */
@@ -85,6 +89,13 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
   if (m.includes('not authenticated') || m.includes('unauthorized') || m.includes(' 401') || m.includes('invalid credentials') || m.includes('no inicialitzat')) {
     return make('SESSION_EXPIRED', 'Sessió caducada', 'La sessió de Google ha caducat',
       "Google demana tornar a confirmar qui ets (passa cada cert temps). Prem «Iniciar sessió» i la sincronització continuarà.", true);
+  }
+  // (el missatge ja diu quina dada és i què cal fer: es mostra tal qual)
+  if (m.includes('no es poden desar a google drive')) {
+    return { kind: 'INVALID_LOCAL', short: 'Dada no vàlida', title: 'Hi ha una dada que no es pot desar a Drive', hint: technical, technical, needsLogin: false };
+  }
+  if (m.includes("no és d'aquesta classe")) {
+    return { kind: 'WRONG_FILE', short: 'Fitxer equivocat', title: "El fitxer de Drive enllaçat és d'una altra classe", hint: technical, technical, needsLogin: false, action: 'PICK_CLASS_FILE' };
   }
   if (m.includes('fitxer compartit de')) {
     return pickable('FILE_MISSING', 'Fitxer no trobat', "No es pot obrir el fitxer compartit de la classe",

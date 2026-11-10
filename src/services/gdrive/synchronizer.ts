@@ -14,6 +14,7 @@ import { mergeEntities, MergeOutcome } from './merge-entities';
 import { withoutAvatar, isCloudSyncEnabled } from './sync-policy';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { validateSyncPayload } from '../backup/backup-schema';
+import { checkLocalClass, foreignClassReason } from './class-validation';
 import { normalizeActivityRubric } from '../rubrics/rubric-normalize';
 import {
   groupIdOfPayload, isClassFileName, mergedFileName, planDuplicates, readFileGroups, readSharedFileIds,
@@ -91,11 +92,35 @@ export class SyncEngine {
       );
     }
 
-    const localStudents = await nativeDb.queryByIndex<Student>('students', 'groupId', groupId);
-    // Rúbriques amb un text que falta o massa llarg: es normalitzen igual que
-    // les que arriben de Drive (backup-schema), perquè la fusió les vegi iguals
-    const localActivities = (await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId)).map(normalizeActivityRubric);
-    const localGrades = await nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId);
+    const storedStudents = await nativeDb.queryByIndex<Student>('students', 'groupId', groupId);
+    const storedActivities = await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId);
+    const storedGrades = await nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId);
+
+    // Les fotos es queden aquí. Es comparen i es pugen llistes sense foto perquè
+    // la fusió sigui simètrica i no generi conflictes falsos.
+    const avatarById = new Map<string, string>();
+    storedStudents.forEach(s => { if (s.avatarUrl) avatarById.set(s.id, s.avatarUrl); });
+
+    // El que es vol pujar ha de passar el mateix esquema amb què es llegeix
+    // (class-validation.ts): si no, el fitxer quedaria il·legible per a tothom.
+    // Les dades en surten normalitzades igual que les de Drive (rúbriques,
+    // nombres no finits...), perquè la fusió les vegi iguals.
+    const localCheck = checkLocalClass({
+      group: localGroup,
+      students: storedStudents.map(withoutAvatar),
+      activities: storedActivities.map(normalizeActivityRubric),
+      grades: storedGrades,
+    });
+    if (!localCheck.ok) {
+      throw new Error(
+        `Hi ha dades de «${localGroup.name}» que no es poden desar a Google Drive: ${localCheck.message}. ` +
+        "No s'ha pujat res per no deixar il·legible el fitxer de la classe; la teva feina continua en aquest dispositiu. " +
+        "Corregeix aquesta dada i es tornarà a provar."
+      );
+    }
+    const localStudentsForSync = localCheck.students;
+    const localActivities = localCheck.activities;
+    const localGrades = localCheck.grades;
 
     // 2. Ensure Google Drive app folder exists
     const appFolderId = await GoogleDriveClient.getOrCreateAppFolder();
@@ -126,12 +151,6 @@ export class SyncEngine {
         notices.push({ kind: 'DUPLICATES_MERGED', groupId, groupName: localGroup.name, count: classFiles.extras.length });
       }
     }
-
-    // Les fotos es queden aquí. Es comparen i es pugen llistes sense foto perquè
-    // la fusió sigui simètrica i no generi conflictes falsos.
-    const avatarById = new Map<string, string>();
-    localStudents.forEach(s => { if (s.avatarUrl) avatarById.set(s.id, s.avatarUrl); });
-    const localStudentsForSync = localStudents.map(withoutAvatar);
 
     let mergedStudentsResult!: MergeOutcome<Student>;
     let mergedActivitiesResult!: MergeOutcome<Activity>;
@@ -194,6 +213,15 @@ export class SyncEngine {
         // L'esquema és més permissiu que el tipus (camps opcionals com createdAt):
         // el motor de fusió ja tracta aquests casos com les còpies restaurades.
         remotePayload = validation.data as unknown as SyncPayload;
+        // Un enllaç equivocat a un altre fitxer barrejaria dues classes en una
+        const foreign = foreignClassReason(remotePayload, groupId);
+        if (foreign) {
+          throw new Error(
+            `El fitxer de Google Drive enllaçat amb «${localGroup.name}» no és d'aquesta classe (${foreign}). ` +
+            "No s'ha fusionat ni sobreescrit res; la teva feina continua en aquest dispositiu. " +
+            "Tria el fitxer correcte a «Classes al Drive» → «Triar la classe al Drive»."
+          );
+        }
       }
       presenceMaps = [remotePayload, ...duplicateFiles.map(d => d.payload)].map(p => ({ devices: p?.devices, since: p?.devicesSince }));
 
@@ -364,10 +392,10 @@ export class SyncEngine {
     const baselineOf = (list: BaseEntity[]) => new Map(list.map(e => [e.id, e.updatedAt]));
     const keptLocal = [
       ...(await nativeDb.bulkPutIfUnchanged('groups', [{ ...mergedGroup, lastSyncedAt: localGroup.lastSyncedAt }], baselineOf([localGroup]), SYNC_WRITE)),
-      ...(await nativeDb.bulkPutIfUnchanged('students', mergedStudentsLocal, baselineOf(localStudents), SYNC_WRITE)),
-      ...(await nativeDb.bulkPutIfUnchanged('activities', mergedActivitiesResult.merged, baselineOf(localActivities), SYNC_WRITE)),
+      ...(await nativeDb.bulkPutIfUnchanged('students', mergedStudentsLocal, baselineOf(storedStudents), SYNC_WRITE)),
+      ...(await nativeDb.bulkPutIfUnchanged('activities', mergedActivitiesResult.merged, baselineOf(storedActivities), SYNC_WRITE)),
     ];
-    const baselineGrades = baselineOf(localGrades);
+    const baselineGrades = baselineOf(storedGrades);
     for (const duplicate of duplicateGrades) {
       const current = await nativeDb.get<Grade>('grades', duplicate.id);
       // Una nota duplicada que el docent ha tocat mentrestant no s'esborra
@@ -473,7 +501,7 @@ export class SyncEngine {
       groupId,
       driveFileId: uploadedFileId,
       appliedRemoteChanges: totalAppliedRemote,
-      uploadedLocalChanges: localStudents.length + localActivities.length + localGrades.length,
+      uploadedLocalChanges: storedStudents.length + localActivities.length + localGrades.length,
       conflicts: [
         ...(mergedStudentsResult.conflicts as any),
         ...(mergedActivitiesResult.conflicts as any),
@@ -632,7 +660,7 @@ async function resolveClassFiles(
       try {
         const version = await GoogleDriveClient.getFileVersion(id);
         const validation = validateSyncPayload(await GoogleDriveClient.readJsonFile<unknown>(id));
-        if (validation.success && validation.data.groupId === groupId) {
+        if (validation.success && !foreignClassReason(validation.data as unknown as SyncPayload, groupId)) {
           out.push({ id, name: files.find(f => f.id === id)?.name ?? '', payload: validation.data as unknown as SyncPayload, version });
         }
       } catch { /* no es pot llegir: no es fusiona ni s'esborra */ }

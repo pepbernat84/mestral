@@ -18,6 +18,33 @@ const isoDateString = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Invalid ISO date')
 const uuidLike      = z.string().min(1).max(128);
 const termSchema    = z.enum(['T1', 'T2', 'T3']);
 
+// ⚠️ TOLERÀNCIA (auditoria de novembre de 2026)
+//
+// Aquest esquema valida el fitxer de Drive de cada classe. Si una dada que el
+// docent pot escriure a Mestral no hi passa, el fitxer queda il·legible PER A
+// TOTHOM («format que Mestral no reconeix») i la classe deixa de sincronitzar-se
+// a tots els dispositius. Per això:
+//  - els límits de text són molt amples (la interfície no en posa cap): només
+//    protegeixen d'un fitxer monstruós, no jutgen el que escriu el docent;
+//  - no hi ha longituds mínimes (un títol o un curs buit no és cap perill);
+//  - un nombre no finit (NaN, Infinity) arriba al JSON com a `null`: es llegeix
+//    com a 0 (o com a absent si el camp és opcional) en lloc de rebutjar-ho tot;
+//  - TOTS els objectes són «loose», també els niats: un camp que aquesta versió
+//    no coneix es conserva (abans s'esborrava en llegir el fitxer).
+const TEXT_S = 1_024;      // noms, títols, codis
+const TEXT_M = 20_000;     // descripcions, comentaris
+const TEXT_L = 1_000_000;  // diari d'aula, textos llargs
+
+const finite = (v: unknown): number | undefined => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v);
+  return undefined;
+};
+/** Nombre obligatori: un valor no finit (o `null`, que és com arriba un NaN) es llegeix com a 0. */
+const num = (min = -1e9, max = 1e9) => z.preprocess(v => finite(v) ?? (v === null || typeof v === 'number' ? 0 : v), z.number().min(min).max(max));
+/** Nombre opcional: un valor no finit o `null` es llegeix com a absent. */
+const optNum = (min = -1e9, max = 1e9) => z.preprocess(v => (v === null || typeof v === 'number' ? finite(v) : v), z.number().min(min).max(max).optional());
+
 // ⚠️ IMPORTANT: aquest fitxer ha de reflectir src/types/models.ts.
 //
 // Les entitats són «loose»: els camps que no estiguin declarats aquí es CONSERVEN
@@ -28,7 +55,7 @@ const termSchema    = z.enum(['T1', 'T2', 'T3']);
 const evalTypeSchema = z.enum(['NUMERIC', 'QUALITATIVE', 'RUBRIC', 'CALCULATED', 'ATTENDANCE']);
 
 
-const subjectSchema = z.string().max(64).optional();
+const subjectSchema = z.string().max(TEXT_S).optional();
 
 // ==========================================
 // ENTITY SCHEMAS
@@ -38,82 +65,82 @@ const baseEntitySchema = z.looseObject({
   id:        uuidLike,
   createdAt: isoDateString.optional(),
   updatedAt: isoDateString,
-  updatedBy: z.string().max(256).optional(),
+  updatedBy: z.string().max(TEXT_S).optional(),
   isDeleted: z.boolean().optional(),
 });
 
 // Plànol de l'aula (Group.seatingChart)
 const seatingChartSchema = z.looseObject({
-  rows:         z.number().int().min(0).max(50),
-  cols:         z.number().int().min(0).max(50),
-  activeDesks:  z.array(z.string().max(32)).max(2500),
-  assignments:  z.record(z.string().max(32), z.string().max(128)),
-  templateId:   z.string().max(128).optional(),
-  templateName: z.string().max(256).optional(),
+  rows:         num(0, 500),
+  cols:         num(0, 500),
+  activeDesks:  z.array(z.string().max(64)).max(250_000),
+  assignments:  z.record(z.string().max(64), z.string().max(128)),
+  templateId:   z.string().max(TEXT_S).optional(),
+  templateName: z.string().max(TEXT_S).optional(),
   // Porta, finestres, pissarra i taula del docent (Group.seatingChart.decorations)
   decorations: z.looseObject({
-    doorPosition:        z.string().max(16).optional(),
-    windowPosition:      z.string().max(16).optional(),
-    boardPosition:       z.string().max(16).optional(),
-    teacherDeskPosition: z.string().max(16).optional(),
+    doorPosition:        z.string().max(64).optional(),
+    windowPosition:      z.string().max(64).optional(),
+    boardPosition:       z.string().max(64).optional(),
+    teacherDeskPosition: z.string().max(64).optional(),
   }).optional(),
 });
 
 // Equips cooperatius (Group.cooperativeSets)
 const cooperativeTeamMemberSchema = z.looseObject({
   studentId: uuidLike,
-  role:      z.string().max(64).optional(),
+  role:      z.string().max(TEXT_S).optional(),
 });
 
 const cooperativeTeamSchema = z.looseObject({
   id:      uuidLike,
-  name:    z.string().max(128),
-  color:   z.string().max(64),
-  members: z.array(cooperativeTeamMemberSchema).max(60),
+  name:    z.string().max(TEXT_S),
+  color:   z.string().max(TEXT_S),
+  members: z.array(cooperativeTeamMemberSchema).max(500),
 });
 
 const cooperativeGroupSetSchema = z.looseObject({
   id:        uuidLike,
   groupId:   uuidLike,
-  title:     z.string().max(256),
-  createdAt: isoDateString,
-  updatedAt: isoDateString,
-  teams:     z.array(cooperativeTeamSchema).max(30),
+  title:     z.string().max(TEXT_S),
+  createdAt: isoDateString.optional(),
+  updatedAt: isoDateString.optional(),
+  teams:     z.array(cooperativeTeamSchema).max(200),
   unassignedStudentIds: z.array(uuidLike).max(500).optional(),
 });
 
 export const groupSchema = baseEntitySchema.extend({
-  name:         z.string().min(1).max(128),
-  academicYear: z.string().min(4).max(16),
-  description:  z.string().max(512).optional(),
+  name:         z.string().max(TEXT_S),
+  academicYear: z.string().max(TEXT_S),
+  description:  z.string().max(TEXT_M).optional(),
   driveFileId:  z.string().max(256).optional(),
   syncEnabled:  z.boolean().optional(),
   stage:        z.enum(['EP', 'ESO', 'BATX', 'ALTRE']).optional(),
   gradingMode:  z.enum(['QUALITATIVE', 'NUMERIC']).optional(),
-  schoolName:   z.string().max(256).optional(),
-  reportHeader: z.string().max(1024).optional(),
+  schoolName:   z.string().max(TEXT_S).optional(),
+  reportHeader: z.string().max(TEXT_M).optional(),
   customSubjects: z.array(z.any()).optional(),
-  hiddenSubjects: z.array(z.string().max(64)).max(100).optional(),
+  hiddenSubjects: z.array(z.string().max(TEXT_S)).max(1000).optional(),
   customQualitativeLevels: z.array(z.any()).optional(),
   lastSyncedAt: isoDateString.optional(),
   seatingChart: seatingChartSchema.optional(),
-  cooperativeSets: z.array(cooperativeGroupSetSchema).max(100).optional(),
+  cooperativeSets: z.array(cooperativeGroupSetSchema).max(1000).optional(),
   // Format i ordre dels noms i color de la mitjana. Text lliure (no enum): un
   // valor nou d'una versió futura no ha de fer rebutjar la còpia sencera.
-  studentNameFormat: z.string().max(32).optional(),
-  studentSortBy:     z.string().max(32).optional(),
-  averageColumnColor: z.string().max(32).optional(),
+  studentNameFormat: z.string().max(64).optional(),
+  studentSortBy:     z.string().max(64).optional(),
+  averageColumnColor: z.string().max(64).optional(),
   showGlobalAverageInReport: z.boolean().optional(),
 });
 
 
 export const studentSchema = baseEntitySchema.extend({
   groupId:      uuidLike,
-  gestibId:     z.string().max(64).optional(),
-  name:         z.string().max(128),
-  firstSurname: z.string().max(128),
-  secondSurname: z.string().max(128).optional(),
-  fullName:     z.string().min(1).max(256),
+  gestibId:     z.string().max(TEXT_S).optional(),
+  name:         z.string().max(TEXT_S),
+  firstSurname: z.string().max(TEXT_S),
+  secondSurname: z.string().max(TEXT_S).optional(),
+  fullName:     z.string().max(TEXT_S),
   // avatarUrl: validate it is a data URI image or https URL, and cap size to ~200KB Base64
   avatarUrl:    z.string()
                   .max(300_000) // ~225KB image after Base64 encoding — reject unusually large payloads
@@ -125,28 +152,28 @@ export const studentSchema = baseEntitySchema.extend({
   // Sense `.email()`: el correu ve tal qual de la llista de GestIB ("-", un espai,
   // un domini mal escrit...) i és un camp purament informatiu. Rebutjar la còpia
   // sencera per això deixava el docent amb un fitxer xifrat que no podia obrir.
-  email:        z.string().max(256).optional(),
+  email:        z.string().max(TEXT_S).optional(),
   // Límits generosos: un text llarg no ha de fer rebutjar el fitxer de Drive sencer
-  notes:        z.string().max(50_000).optional(),
-  reportComment: z.string().max(10_000).optional(),
+  notes:        z.string().max(TEXT_L).optional(),
+  reportComment: z.string().max(TEXT_L).optional(),
   reportComments: z.looseObject({
-    T1:  z.string().max(10_000).optional(),
-    T2:  z.string().max(10_000).optional(),
-    T3:  z.string().max(10_000).optional(),
-    ALL: z.string().max(10_000).optional(),
+    T1:  z.string().max(TEXT_L).optional(),
+    T2:  z.string().max(TEXT_L).optional(),
+    T3:  z.string().max(TEXT_L).optional(),
+    ALL: z.string().max(TEXT_L).optional(),
   }).optional(),
   familyMeetings: z.array(z.looseObject({
     id:         uuidLike,
     date:       isoDateString,
-    attendees:  z.string().max(256).optional(),
-    summary:    z.string().max(20_000),
-    agreements: z.string().max(20_000).optional(),
-  })).max(200).optional(),
+    attendees:  z.string().max(TEXT_M).optional(),
+    summary:    z.string().max(TEXT_L),
+    agreements: z.string().max(TEXT_L).optional(),
+  })).max(5000).optional(),
 });
 
 const rubricLevelSchema = z.looseObject({
   title:       z.string().max(RUBRIC_LIMITS.levelTitle),
-  points:      z.number().min(0).max(1000),
+  points:      num(0, 1000),
   description: z.string().max(RUBRIC_LIMITS.levelDescription),
 });
 
@@ -157,89 +184,91 @@ const rubricCriterionConfigSchema = z.looseObject({
   id:          uuidLike,
   title:       z.string().max(RUBRIC_LIMITS.criterionTitle),
   description: z.string().max(RUBRIC_LIMITS.criterionDescription).optional(),
-  weight:      z.number().min(0).max(100),
-  levels:      z.array(rubricLevelSchema).min(1).max(10),
+  weight:      num(0, 100),
+  // (sense mínim: un criteri que s'ha quedat sense nivells no ha de fer rebutjar el fitxer)
+  levels:      z.array(rubricLevelSchema).max(50),
 });
-const rubricCriteriaSchema = (max: number) => z.preprocess(normalizeRubricCriteria, z.array(rubricCriterionConfigSchema).max(max));
+const rubricCriteriaSchema = (max: number) => z.preprocess(normalizeRubricCriteria, z.array(rubricCriterionConfigSchema).max(Math.max(max, 200)));
 
 const activityConfigSchema = z.looseObject({
-  numericConfig: z.object({
-    minScore: z.number(),
-    maxScore: z.number().max(10000),
-    step:     z.number(),
+  numericConfig: z.looseObject({
+    minScore: num(),
+    maxScore: num(),
+    step:     num(),
   }).optional(),
-  qualitativeConfig: z.object({
+  qualitativeConfig: z.looseObject({
     allowedLevels: z.array(z.any()).optional(),
   }).optional(),
-  rubricConfig: z.object({
+  rubricConfig: z.looseObject({
     criteria: rubricCriteriaSchema(20),
   }).optional(),
-  calculatedConfig: z.object({
-    formula:       z.string().max(1024),
-    decimalPlaces: z.number().int().min(0).max(6).optional(),
+  calculatedConfig: z.looseObject({
+    formula:       z.string().max(TEXT_M),
+    decimalPlaces: optNum(0, 20),
   }).optional(),
 }).optional();
 
 export const activitySchema = baseEntitySchema.extend({
   groupId:        uuidLike,
-  title:          z.string().min(1).max(256),
+  title:          z.string().max(TEXT_S),
   subject:        subjectSchema,
-  subjects:       z.array(z.string().max(64)).max(20).optional(),
-  subjectWeights: z.record(z.string().max(64), z.number().min(0).max(100)).optional(),
-  description:    z.string().max(1024).optional(),
+  subjects:       z.array(z.string().max(TEXT_S)).max(200).optional(),
+  subjectWeights: z.record(z.string().max(TEXT_S), num()).optional(),
+  description:    z.string().max(TEXT_M).optional(),
   // Normalment YYYY-MM-DD, però les còpies antigues poden dur un ISO complet:
   // no anclam el final per no rebutjar el fitxer sencer per aquest detall.
   date:           z.string().regex(/^\d{4}-\d{2}-\d{2}/),
   term:           termSchema,
-  weight:         z.number().min(0).max(100),
+  weight:         num(),
   evaluationType: evalTypeSchema,
   config:         activityConfigSchema,
   // Codi estable de fórmula ('A1', 'A2'...). Si no es declara aquí, restaurar una
   // còpia el buidaria i totes les fórmules del grup passarien a apuntar a una altra banda.
-  code:           z.string().max(16).optional(),
+  code:           z.string().max(64).optional(),
   // Ordre de la columna triat pel docent (arrossegant). Opcional: sense, va per data.
-  position:       z.number().optional(),
-  shortTitle:     z.string().max(64).optional(),
-  color:          z.string().max(32).optional(),
+  position:       optNum(),
+  shortTitle:     z.string().max(TEXT_S).optional(),
+  color:          z.string().max(64).optional(),
 });
 
 // Grade value: polymorphic union
-const numericGradeValueSchema = z.object({
+const numericGradeValueSchema = z.looseObject({
   type:     z.literal('NUMERIC'),
-  score:    z.number().min(0).max(10000),
-  maxScore: z.number().min(1).max(10000).optional(),
+  score:    num(),
+  maxScore: optNum(),
 });
 
-const qualitativeGradeValueSchema = z.object({
+const qualitativeGradeValueSchema = z.looseObject({
   type:  z.literal('QUALITATIVE'),
-  level: z.string().min(1).max(8),
-  label: z.string().max(64).optional(),
+  // El codi del nivell el tria el docent a la configuració del grup (text lliure)
+  level: z.string().max(TEXT_S),
+  label: z.string().max(TEXT_S).optional(),
 });
 
-const rubricCriterionScoreSchema = z.object({
+const rubricCriterionScoreSchema = z.looseObject({
   criterionId:         uuidLike,
-  criterionTitle:      z.string().max(256),
-  selectedLevelIndex:  z.number().int().min(0).max(10),
-  points:              z.number().min(0).max(1000),
-  maxPoints:           z.number().min(0).max(1000),
+  criterionTitle:      z.string().max(TEXT_S),
+  selectedLevelIndex:  num(-1, 1000),
+  points:              num(),
+  maxPoints:           num(),
 });
 
-const rubricGradeValueSchema = z.object({
+const rubricGradeValueSchema = z.looseObject({
   type:         z.literal('RUBRIC'),
   criteria:     z.record(z.string(), rubricCriterionScoreSchema),
-  totalScore:   z.number().min(0),
-  maxTotalScore:z.number().min(0),
-  percentage:   z.number().min(0).max(100),
+  totalScore:   num(),
+  maxTotalScore:num(),
+  percentage:   num(),
 });
 
-const calculatedGradeValueSchema = z.object({
+const calculatedGradeValueSchema = z.looseObject({
   type:      z.literal('CALCULATED'),
-  score:     z.number(),
-  formula:   z.string().max(1024),
-  breakdown: z.string().max(2048).optional(),
+  score:     num(),
+  formula:   z.string().max(TEXT_M),
+  breakdown: z.string().max(TEXT_L).optional(),
 });
 
-const attendanceGradeValueSchema = z.object({
+const attendanceGradeValueSchema = z.looseObject({
   type:   z.literal('ATTENDANCE'),
   status: z.enum(['PRESENT', 'ABSENT', 'LATE', 'EXCUSED']),
 });
@@ -257,20 +286,20 @@ export const gradeSchema = baseEntitySchema.extend({
   activityId: uuidLike,
   groupId:    uuidLike,
   value:      gradeValueSchema.nullable().optional(),
-  feedback:   z.string().max(1024).optional(),
+  feedback:   z.string().max(TEXT_M).optional(),
 });
 
 export const commentPhraseSchema = baseEntitySchema.extend({
-  text:     z.string().min(1).max(4000),
-  area:     z.string().max(64).optional(),
-  level:    z.string().max(16).optional(),
-  category: z.string().max(128).optional(),
+  text:     z.string().max(TEXT_M),
+  area:     z.string().max(TEXT_S).optional(),
+  level:    z.string().max(TEXT_S).optional(),
+  category: z.string().max(TEXT_S).optional(),
 });
 
 export const rubricTemplateSchema = baseEntitySchema.extend({
-  title:       z.string().min(1).max(256),
-  category:    z.string().max(32),
-  description: z.string().max(512).optional(),
+  title:       z.string().max(TEXT_S),
+  category:    z.string().max(TEXT_S),
+  description: z.string().max(TEXT_M).optional(),
   isDefault:   z.boolean().optional(),
   criteria:    rubricCriteriaSchema(20),
 });
@@ -325,8 +354,8 @@ export function validateBackupPayload(raw: unknown): { success: true; data: Back
 export const syncPayloadSchema = z.object({
   version:      z.number().int().min(1).max(100),
   groupId:      uuidLike,
-  groupName:    z.string().max(128),
-  academicYear: z.string().max(16),
+  groupName:    z.string().max(TEXT_S),
+  academicYear: z.string().max(TEXT_S),
   lastSyncedAt: isoDateString,
   syncedBy:     z.string().max(256),
   deviceOrigin: z.string().max(64),

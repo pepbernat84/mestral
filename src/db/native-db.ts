@@ -6,6 +6,7 @@ import React from 'react';
 
 import { useState, useEffect } from 'react';
 import { Grade } from '../types/models';
+import { stableStringify } from '../services/gdrive/stable-json';
 
 /** Qui fa una escriptura: el docent (cal pujar-la a Drive) o la sincronització. */
 export type WriteOrigin = 'user' | 'sync';
@@ -291,7 +292,8 @@ export class NativeIndexedDB {
               kept.push(item.id);
               return;
             }
-            if (JSON.stringify(current) === JSON.stringify(item)) return; // res a canviar
+            // (sense comptar l'ordre de les claus: les dades validades el canvien)
+            if (stableStringify(current) === stableStringify(item)) return; // res a canviar
           }
           store.put(item);
           written.push(item);

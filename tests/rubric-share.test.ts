@@ -19,7 +19,7 @@ check('un fitxer de rúbrica vàlid es llegeix', parseSharedRubric(file)?.title 
 check('una classe no es confon amb una rúbrica', parseSharedRubric({ app: 'Mestral', version: 1, entities: {} }) === null);
 check("un fitxer d'una altra app es rebutja", parseSharedRubric({ ...file, app: 'Altres' }) === null);
 check('una rúbrica sense criteris vàlids es rebutja',
-  parseSharedRubric({ ...file, template: { ...template, criteria: [{ id: 'c', title: '', weight: 1, levels: [] }] } }) === null);
+  parseSharedRubric({ ...file, template: { ...template, criteria: 'no és una llista' } }) === null);
 check('camps nous de versions futures es conserven',
   (parseSharedRubric({ ...file, template: { ...template, campNou: 1 } }) as any)?.campNou === 1);
 check('el nom del fitxer porta el prefix i no té caràcters estranys',

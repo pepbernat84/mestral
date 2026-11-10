@@ -39,7 +39,7 @@ check('les rúbriques model de Mestral no es pugen',
   !mergeRubricBank([tpl('m', '2026-10-01T10:00:00Z', { isDefault: true })], [], true).needsUpload);
 
 {
-  const file = buildRubricBankFile([tpl('a', '2026-10-01T10:00:00Z'), { ...tpl('b', '2026-10-01T10:00:00Z'), title: '' } as any]);
+  const file = buildRubricBankFile([tpl('a', '2026-10-01T10:00:00Z'), { ...tpl('b', '2026-10-01T10:00:00Z'), title: 123 } as any]);
   const parsed = parseRubricBankFile(JSON.parse(JSON.stringify(file)));
   check('una rúbrica malmesa al fitxer no fa perdre les altres', parsed !== null && ids(parsed) === 'a');
   check('un fitxer que no és el banc es rebutja', parseRubricBankFile({ app: 'Mestral', kind: 'RUBRIC' }) === null);
@@ -70,7 +70,7 @@ check('les rúbriques model de Mestral no es pugen',
 // Frases del banc de comentaris: van al mateix fitxer i es fusionen igual
 {
   const phrase = (id: string, updatedAt: string, extra = {}) => ({ id, text: `Frase ${id}`, createdAt: '2026-10-01T00:00:00.000Z', updatedAt, ...extra });
-  const file = buildRubricBankFile([], new Date('2026-10-22T00:00:00Z'), [phrase('p1', '2026-10-10T00:00:00Z'), { id: 'p2', text: '', updatedAt: '2026-10-10T00:00:00Z' } as any]);
+  const file = buildRubricBankFile([], new Date('2026-10-22T00:00:00Z'), [phrase('p1', '2026-10-10T00:00:00Z'), { id: 'p2', text: 5, updatedAt: '2026-10-10T00:00:00Z' } as any]);
   const parsed = parseBankPhrases(JSON.parse(JSON.stringify(file)));
   check('les frases van al fitxer del banc (una de malmesa no fa perdre les altres)', parsed.length === 1 && parsed[0].id === 'p1');
   check('un fitxer antic, sense frases, no en dona cap', parseBankPhrases({ app: 'Mestral', kind: 'RUBRIC_BANK', version: 1, templates: [] }).length === 0);

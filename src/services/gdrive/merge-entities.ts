@@ -10,15 +10,7 @@
 
 import { BaseEntity } from '../../types/models';
 import { SyncConflict } from '../../types/sync';
-
-/** JSON amb les claus ordenades: l'esquema de validació reordena les claus del que arriba de Drive. */
-function stableStringify(value: unknown): string {
-  return JSON.stringify(value, (_key, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.keys(v).sort().map(k => [k, (v as Record<string, unknown>)[k]]))
-      : v
-  );
-}
+import { stableStringify } from './stable-json';
 
 /** Compara dues entitats ignorant `updatedAt` i l'ordre de les claus, per no inventar conflictes inexistents. */
 export function areEntitiesEqual(a: any, b: any): boolean {
