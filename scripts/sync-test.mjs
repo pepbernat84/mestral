@@ -55,7 +55,17 @@ async function driveHandler(route, view = {}) {
   if (p === '/drive/v3/files' && method === 'GET') {
     const q = url.searchParams.get('q') || '';
     if (q.includes('vnd.google-apps.folder')) return json(route, { files: drive.folder ? [{ id: drive.folder, name: 'Mestral' }] : [] });
-    const list = keep => json(route, { files: [...drive.files.entries()].filter(([, f]) => keep(f)).map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, shared: !!(f.shared || f.sharedWithMe), ownedByMe: !f.sharedWithMe, appProperties: f.appProperties, owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) })) });
+    // Drive que no contesta bé a les llistes (prova: no s'ha de llegir com «no hi ha cap fitxer»)
+    if (drive.failList) { drive.log.push('LIST-FAIL'); return json(route, { error: { code: 500, message: 'Internal Error' } }, 500); }
+    const list = keep => {
+      const all = [...drive.files.entries()].filter(([, f]) => keep(f)).map(([id, f]) => ({ id, name: f.name, modifiedTime: f.modifiedTime, shared: !!(f.shared || f.sharedWithMe), ownedByMe: !f.sharedWithMe, appProperties: f.appProperties, owners: [{ emailAddress: 'mestra@prova.cat' }], size: String(f.content.length) }));
+      // Llistes per pàgines, com Drive quan hi ha molts fitxers
+      if (!drive.pageSize) return json(route, { files: all });
+      const from = Number(url.searchParams.get('pageToken') || 0);
+      const to = from + drive.pageSize;
+      if (from > 0) drive.log.push('PAGE');
+      return json(route, { files: all.slice(from, to), ...(to < all.length ? { nextPageToken: String(to) } : {}) });
+    };
     // Cerca per la marca de la classe (appProperties)
     const marked = q.match(/appProperties has \{ key='mestralGroupId' and value='([^']+)' \}/);
     if (marked) return list(f => !f.trashed && f.appProperties?.mestralGroupId === marked[1] && (!f.sharedWithMe || view.cotutor));
@@ -75,6 +85,8 @@ async function driveHandler(route, view = {}) {
   if (m && method === 'GET') {
     const f = drive.files.get(m[1]); if (!f) return json(route, { error: { code: 404 } }, 404);
     if (url.searchParams.get('alt') === 'media') return route.fulfill({ status: 200, contentType: 'application/json', body: f.content });
+    // Drive que no diu la versió del fitxer (prova: no s'hi ha d'escriure a cegues)
+    if (drive.failVersion && (url.searchParams.get('fields') || '').startsWith('version')) return json(route, { error: { code: 500, message: 'Internal Error' } }, 500);
     return json(route, { version: String(f.version), modifiedTime: f.modifiedTime });
   }
   if (m && method === 'PATCH') { // enviar a la paperera o treure'n
@@ -527,6 +539,63 @@ const setGrade = async (page, row, value) => {
     }
     expect('dos docents canvien camps diferents del mateix alumne: es conserven tots dos canvis, aquí i a Drive', both,
       JSON.stringify(await studentOfA('s2')).slice(0, 300));
+    await waitPhase(a, ['IDLE'], 15000);
+
+    // --- Si Drive no diu la versió del fitxer, no s'hi escriu a cegues
+    const putRaw = (store, patch) => a.evaluate(async ([store, patch]) => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const cur = await new Promise(res => { const q = db.transaction(store).objectStore(store).get(patch.id); q.onsuccess = () => res(q.result); });
+      const next = { ...cur, ...patch };
+      for (const k of Object.keys(patch)) if (patch[k] === null) delete next[k];
+      await new Promise(res => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(next); tx.oncomplete = res; });
+    }, [store, patch]);
+    drive.failVersion = true;
+    const vBlind = file.version;
+    await putRaw('students', { id: 's2', notes: 'Canvi fet sense poder comprovar Drive', updatedAt: new Date(Date.now() + 60000).toISOString() });
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    const blindError = await waitPhase(a, ['ERROR'], 20000);
+    expect('si no es pot saber la versió del fitxer de Drive, no s\'hi escriu (i queda com a error per reintentar)',
+      blindError && file.version === vBlind && !file.content.includes('sense poder comprovar'), `${await badge(a)} v${vBlind}→${file.version}`);
+    drive.failVersion = false;
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let recovered = false; for (let i = 0; i < 60 && !recovered; i++) { await sleep(250); recovered = file.content.includes('sense poder comprovar'); }
+    expect('quan Drive torna a contestar, el canvi es puja', recovered, await badge(a));
+    await waitPhase(a, ['IDLE'], 15000);
+
+    // --- Una classe sense fitxer en aquest ordinador, i Drive que no contesta a les llistes:
+    //     NO se'n crea cap de nou (abans la llista fallida es llegia com «no n'hi ha cap»)
+    const filesBefore = drive.files.size;
+    const logFrom = drive.log.length;
+    drive.failList = true;
+    await putRaw('groups', { id: 'g5a', driveFileId: null });
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    const listError = await waitPhase(a, ['ERROR'], 20000);
+    expect('amb la llista de Drive fallant, una classe sense fitxer no en crea cap de nou',
+      listError && drive.files.size === filesBefore && !drive.log.slice(logFrom).includes('CREATE'), `${await badge(a)} ${drive.log.slice(logFrom).join(',')}`);
+
+    // --- Drive torna, amb molts fitxers (llistes per pàgines): troba el seu fitxer i hi torna
+    drive.failList = false;
+    drive.pageSize = 1;
+    const pageFrom = drive.log.length;
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let back = false; for (let i = 0; i < 80 && !back; i++) { await sleep(250); back = (await groupOfA()).driveFileId === fileId; }
+    await waitPhase(a, ['IDLE'], 15000);
+    expect('amb les llistes de Drive per pàgines, la classe troba el seu fitxer (no en crea cap de nou)',
+      back && drive.files.size === filesBefore && !drive.log.slice(pageFrom).includes('CREATE') && drive.log.slice(pageFrom).includes('PAGE'),
+      `${(await groupOfA()).driveFileId} vs ${fileId} · ${drive.log.slice(pageFrom).join(',')}`);
+    drive.pageSize = 0;
+
+    // --- Dues pestanyes: el que es desa en una es veu a l'altra sense recarregar
+    const tab2 = await a.context().newPage();
+    await tab2.goto(a.url()); await tab2.locator('tbody tr').first().waitFor();
+    const cellOf = async page => (await page.locator('tbody tr').nth(0).locator('td').nth(1).innerText()).trim();
+    const beforeTab = await cellOf(tab2);
+    const newValue = beforeTab.startsWith('3') ? 2 : 3;
+    await a.bringToFront();
+    await setGrade(a, 0, newValue);
+    let seen = false; for (let i = 0; i < 40 && !seen; i++) { await sleep(250); seen = (await cellOf(tab2)).startsWith(String(newValue)); }
+    expect('amb dues pestanyes obertes, la nota posada en una apareix a l\'altra sense recarregar', seen, `abans ${beforeTab}, ara ${await cellOf(tab2)}`);
+    await tab2.close();
     await waitPhase(a, ['IDLE'], 15000);
   }
 

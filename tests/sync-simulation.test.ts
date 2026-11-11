@@ -56,6 +56,10 @@ interface Options {
   skewMs: number;
   /** Probabilitat que un dispositiu perdi la referència de la darrera sincronització. */
   loseBase: number;
+  /** També reunions amb famílies i observacions per trimestre (col·leccions dins l'alumne). */
+  nested?: boolean;
+  /** Tots els dispositius ja havien sincronitzat una vegada (tenen la referència). */
+  startSynced?: boolean;
 }
 
 const START = Date.parse('2026-11-01T08:00:00.000Z');
@@ -79,6 +83,7 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
   let counter = 0;
   const drive: { file: ClassState | null } = { file: null };
   const edits: Edit[] = [];
+  const meetings: { student: string; id: string }[] = [];
 
   const devices: Device[] = Array.from({ length: opt.devices }, (_, i) => ({
     name: `D${i + 1}`,
@@ -87,6 +92,10 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     offset: Math.round((rand() * 2 - 1) * opt.skewMs),
     conflicts: [],
   }));
+  if (opt.startSynced) {
+    drive.file = initialState();
+    for (const d of devices) { d.base = initialState(); d.lastSyncedAt = d.baseStamp = iso(START - 3_600_000); }
+  }
   const clock = (d: Device) => now + d.offset;
 
   /** Desar un canvi com ho fa l'app: data d'ara, però mai anterior a la versió que es canvia. */
@@ -114,6 +123,19 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     edits.push({ entity: id, field: 'value', value, prev: null, device: d.name });
   };
 
+  /** Una reunió nova amb la família, o l'observació d'un trimestre (cap dels dos trepitja els altres). */
+  const editNested = (d: Device) => {
+    const s: any = pick(d.local.students);
+    if (rand() < 0.5) {
+      const id = `m${++counter}`;
+      s.familyMeetings = [...(s.familyMeetings ?? []), { id, date: '2026-11-05', summary: id }];
+      meetings.push({ student: s.id, id });
+    } else {
+      s.reportComments = { ...(s.reportComments ?? {}), [pick(['T1', 'T2', 'T3'])]: `obs${++counter}` };
+    }
+    stamp(d, s);
+  };
+
   const addStudent = (d: Device) => {
     const id = `s-new-${++counter}`;
     const at = iso(clock(d));
@@ -125,7 +147,13 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     const result = mergeClass(clone(d.local), drive.file ? clone(drive.file) : null, d.lastSyncedAt, base ? clone(base) : null);
     d.conflicts.push(...result.conflicts);
     d.local = clone(result.state);
-    if (uploadFails) return; // el que ha baixat ja és en local, però no s'ha pujat res ni es dona per sincronitzat
+    if (uploadFails) {
+      // El que ha baixat ja és en local, però no s'ha pujat res ni es dona per
+      // sincronitzat. Com fa l'app (pas 5b de syncGroup): la referència passa a ser
+      // el que s'ha llegit de Drive, que és on local i Drive coincideixen ara.
+      if (drive.file && base) { d.base = clone(drive.file); d.baseStamp = d.lastSyncedAt; }
+      return;
+    }
     if (result.differsFromRemote) drive.file = clone(result.state);
     d.lastSyncedAt = iso(clock(d));
     d.base = clone(result.state);
@@ -136,7 +164,8 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     now += 1 + Math.floor(rand() * 4000);
     const d = pick(devices);
     const r = rand();
-    if (r < 0.30) setGrade(d, rand() < 0.1);
+    if (opt.nested && r < 0.25) editNested(d);
+    else if (r < 0.30) setGrade(d, rand() < 0.1);
     else if (r < 0.42) editField(d, 'students', pick(d.local.students).id, pick(['notes', 'reportComment', 'name']));
     else if (r < 0.50) editField(d, 'activities', pick(d.local.activities).id, pick(['title', 'weight', 'description']));
     else if (r < 0.56) editField(d, 'group', 'g', pick(['name', 'schoolName', 'reportHeader']));
@@ -183,6 +212,13 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
       problems.push(`canvi perdut en silenci: ${e.device} · ${e.entity}.${e.field}`);
     }
   }
+  // Cap reunió apuntada desapareix: ningú n'esborra, i dues d'apuntades alhora s'han de sumar
+  if (drive.file && meetings.length > 0) {
+    for (const m of meetings) {
+      const student: any = drive.file.students.find(x => x.id === m.student);
+      if (!student?.familyMeetings?.some((x: any) => x.id === m.id)) problems.push(`reunió perduda: ${m.student} · ${m.id}`);
+    }
+  }
   return { problems, edits: edits.length, conflicts: devices.reduce((n, d) => n + d.conflicts.length, 0) };
 }
 
@@ -211,3 +247,5 @@ campaign('simulació: rellotges fins a 2 dies mal posats', 200, { devices: 3, st
 // Sense la referència de la darrera sincronització (dispositiu nou, dades del navegador
 // netejades a mitges): no es pot saber qui ha canviat què, però tots han d'acabar igual
 campaign('simulació: perdent la referència de la darrera sincronització, tots acaben igual', 300, { devices: 3, steps: 90, skewMs: 3 * HOUR, loseBase: 0.05 }, true);
+// Reunions amb famílies i observacions per trimestre: dos docents que n'apunten alhora al mateix alumne
+campaign('simulació: reunions i observacions del mateix alumne des de diversos ordinadors (cap reunió es perd)', 300, { devices: 3, steps: 90, skewMs: 3 * HOUR, loseBase: 0, nested: true, startSynced: true }, false);

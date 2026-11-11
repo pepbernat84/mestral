@@ -1,0 +1,95 @@
+/**
+ * src/services/gdrive/conflict-restore.ts
+ *
+ * Com es descriu i com es recupera una versió descartada per la sincronització
+ * (lògica pura; la pantalla és ConflictReviewModal.tsx).
+ *
+ * Auditoria de novembre de 2026. Recuperar una versió descartada escrivia l'element
+ * sencer tal com era al registre, i això:
+ *  - en un alumne, li treia la foto (les fotos no viatgen amb la sincronització);
+ *  - en la configuració de la classe, li treia l'enllaç amb el fitxer de Drive i la
+ *    deixava «només en aquest ordinador» sense avisar;
+ *  - amb la fusió camp per camp, desfeia també els canvis de l'altre docent en
+ *    camps que no tenien res a veure amb el conflicte.
+ * Ara només es tornen a posar els camps on s'havia perdut alguna cosa, damunt de
+ * l'element tal com és ara.
+ */
+
+import type { ConflictEntityType } from './conflict-log';
+import { stableStringify } from './stable-json';
+
+const META = new Set(['id', 'createdAt', 'updatedAt', 'updatedBy']);
+/** Dades que són de cada dispositiu: mai es recuperen d'un registre de conflictes. */
+const DEVICE_ONLY: Record<string, ReadonlySet<string>> = {
+  group: new Set(['driveFileId', 'syncEnabled', 'lastSyncedAt', 'isDeleted']),
+  student: new Set(['avatarUrl']),
+};
+
+type Item = Record<string, unknown>;
+
+/** Camps (sense les marques de temps) que són diferents entre dues versions. */
+export function differingFields(a: Item, b: Item): string[] {
+  const out: string[] = [];
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (META.has(key)) continue;
+    if (stableStringify(a[key]) !== stableStringify(b[key])) out.push(key);
+  }
+  return out;
+}
+
+/**
+ * L'element que cal escriure per recuperar la versió descartada.
+ *
+ * @param current   l'element tal com és ara en aquest ordinador (si encara hi és)
+ * @param discarded la versió del registre
+ * @param fields    camps on s'havia perdut alguna cosa (si se sap); si no, tots
+ */
+export function restoredEntity(entityType: ConflictEntityType, current: Item | undefined, discarded: Item, fields: string[] | undefined, now: string): Item {
+  const keep = DEVICE_ONLY[entityType] ?? new Set<string>();
+  if (!current) {
+    const { ...copy } = discarded;
+    keep.forEach(k => delete copy[k]);
+    return { ...copy, updatedAt: now };
+  }
+  const out: Item = { ...current };
+  const which = (fields && fields.length > 0 ? fields : Object.keys({ ...current, ...discarded })).filter(k => !META.has(k) && !keep.has(k));
+  for (const key of which) {
+    if (discarded[key] === undefined) delete out[key];
+    else out[key] = discarded[key];
+  }
+  if (discarded.updatedBy !== undefined) out.updatedBy = discarded.updatedBy;
+  out.updatedAt = now;
+  return out;
+}
+
+const LABELS: Record<string, string> = {
+  name: 'Nom', firstSurname: 'Primer llinatge', secondSurname: 'Segon llinatge', fullName: 'Nom complet',
+  notes: 'Diari', reportComment: 'Observació del butlletí', reportComments: 'Observacions del butlletí',
+  familyMeetings: 'Reunions amb la família', email: 'Correu', gestibId: 'Codi GestIB',
+  title: 'Títol', shortTitle: 'Títol curt', description: 'Descripció', date: 'Data', term: 'Trimestre', weight: 'Pes',
+  subject: 'Matèria', subjects: 'Matèries', subjectWeights: 'Pes per matèria', evaluationType: 'Tipus d\'avaluació',
+  config: 'Configuració de l\'avaluació', color: 'Color', position: 'Ordre', code: 'Codi',
+  value: 'Nota', feedback: 'Comentari', isDeleted: 'Esborrat',
+  academicYear: 'Curs', schoolName: 'Centre', reportHeader: 'Capçalera del butlletí', seatingChart: 'Plànol de l\'aula',
+  cooperativeSets: 'Equips cooperatius', customSubjects: 'Matèries pròpies', hiddenSubjects: 'Matèries amagades',
+  customQualitativeLevels: 'Nivells qualitatius', stage: 'Etapa', gradingMode: 'Tipus de qualificació',
+  studentNameFormat: 'Format dels noms', studentSortBy: 'Ordre de l\'alumnat',
+};
+
+function shortValue(v: unknown): string {
+  if (v === undefined || v === null || v === '') return '(buit)';
+  if (typeof v === 'boolean') return v ? 'sí' : 'no';
+  if (typeof v === 'string' || typeof v === 'number') {
+    const text = String(v).replace(/\s+/g, ' ').trim();
+    return text.length > 70 ? `«${text.slice(0, 70)}…»` : `«${text}»`;
+  }
+  if (Array.isArray(v)) return v.length === 1 ? '1 element' : `${v.length} elements`;
+  return '(dades)';
+}
+
+/** Resum d'una versió, dient què hi ha als camps que són diferents. */
+export function summariseFields(item: Item, fields: string[]): string {
+  if (fields.length === 0) return '';
+  const shown = fields.slice(0, 3).map(f => `${LABELS[f] ?? f}: ${shortValue(item[f])}`);
+  return shown.join(' · ') + (fields.length > 3 ? ` · i ${fields.length - 3} més` : '');
+}

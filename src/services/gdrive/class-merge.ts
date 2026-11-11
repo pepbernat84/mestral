@@ -56,6 +56,11 @@ export interface ClassConflict {
   /** La versió que ha perdut (sencera, per poder-la recuperar). */
   discarded: BaseEntity;
   discardedWasLocal: boolean;
+  /**
+   * Si la fusió ha estat camp per camp: els camps on s'ha perdut alguna cosa. La
+   * resta de `discarded` no s'ha perdut (o és igual, o l'altre costat no l'havia tocat).
+   */
+  fields?: string[];
 }
 
 export interface ClassMergeResult {
@@ -108,6 +113,7 @@ export function mergeClass(
         kept: merged.get(c.entityId) ?? (localLost ? c.remoteItem : c.localItem),
         discarded: localLost ? c.localItem : c.remoteItem,
         discardedWasLocal: localLost,
+        ...(c.fields ? { fields: c.fields } : {}),
       });
     }
     return out.merged;

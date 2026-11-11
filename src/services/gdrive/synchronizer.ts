@@ -3,6 +3,7 @@
  * LWW-CRDT 2-Way Synchronization Engine using Native IndexedDB
  */
 
+import { differingFields, summariseFields } from './conflict-restore';
 import { withClassLock } from './sync-lock';
 import { nativeDb, SYNC_WRITE } from '../../db/native-db';
 import { Group, Student, Activity, Grade, GradeValue, BaseEntity } from '../../types/models';
@@ -47,6 +48,22 @@ function summariseEntity(entityType: ConflictEntityType, item: BaseEntity): stri
     case 'student':  return (item as Student).fullName;
     default:         return (item as Group).name;
   }
+}
+
+/**
+ * Què s'ha quedat i què s'ha descartat, en paraules. Una nota es diu pel seu valor;
+ * la resta, pels camps que són diferents (abans sortia el nom de l'alumne o de
+ * l'activitat a tots dos costats i no es podia saber què s'havia perdut).
+ */
+function conflictSummaries(entityType: ConflictEntityType, kept: BaseEntity, discarded: BaseEntity, fields: string[] | undefined) {
+  const k = kept as unknown as Record<string, unknown>;
+  const d = discarded as unknown as Record<string, unknown>;
+  const differing = fields && fields.length > 0 ? fields : differingFields(k, d);
+  const valueOnly = entityType === 'grade' && differing.includes('value');
+  if (valueOnly || differing.length === 0) {
+    return { keptSummary: summariseEntity(entityType, kept), discardedSummary: summariseEntity(entityType, discarded) };
+  }
+  return { keptSummary: summariseFields(k, differing), discardedSummary: summariseFields(d, differing) };
 }
 
 function describeEntity(
@@ -312,13 +329,13 @@ export class SyncEngine {
         entityType: c.entityType,
         entityId: c.entityId,
         entityName: describeEntity(c.entityType, c.discarded, studentNameById, activityTitleById),
-        keptSummary: summariseEntity(c.entityType, c.kept),
-        discardedSummary: summariseEntity(c.entityType, c.discarded),
+        ...conflictSummaries(c.entityType, c.kept, c.discarded, c.fields),
         keptUpdatedAt: c.kept.updatedAt,
         discardedUpdatedAt: c.discarded.updatedAt,
         discardedWasLocal: c.discardedWasLocal,
         keptBy: c.kept.updatedBy,
         discardedItem: c.discarded,
+        ...(c.fields ? { fields: c.fields } : {}),
         detectedAt: syncTimestamp,
       }))
     );

@@ -13,6 +13,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { AlertTriangle, RefreshCw, CheckCircle, X } from '../icons/Icons';
 import { nativeDb } from '../../db/native-db';
 import { Grade } from '../../types/models';
+import { restoredEntity } from '../../services/gdrive/conflict-restore';
 import {
   ConflictLogEntry,
   markConflictResolved,
@@ -66,19 +67,23 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
         // xocaria amb l'índex únic `student_activity`: es reaprofita el registre
         // existent de la cel·la i només s'hi torna a posar el valor.
         const grade = item as unknown as Grade;
+        // (si el conflicte era només en un camp —la nota o el comentari—, només aquell)
+        const only = entry.fields && entry.fields.length > 0 ? new Set(entry.fields) : null;
         await nativeDb.upsertGrade(grade.studentId, grade.activityId, existing => ({
           ...(existing ?? grade),
-          value: grade.value,
-          feedback: grade.feedback,
+          ...(!existing || !only || only.has('value') ? { value: grade.value } : {}),
+          ...(!existing || !only || only.has('feedback') ? { feedback: grade.feedback } : {}),
           updatedAt: restoredAt,
           updatedBy: grade.updatedBy,
           isDeleted: false,
         }));
       } else {
-        await nativeDb.put(STORE_BY_ENTITY_TYPE[entry.entityType], {
-          ...item,
-          updatedAt: restoredAt,
-        });
+        // Damunt de l'element tal com és ara, i només els camps on s'havia perdut
+        // alguna cosa (conflict-restore.ts): no es toca la foto de l'alumne, ni
+        // l'enllaç de la classe amb Drive, ni el que l'altre docent ha canviat a part.
+        const store = STORE_BY_ENTITY_TYPE[entry.entityType];
+        const current = await nativeDb.get<Record<string, unknown>>(store, item.id);
+        await nativeDb.put(store, restoredEntity(entry.entityType, current, item, entry.fields, restoredAt) as { id: string });
       }
       markConflictResolved(entry.id);
     } catch (err: any) {

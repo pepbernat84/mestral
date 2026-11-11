@@ -64,29 +64,109 @@ export interface FieldMerge<T> {
   entity: T;
   /** Els dos costats han canviat un mateix camp amb valors diferents (un s'ha perdut). */
   overlap: boolean;
+  /** Quins camps (són els únics on s'ha perdut alguna cosa). */
+  overlapFields: string[];
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Llista d'elements amb identificador propi (reunions amb famílies, equips, matèries…). */
+const isIdList = (v: unknown): v is Array<Record<string, unknown> & { id: string }> => {
+  if (!Array.isArray(v)) return false;
+  const seen = new Set<string>();
+  for (const item of v) {
+    if (!isRecord(item) || typeof item.id !== 'string' || seen.has(item.id)) return false;
+    seen.add(item.id);
+  }
+  return true;
+};
+
+/**
+ * Camps que són col·leccions d'elements independents: si dos docents hi han tocat
+ * elements diferents, es conserven tots dos canvis (dos docents apunten cadascú
+ * una reunió amb la mateixa família; un escriu l'observació del 1r trimestre i
+ * l'altre la del 2n). Només aquests: una nota, la configuració d'una rúbrica o el
+ * plànol de l'aula són UNA sola cosa i barrejar-ne trossos de dues versions
+ * donaria dades incoherents; allà guanya sencera la versió més recent.
+ */
+export const COLLECTION_FIELDS: Record<string, ReadonlySet<string>> = {
+  student: new Set(['reportComments', 'familyMeetings']),
+  group: new Set(['cooperativeSets']),
+};
+
+/**
+ * Fusió d'una col·lecció element per element (un sol nivell: cada element és
+ * sencer). Retorna `undefined` si no es pot fer (no són dues col·leccions del
+ * mateix tipus): aleshores el camp es tracta com qualsevol altre.
+ * `lost` rep `true` si algun element l'han canviat tots dos (se n'ha perdut un).
+ */
+function mergeCollection(base: unknown, local: unknown, remote: unknown, remoteIsWinner: boolean, lost: { value: boolean }): unknown {
+  const pick = (b: unknown, l: unknown, r: unknown): unknown => {
+    if (sameValue(l, r) || sameValue(r, b)) return l;
+    if (sameValue(l, b)) return r;
+    lost.value = true;
+    return remoteIsWinner ? r : l;
+  };
+  if (isRecord(local) && isRecord(remote) && (base === undefined || isRecord(base))) {
+    const b = isRecord(base) ? base : {};
+    const out: Record<string, unknown> = {};
+    for (const key of new Set([...Object.keys(b), ...Object.keys(local), ...Object.keys(remote)])) {
+      const value = pick(b[key], local[key], remote[key]);
+      if (value !== undefined) out[key] = value;
+    }
+    return out;
+  }
+  if (isIdList(local) && isIdList(remote) && (base === undefined || isIdList(base))) {
+    const b = new Map((isIdList(base) ? base : []).map(x => [x.id, x]));
+    const l = new Map(local.map(x => [x.id, x]));
+    const r = new Map(remote.map(x => [x.id, x]));
+    // L'ordre de la versió guanyadora, i al final el que només té l'altra
+    const [first, second, firstIds] = remoteIsWinner ? [remote, local, r] : [local, remote, l];
+    const order = [...first.map(x => x.id), ...second.map(x => x.id).filter(id => !firstIds.has(id))];
+    const out: unknown[] = [];
+    for (const id of order) {
+      const value = pick(b.get(id), l.get(id), r.get(id));
+      if (value !== undefined) out.push(value);
+    }
+    return out;
+  }
+  return undefined;
 }
 
 /**
  * Fusió camp per camp de dues versions que parteixen de `base` (la de la darrera
  * sincronització). Cada camp es queda el valor de qui l'ha canviat; si l'han
- * canviat tots dos, el de la versió guanyadora.
+ * canviat tots dos, el de la versió guanyadora (tret de les col·leccions de
+ * `collectionFields`, que es fusionen element per element).
  */
-export function mergeFields<T extends BaseEntity>(base: T, local: T, remote: T): FieldMerge<T> {
+export function mergeFields<T extends BaseEntity>(base: T, local: T, remote: T, collectionFields?: ReadonlySet<string>): FieldMerge<T> {
   const remoteIsWinner = remoteWins(local, remote);
   const winner = remoteIsWinner ? remote : local;
   const b = base as unknown as Record<string, unknown>;
   const l = local as unknown as Record<string, unknown>;
   const r = remote as unknown as Record<string, unknown>;
   const out: Record<string, unknown> = { ...(winner as unknown as Record<string, unknown>) };
-  let overlap = false;
+  const overlapFields: string[] = [];
   for (const key of new Set([...Object.keys(b), ...Object.keys(l), ...Object.keys(r)])) {
     if (META_FIELDS.has(key)) continue;
     const localChanged = !sameValue(l[key], b[key]);
     const remoteChanged = !sameValue(r[key], b[key]);
     let value: unknown;
     if (localChanged && remoteChanged) {
-      if (!sameValue(l[key], r[key])) overlap = true;
-      value = remoteIsWinner ? r[key] : l[key];
+      if (sameValue(l[key], r[key])) {
+        value = l[key];
+      } else {
+        const lost = { value: false };
+        const combined = collectionFields?.has(key) ? mergeCollection(b[key], l[key], r[key], remoteIsWinner, lost) : undefined;
+        if (combined !== undefined) {
+          value = combined;
+          if (lost.value) overlapFields.push(key);
+        } else {
+          value = remoteIsWinner ? r[key] : l[key];
+          overlapFields.push(key);
+        }
+      }
     } else if (localChanged) {
       value = l[key];
     } else {
@@ -102,7 +182,7 @@ export function mergeFields<T extends BaseEntity>(base: T, local: T, remote: T):
   if (!areEntitiesEqual(merged, winner)) {
     merged.updatedAt = new Date(Math.max(entityTime(local), entityTime(remote)) + 1).toISOString();
   }
-  return { entity: merged, overlap };
+  return { entity: merged, overlap: overlapFields.length > 0, overlapFields };
 }
 
 export interface MergeOutcome<T> {
@@ -175,11 +255,11 @@ export function mergeEntities<T extends BaseEntity>(
         merged.push(entityTime(local) > entityTime(remote) ? local : { ...local, updatedAt: new Date(entityTime(remote) + 1).toISOString() });
       } else {
         // Tots dos costats l'han canviat: camp per camp
-        const { entity, overlap } = mergeFields(base, local, remote);
+        const { entity, overlap, overlapFields } = mergeFields(base, local, remote, COLLECTION_FIELDS[entityType]);
         merged.push(entity);
         if (!areEntitiesEqual(entity, local)) appliedRemoteCount++;
         if (overlap) {
-          conflicts.push({ entityType, entityId: id, localItem: local, remoteItem: remote, localUpdatedAt: local.updatedAt, remoteUpdatedAt: remote.updatedAt });
+          conflicts.push({ entityType, entityId: id, localItem: local, remoteItem: remote, localUpdatedAt: local.updatedAt, remoteUpdatedAt: remote.updatedAt, fields: overlapFields });
         }
       }
       continue;

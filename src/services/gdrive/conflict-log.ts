@@ -40,6 +40,11 @@ export interface ConflictLogEntry {
   keptBy?: string;
   /** L'entitat descartada sencera, per poder-la tornar a aplicar */
   discardedItem: unknown;
+  /**
+   * Camps on s'ha perdut alguna cosa (fusió camp per camp). En recuperar, només
+   * es tornen a posar aquests: la resta de l'element es deixa com és ara.
+   */
+  fields?: string[];
   detectedAt: string;
   resolved: boolean;
 }

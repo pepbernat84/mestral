@@ -59,6 +59,8 @@ export interface SyncConflict<T> {
   remoteItem: T;
   localUpdatedAt: string;
   remoteUpdatedAt: string;
+  /** Camps que tots dos costats han canviat amb valors diferents (fusió camp per camp). */
+  fields?: string[];
 }
 
 export interface SyncResult {
