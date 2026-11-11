@@ -112,13 +112,53 @@ l'MD5 de Drive que s'ha desat exactament el que s'ha enviat (si no quadra, es to
 fitxer abans de donar error); una versió per dia es marca per guardar-la sempre a l'historial
 de Drive i el panell en deixa recuperar qualsevol.
 
+**Auditoria (fet, v1.30.0):** revisió de tot el desat i la sincronització.
+
+- *Fitxer il·legible:* una dada estranya d'un docent (una nota sense valor, un nombre no vàlid,
+  un text molt llarg) ja no pot deixar el fitxer de Drive il·legible per a tothom: l'esquema és
+  tolerant en llegir i, abans de pujar, es comprova que el que es puja es podrà tornar a llegir.
+- *Fusió:* amb la referència de la darrera sincronització (`sync-base.ts`) se sap qui ha canviat
+  cada cosa pel contingut, no pels rellotges. Camps diferents del mateix element es conserven
+  tots dos; reunions amb famílies, observacions per trimestre i conjunts d'equips es fusionen
+  element per element; una nota o una rúbrica mai es barregen per dins. Els empats es desfan
+  igual a tots els dispositius. La configuració de la classe es fusiona com la resta i deixa
+  registre. Un fitxer no pot esborrar la classe als altres.
+- *Historial de Drive:* el fitxer només es torna a pujar si el resultat és diferent del que hi
+  ha (abans cada 3 minuts, i s'esgotaven les ~100 versions que guarda Drive).
+- *Desat local:* «desat» vol dir que la base de dades ho ha confirmat; un canvi mai duu una data
+  anterior a allò que substitueix; es demana al navegador emmagatzematge persistent.
+- *Còpies de seguretat:* restaurar és una sola escriptura, amb còpia prèvia de cada classe, no
+  canvia el fitxer de Drive de la classe i el que es restaura arriba a Drive.
+- *No encallar-se:* temps màxim a totes les peticions a Drive; una classe amb error no fa esperar
+  les altres; una sola sincronització per classe (també entre pestanyes); una llista de Drive
+  fallida no es llegeix com «no hi ha cap fitxer»; no s'escriu si no es pot comprovar la versió;
+  llistes de més de 100 fitxers; les pestanyes s'avisen dels canvis.
+- *Conflictes:* el registre diu quins camps s'havien perdut; recuperar-ne un ja no treu la foto de
+  l'alumne ni desconnecta la classe de Drive.
+- *Proves:* simulació de 2-4 dispositius amb milers d'històries a l'atzar (sense connexió,
+  pujades fallides, rellotges mal posats): tots acaben igual i cap canvi es perd en silenci.
+
+Queda obert de l'auditoria:
+
+- [ ] Primera sincronització d'un dispositiu amb la v1.30 (encara sense referència): es fa com
+      abans, per dates. A partir de la segona ja és camp per camp.
+- [ ] Esborrats reals (no marcats) en tres llocs: desfer una importació d'estructura a mitges,
+      recarregar la demo i les notes duplicades d'una cel·la. Cap afecta classes reals ja
+      sincronitzades, però convé passar-los a «marcar com a esborrat».
+- [ ] Entre «comprovar la versió» i «escriure» a Drive queda una finestra d'uns mil·lisegons en
+      què un altre docent pot desar. Es corregeix sol a la sincronització següent (el seu
+      dispositiu torna a fusionar i pujar), però amb `If-Match`/ETag no existiria.
+- [ ] El registre de conflictes guarda els 50 darrers.
+- [ ] Versions 1.29 i anteriors pugen el fitxer cada 3 minuts: mentre un co-tutor no
+      s'actualitzi, l'historial de Drive d'aquella classe es continua omplint.
+
 - [ ] Comprovar amb comptes reals que els clients d'escriptori i d'iOS són al mateix projecte
       de Google Cloud que la web: si no, amb `drive.file` no veurien els fitxers creats per la
       web (ni la marca de la classe).
 - [ ] **Fase 3 · proves molt més dures**
-  - Prova automàtica amb tres «ordinadors» i dos docents que fa centenars d'operacions a
-    l'atzar (talls de xarxa, sessió caducada, fitxers esborrats) i comprova que tots acaben
-    veient el mateix i que no es perd cap nota.
+  - ~~Prova automàtica amb diversos «ordinadors» que fa operacions a l'atzar~~ (fet a
+    l'auditoria, `tests/sync-simulation.test.ts`; falta fer-la també amb navegadors reals i el
+    Drive simulat: sessió caducada, fitxers esborrats).
   - Prova real amb dos comptes de Google, obligatòria abans de publicar canvis de
     sincronització.
   - Canvis de sincronització primer a un dispositiu de prova una setmana.

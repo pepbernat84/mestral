@@ -1130,9 +1130,12 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs block">Com funciona la Resolució de Conflictes?</span>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                Si editeu la classe des de dos equips diferents sense connexió o dos mestres modifiquen la mateixa
-                activitat a la vegada, Mestral no esborra res: s'obre la finestra de{' '}
-                <strong>Revisió de Conflictes</strong> on podeu triar quina qualificació conservar o fusionar les dues.
+                Si dos mestres (o vosaltres des de dos equips) canvieu la mateixa classe abans de sincronitzar,
+                Mestral ho ajunta tot: una nota posada per un i una altra posada per l'altre, el diari d'un alumne
+                escrit per un i l'observació del butlletí escrita per l'altre, dues reunions amb la mateixa
+                família… Només si tots dos heu canviat <strong>exactament la mateixa dada</strong> (la mateixa nota,
+                el mateix text) es queda la més recent, i l'altra no es perd: surt un avís de{' '}
+                <strong>canvis sobreescrits per la sincronització</strong> on podeu veure què hi havia i recuperar-ho.
               </p>
             </div>
           </div>
