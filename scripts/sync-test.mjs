@@ -108,6 +108,8 @@ async function driveHandler(route, view = {}) {
   }
   return json(route, {}, 404);
 }
+/** El fitxer de Drive té aquesta activitat? (mirant el contingut, no el format del text) */
+const hasActivity = (file, id) => JSON.parse(file.content).entities.activities.some(a => a.id === id);
 const gradeInDrive = (studentId) => {
   const f = [...drive.files.values()][0]; if (!f) return undefined;
   const g = JSON.parse(f.content).entities.grades.find(x => x.studentId === studentId && !x.isDeleted);
@@ -265,7 +267,7 @@ const setGrade = async (page, row, value) => {
     expect('dos fitxers de la mateixa classe: es fusionen en un (el mateix per a tothom) i l\'altre no s\'esborra',
       merged && local.dup && local.driveFileId === 'fitxer0' && !drive.files.get(fileId).trashed && drive.files.get(fileId).name.startsWith('Fusionada_')
       && !drive.log.includes('TRASH')
-      && kept.content.includes('Activitat del duplicat') && kept.content.includes('"id": "a2"'),
+      && hasActivity(kept, 'a-dup') && hasActivity(kept, 'a2'),
       JSON.stringify({ merged, ...local }));
     const toastText = await a.locator('body').innerText();
     expect('i el docent en rep l\'avís', /còpies de «5è A» a Drive s'han unificat/.test(toastText));
@@ -311,7 +313,7 @@ const setGrade = async (page, row, value) => {
     const comp = drive.files.get('zzcompartit');
     expect('la còpia compartida que era a la paperera es recupera i torna a ser la de la classe',
       restored && !comp.trashed && local.cotutora && local.driveFileId === 'zzcompartit' && drive.files.get(currentId).name.startsWith('Fusionada_')
-      && comp.content.includes('"id": "a2"'),
+      && hasActivity(comp, 'a2'),
       JSON.stringify({ restored, ...local, oldName: drive.files.get(currentId).name }));
     let told = false; for (let i = 0; i < 20 && !told; i++) { await sleep(250); told = /S'ha recuperat el fitxer compartit de «5è A»/.test(await a.locator('body').innerText()); }
     expect('i la tutora en rep l\'avís', told);
@@ -324,7 +326,7 @@ const setGrade = async (page, row, value) => {
     const restoresBefore = drive.log.filter(x => x === 'RESTORE').length;
     await a.reload(); await a.locator('tbody tr').first().waitFor();
     let again = false; for (let i = 0; i < 60 && !again; i++) { await sleep(250); again = drive.log.filter(x => x === 'RESTORE').length > restoresBefore; }
-    let both = false; for (let i = 0; i < 60 && !both; i++) { await sleep(250); both = drive.files.get('zzz2').content.includes('"id": "a-cotutora"') && drive.files.get('zzcompartit').content.includes('a-cotutora-2'); }
+    let both = false; for (let i = 0; i < 60 && !both; i++) { await sleep(250); both = hasActivity(drive.files.get('zzz2'), 'a-cotutora') && hasActivity(drive.files.get('zzcompartit'), 'a-cotutora-2'); }
     await waitPhase(a, ['IDLE'], 15000);
     const local2 = await a.evaluate(async () => {
       const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
@@ -468,6 +470,64 @@ const setGrade = async (page, row, value) => {
     await sleep(200);
     await a.getByTestId('class-safety').getByRole('button', { name: 'Tancar' }).dispatchEvent('click');
     await sleep(200); await a.keyboard.press('Escape'); await sleep(300);
+  }
+
+  // ===== Auditoria: no es puja res si no hi ha canvis, i fusió camp per camp =====
+  {
+    const groupOfA = () => a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      return new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result); });
+    });
+    const studentOfA = id => a.evaluate(async id => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      return new Promise(res => { const q = db.transaction('students').objectStore('students').get(id); q.onsuccess = () => res(q.result); });
+    }, id);
+    await waitPhase(a, ['IDLE'], 15000);
+    const fileId = (await groupOfA()).driveFileId;
+    const file = drive.files.get(fileId);
+
+    // Obrir Mestral sense haver canviat res: abans es tornava a pujar el fitxer sencer cada vegada
+    const versionBefore = file.version;
+    const contentBefore = file.content;
+    const syncedBefore = (await groupOfA()).lastSyncedAt;
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let checked = false; for (let i = 0; i < 60 && !checked; i++) { await sleep(250); checked = (await groupOfA()).lastSyncedAt !== syncedBefore; }
+    await waitPhase(a, ['IDLE'], 15000);
+    expect('obrir Mestral sense canvis mira Drive però no hi puja res (l\'historial de Drive no s\'omple de còpies iguals)',
+      checked && file.version === versionBefore, JSON.stringify({ checked, before: versionBefore, after: file.version, diff: (() => {
+        if (process.env.SYNC_DEBUG !== '1') return undefined;
+        const x = JSON.parse(contentBefore), y = JSON.parse(file.content); const out = [];
+        for (const k of ['students', 'activities', 'grades']) for (const e of y.entities[k]) { const o = x.entities[k].find(z => z.id === e.id); if (JSON.stringify(o) !== JSON.stringify(e)) out.push([k, o, e]); }
+        if (JSON.stringify(x.entities.group) !== JSON.stringify(y.entities.group)) out.push(['group', x.entities.group, y.entities.group]);
+        out.push(['devices', x.devices, y.devices]);
+        return out;
+      })() }).slice(0, 3000));
+
+    // La tutora escriu el diari d'un alumne aquí; la co-tutora, en un altre ordinador,
+    // li escriu l'observació del butlletí. Abans guanyava l'alumne sencer més recent.
+    const t = Date.now();
+    await a.evaluate(async at => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const st = await new Promise(res => { const q = db.transaction('students').objectStore('students').get('s2'); q.onsuccess = () => res(q.result); });
+      await new Promise(res => { const tx = db.transaction('students', 'readwrite'); tx.objectStore('students').put({ ...st, notes: 'Diari escrit per la tutora', updatedAt: at }); tx.oncomplete = res; });
+    }, new Date(t).toISOString());
+    const content = JSON.parse(file.content);
+    const remoteStudent = content.entities.students.find(x => x.id === 's2');
+    remoteStudent.reportComment = 'Observació de la co-tutora';
+    remoteStudent.updatedAt = new Date(t + 5000).toISOString();
+    file.content = JSON.stringify(content, null, 2); file.version++; file.modifiedTime = new Date().toISOString();
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let both = false;
+    for (let i = 0; i < 60 && !both; i++) {
+      await sleep(250);
+      const local = await studentOfA('s2');
+      const remote = JSON.parse(file.content).entities.students.find(x => x.id === 's2');
+      both = local?.notes === 'Diari escrit per la tutora' && local?.reportComment === 'Observació de la co-tutora'
+        && remote?.notes === 'Diari escrit per la tutora' && remote?.reportComment === 'Observació de la co-tutora';
+    }
+    expect('dos docents canvien camps diferents del mateix alumne: es conserven tots dos canvis, aquí i a Drive', both,
+      JSON.stringify(await studentOfA('s2')).slice(0, 300));
+    await waitPhase(a, ['IDLE'], 15000);
   }
 
   // ===== Banc de rúbriques: A en desa una =====

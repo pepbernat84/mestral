@@ -412,6 +412,15 @@ export async function purgeAllLocalData(): Promise<void> {
       resolve();
     }
   });
+  // La referència de la darrera sincronització de cada classe (services/gdrive/sync-base.ts)
+  await new Promise<void>(resolve => {
+    try {
+      const req = indexedDB.deleteDatabase('Mestral_SyncBase');
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
   sessionStorage.clear();
   try { localStorage.clear(); } catch { /* noop */ }
 }
