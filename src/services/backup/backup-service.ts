@@ -7,11 +7,12 @@
  * - RGPD-compliant: student photos and personal data are encrypted at rest in exports
  */
 
-import { nativeDb } from '../../db/native-db';
+import { announceDbChange, groupIdsOf, nativeDb } from '../../db/native-db';
 import { Group, Student, Activity, Grade, RubricTemplate, CommentPhrase } from '../../types/models';
 import { encryptBackup, decryptBackup, isEncryptedEnvelope } from '../crypto/backup-crypto';
 import { validateBackupPayload } from './backup-schema';
-import { gradeCellKey } from '../gdrive/grade-dedupe';
+import { BackupData, planBackupRestore } from './restore-plan';
+import { takeSnapshot } from '../safety/class-snapshots';
 import { requestPassword } from '../../components/common/PasswordDialog';
 
 import { APP_VERSION } from '../../version';
@@ -33,6 +34,91 @@ export async function collectBackupPayload() {
     app:        'Mestral' as const,
     data: { groups, students, activities, grades, rubric_templates: rubricTemplates, comment_phrases: commentPhrases },
   };
+}
+
+export interface RestoreResult {
+  groupsCount: number;
+  studentsCount: number;
+  /** Elements que ja eren a l'ordinador i han canviat. */
+  replaced: number;
+  /** Elements que no hi eren. */
+  added: number;
+  /** Classes d'aquest ordinador que han canviat (se n'ha fet una còpia abans). */
+  touchedGroups: number;
+}
+
+/** El que es demana confirmar abans de restaurar (igual a tots els llocs des d'on es pot fer). */
+export const RESTORE_CONFIRM = {
+  title: 'Restaurar aquesta còpia de seguretat?',
+  message:
+    'Les dades de la còpia es combinaran amb les que ja hi ha en aquest ordinador. Si una nota existeix als dos llocs, mana la de la còpia.\n\n' +
+    'Les classes que es desen a Google Drive també quedaran com a la còpia, per a tots els docents que les comparteixen. ' +
+    'Abans es fa una còpia de cada classe, per si cal tornar enrere («Ajustos de la Classe» → «Seguretat i sincronització»).',
+  confirmLabel: 'Restaurar',
+};
+
+/** Resum per al docent del que ha fet una restauració. */
+export function restoreSummary(res: RestoreResult): string {
+  if (res.replaced === 0 && res.added === 0) return 'L\'ordinador ja tenia tot el que hi ha a la còpia: no ha calgut canviar res.';
+  const parts = [`${res.groupsCount} grups i ${res.studentsCount} alumnes a la còpia.`];
+  if (res.touchedGroups > 0) {
+    parts.push(
+      `${res.touchedGroups === 1 ? 'Ha canviat 1 classe' : `Han canviat ${res.touchedGroups} classes`} que ja tenies: se n'ha desat una còpia d'abans a «Ajustos de la Classe» → «Seguretat i sincronització».`
+    );
+  }
+  return parts.join(' ');
+}
+
+const BACKUP_STORES = ['groups', 'students', 'activities', 'grades', 'rubric_templates', 'comment_phrases'] as const;
+
+/**
+ * Escriu una còpia de seguretat ja validada (què s'escriu: restore-plan.ts).
+ * Abans fa una còpia «abans de recuperar» de cada classe d'aquest ordinador que
+ * canviarà, i ho escriu tot en UNA transacció: o es restaura tot o no es toca res.
+ */
+export async function applyBackup(backup: BackupData): Promise<Pick<RestoreResult, 'replaced' | 'added' | 'touchedGroups'>> {
+  const [groups, students, activities, grades, rubric_templates, comment_phrases] = await Promise.all([
+    nativeDb.getAll<Group>('groups'),
+    nativeDb.getAll<Student>('students'),
+    nativeDb.getAll<Activity>('activities'),
+    nativeDb.getAll<Grade>('grades'),
+    nativeDb.getAll<RubricTemplate>('rubric_templates').catch(() => [] as RubricTemplate[]),
+    nativeDb.getAll<CommentPhrase>('comment_phrases').catch(() => [] as CommentPhrase[]),
+  ]);
+  const plan = planBackupRestore(
+    { groups, students, activities, grades, rubric_templates, comment_phrases },
+    { ...backup, rubric_templates: backup.rubric_templates ?? [], comment_phrases: backup.comment_phrases ?? [] },
+    new Date().toISOString()
+  );
+
+  // Xarxa de seguretat: es pot tornar enrere des de «Seguretat i sincronització»
+  for (const groupId of plan.touchedLocalGroupIds) {
+    try { await takeSnapshot(groupId, 'BEFORE_RESTORE'); }
+    catch (err) { console.warn('[BackupService] No s\'ha pogut fer la còpia prèvia de la classe:', (err as Error)?.message); }
+  }
+
+  const db = await nativeDb.getDb();
+  const stores = BACKUP_STORES.filter(name => db.objectStoreNames.contains(name));
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(stores, 'readwrite');
+    for (const name of stores) {
+      const store = tx.objectStore(name);
+      for (const item of plan.writes[name] as unknown[]) store.put(item);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error('No s\'ha pogut restaurar la còpia: no s\'ha canviat res.'));
+  });
+
+  // Avisar com qualsevol canvi del docent: les classes que es desen a Drive s'hi pujaran
+  if (typeof window !== 'undefined') {
+    for (const name of stores) {
+      const items = plan.writes[name] as unknown[];
+      if (items.length === 0) continue;
+      announceDbChange({ store: name, groupIds: groupIdsOf(name, items), origin: 'user' });
+    }
+  }
+  return { replaced: plan.replaced, added: plan.added, touchedGroups: plan.touchedLocalGroupIds.length };
 }
 
 // ==========================================
@@ -94,7 +180,7 @@ export class BackupService {
    * - Legacy plaintext files: validates schema only (no decryption needed).
    * - Malformed or tampered files are rejected with a user-friendly error.
    */
-  static async restoreBackupFromFile(file: File): Promise<{ groupsCount: number; studentsCount: number }> {
+  static async restoreBackupFromFile(file: File): Promise<RestoreResult> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
 
@@ -150,29 +236,7 @@ export class BackupService {
           const { data } = validation;
 
           // ---- IMPORT INTO INDEXEDDB ----
-          // Si aquest dispositiu ja té una nota a la mateixa cel·la amb un id
-          // diferent (posada abans de restaurar), l'índex únic `student_activity`
-          // avortaria la transacció i la còpia quedaria restaurada a mitges.
-          // La còpia mana: retiram primer la nota local que hi xoca.
-          const incomingCells = new Map(
-            data.data.grades.map(g => [gradeCellKey(g.studentId, g.activityId), g.id])
-          );
-          const existingGrades = await nativeDb.getAll<Grade>('grades');
-          for (const existing of existingGrades) {
-            const incomingId = incomingCells.get(gradeCellKey(existing.studentId, existing.activityId));
-            if (incomingId !== undefined && incomingId !== existing.id) {
-              await nativeDb.delete('grades', existing.id);
-            }
-          }
-
-          await Promise.all([
-            nativeDb.bulkPut('groups',           data.data.groups),
-            nativeDb.bulkPut('students',          data.data.students),
-            nativeDb.bulkPut('activities',        data.data.activities),
-            nativeDb.bulkPut('grades',            data.data.grades),
-            nativeDb.bulkPut('rubric_templates',  data.data.rubric_templates ?? []),
-            nativeDb.bulkPut('comment_phrases',   data.data.comment_phrases ?? []),
-          ]);
+          const result = await applyBackup(data.data as unknown as BackupData);
 
           console.info(
             `[BackupService] Restore successful: ${data.data.groups.length} groups, ${data.data.students.length} students.`
@@ -181,6 +245,7 @@ export class BackupService {
           resolve({
             groupsCount:   data.data.groups.length,
             studentsCount: data.data.students.length,
+            ...result,
           });
         } catch (err: any) {
           reject(err);

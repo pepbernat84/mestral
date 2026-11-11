@@ -21,6 +21,7 @@
  * El banc no té dades de l'alumnat.
  */
 
+import { stableStringify } from '../gdrive/stable-json';
 import type { CommentPhrase, RubricTemplate } from '../../types/models';
 import type { KeyValueStorage } from '../gdrive/pending-sync';
 import { commentPhraseSchema, rubricTemplateSchema } from '../backup/backup-schema';
@@ -74,12 +75,17 @@ export function mergeRubricBank<T extends BankItem>(local: T[], remote: T[], rem
       merged.push(r);
       toWriteLocally.push(r);
     } else if (l && r) {
-      if (time(r) > time(l)) {
+      if (time(l) > time(r)) {
+        merged.push(l);
+        needsUpload = true;
+      } else if (time(r) > time(l) || stableStringify(l) !== stableStringify(r)) {
+        // Més recent a Drive, o la mateixa data amb contingut diferent. En l'empat,
+        // abans cada ordinador es quedava la seva versió i ja no coincidien mai: ara
+        // val la de Drive, que és la mateixa per a tots els ordinadors del docent.
         merged.push(r);
         toWriteLocally.push(r);
       } else {
         merged.push(l);
-        if (time(l) > time(r)) needsUpload = true;
       }
     }
   }

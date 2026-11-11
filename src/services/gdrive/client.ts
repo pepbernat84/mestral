@@ -58,6 +58,32 @@ export async function driveFailure(what: string, res: Response): Promise<Error> 
   return new Error(`${what}: ${res.status}${res.statusText ? ` ${res.statusText}` : ''}${detail ? ` — ${detail}` : ''}`);
 }
 
+/** Temps màxim d'una petició a Drive (les pujades de fitxers grans tenen el mateix marge). */
+export const DRIVE_TIMEOUT_MS = 90_000;
+
+/**
+ * `fetch` amb temps màxim. Sense això, una connexió que es queda penjada (wifi
+ * del centre amb portal d'accés, portàtil que s'adorm a mitja petició) deixava la
+ * sincronització «Desant…» per sempre: no fallava mai, així que tampoc es
+ * reintentava, i no es pujava res més fins a recarregar la pàgina.
+ */
+export async function driveFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  // El temporitzador NO s'atura en arribar la capçalera de la resposta: també ha de
+  // tallar una descàrrega del contingut que es quedi a mitges. Si la petició ja ha
+  // acabat quan salta, no fa res.
+  const timer = setTimeout(() => controller.abort(), DRIVE_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    clearTimeout(timer);
+    if (controller.signal.aborted) {
+      throw new Error('Network timeout: Google Drive no ha contestat a temps (la connexió s\'ha quedat penjada).');
+    }
+    throw err;
+  }
+}
+
 export class GoogleDriveClient {
   private static getHeaders(token: string, contentType = 'application/json') {
     return {
@@ -80,7 +106,7 @@ export class GoogleDriveClient {
     const query = `(name = '${APP_FOLDER_NAME}' or name = '${LEGACY_APP_FOLDER_NAME}') and mimeType = 'application/vnd.google-apps.folder' and trashed = false and 'root' in parents`;
     const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)`;
 
-    const res = await fetch(searchUrl, {
+    const res = await driveFetch(searchUrl, {
       headers: this.getHeaders(token),
     });
 
@@ -100,7 +126,7 @@ export class GoogleDriveClient {
       description: 'Carpeta visible de dades de Mestral per a sincronització de grups i notes',
     };
 
-    const createRes = await fetch(createUrl, {
+    const createRes = await driveFetch(createUrl, {
       method: 'POST',
       headers: this.getHeaders(token),
       body: JSON.stringify(folderMetadata),
@@ -112,6 +138,27 @@ export class GoogleDriveClient {
 
     const newFolder = await createRes.json();
     return newFolder.id;
+  }
+
+  /**
+   * Totes les pàgines d'una cerca de fitxers. Drive en torna com a molt 100 per
+   * pàgina: sense seguir `nextPageToken`, un docent amb molts fitxers (anys de
+   * classes, fitxers compartits, còpies «Fusionada_…») en deixava de veure una
+   * part, i una classe podia semblar que no tenia fitxer i crear-ne un de nou.
+   * Retorna null si la primera pàgina falla (cada cridant decideix què fer-ne).
+   */
+  private static async listAllFiles(url: string, token: string): Promise<{ files: any[]; failed: Response | null }> {
+    const files: any[] = [];
+    let pageToken: string | undefined;
+    for (let page = 0; page < 20; page++) {
+      const res = await driveFetch(pageToken ? `${url}&pageToken=${encodeURIComponent(pageToken)}` : url, { headers: this.getHeaders(token) });
+      if (!res.ok) return { files, failed: res };
+      const data = await res.json();
+      files.push(...(data.files || []));
+      pageToken = data.nextPageToken;
+      if (!pageToken) break;
+    }
+    return { files, failed: null };
   }
 
   /**
@@ -134,18 +181,21 @@ export class GoogleDriveClient {
     }
 
     const folderQuery = `'${appFolderId}' in parents and mimeType = 'application/json' and trashed = false`;
-    const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQuery)}&fields=files(id,name,modifiedTime,owners,size,shared,appProperties)&pageSize=100`;
+    const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQuery)}&fields=nextPageToken,files(id,name,modifiedTime,owners,size,shared,appProperties)&pageSize=100`;
 
     const sharedQuery = `sharedWithMe = true and mimeType = 'application/json' and trashed = false and name contains 'Notes_'`;
-    const sharedUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sharedQuery)}&fields=files(id,name,modifiedTime,owners,size,shared,appProperties)&pageSize=100`;
+    const sharedUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sharedQuery)}&fields=nextPageToken,files(id,name,modifiedTime,owners,size,shared,appProperties)&pageSize=100`;
 
-    const [ownedRes, sharedRes] = await Promise.all([
-      fetch(folderUrl, { headers: this.getHeaders(token) }),
-      fetch(sharedUrl, { headers: this.getHeaders(token) }),
+    const [ownedData, sharedData] = await Promise.all([
+      this.listAllFiles(folderUrl, token),
+      this.listAllFiles(sharedUrl, token),
     ]);
-
-    const ownedData = ownedRes.ok ? await ownedRes.json() : { files: [] };
-    const sharedData = sharedRes.ok ? await sharedRes.json() : { files: [] };
+    // Si Drive no ha contestat bé, NO es pot fer veure que no hi ha cap fitxer:
+    // abans una consulta fallida es llegia com «llista buida», i una classe (o el
+    // banc de rúbriques) que encara no tenia fitxer en aquest dispositiu en creava
+    // un de nou encara que ja n'hi hagués un, propi o compartit.
+    const failed = ownedData.failed ?? sharedData.failed;
+    if (failed) throw await driveFailure(`No s'han pogut consultar els fitxers de Google Drive`, failed);
 
     const ownedFiles: DriveFileInfo[] = (ownedData.files || []).map((f: any) => ({
       id: f.id,
@@ -182,12 +232,11 @@ export class GoogleDriveClient {
     if (!token) throw new Error('Not authenticated with Google Drive.');
     if (token.startsWith('mock_')) return [];
     const q = `appProperties has { key='${CLASS_GROUP_PROPERTY}' and value='${groupId.replace(/'/g, "\\'")}' } and trashed = false`;
-    const res = await fetch(
-      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,owners,ownedByMe,shared,appProperties)&pageSize=100`,
-      { headers: this.getHeaders(token) }
+    const data = await this.listAllFiles(
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,modifiedTime,owners,ownedByMe,shared,appProperties)&pageSize=100`,
+      token
     );
-    if (!res.ok) throw await driveFailure(`No s'han pogut cercar els fitxers de la classe`, res);
-    const data = await res.json();
+    if (data.failed) throw await driveFailure(`No s'han pogut cercar els fitxers de la classe`, data.failed);
     return (data.files || []).map((f: any) => ({
       id: f.id,
       name: f.name,
@@ -204,7 +253,7 @@ export class GoogleDriveClient {
     const token = await GoogleAuthService.getAccessToken();
     if (!token) throw new Error('Not authenticated with Google Drive.');
     if (token.startsWith('mock_')) return;
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+    const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
       method: 'PATCH',
       headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ appProperties: { [CLASS_GROUP_PROPERTY]: groupId } }),
@@ -235,7 +284,7 @@ export class GoogleDriveClient {
     const params = `fields=id,md5Checksum${options.keepForever ? '&keepRevisionForever=true' : ''}`;
     let res: Response;
     if (existingFileId) {
-      res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=media&${params}`, {
+      res = await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=media&${params}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: jsonString,
@@ -251,7 +300,7 @@ export class GoogleDriveClient {
       const body =
         `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}` +
         `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${jsonString}\r\n--${boundary}--`;
-      res = await fetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&${params}`, {
+      res = await driveFetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&${params}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
         body,
@@ -275,7 +324,7 @@ export class GoogleDriveClient {
     const token = await GoogleAuthService.getAccessToken();
     if (!token) throw new Error('Not authenticated with Google Drive.');
     if (token.startsWith('mock_')) return [];
-    const res = await fetch(
+    const res = await driveFetch(
       `https://www.googleapis.com/drive/v3/files/${fileId}/revisions?pageSize=200&fields=${encodeURIComponent('revisions(id,modifiedTime,size,keepForever,lastModifyingUser(displayName,emailAddress))')}`,
       { headers: this.getHeaders(token) }
     );
@@ -288,7 +337,7 @@ export class GoogleDriveClient {
   public static async readRevision<T>(fileId: string, revisionId: string): Promise<T> {
     const token = await GoogleAuthService.getAccessToken();
     if (!token) throw new Error('Not authenticated with Google Drive.');
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/revisions/${revisionId}?alt=media`, {
+    const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}/revisions/${revisionId}?alt=media`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw await driveFailure(`No s'ha pogut llegir aquesta versió`, res);
@@ -303,7 +352,7 @@ export class GoogleDriveClient {
     const token = await GoogleAuthService.getAccessToken();
     if (!token) throw new Error('Not authenticated with Google Drive.');
     if (token.startsWith('mock_')) return;
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+    const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
       method: 'PATCH',
       headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),
@@ -326,7 +375,7 @@ export class GoogleDriveClient {
     if (!token) return null;
     if (token.startsWith('mock_')) return null;
     const fields = 'name,modifiedTime,trashed,shared,owners(displayName,emailAddress),lastModifyingUser(displayName,emailAddress)';
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${encodeURIComponent(fields)}`, {
+    const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${encodeURIComponent(fields)}`, {
       headers: this.getHeaders(token),
     });
     // Només un 404 vol dir «no hi és o no hi tens accés»; la resta (sessió,
@@ -350,12 +399,11 @@ export class GoogleDriveClient {
     if (!token) throw new Error('Not authenticated with Google Drive.');
     if (token.startsWith('mock_')) return [];
     const q = `'${appFolderId}' in parents and mimeType = 'application/json' and trashed = true and name contains 'Notes_'`;
-    const res = await fetch(
-      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,shared)&pageSize=100`,
-      { headers: this.getHeaders(token) }
+    const data = await this.listAllFiles(
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,modifiedTime,shared)&pageSize=100`,
+      token
     );
-    if (!res.ok) return [];
-    const data = await res.json();
+    if (data.failed) return [];
     return (data.files || []).map((f: any) => ({
       id: f.id,
       name: f.name,
@@ -371,7 +419,7 @@ export class GoogleDriveClient {
     const token = await GoogleAuthService.getAccessToken();
     if (!token) throw new Error('Not authenticated with Google Drive.');
     if (token.startsWith('mock_')) return;
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+    const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
       method: 'PATCH',
       headers: { ...this.getHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ trashed: false }),
@@ -401,7 +449,7 @@ export class GoogleDriveClient {
 
     try {
       const url = `https://www.googleapis.com/drive/v3/files/${fileId}?fields=version,modifiedTime`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await driveFetch(url, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) return null;
       const data = await res.json();
       return data.version ?? data.modifiedTime ?? null;
@@ -424,7 +472,7 @@ export class GoogleDriveClient {
     }
 
     const downloadUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`;
-    const res = await fetch(downloadUrl, {
+    const res = await driveFetch(downloadUrl, {
       headers: { Authorization: `Bearer ${token}` },
     });
 
@@ -464,7 +512,7 @@ export class GoogleDriveClient {
 
     if (existingFileId) {
       const uploadUrl = `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=media`;
-      const res = await fetch(uploadUrl, {
+      const res = await driveFetch(uploadUrl, {
         method: 'PATCH',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -500,7 +548,7 @@ export class GoogleDriveClient {
         closeDelimiter;
 
       const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-      const res = await fetch(uploadUrl, {
+      const res = await driveFetch(uploadUrl, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -550,7 +598,7 @@ export class GoogleDriveClient {
       emailAddress: emailAddress.trim(),
     };
 
-    const res = await fetch(url, {
+    const res = await driveFetch(url, {
       method: 'POST',
       headers: this.getHeaders(token),
       body: JSON.stringify(body),
@@ -583,7 +631,7 @@ export class GoogleDriveClient {
     }
 
     const url = `https://www.googleapis.com/drive/v3/files/${fileId}/permissions?fields=permissions(id,displayName,emailAddress,role,photoLink)`;
-    const res = await fetch(url, {
+    const res = await driveFetch(url, {
       headers: this.getHeaders(token),
     });
 
@@ -602,7 +650,7 @@ export class GoogleDriveClient {
     if (token.startsWith('mock_')) return;
 
     const url = `https://www.googleapis.com/drive/v3/files/${fileId}/permissions/${permissionId}`;
-    const res = await fetch(url, {
+    const res = await driveFetch(url, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });

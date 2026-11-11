@@ -138,6 +138,15 @@ export class AutoSyncController {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private retryIndex = 0;
+  /** El reintent programat és per un error de tot (sessió, xarxa…): mentrestant no es prova res. */
+  private globalRetry = false;
+  /**
+   * Classes amb un error PROPI (fitxer malmès, sense permís…): cadascuna espera el
+   * seu reintent. Abans un sol reintent ho aturava tot: una classe que no es podia
+   * desar feia esperar fins a 5 minuts la pujada de les notes de TOTES les altres.
+   */
+  private classRetry = new Map<string, { until: number; fails: number; account: string | null; error: SyncErrorExplanation }>();
+  private stopped = false;
   private lastCheckAt = 0;
   private refreshVersion = 0;
   /** Classes que se sap que són només locals (no cal ni marcar-les). */
@@ -234,6 +243,18 @@ export class AutoSyncController {
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.pollTimer = this.debounceTimer = this.retryTimer = null;
+    this.globalRetry = false;
+  }
+
+  /**
+   * Atura-ho tot i espera que acabi la sincronització que hi hagi en marxa. Per
+   * abans d'esborrar les dades de l'ordinador: una sincronització a mitges les
+   * tornaria a escriure després d'esborrades.
+   */
+  async shutdown(): Promise<void> {
+    this.stopped = true;
+    this.stop();
+    try { await this.running; } catch { /* ja s'ha registrat */ }
   }
 
   /** La classe oberta ha canviat: es mira Drive abans que el docent hi treballi. */
@@ -286,6 +307,8 @@ export class AutoSyncController {
   /** Clic del docent («Sincronitzar», «Reprendre»): oblida els reintents i ho prova ara. */
   syncNow(): Promise<void> {
     this.retryIndex = 0;
+    this.globalRetry = false;
+    this.classRetry.clear();
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;
@@ -306,9 +329,10 @@ export class AutoSyncController {
   // ---------------------------------------------------------------- feina
 
   private run(kind: RunKind): Promise<void> {
-    // Després d'un error, les passades automàtiques esperen el reintent
-    // programat (si no, cada nota posada tornaria a insistir a Drive)
-    if (kind === 'auto' && this.retryTimer) return Promise.resolve();
+    // Després d'un error de tot (sessió, xarxa…), les passades automàtiques esperen
+    // el reintent programat (si no, cada nota posada tornaria a insistir a Drive)
+    if (kind === 'auto' && this.retryTimer && this.globalRetry) return Promise.resolve();
+    if (this.stopped) return this.running ?? Promise.resolve();
     if (this.running) {
       this.rerun = true;
       return this.running;
@@ -319,6 +343,7 @@ export class AutoSyncController {
       // el posaria a null massa d'hora i quedaria «en marxa» per sempre (el
       // botó es quedava en «Per desar» i no es pujava res fins a recarregar).
       await Promise.resolve();
+      let pass: RunKind = kind;
       try {
         do {
           this.rerun = false;
@@ -331,21 +356,38 @@ export class AutoSyncController {
           pending.forEach(add);
           this.toCheck.forEach(add);
           this.toCheck.clear();
-          let failed: SyncErrorExplanation | null = null;
+          const account = this.deps.currentAccount();
+          let globalError: SyncErrorExplanation | null = null;
           for (const id of targets) {
+            if (this.stopped) break;
+            // Una classe que ha fallat fa poc espera el seu reintent; les altres, no
+            const waiting = this.classRetry.get(id);
+            if (pass === 'auto' && waiting && waiting.account === account && waiting.until > this.deps.now().getTime()) continue;
             const error = await this.syncOne(id, pending.includes(id));
-            if (!error) continue;
-            failed = failed ?? error;
-            if (isGlobalError(error)) break; // afectarà les altres igual
+            if (!error) {
+              this.classRetry.delete(id);
+              continue;
+            }
+            if (isGlobalError(error)) {
+              globalError = error; // afectarà les altres igual
+              break;
+            }
+            const fails = (waiting?.fails ?? 0) + 1;
+            const delay = RETRY_DELAYS_MS[Math.min(fails - 1, RETRY_DELAYS_MS.length - 1)];
+            this.classRetry.set(id, { fails, account, error, until: this.deps.now().getTime() + delay });
           }
-          if (failed) {
-            this.set({ error: failed });
-            this.scheduleRetry(failed);
+          pass = 'auto'; // si cal una altra volta, ja no és «ara mateix»
+          if (this.stopped) break;
+          if (globalError) {
+            this.set({ error: globalError });
+            this.scheduleRetry(globalError);
             break; // el reintent programat continuarà (no insistir ara)
           }
           this.retryIndex = 0;
-          this.set({ error: null });
-          await this.syncBank();
+          const classError = this.classRetry.values().next().value?.error ?? null;
+          this.set({ error: classError });
+          this.scheduleClassRetry();
+          await this.syncBank(); // el banc no depèn de cap classe
         } while (this.rerun);
       } finally {
         this.running = null;
@@ -430,13 +472,34 @@ export class AutoSyncController {
   }
 
   private scheduleRetry(explained: SyncErrorExplanation): void {
-    // Sessió caducada o classe d'un altre compte: cal el docent; reintentar no serveix
-    if (explained.needsLogin || explained.kind === 'OTHER_ACCOUNT') return;
+    // Sessió caducada: cal el docent; reintentar no serveix
+    if (explained.needsLogin) return;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     const delay = RETRY_DELAYS_MS[Math.min(this.retryIndex, RETRY_DELAYS_MS.length - 1)];
     this.retryIndex++;
+    this.globalRetry = true;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
+      this.globalRetry = false;
+      // Les classes que esperaven també es tornen a provar
+      this.classRetry.forEach((_, id) => this.toCheck.add(id));
+      void this.run('auto');
+    }, delay);
+  }
+
+  /** Programa el reintent de la classe amb error que toca abans. */
+  private scheduleClassRetry(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.globalRetry = false;
+    if (this.classRetry.size === 0) return;
+    const next = Math.min(...[...this.classRetry.values()].map(r => r.until));
+    const delay = Math.max(1000, next - this.deps.now().getTime());
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      const nowMs = this.deps.now().getTime();
+      // (tinguin o no canvis per pujar: també cal tornar a mirar-les)
+      this.classRetry.forEach((r, id) => { if (r.until <= nowMs) this.toCheck.add(id); });
       void this.run('auto');
     }, delay);
   }

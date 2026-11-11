@@ -66,7 +66,7 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
     ({ kind, short, title, hint: `${hint} ${SAFE}`, technical, needsLogin });
   const pickable = (...args: Parameters<typeof make>): SyncErrorExplanation => ({ ...make(...args), action: 'PICK_CLASS_FILE' });
 
-  if (!online || m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed') || m.includes('network')) {
+  if (!online || m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed') || m.includes('network') || m.includes('aborted')) {
     return make('OFFLINE', 'Sense connexió', 'Sense connexió a internet',
       "No s'ha pogut arribar a Google Drive. Quan tornis a tenir connexió, la sincronització es reprendrà sola.");
   }
@@ -124,6 +124,10 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
   if (m.includes('format que mestral no reconeix') || m.includes('no reconeix')) {
     return make('INVALID_FILE', 'Fitxer no vàlid', "El fitxer de Drive té un format que no reconeixem",
       "Pot ser que l'hagi modificat una altra aplicació o una versió molt antiga de Mestral. No s'ha tocat res per no perdre dades. Escriu-nos amb el detall tècnic i ho mirem.");
+  }
+  if (m.includes("comprovar l'estat del fitxer")) {
+    return make('UNKNOWN', 'Es tornarà a provar', "No s'ha pogut comprovar el fitxer de Drive abans de desar-hi",
+      "Google Drive no ha contestat bé i, per seguretat, no s'hi ha escrit res. No cal fer res: la teva feina és en aquest dispositiu i es tornarà a enviar d'aquí a un moment.");
   }
   if (m.includes('un altre docent')) {
     return make('CONCURRENT_EDIT', 'Un altre docent hi és', 'Un altre docent està desant canvis ara mateix',

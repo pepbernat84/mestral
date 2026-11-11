@@ -10,7 +10,7 @@
  * això hi ha Drive i les còpies de seguretat xifrades).
  */
 
-import { nativeDb, DbChangeDetail } from '../../db/native-db';
+import { nativeDb, announceDbChange } from '../../db/native-db';
 import { Activity, Grade, Group, Student } from '../../types/models';
 import {
   ClassData, ClassSnapshot, SnapshotKind, countLive, planRestore, snapshotId, snapshotsToPrune,
@@ -159,8 +159,7 @@ export async function restoreClassData(groupId: string, data: ClassData): Promis
     tx.onabort = () => reject(tx.error ?? new Error('No s\'ha pogut recuperar la còpia'));
   });
   for (const store of ['groups', 'students', 'activities', 'grades']) {
-    const detail: DbChangeDetail = { store, groupIds: [groupId], origin: 'user' };
-    window.dispatchEvent(new CustomEvent('mestral-db-change', { detail }));
+    announceDbChange({ store, groupIds: [groupId], origin: 'user' });
   }
 }
 

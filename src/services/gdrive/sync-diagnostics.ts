@@ -17,6 +17,7 @@ import { GoogleDriveClient } from './client';
 import { usesAppSignIn } from './native-auth';
 import { explainSyncError } from './sync-errors';
 import { CLASS_FILE_PREFIX, MERGED_FILE_PREFIX, readFileGroups } from './drive-duplicates';
+import { ensurePersistentStorage, StoragePersistence } from '../safety/storage-persist';
 import { DeviceMap, getDeviceId, lastSeenByEmail, presenceKey, silentCotutors } from './device-presence';
 
 export interface DiagnosticsPerson {
@@ -46,6 +47,8 @@ export interface DiagnosticsCopy {
 }
 
 export interface ClassSyncDiagnostics {
+  /** El navegador s'ha compromès a no esborrar les dades pel seu compte (storage-persist.ts). */
+  storage?: StoragePersistence;
   groupName: string;
   syncEnabled: boolean;
   signedIn: boolean;
@@ -124,6 +127,7 @@ export function diagnosticsText(d: ClassSyncDiagnostics, now: Date): string {
     `Còpia a Drive: ${d.syncEnabled ? 'activada' : 'desactivada'} · Sessió de Google: ${d.signedIn ? `sí (${d.myEmail ?? '?'})` : 'no'}`,
     `Fitxer: ${d.fileId ?? '(cap)'}${d.file ? ` · «${d.file.name}» · propietari: ${d.file.owner ?? '?'}${d.file.trashed ? ' · A LA PAPERERA' : ''}` : d.file === null ? ' · NO ES POT OBRIR' : ''}`,
     `Darrera sincronització d'aquest dispositiu: ${d.lastSyncedAt ?? 'mai'}`,
+    ...(d.storage ? [`Dades en aquest navegador: ${d.storage === 'persistent' ? 'protegides (el navegador no les esborra sol)' : d.storage === 'best-effort' ? 'NO protegides (el navegador les pot esborrar si falta espai)' : 'no se sap si estan protegides'}`] : []),
     ...(d.driveError ? [`Error de Drive: ${d.driveError}`] : []),
     `Docents amb accés:`,
     ...d.people.map(p => `  - ${p.name ?? ''} <${p.email}> ${p.role} · darrer desat: ${p.lastSeen ?? 'cap'}`),
@@ -148,6 +152,7 @@ export async function collectClassSyncDiagnostics(groupId: string): Promise<Clas
     myEmail: GoogleAuthService.getStoredUser()?.email,
     fileId: group.driveFileId,
     lastSyncedAt: group.lastSyncedAt,
+    storage: await ensurePersistentStorage(),
     people: [],
     devices: [],
     copies: [],

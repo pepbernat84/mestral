@@ -3,6 +3,7 @@
  * LWW-CRDT 2-Way Synchronization Engine using Native IndexedDB
  */
 
+import { withClassLock } from './sync-lock';
 import { nativeDb, SYNC_WRITE } from '../../db/native-db';
 import { Group, Student, Activity, Grade, GradeValue, BaseEntity } from '../../types/models';
 import { SyncPayload, SyncResult, DriveFileInfo } from '../../types/sync';
@@ -75,9 +76,14 @@ const PRESENCE_REFRESH_MS = 12 * 60 * 60_000;
 
 export class SyncEngine {
   /**
-   * Performs a 2-way sync of a single class/group with Google Drive
+   * Sincronitza una classe amb Google Drive, en els dos sentits.
+   * Mai n'hi ha dues de la mateixa classe alhora (sync-lock.ts).
    */
-  public static async syncGroup(groupId: string): Promise<SyncResult> {
+  public static syncGroup(groupId: string): Promise<SyncResult> {
+    return withClassLock(groupId, () => this.syncGroupLocked(groupId));
+  }
+
+  private static async syncGroupLocked(groupId: string): Promise<SyncResult> {
     const user = GoogleAuthService.getStoredUser();
     const userEmail = user?.email || 'mestre@educaib.eu';
 
@@ -267,6 +273,18 @@ export class SyncEngine {
       merge = mergeClass(localState, remoteState, localGroup.lastSyncedAt, base);
 
       const versionBeforeWrite = driveFileId ? await GoogleDriveClient.getFileVersion(driveFileId) : null;
+      if (driveFileId && versionBeforeWrite === null) {
+        // No s'ha pogut saber la versió del fitxer: no es pot assegurar que cap altre
+        // docent hi hagi desat mentrestant. Abans s'hi escrivia igualment (a cegues).
+        if (attempt >= MAX_SYNC_ATTEMPTS) {
+          throw new Error(
+            "No s'ha pogut comprovar l'estat del fitxer de la classe a Google Drive just abans de desar-hi, " +
+            "i per no trepitjar la feina d'un altre docent no s'hi ha escrit. " +
+            "Els teus canvis segueixen desats al teu dispositiu; es tornaran a enviar d'aquí a un moment."
+          );
+        }
+        continue;
+      }
       if (driveFileId && versionAtRead !== versionBeforeWrite) {
         if (attempt >= MAX_SYNC_ATTEMPTS) {
           throw new Error(
@@ -576,7 +594,11 @@ async function resolveClassFiles(
   let files: DriveFileInfo[];
   try {
     files = await GoogleDriveClient.listGroupDataFiles(appFolderId);
-  } catch {
+  } catch (err) {
+    // Sense saber quins fitxers hi ha, una classe que ja té el seu continua amb
+    // aquell. Una que encara no en té NO en pot crear cap: potser ja n'hi ha un
+    // (d'un altre dispositiu o d'un co-tutor) i en sortirien dues versions.
+    if (!currentId) throw err;
     return unchanged;
   }
   // També els que porten la marca de la classe, siguin on siguin (moguts de carpeta,

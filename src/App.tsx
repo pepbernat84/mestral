@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { nativeDb, useNativeLiveQuery } from './db/native-db';
+import { nativeDb, useNativeLiveQuery, listenToOtherTabs } from './db/native-db';
 import { sortActivityColumns } from './services/activities/column-order';
 import { studentNamingFor } from './services/students/student-names';
 import { StudentNamingProvider } from './components/common/StudentNaming';
@@ -16,7 +16,8 @@ import { usesAppSignIn } from './services/gdrive/native-auth';
 import { SYNC_NOTICE_EVENT, SyncNotice, describeSyncNotice } from './services/gdrive/sync-notices';
 import { ensureDailySnapshotsForAll } from './services/safety/class-snapshots';
 import { LoginScreen } from './components/auth/LoginScreen';
-import { BackupService } from './services/backup/backup-service';
+import { ensurePersistentStorage } from './services/safety/storage-persist';
+import { BackupService, RESTORE_CONFIRM, restoreSummary } from './services/backup/backup-service';
 import { ToastProvider, useToast } from './components/common/Toast';
 import { Sidebar } from './components/layout/Sidebar';
 import { GradingGrid } from './components/grading/GradingGrid';
@@ -248,7 +249,8 @@ const AppInner: React.FC = () => {
   const handleRestoreFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    await handleRestoreBackup(file);
+    // (des del menú lateral es restaurava directament, sense preguntar)
+    if (await requestConfirm(RESTORE_CONFIRM)) await handleRestoreBackup(file);
     e.target.value = '';
   };
 
@@ -332,10 +334,7 @@ const AppInner: React.FC = () => {
   const handleRestoreBackup = useCallback(async (file: File) => {
     try {
       const res = await BackupService.restoreBackupFromFile(file);
-      success(
-        'Còpia de seguretat restaurada',
-        `${res.groupsCount} grups i ${res.studentsCount} alumnes importats correctament.`
-      );
+      success('Còpia de seguretat restaurada', restoreSummary(res));
     } catch (err: any) {
       toastError('Error en restaurar la còpia', err?.message);
     }
@@ -362,6 +361,8 @@ const AppInner: React.FC = () => {
   // que va quedar pendent l'última vegada.
   useEffect(() => {
     if (!isDbReady) return;
+    listenToOtherTabs(); // canvis fets en una altra pestanya de Mestral
+    void ensurePersistentStorage(); // que el navegador no esborri les dades pel seu compte
     const uninstall = installAutoSync(autoSync);
     autoSync.start();
     return () => {

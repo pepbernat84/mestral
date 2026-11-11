@@ -1,0 +1,105 @@
+/**
+ * tests/backup-restore-plan.test.ts
+ *
+ * Restaurar una còpia de seguretat (auditoria de novembre de 2026): la còpia
+ * mana, però no pot canviar com es connecta la classe amb Drive, ni perdre
+ * contra el fitxer de Drive a la propera sincronització, ni esborrar res.
+ */
+import { check } from './helpers';
+import { BackupData, planBackupRestore } from '../src/services/backup/restore-plan';
+import { monotonicStamp } from '../src/db/native-db';
+import { mergeClass } from '../src/services/gdrive/class-merge';
+
+const OLD = '2026-10-01T10:00:00.000Z';
+const MID = '2026-10-20T10:00:00.000Z';
+const NOW = '2026-11-11T10:00:00.000Z';
+
+const meta = (at: string) => ({ createdAt: OLD, updatedAt: at, isDeleted: false });
+const group = (over: object = {}, at = OLD) => ({ id: 'g', name: '5è', academicYear: '2026-2027', ...meta(at), ...over }) as any;
+const student = (id: string, over: object = {}, at = OLD) => ({ id, groupId: 'g', name: id, firstSurname: 'X', fullName: id, ...meta(at), ...over }) as any;
+const activity = (id: string, over: object = {}, at = OLD) => ({ id, groupId: 'g', title: id, date: '2026-10-10', term: 'T1', weight: 1, evaluationType: 'NUMERIC', ...meta(at), ...over }) as any;
+const grade = (id: string, s: string, a: string, score: number, at = OLD) => ({ id, groupId: 'g', studentId: s, activityId: a, value: { type: 'NUMERIC', score }, ...meta(at) }) as any;
+const score = (g: any): number => g?.value?.score;
+const data = (over: Partial<BackupData> = {}): BackupData => ({ groups: [], students: [], activities: [], grades: [], rubric_templates: [], comment_phrases: [], ...over });
+
+// --- ordinador buit: tot entra tal qual
+{
+  const backup = data({ groups: [group({ driveFileId: 'F-COPIA', syncEnabled: true, lastSyncedAt: OLD })], students: [student('s1')], activities: [activity('a1')], grades: [grade('s1__a1', 's1', 'a1', 7)] });
+  const plan = planBackupRestore(data(), backup, NOW);
+  check('ordinador buit: s\'hi escriu tot', plan.writes.groups.length === 1 && plan.writes.students.length === 1 && plan.writes.grades.length === 1 && plan.added === 4 && plan.replaced === 0);
+  check('ordinador buit: les dates de la còpia es conserven', plan.writes.grades[0].updatedAt === OLD && plan.writes.groups[0].driveFileId === 'F-COPIA');
+  check('ordinador buit: no hi ha cap classe de què fer còpia', plan.touchedLocalGroupIds.length === 0);
+}
+
+// --- la classe ja hi és, connectada a un altre fitxer de Drive
+{
+  const local = data({
+    groups: [group({ driveFileId: 'F-ARA', syncEnabled: true, lastSyncedAt: MID, name: '5è B' }, MID)],
+    students: [student('s1', { notes: 'nou', avatarUrl: 'data:foto' }, MID), student('s2')],
+    activities: [activity('a1')],
+    grades: [grade('s1__a1', 's1', 'a1', 9, MID), grade('local-xyz', 's2', 'a1', 4, MID)],
+  });
+  const backup = data({
+    groups: [group({ driveFileId: 'F-VELL', syncEnabled: false, lastSyncedAt: OLD })],
+    students: [student('s1', { notes: 'antic' }), student('s2')],
+    activities: [activity('a1')],
+    grades: [grade('s1__a1', 's1', 'a1', 7), grade('copia-abc', 's2', 'a1', 6)],
+  });
+  const plan = planBackupRestore(local, backup, NOW);
+  const g = plan.writes.groups[0];
+  check('la classe continua al fitxer de Drive d\'ara, no al de la còpia', g.driveFileId === 'F-ARA' && g.syncEnabled === true && g.lastSyncedAt === MID);
+  check('la configuració de la còpia mana i duu la data d\'ara', g.name === '5è' && g.updatedAt === NOW);
+  const s1 = plan.writes.students.find(s => s.id === 's1')!;
+  check('l\'alumne torna a com era a la còpia, amb la data d\'ara', s1.notes === 'antic' && s1.updatedAt === NOW);
+  check('la foto que hi ha ara no es perd si la còpia no en duu', s1.avatarUrl === 'data:foto');
+  check('el que és igual no es torna a escriure', !plan.writes.students.some(s => s.id === 's2') && plan.writes.activities.length === 0);
+  const g1 = plan.writes.grades.find(x => x.id === 's1__a1')!;
+  check('la nota de la còpia mana i duu la data d\'ara', score(g1) === 7 && g1.updatedAt === NOW);
+  const g2 = plan.writes.grades.find(x => x.studentId === 's2')!;
+  check('una nota a la mateixa cel·la amb un altre identificador s\'escriu damunt de la que hi ha (no s\'esborra res)',
+    g2.id === 'local-xyz' && score(g2) === 6 && !plan.writes.grades.some(x => x.id === 'copia-abc'));
+  check('se sap de quina classe cal fer còpia abans', plan.touchedLocalGroupIds.join() === 'g');
+  check('compta el que canvia', plan.replaced === 4 && plan.added === 0, `${plan.replaced}/${plan.added}`);
+
+  // I a la propera sincronització, la còpia restaurada guanya al fitxer de Drive
+  const strip = (s: any) => { const { avatarUrl, ...rest } = s; return rest; };
+  const before = { group: local.groups[0], students: local.students.map(strip), activities: local.activities, grades: local.grades };
+  const after = {
+    group: g,
+    students: local.students.map(s => plan.writes.students.find(w => w.id === s.id) ?? s).map(strip),
+    activities: local.activities,
+    grades: local.grades.map(x => plan.writes.grades.find(w => w.id === x.id) ?? x),
+  };
+  const withBase = mergeClass(after, before, MID, before);
+  check('sincronitzant després (amb referència), queda el que s\'ha restaurat', score(withBase.state.grades.find(x => x.id === 's1__a1')) === 7 && withBase.state.students.find(s => s.id === 's1')!.notes === 'antic' && withBase.state.group.name === '5è');
+  const noBase = mergeClass(after, before, MID, null);
+  check('sincronitzant després (sense referència), també', score(noBase.state.grades.find(x => x.id === 's1__a1')) === 7 && score(noBase.state.grades.find(x => x.id === 'local-xyz')) === 6);
+}
+
+// --- rellotges: el que hi ha ve d'un ordinador amb l'hora avançada
+{
+  const FUTURE = '2026-11-13T10:00:00.000Z';
+  const local = data({ groups: [group()], students: [student('s1', { notes: 'del futur' }, FUTURE)] });
+  const backup = data({ groups: [group()], students: [student('s1', { notes: 'còpia' })] });
+  const plan = planBackupRestore(local, backup, NOW);
+  check('el que es restaura sempre és posterior al que substitueix', Date.parse(plan.writes.students[0].updatedAt) === Date.parse(FUTURE) + 1);
+}
+
+// --- restaurar dues vegades no canvia res la segona
+{
+  const local = data({ groups: [group()], students: [student('s1')], grades: [grade('s1__a1', 's1', 'a1', 7)] });
+  const plan = planBackupRestore(local, local, NOW);
+  check('una còpia igual al que hi ha no escriu res', plan.replaced === 0 && plan.added === 0 && plan.writes.groups.length + plan.writes.students.length + plan.writes.grades.length === 0);
+}
+
+// --- monotonicStamp (desats del docent)
+{
+  const existing = { id: 'x', v: 1, updatedAt: '2026-11-11T12:00:00.000Z' };
+  check('un canvi amb data posterior es deixa com ve', monotonicStamp({ id: 'x', v: 2, updatedAt: '2026-11-11T12:00:01.000Z' }, existing).updatedAt === '2026-11-11T12:00:01.000Z');
+  check('un canvi amb data anterior (rellotge endarrerit) passa a ser posterior al que substitueix',
+    monotonicStamp({ id: 'x', v: 2, updatedAt: '2026-11-11T09:00:00.000Z' }, existing).updatedAt === '2026-11-11T12:00:00.001Z');
+  check('el mateix contingut amb data anterior no fa recular la data', monotonicStamp({ id: 'x', v: 1, updatedAt: '2026-11-11T09:00:00.000Z' }, existing).updatedAt === existing.updatedAt);
+  check('sense versió anterior no es toca', monotonicStamp({ id: 'x', v: 2, updatedAt: OLD }, undefined).updatedAt === OLD);
+  check('registres sense data no es toquen', (monotonicStamp({ id: 'x', v: 2 } as any, existing) as any).updatedAt === undefined);
+  check('una data il·legible al que hi havia no espatlla el desat', monotonicStamp({ id: 'x', v: 2, updatedAt: OLD }, { id: 'x', updatedAt: 'ahir' }).updatedAt === OLD);
+}

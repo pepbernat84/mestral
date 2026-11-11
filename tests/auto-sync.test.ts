@@ -365,3 +365,77 @@ checkAsync('un error del banc de rúbriques no atura les classes', async () => {
   console.warn = warn;
   return synced.join() === 'a' && c.getState().phase === 'IDLE' && c.getState().error === null;
 });
+
+// ---- Auditoria de novembre de 2026: una classe que falla no pot fer esperar les altres
+
+checkAsync('una classe que falla no endarrereix la pujada de les altres', async () => {
+  const storage = new MemoryStorage();
+  const { c, synced } = setup({ storage, failOnly: 'a', failWith: () => ({ kind: 'INVALID_FILE', message: 'format' }) });
+  c.notifyLocalChange(['a']);
+  await sleep(50); // «a» falla i queda esperant el seu reintent (15 s)
+  const before = synced.length;
+  c.notifyLocalChange(['b']); // el docent posa una nota en una altra classe
+  await sleep(60);
+  c.stop();
+  return before === 0 && synced.join() === 'b' && Object.keys(readPending(storage)).join() === 'a' && c.getState().phase === 'ERROR';
+}, 'la nota de «b» s\'havia de pujar de seguida');
+
+checkAsync('la classe que falla no es torna a provar a cada nota, però «Sincronitzar» sí que ho prova', async () => {
+  let callsA = 0;
+  const storage = new MemoryStorage();
+  const c = new AutoSyncController({
+    syncGroup: async id => { if (id === 'a') { callsA++; throw { kind: 'INVALID_FILE' }; } return { appliedRemoteChanges: 0 }; },
+    getGroup: async id => group(id), isSignedIn: () => true, isOnline: () => true,
+    explainError: (e: any) => ({ kind: e.kind, short: '', title: '', hint: '', technical: '', needsLogin: false }) as any,
+    storage, debounceMs: 5,
+  });
+  c.notifyLocalChange(['a']);
+  await sleep(40);
+  for (let i = 0; i < 4; i++) { c.notifyLocalChange(['b']); c.notifyLocalChange(['a']); await sleep(15); }
+  await sleep(30);
+  const auto = callsA;
+  await c.syncNow();
+  c.stop();
+  return auto === 1 && callsA === 2;
+});
+
+checkAsync('quan la classe que fallava torna a anar bé, l\'error desapareix', async () => {
+  const storage = new MemoryStorage();
+  const { c, synced, setFail } = setup({ storage, failOnly: 'a', failWith: () => ({ kind: 'INVALID_FILE', message: 'format' }) });
+  c.notifyLocalChange(['a']);
+  await sleep(50);
+  const hadError = c.getState().phase === 'ERROR';
+  setFail(undefined);
+  await c.syncNow();
+  c.stop();
+  return hadError && synced.includes('a') && c.getState().error === null && c.getState().phase === 'IDLE';
+});
+
+checkAsync('un error de tot (sense xarxa) sí que ho atura tot fins al reintent', async () => {
+  let calls = 0;
+  const storage = new MemoryStorage();
+  const c = new AutoSyncController({
+    syncGroup: async () => { calls++; throw { kind: 'OFFLINE' }; },
+    getGroup: async id => group(id), isSignedIn: () => true, isOnline: () => false,
+    explainError: (e: any) => ({ kind: e.kind, short: '', title: '', hint: '', technical: '', needsLogin: false }) as any,
+    storage, debounceMs: 5,
+  });
+  c.notifyLocalChange(['a']);
+  await sleep(40);
+  c.notifyLocalChange(['b']);
+  await sleep(40);
+  c.stop();
+  return calls === 1;
+});
+
+checkAsync('aturar-ho tot (abans d\'esborrar les dades) espera la sincronització en marxa i ja no en comença cap més', async () => {
+  const { c, synced } = setup({ syncDelayMs: 40 });
+  c.notifyLocalChange(['a']);
+  await sleep(25); // «a» és a mitges
+  await c.shutdown();
+  const afterShutdown = synced.join();
+  c.notifyLocalChange(['b']);
+  await c.flush();
+  await sleep(40);
+  return afterShutdown === 'a' && synced.join() === 'a';
+});

@@ -25,6 +25,47 @@ export interface DbChangeDetail {
   origin: WriteOrigin;
 }
 
+/**
+ * Canal entre pestanyes. Amb Mestral obert en dues pestanyes, la segona no
+ * s'assabentava del que es desava a la primera: continuava mostrant les dades
+ * velles i, en desar-hi un canvi, tornava a escriure l'element sencer tal com
+ * ella el tenia (esborrant el que s'havia fet a l'altra). Ara cada canvi
+ * s'anuncia i totes les pestanyes tornen a llegir.
+ */
+const CHANNEL_NAME = 'mestral-db-v1';
+let channel: BroadcastChannel | null | undefined;
+
+function dbChannel(): BroadcastChannel | null {
+  if (channel !== undefined) return channel;
+  channel = null;
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return channel;
+  try {
+    channel = new BroadcastChannel(CHANNEL_NAME);
+    channel.onmessage = (event: MessageEvent) => {
+      const data = event.data as Partial<DbChangeDetail> | undefined;
+      if (!data || typeof data.store !== 'string') return;
+      // `origin: 'sync'`: aquesta pestanya no l'ha de marcar per pujar (ja ho ha fet la que l'ha desat)
+      const detail: DbChangeDetail = { store: data.store, groupIds: Array.isArray(data.groupIds) ? data.groupIds : [], origin: 'sync' };
+      window.dispatchEvent(new CustomEvent('mestral-db-change', { detail }));
+    };
+  } catch {
+    channel = null;
+  }
+  return channel;
+}
+
+/** Avisa d'un canvi a la base de dades: a aquesta pestanya i a les altres. */
+export function announceDbChange(detail: DbChangeDetail): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('mestral-db-change', { detail }));
+  try { dbChannel()?.postMessage(detail); } catch { /* canal tancat: les altres pestanyes ho veuran en recarregar */ }
+}
+
+/** Comença a escoltar els canvis de les altres pestanyes (en arrencar l'app). */
+export function listenToOtherTabs(): void {
+  dbChannel();
+}
+
 const GROUP_SCOPED_STORES = new Set(['students', 'activities', 'grades']);
 
 /** Classes a què pertanyen uns registres d'un magatzem. */
@@ -36,6 +77,38 @@ export function groupIdsOf(storeName: string, items: unknown[]): string[] {
     if (typeof id === 'string' && id) ids.add(id);
   }
   return [...ids];
+}
+
+const timeOf = (x: unknown): number => {
+  const raw = (x as { updatedAt?: unknown } | undefined)?.updatedAt;
+  const t = typeof raw === 'string' ? Date.parse(raw) : NaN;
+  return Number.isFinite(t) ? t : NaN;
+};
+const withoutStamp = (x: object) => {
+  const { updatedAt, ...rest } = x as Record<string, unknown>;
+  return stableStringify(rest);
+};
+
+/**
+ * La data de modificació d'un canvi del docent no pot ser anterior a la de la
+ * versió que substitueix (lògica pura).
+ *
+ * La sincronització desfà els empats per aquesta data. Si aquest ordinador té
+ * l'hora endarrerida, o la versió que hi ha ve d'un ordinador amb l'hora
+ * avançada, un canvi fet «ara» duria una data MÉS ANTIGA que el que substitueix
+ * i podria perdre contra la versió vella a Drive. Amb això, un canvi sempre és
+ * posterior a allò que canvia, sigui quina sigui l'hora de cada ordinador.
+ */
+export function monotonicStamp<T extends object>(incoming: T, existing: unknown): T {
+  const before = timeOf(existing);
+  if (!Number.isFinite(before)) return incoming;
+  const after = timeOf(incoming);
+  if (!Number.isFinite(after) || after > before) return incoming;
+  // Mateix contingut: es conserva la data que ja hi havia (no es fa recular)
+  if (withoutStamp(incoming) === withoutStamp(existing as object)) {
+    return { ...incoming, updatedAt: (existing as { updatedAt: string }).updatedAt };
+  }
+  return { ...incoming, updatedAt: new Date(before + 1).toISOString() };
 }
 
 const DB_NAME = 'NotesCatilena_NativeDB';
@@ -126,8 +199,7 @@ export class NativeIndexedDB {
    */
   private notifyChange(storeName: string, items: unknown[] = [], origin: WriteOrigin = 'user') {
     if (typeof window !== 'undefined') {
-      const detail: DbChangeDetail = { store: storeName, groupIds: groupIdsOf(storeName, items), origin };
-      window.dispatchEvent(new CustomEvent('mestral-db-change', { detail }));
+      announceDbChange({ store: storeName, groupIds: groupIdsOf(storeName, items), origin });
       // (abans també es disparava l'esdeveniment llegat 'notes-catilena-db-change':
       //  cada consulta viva l'escoltava dues vegades i feia el doble de lectures per tecla)
     }
@@ -205,7 +277,7 @@ export class NativeIndexedDB {
 
       lookup.onsuccess = () => {
         try {
-          built = build(lookup.result as Grade | undefined);
+          built = monotonicStamp(build(lookup.result as Grade | undefined), lookup.result);
         } catch (err) {
           reject(err);
           tx.abort();
@@ -224,17 +296,32 @@ export class NativeIndexedDB {
     });
   }
 
+  /**
+   * Desa un registre. La promesa es resol quan la transacció s'ha completat
+   * (abans, quan la petició tenia èxit: si després la transacció s'avortava
+   * —disc ple, pestanya que es tanca—, l'app ja havia dit «desat»).
+   */
   public async put<T extends { id: string }>(storeName: string, item: T, options: WriteOptions = {}): Promise<string> {
     const db = await this.getDb();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
       const store = tx.objectStore(storeName);
-      const req = store.put(item);
-      req.onsuccess = () => {
-        this.notifyChange(storeName, [item], options.origin);
+      let stored: T = item;
+      if (options.origin === 'sync') {
+        store.put(item);
+      } else {
+        const lookup = store.get(item.id);
+        lookup.onsuccess = () => {
+          stored = monotonicStamp(item, lookup.result);
+          store.put(stored);
+        };
+      }
+      tx.oncomplete = () => {
+        this.notifyChange(storeName, [stored], options.origin);
         resolve(item.id);
       };
-      req.onerror = () => reject(req.error);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Transacció de desat avortada'));
     });
   }
 
@@ -248,12 +335,20 @@ export class NativeIndexedDB {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
       const store = tx.objectStore(storeName);
-      items.forEach(item => store.put(item));
+      if (options.origin === 'sync') {
+        items.forEach(item => store.put(item));
+      } else {
+        for (const item of items) {
+          const lookup = store.get(item.id);
+          lookup.onsuccess = () => { store.put(monotonicStamp(item, lookup.result)); };
+        }
+      }
       tx.oncomplete = () => {
         this.notifyChange(storeName, items, options.origin);
         resolve();
       };
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Transacció de desat avortada'));
     });
   }
 
@@ -312,15 +407,15 @@ export class NativeIndexedDB {
     const db = await this.getDb();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
-      const store = tx.objectStore(storeName);
-      const req = store.delete(id);
-      req.onsuccess = () => {
+      tx.objectStore(storeName).delete(id);
+      tx.oncomplete = () => {
         // (no se sap de quina classe era: un esborrat real no es puja; les
         //  classes fan servir isDeleted, que és una escriptura normal)
         this.notifyChange(storeName, [], options.origin);
         resolve();
       };
-      req.onerror = () => reject(req.error);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Transacció avortada'));
     });
   }
 
@@ -339,6 +434,7 @@ export class NativeIndexedDB {
         resolve();
       };
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Transacció avortada'));
     });
   }
 }

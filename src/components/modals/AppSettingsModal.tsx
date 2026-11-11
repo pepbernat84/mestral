@@ -9,10 +9,11 @@ import { requestConfirm, showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Check, Download, Upload, Trash2, MestralLogo, User, Settings, Shield, LogIn } from '../icons/Icons';
 import { AppSettings, getStoredAppSettings, saveStoredAppSettings, EvaluationType } from '../../types/models';
-import { BackupService } from '../../services/backup/backup-service';
+import { BackupService, RESTORE_CONFIRM, restoreSummary } from '../../services/backup/backup-service';
 import { disableAutoBackup } from '../../services/backup/auto-backup';
 import { AutoBackupSettings } from '../backup/AutoBackupSettings';
 import { purgeAllLocalData } from '../../db/native-db';
+import { autoSync } from '../../services/gdrive/auto-sync-instance';
 import { PwaInstallButton } from '../pwa/PwaInstallButton';
 import { currentAcademicYear } from '../../services/academic-year';
 import { APP_VERSION } from '../../version';
@@ -76,11 +77,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const ok = await requestConfirm({
-      title: 'Restaurar aquesta còpia de seguretat?',
-      message: 'Les dades de la còpia es combinaran amb les que ja hi ha en aquest ordinador. Si una nota existeix als dos llocs, mana la de la còpia.',
-      confirmLabel: 'Restaurar',
-    });
+    const ok = await requestConfirm(RESTORE_CONFIRM);
     if (!ok) {
       e.target.value = '';
       return;
@@ -88,7 +85,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
 
     try {
       const res = await BackupService.restoreBackupFromFile(file);
-      await showNotice({ title: 'Còpia restaurada', message: `${res.groupsCount} grups i ${res.studentsCount} alumnes importats. L'aplicació es recarregarà.` });
+      await showNotice({ title: 'Còpia restaurada', message: `${restoreSummary(res)} L'aplicació es recarregarà.` });
       window.location.reload();
     } catch (err: any) {
       await showNotice({ title: 'No s\'ha pogut restaurar la còpia', message: err.message, tone: 'error' });
@@ -98,14 +95,21 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
   };
 
   const handlePurgeData = async () => {
+    // Feina que encara no és a Drive: esborrar-ho ara la perdria del tot
+    const unsaved = autoSync.getState().pendingGroups;
+    const pendingWarning = unsaved.length > 0
+      ? `\n\nATENCIÓ: hi ha canvis que encara NO s'han desat a Google Drive (${unsaved.map(g => `«${g.name}»`).join(', ')}). Si continues, es perdran. Tanca aquest avís i espera que digui «Desat», o baixa abans una còpia de seguretat.`
+      : '';
     const ok = await requestConfirm({
       title: 'Esborrar totes les dades d\'aquest ordinador?',
-      message: 'S\'esborraran TOTS els grups, alumnes, notes i rúbriques d\'aquest navegador. És irreversible si no tens una còpia de seguretat descarregada.',
+      message: 'S\'esborraran TOTS els grups, alumnes, notes i rúbriques d\'aquest navegador. És irreversible si no tens una còpia de seguretat descarregada.' + pendingWarning,
       confirmLabel: 'Esborrar-ho tot',
       danger: true,
       requireText: 'ELIMINAR',
     });
     if (!ok) return;
+    // Primer s'atura la sincronització: una de mitges tornaria a escriure dades després d'esborrar-les
+    await autoSync.shutdown();
     // Les còpies automàtiques d'aquest navegador també s'aturen (els fitxers ja desats no es toquen)
     await disableAutoBackup();
     await purgeAllLocalData();

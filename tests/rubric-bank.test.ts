@@ -77,3 +77,15 @@ check('les rúbriques model de Mestral no es pugen',
   const r = mergeRubricBank([phrase('p1', '2026-10-12T00:00:00Z', { text: 'Nova' })], parsed, true);
   check('la frase editada aquí guanya i es puja', r.needsUpload && r.merged[0].text === 'Nova');
 }
+
+// Auditoria de novembre de 2026: amb la mateixa data i contingut diferent, val la versió de Drive
+{
+  const at = '2026-11-01T10:00:00.000Z';
+  const a = { id: 'r1', name: 'Versió A', updatedAt: at } as any;
+  const b = { id: 'r1', name: 'Versió B', updatedAt: at } as any;
+  const one = mergeRubricBank([a], [b], true);   // un ordinador té A; a Drive hi ha B
+  const two = mergeRubricBank([b], [b], true);   // l'altre ja té B
+  check('banc: en un empat de data val la versió de Drive (tots els ordinadors acaben igual)',
+    one.merged[0].name === 'Versió B' && two.merged[0].name === 'Versió B' && one.toWriteLocally.length === 1 && !one.needsUpload);
+  check('banc: el mateix contingut no es torna a pujar ni a escriure', !two.needsUpload && two.toWriteLocally.length === 0);
+}
