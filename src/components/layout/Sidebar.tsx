@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BookOpen,
+  Lightbulb,
   Download,
   Upload,
   FileSpreadsheet,
@@ -62,6 +63,7 @@ export interface SidebarProps {
   /** Classes del Drive que no són en aquest dispositiu (només amb sessió). */
   onOpenDriveClasses?: () => void;
   onOpenAboutModal: () => void;
+  onOpenFeedback: () => void;
   onExportBackup: () => void;
   onRestoreBackupClick: () => void;
   currentUser?: GoogleUserInfo | null;
@@ -99,6 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenShareModal,
   onOpenDriveClasses,
   onOpenAboutModal,
+  onOpenFeedback,
   onExportBackup,
   onRestoreBackupClick,
   currentUser,
@@ -547,6 +550,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <MestralLogo size={16} className="shrink-0" />
               {!isCollapsed && <span>Sobre Mestral</span>}
+            </button>
+
+            {/* Suggeriments: el docent explica què li falta (Mestral no mesura res sol) */}
+            <button
+              type="button"
+              onClick={onOpenFeedback}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                isCollapsed ? 'justify-center px-0' : ''
+              }`}
+              title="Suggeriments: digues-nos què et falta o què no funciona"
+            >
+              <Lightbulb size={16} className="shrink-0" />
+              {!isCollapsed && <span>Suggeriments</span>}
             </button>
           </nav>
         </div>

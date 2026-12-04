@@ -10,6 +10,7 @@ import { nativeDb } from '../../db/native-db';
 import { Group } from '../../types/models';
 import { DEMO_GROUP_ID } from '../../db/demo-data';
 import { APP_VERSION, DONATION_URL } from '../../version';
+import { FeedbackModal } from '../modals/FeedbackModal';
 import { AboutModal } from '../modals/AboutModal';
 import { buildAdminRequestText, looksLikeAdminBlock } from '../../services/gdrive/admin-request';
 import { getDesktopClientId, getIosClientId } from '../../services/gdrive/native-auth';
@@ -30,6 +31,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [requestText, setRequestText] = useState<string | null>(null);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   /**
    * El botó «Configuració tècnica» (canviar el Client ID de Google) confonia els
    * docents: només el necessita qui vulgui usar Mestral amb el seu propi projecte
@@ -338,12 +340,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           Quant a
         </button>{' '}
         · <a href="./info" className="underline hover:text-slate-300">Què és Mestral</a> ·{' '}
+        <button type="button" onClick={() => setIsFeedbackOpen(true)} className="underline hover:text-slate-300 cursor-pointer">
+          Suggeriments
+        </button>{' '}·{' '}
         <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
         <a href="./condicions.html" className="underline hover:text-slate-300">Condicions</a> ·{' '}
         <a href="./administradors.html" className="underline hover:text-slate-300">Administradors de centre</a>
       </div>
 
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+      <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} where="pantalla d'accés" />
     </div>
   );
 };

@@ -98,7 +98,9 @@ const walk = (dir: string) => {
         // Els espais de noms XML (xmlns) i els enllaços de documentació dins
         // comentaris no són recursos que es descarreguin mai. mestral.online és
         // la pròpia web: l'app d'iPhone/iPad l'obre a Safari, no la carrega.
-        if (!/^(www\.w3\.org|tauri\.app|schema\.tauri\.app|vitejs\.dev|developer\.mozilla\.org|github\.com|cdn\.sheetjs\.com|localhost|mestral\.online)$/.test(host)) {
+        // mail.google.com: «Suggeriments» hi obre una pestanya nova per escriure un
+        // correu (navegació), no és cap recurs que la pàgina descarregui.
+        if (!/^(www\.w3\.org|tauri\.app|schema\.tauri\.app|vitejs\.dev|developer\.mozilla\.org|github\.com|cdn\.sheetjs\.com|localhost|mestral\.online|mail\.google\.com)$/.test(host)) {
           origins.add(m[0]);
         }
       }

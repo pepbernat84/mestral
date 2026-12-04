@@ -37,6 +37,7 @@ import { AppSettingsModal } from "./components/modals/AppSettingsModal";
 import { StudentListModal } from "./components/modals/StudentListModal";
 
 import { AboutModal } from './components/modals/AboutModal';
+import { FeedbackModal } from './components/modals/FeedbackModal';
 import { StudentReportModal } from './components/reports/StudentReportModal';
 import { InstructionsPage } from './components/help/InstructionsPage';
 import { CooperativeGroupsModal } from './components/cooperative/CooperativeGroupsModal';
@@ -226,6 +227,7 @@ const AppInner: React.FC = () => {
   const driveCheckedForRef = useRef<string | null>(null);
   const [isRubricRepoOpen, setIsRubricRepoOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
   const [isGroupSettingsOpen, setIsGroupSettingsOpen] = useState(false);
   const [groupSettingsFocus, setGroupSettingsFocus] = useState<'subjects' | undefined>(undefined);
@@ -610,6 +612,7 @@ const AppInner: React.FC = () => {
           onOpenShareModal={() => setIsShareModalOpen(true)}
           onOpenDriveClasses={currentUser ? () => setIsDriveClassesOpen(true) : undefined}
           onOpenAboutModal={() => setIsAboutModalOpen(true)}
+          onOpenFeedback={() => setIsFeedbackOpen(true)}
           onExportBackup={handleExportBackup}
           onRestoreBackupClick={() => fileInputRef.current?.click()}
           currentUser={currentUser}
@@ -938,6 +941,8 @@ const AppInner: React.FC = () => {
       />
 
       {/* "Sobre aquesta aplicació" Modal */}
+      <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} where="app" />
+
       <AboutModal
         isOpen={isAboutModalOpen}
         onClose={() => setIsAboutModalOpen(false)}
