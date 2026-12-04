@@ -4,8 +4,20 @@
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mestral — Quadern docent</title>
+<title>Mestral — El quadern de notes que calcula sol</title>
 <meta name="description" content="Quadern docent per a mestres i professorat de les Illes Balears: notes, rúbriques, plànol d'aula i butlletins. Les dades es queden al teu ordinador. Gratuït i sense instal·lar res." />
+<link rel="canonical" href="https://mestral.online/info" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="ca_ES" />
+<meta property="og:site_name" content="Mestral" />
+<meta property="og:title" content="Mestral — El quadern de notes que calcula sol" />
+<meta property="og:description" content="Notes, rúbriques, plànol d'aula i butlletins per a mestres i professorat. Les dades es queden al teu ordinador. Gratuït i sense instal·lar res." />
+<meta property="og:url" content="https://mestral.online/info" />
+<meta property="og:image" content="https://mestral.online/img/og-info.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Mestral, quadern docent: el quadern de notes que calcula sol" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
 <meta name="theme-color" content="#0c2440" />
@@ -71,8 +83,9 @@
   .brandmark img { width: 32px; height: 32px; border-radius: 9px; }
   .brandmark span small { display: block; font-size: 11px; font-weight: 600; color: var(--ink-faint); letter-spacing: .04em; text-transform: uppercase; }
   header.site nav { margin-left: auto; display: flex; align-items: center; gap: 20px; }
-  header.site nav a { color: var(--ink-soft); text-decoration: none; font-size: 15px; font-weight: 600; }
-  header.site nav a:hover { color: var(--brand); }
+  header.site nav a:not(.btn) { color: var(--ink-soft); text-decoration: none; font-size: 15px; font-weight: 600; }
+  header.site nav a:not(.btn):hover { color: var(--brand); }
+  header.site nav a.btn-primary { color: #fff; }
   @media (max-width: 720px) { header.site nav a.hide-sm { display: none; } }
 
   .btn {
@@ -81,13 +94,14 @@
     text-decoration: none; border: 1.5px solid transparent; transition: transform .12s ease;
   }
   .btn:active { transform: translateY(1px); }
+  a:focus-visible, summary:focus-visible, .btn:focus-visible { outline: 3px solid var(--brand-400); outline-offset: 3px; border-radius: 8px; }
   .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 10px 24px -12px rgba(2,132,199,.8); }
   .btn-primary:hover { background: #0369a1; }
   .btn-ghost { border-color: var(--border); color: var(--ink); background: var(--surface); }
   .btn-sm { padding: 9px 18px; font-size: 15px; }
 
   /* Hero */
-  .hero { background: linear-gradient(170deg, var(--navy) 0%, var(--navy-800) 60%, var(--navy) 100%); color: #fff; padding: 64px 0 72px; }
+  .hero { background: linear-gradient(170deg, var(--navy) 0%, var(--navy-800) 60%, var(--navy) 100%); color: #fff; padding: 64px 0 120px; }
   .hero .eyebrow { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(56,189,248,.14); border: 1px solid rgba(56,189,248,.35); color: #7dd3fc; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
   .hero h1 { margin: 20px 0 16px; font-size: clamp(30px, 5.4vw, 50px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800; max-width: 17ch; }
   .hero h1 em { font-style: normal; color: #7dd3fc; }
@@ -101,7 +115,11 @@
   section h2 { font-size: clamp(23px, 3.4vw, 31px); letter-spacing: -.02em; line-height: 1.2; margin-bottom: 12px; font-weight: 800; }
   section p.sub { color: var(--ink-soft); max-width: 62ch; margin-bottom: 32px; }
 
-  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 920px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 920px) { .grid.three { grid-template-columns: 1fr; } }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
   .card h3 { font-size: 17px; margin-bottom: 6px; letter-spacing: -.01em; }
   .card p { color: var(--ink-soft); font-size: 15.5px; }
@@ -115,12 +133,14 @@
   .flow .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
   .flow .row + .row { border-top: 1px dashed var(--border); }
   .flow .dot { width: 10px; height: 10px; border-radius: 99px; flex: none; }
-  .flow .yes { background: #10b981; }
-  .flow .no { background: #f43f5e; }
+  .flow .yes { background: var(--brand); }
+  .flow .no { background: var(--ink-faint); opacity: .55; }
   .flow .row strong { display: block; font-size: 15.5px; }
   .flow .row span { color: var(--ink-faint); font-size: 14.5px; }
 
-  ol.steps { list-style: none; counter-reset: s; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  ol.steps { list-style: none; counter-reset: s; display: grid; gap: 14px; grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 920px) { ol.steps { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { ol.steps { grid-template-columns: 1fr; } }
   ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; position: relative; }
   ol.steps li::before { content: counter(s); display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 99px; background: var(--brand); color: #fff; font-weight: 800; font-size: 15px; margin-bottom: 12px; }
   ol.steps li strong { display: block; margin-bottom: 4px; }
@@ -144,6 +164,26 @@
   footer.site a { color: #7dd3fc; text-decoration: none; }
   footer.site .fwrap { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; justify-content: space-between; }
   footer.site .links { display: flex; flex-wrap: wrap; gap: 18px; }
+
+  /* Captures de l'aplicació (classe de demostració, alumnat inventat) */
+  .shot { margin: 0; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 30px 60px -28px rgba(8, 18, 38, .6), 0 2px 6px rgba(8, 18, 38, .12); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .bar { display: flex; gap: 6px; align-items: center; padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .shot .bar i { width: 10px; height: 10px; border-radius: 99px; background: var(--border); }
+  .showcase { margin-top: -88px; position: relative; padding-top: 0; padding-bottom: 8px; }
+  .split { display: grid; gap: 40px; grid-template-columns: .9fr 1.1fr; align-items: center; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  .split h2 { margin-bottom: 12px; }
+  .split p { color: var(--ink-soft); }
+  .split ul { list-style: none; margin-top: 16px; display: grid; gap: 10px; }
+  .split ul li { color: var(--ink-soft); padding-left: 28px; position: relative; font-size: 16px; }
+  .split ul li::before { content: "✓"; position: absolute; left: 0; color: var(--brand); font-weight: 800; }
+  .protect .card { box-shadow: none; }
+  .protect .card .ic { font-size: 18px; }
+  .note { margin-top: 22px; color: var(--ink-faint); font-size: 15px; max-width: 70ch; }
+  .centres { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; }
+  .centres h3 { font-size: 17px; margin-bottom: 4px; }
+  .centres p { color: var(--ink-soft); font-size: 15.5px; max-width: 62ch; }
 </style>
 </head>
 <body>
@@ -151,11 +191,12 @@
 <header class="site">
   <div class="wrap">
     <a class="brandmark" href="#dalt">
-      <img src="./pwa-192x192.png" alt="" />
+      <img src="./favicon.svg" alt="" />
       <span>Mestral<small>Quadern docent</small></span>
     </a>
     <nav>
       <a class="hide-sm" href="#que-fa">Què fa</a>
+      <a class="hide-sm" href="#protegida">La teva feina</a>
       <a class="hide-sm" href="#dades">Les teves dades</a>
       <a class="hide-sm" href="#preguntes">Preguntes</a>
       <a class="btn btn-primary btn-sm" href="./">Obre Mestral</a>
@@ -181,6 +222,14 @@
   </div>
 </div>
 
+<section class="showcase" aria-label="Captura de Mestral">
+  <div class="wrap">
+    <figure class="shot">
+      <img src="./img/info-graella.png" width="1440" height="860" alt="La graella de notes de Mestral amb una classe de demostració: activitats amb pes, mitjana global i nivell d'assoliment de cada alumne." />
+    </figure>
+  </div>
+</section>
+
 <section id="que-fa">
   <div class="wrap">
     <h2>Tot el trimestre, en un sol lloc</h2>
@@ -195,6 +244,36 @@
       <div class="card"><div class="ic">✓</div><h3>Assistència i diari</h3><p>Control d'assistència, observacions del dia a dia i registre d'entrevistes amb les famílies.</p></div>
       <div class="card"><div class="ic">⇄</div><h3>Co-tutoria</h3><p>Comparteix una classe amb l'especialista o el cotutor a través del teu Google Drive, si tu ho vols.</p></div>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <h2>De la graella al butlletí, sense tornar a escriure res</h2>
+      <p>Les notes que ja has posat durant el trimestre són les que surten al butlletí de cada família, amb el nom del centre i les teves observacions.</p>
+      <ul>
+        <li>Un butlletí per alumne, o tota la classe d'una tirada</li>
+        <li>Per trimestre, per àrea o per matèria</li>
+        <li>Frases ja fetes per als comentaris, que pots canviar</li>
+        <li>S'imprimeix o es desa en PDF des del navegador</li>
+      </ul>
+    </div>
+    <figure class="shot"><img src="./img/info-butlleti.png" width="1024" height="792" loading="lazy" alt="Previsualització del butlletí de notes d'un alumne de demostració, amb les qualificacions per àrea i l'espai per a les observacions de la tutoria." /></figure>
+  </div>
+</section>
+
+<section id="protegida" class="protect">
+  <div class="wrap">
+    <h2>La teva feina, protegida</h2>
+    <p class="sub">Un quadern de notes no pot perdre una nota. Mestral està pensat perquè un error, un tall de wifi o dos docents editant alhora no es mengin la feina d'un trimestre.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">⟲</div><h3>Còpies automàtiques</h3><p>Cada dia desa una còpia de cada classe i en guarda 30. També en fa una abans de rebre canvis d'un altre ordinador. Les trobes a «Ajustos de la Classe» → «Seguretat i sincronització».</p></div>
+      <div class="card"><div class="ic">⇄</div><h3>Dos docents, una classe</h3><p>Si tu poses una nota i la teva companya n'escriu una altra, es conserven totes dues. Si heu tocat exactament la mateixa dada, guanya la més recent i l'altra queda guardada per recuperar-la.</p></div>
+      <div class="card"><div class="ic">✓</div><h3>«Desat» vol dir desat</h3><p>Amb la còpia a Drive activada, l'indicador només diu «Tot desat» quan Google Drive ha confirmat que té el que has escrit. Si tanques amb canvis pendents, t'ho avisa.</p></div>
+      <div class="card"><div class="ic">◷</div><h3>L'historial de Drive, a mà</h3><p>Cada dia es marca una versió del fitxer de la classe per guardar-la sempre, i des de Mestral pots tornar a qualsevol de les guardades.</p></div>
+    </div>
+    <p class="note">Les còpies automàtiques són al mateix navegador que les notes. Per això hi ha, a més, la còpia de seguretat xifrada que descarregues tu i la sincronització opcional amb el teu Drive: són tres llocs diferents.</p>
   </div>
 </section>
 
@@ -239,10 +318,24 @@
     <details class="faq"><summary>Què costa?</summary><p>Res. No hi ha versió de pagament, ni proves gratuïtes que caduquen, ni funcions tancades. És un projecte personal, no un negoci.</p></details>
     <details class="faq"><summary>I si esborro les dades del navegador?</summary><p>Es perden, com passaria amb un fitxer que esborres de l'ordinador. Per això hi ha l'exportació de còpies de seguretat xifrades i la sincronització opcional amb el teu Google Drive.</p></details>
     <details class="faq"><summary>Puc fer-la servir a dos ordinadors?</summary><p>Sí, activant la sincronització amb el teu Drive. També pots compartir una classe amb un cotutor o una especialista: cadascú hi entra amb el seu compte.</p></details>
+    <details class="faq"><summary>I si dos docents editem la mateixa classe alhora?</summary><p>Mestral ajunta els canvis de tots dos: una nota posada per un i una altra per l'altre, o el diari d'un alumne escrit per un i l'observació del butlletí per l'altre. Només si heu canviat exactament la mateixa dada es queda la més recent, i l'altra no es perd: apareix en un avís per si la voleu recuperar.</p></details>
     <details class="faq"><summary>Funciona si cau el wifi del centre?</summary><p>Sí. Un cop oberta, funciona sense connexió i desa cada nota a l'instant. La connexió només fa falta per sincronitzar amb Drive.</p></details>
     <details class="faq"><summary>Què passa amb la protecció de dades?</summary><p>Les dades d'alumnat no surten del teu equip, igual que amb el teu full de càlcul: el responsable del tractament continua sent el centre. A la <a href="./privacitat.html">política de privadesa</a> hi ha el detall del que demana l'aplicació i per a què.</p></details>
+    <details class="faq"><summary>Què passa si perdo o canvio l'ordinador?</summary><p>Si tenies activada la còpia al teu Google Drive, obres Mestral a l'ordinador nou, hi inicies sessió i recuperes la classe. Si no, necessites la còpia de seguretat xifrada que hagis descarregat: sense còpia, les dades només eren a aquell navegador.</p></details>
     <details class="faq"><summary>Substitueix el GestIB?</summary><p>No. És el quadern del dia a dia; les notes oficials són sempre les que consten al GestIB. Mestral t'estalvia la feina de dur-les-hi al final.</p></details>
     <details class="faq"><summary>I si el projecte s'atura?</summary><p>Les teves dades són teves i sempre les pots exportar. L'aplicació és una pàgina web que continua funcionant al teu ordinador.</p></details>
+  </div>
+</section>
+
+<section style="padding-bottom:0">
+  <div class="wrap">
+    <div class="centres">
+      <div>
+        <h3>Ets a l'equip directiu o ets el coordinador TIC?</h3>
+        <p>Si el vostre centre fa servir comptes de Google Workspace per a l'educació, potser cal que un administrador autoritzi Mestral abans que el professorat pugui sincronitzar amb el Drive. Hi ha una pàgina pensada per a ells.</p>
+      </div>
+      <a class="btn btn-ghost" href="./administradors.html">Autoritzar Mestral al centre</a>
+    </div>
   </div>
 </section>
 

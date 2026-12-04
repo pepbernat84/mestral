@@ -337,7 +337,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <button type="button" onClick={() => setIsAboutOpen(true)} className="underline hover:text-slate-300 cursor-pointer">
           Quant a
         </button>{' '}
-        · <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
+        · <a href="./info" className="underline hover:text-slate-300">Què és Mestral</a> ·{' '}
+        <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
         <a href="./condicions.html" className="underline hover:text-slate-300">Condicions</a> ·{' '}
         <a href="./administradors.html" className="underline hover:text-slate-300">Administradors de centre</a>
       </div>

@@ -4,6 +4,11 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 ## Al Mac mini / Google (no cal codi)
 
+- [ ] Després de publicar la v1.30.1, comprovar la pàgina de presentació: `curl -sI https://mestral.online/info`
+      ha de donar `200`, i `curl -sI https://mestral.online/presentacio.html` un `301` cap a `/info`.
+      (L'ordre de les regles de `nginx.conf` s'ha provat amb una simulació, no amb nginx.) Provar també
+      que en compartir l'enllaç per WhatsApp surt la targeta amb la imatge (`img/og-info.png`).
+
 - [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
