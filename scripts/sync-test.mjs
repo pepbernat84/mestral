@@ -406,6 +406,8 @@ const setGrade = async (page, row, value) => {
     await openPanel();
     await a.getByRole('button', { name: 'Fer-ne una ara' }).click();
     await a.getByTestId('class-snapshots').locator('li', { hasText: 'Feta a mà' }).first().waitFor();
+    // L'estat es consulta a Drive: s'espera que acabi («Comprovant…»), no es llegeix a mig fer
+    await a.getByTestId('class-safety').getByText('Comprovant…').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
     const panelText = await a.getByTestId('class-safety').innerText();
     expect('el panell mostra l\'estat de la sincronització i les còpies de la classe',
       /Tot correcte|Dispositius que hi desen/.test(panelText) && /Còpia del dia|Feta a mà/.test(panelText), panelText.slice(0, 300));
