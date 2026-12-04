@@ -143,7 +143,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                 <ul className="space-y-1 text-[11px] text-slate-600 list-disc list-inside">
                   <li><strong>Versió de l'aplicació</strong>: {APP_VERSION}</li>
                   <li><strong>Autor i Desenvolupador</strong>: Josep Bernat Sánchez Moner</li>
-                  <li><strong>Contacte</strong>: <a href="mailto:pepbernat@gmail.com" className="text-sky-700 underline">pepbernat@gmail.com</a> (dubtes, errors, suggeriments)</li>
+                  <li><strong>Contacte</strong>: <a href="mailto:contacte@mestral.online" className="text-sky-700 underline">contacte@mestral.online</a> (dubtes, errors, suggeriments)</li>
                   <li><strong>Arquitectura</strong>: Zero dependències d'execució, React 19 + IndexedDB natiu + Google Drive API v3</li>
                   <li><strong>Llicència & Ús</strong>: Ús lliure per a docents i centres educatius</li>
                 </ul>
