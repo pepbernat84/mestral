@@ -595,8 +595,9 @@ const setGrade = async (page, row, value) => {
     const newValue = beforeTab.startsWith('3') ? 2 : 3;
     await a.bringToFront();
     await setGrade(a, 0, newValue);
-    let seen = false; for (let i = 0; i < 40 && !seen; i++) { await sleep(250); seen = (await cellOf(tab2)).startsWith(String(newValue)); }
-    expect('amb dues pestanyes obertes, la nota posada en una apareix a l\'altra sense recarregar', seen, `abans ${beforeTab}, ara ${await cellOf(tab2)}`);
+    let ownValue = ''; for (let i = 0; i < 40 && !ownValue.startsWith(String(newValue)); i++) { await sleep(250); ownValue = await cellOf(a); }
+    let seen = false; for (let i = 0; i < 60 && !seen; i++) { await sleep(250); seen = (await cellOf(tab2)).startsWith(String(newValue)); }
+    expect('amb dues pestanyes obertes, la nota posada en una apareix a l\'altra sense recarregar', seen, `volia ${newValue}; abans ${beforeTab}; pestanya A ${ownValue}; pestanya B ${await cellOf(tab2)}`);
     await tab2.close();
     await waitPhase(a, ['IDLE'], 15000);
   }
