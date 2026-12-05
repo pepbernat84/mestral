@@ -1,7 +1,8 @@
 # Proves de Mestral a cada push: instal·lació neta, proves, compilació i una
 # prova de fum en un Chromium de veritat (scripts/smoke-test.mjs).
 #
-# Si surt en vermell, no despleguis al Mac mini fins que estigui en verd.
+# Si surt en vermell, no despleguis al Mac mini fins que estigui en verd. Si surt en
+# verd, la feina «desplegable» marca el commit perquè el Mac mini el publiqui sol.
 name: Proves
 
 on:
@@ -60,3 +61,27 @@ jobs:
 
       - name: Sincronització amb Drive entre dos ordinadors (Drive fals)
         run: npm run sync-test
+
+  # Marca el commit com a «desplegable» quan TOTES les proves han passat.
+  # El Mac mini publica cada nit aquesta branca i res més
+  # (scripts/mac-mini/auto-deploy.sh): una versió en vermell no hi arriba mai.
+  desplegable:
+    needs: web
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Moure la branca desplegable fins a aquest commit
+        run: |
+          # Només avança: si ja apunta a un commit posterior (proves més noves acabades abans), no es toca
+          if git fetch -q origin desplegable 2>/dev/null && ! git merge-base --is-ancestor FETCH_HEAD "$GITHUB_SHA"; then
+            echo "La branca desplegable ja és més endavant: no es toca."
+            exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/desplegable"

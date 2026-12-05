@@ -160,6 +160,50 @@ Tunnel» més avall). Fitxers: `docker-compose.yml`, `Caddyfile`, `Dockerfile`,
    No editis el `Caddyfile` al Mac mini: si cal un canvi, que vagi al repositori
    (si no, el `git pull` següent s'atura amb «Your local changes … would be overwritten»).
 
+### Publicació automàtica (cada nit)
+
+Opcional. El Mac mini es publica sol cada nit a les 3:15 amb la darrera versió que
+**ha passat totes les proves**, sense haver d'escriure el `git pull` a mà.
+
+**Com sap quina versió és bona.** Quan les proves de GitHub d'un commit de `main` acaben
+en verd, la mateixa CI mou la branca `desplegable` fins a aquell commit
+(`.github/workflows/ci.yml`, feina «desplegable»). El Mac mini publica aquesta branca i
+res més: una versió en vermell no hi arriba mai. Fa servir les mateixes credencials
+que el `git pull` de sempre (cap token nou).
+
+**Què fa cada nit** (`scripts/mac-mini/auto-deploy.sh`):
+
+1. Si `desplegable` no ha canviat, no fa res.
+2. No toca res si hi ha canvis locals al projecte, si no és a la branca `main` o si la
+   versió provada no ve després de la que hi ha.
+3. Avança fins a la versió provada i fa `docker compose up -d --build` (i recrea Caddy
+   si ha canviat el `Caddyfile`).
+4. Comprova que `https://mestral.online` respon amb la versió nova (el `CACHE_NAME`
+   del `sw.js`), i també `/` i `/info`.
+5. Si no, **torna a la versió que hi havia**, l'apunta com a dolenta (no la tornarà a
+   provar) i surt una notificació al Mac. La versió següent que passi les proves es
+   publicarà normalment.
+
+**Activar-la** (una sola vegada, al Mac mini, amb la sessió iniciada):
+
+```bash
+cd ~/Projectes/mestral && git pull
+bash scripts/mac-mini/install-auto-deploy.sh
+bash scripts/mac-mini/install-auto-deploy.sh --ara     # la prova ara mateix
+tail -n 20 ~/Library/Logs/mestral-auto-deploy.log      # què ha fet
+```
+
+Cal que el Mac no faci repòs (vegeu «Una sola vegada», punt 3) i que la sessió de
+l'usuari estigui oberta, com per a OrbStack. Si el Mac està apagat a les 3:15, ho fa en
+encendre's.
+
+**Treure-la:** `bash scripts/mac-mini/install-auto-deploy.sh --treure`. Publicar a mà
+continua funcionant igual tant si està activada com si no.
+
+**Si una nit ha fallat:** mira el registre. Les versions apuntades com a dolentes són a
+`~/Library/Application Support/mestral-auto-deploy/versions-dolentes.txt`; esborra'n
+la línia si vols que la torni a provar.
+
 ### Estadístiques d'ús (stats.mestral.online)
 
 Mestral no té analítica al client (ho promet la política de privadesa). El recompte
