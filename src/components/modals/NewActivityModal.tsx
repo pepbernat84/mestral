@@ -273,7 +273,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                 <input
                   type="number"
                   min="0"
-                  step="0.1"
+                  step="any"
                   required
                   value={weight}
                   onChange={e => setWeight(e.target.value === '' ? 0 : (parseFloat(e.target.value) || 0))}
@@ -472,7 +472,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                         type="number"
                         min="0"
                         max="10"
-                        step="0.1"
+                        step="any"
                         value={lvl.numericalEquivalent !== undefined ? lvl.numericalEquivalent : ''}
                         onChange={e => {
                           const next = [...qualitativeLevels];

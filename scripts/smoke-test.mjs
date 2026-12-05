@@ -138,6 +138,23 @@ try {
     expect(value === '10', `la nova activitat surt sobre ${value}`);
   });
 
+  await step('el pes d\'una activitat accepta dos decimals (0,25)', async () => {
+    await page.getByText('Nova Activitat', { exact: true }).click();
+    await page.getByPlaceholder('Ex: Control de Fraccions').fill('Prova de pes');
+    const weight = page.locator('label', { hasText: 'Pes (quant compta a la nota final)' }).locator('xpath=following-sibling::div//input');
+    await weight.fill('0.25');
+    await page.getByRole('button', { name: 'Crear Activitat' }).click();
+    // Si el navegador no accepta el valor, el formulari no s'envia i la finestra es queda oberta
+    const closed = await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden', timeout: 4000 }).then(() => true, () => false);
+    if (!closed) await page.getByRole('button', { name: 'Cancel·lar' }).last().click();
+    const saved = await page.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+      return all.find(a => a.title === 'Prova de pes')?.weight;
+    });
+    expect(closed && saved === 0.25, `finestra tancada: ${closed}, pes desat: ${saved}`);
+  });
+
   await step('tancar els butlletins amb Esc no perd l\'observació', async () => {
     const open = () => page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
     await open();

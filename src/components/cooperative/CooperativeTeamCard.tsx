@@ -385,7 +385,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                       <div className="flex items-center space-x-1.5">
                         <input
                           type="number"
-                          step="0.1"
+                          step="any"
                           min="0"
                           max={selectedActivity.config?.numericConfig?.maxScore || 10}
                           value={numericScore}

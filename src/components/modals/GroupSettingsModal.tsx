@@ -531,7 +531,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                       type="number"
                       min="0"
                       max="10"
-                      step="0.1"
+                      step="any"
                       value={lvl.numericalEquivalent !== undefined ? lvl.numericalEquivalent : ''}
                       onChange={e => updateQualitativeLevel(idx, 'numericalEquivalent', parseFloat(e.target.value) || 0)}
                       className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-center text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
@@ -546,7 +546,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                       type="number"
                       min="0"
                       max="10"
-                      step="0.1"
+                      step="any"
                       value={lvl.minScoreThreshold !== undefined ? lvl.minScoreThreshold : ''}
                       onChange={e => updateQualitativeLevel(idx, 'minScoreThreshold', parseFloat(e.target.value) || 0)}
                       className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-center text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"

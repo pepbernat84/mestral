@@ -207,7 +207,8 @@ amb docents reals.
 - [ ] Lligar activitats a criteris d'avaluació i competències específiques, amb nota per criteri.
 - [x] Exportar la graella a CSV/Excel (notes com a nombres, no «8,5 AN»). Fet a la v1.31.0: botó «Exportar»
       de la graella; respecta el trimestre i les àrees triats, amb nota per àrea, final i nivell.
-- [ ] Pesos amb dos decimals (ara el camp no accepta 0,25).
+- [x] Pesos amb dos decimals (ara el camp no accepta 0,25). Fet a la v1.31.1 (també les notes a tota una
+      columna, la d'un equip i els punts dels nivells qualitatius).
 
 **Avaluació adaptada (NESE/NEE)**
 - [ ] Marcar l'alumne amb NESE/NEE i ACS/PI per àrees (icona a la graella).

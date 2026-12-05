@@ -236,7 +236,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                     type="number"
                     min="0"
                     max={activity.config?.numericConfig?.maxScore || 10}
-                    step="0.1"
+                    step="any"
                     required
                     autoFocus
                     value={numericValue}

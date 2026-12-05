@@ -59,7 +59,7 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
       <input
         type="number"
         min="0"
-        step="0.1"
+        step="any"
         value={weightOf(code)}
         onChange={e => setWeight(code, e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
         className="w-16 px-2 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
