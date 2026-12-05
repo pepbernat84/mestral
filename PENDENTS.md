@@ -205,7 +205,8 @@ amb docents reals.
 - [ ] NP (= 0) i «Exempt» a les cel·les, i avís quan a una fórmula li falta una nota.
 - [ ] Categories amb percentatge (exàmens 70 %, treball 15 %…) i desglossament de la nota final.
 - [ ] Lligar activitats a criteris d'avaluació i competències específiques, amb nota per criteri.
-- [ ] Exportar la graella a CSV/Excel (notes com a nombres, no «8,5 AN»).
+- [x] Exportar la graella a CSV/Excel (notes com a nombres, no «8,5 AN»). Fet a la v1.31.0: botó «Exportar»
+      de la graella; respecta el trimestre i les àrees triats, amb nota per àrea, final i nivell.
 - [ ] Pesos amb dos decimals (ara el camp no accepta 0,25).
 
 **Avaluació adaptada (NESE/NEE)**

@@ -20,6 +20,8 @@ import { BulkGradeMode, countGraded, gradeLabel, planBulkGrade } from '../../ser
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
+import { buildGridCsv } from '../../services/export/grid-export';
+import { saveTextFile } from '../../services/native/platform';
 import { ActivityActionsModal } from '../modals/ActivityActionsModal';
 import { ObservationsView } from '../observations/ObservationsView';
 import { AttendanceView } from '../attendance/AttendanceView';
@@ -614,6 +616,44 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       ? scorer.areaScore(studentId, filteredActivities, selectedSubjects[0])
       : scorer.combinedAreasScore(studentId, filteredActivities, selectedSubjects);
 
+  /**
+   * Exporta el que es veu (trimestre i àrees filtrats) a un fitxer per a Excel:
+   * per a la junta d'avaluació i per passar les notes al GestIB (grid-export.ts).
+   * Hi va tot l'alumnat, encara que hi hagi una cerca escrita.
+   */
+  const handleExportGrid = async () => {
+    try {
+      const shown = filteredActivities;
+      const areasShown = areaColumns.length > 0
+        ? areaColumns
+        : selectedSubjects.length === 0
+          ? [...new Set(shown.flatMap(a => activityAreas(a)))]
+          : [];
+      const csv = buildGridCsv({
+        students,
+        activities: shown,
+        scorer,
+        resolveGradeValue,
+        codeOf: a => activityCodeMap.get(a.id),
+        areas: areasShown.length > 1 ? areasShown.map(code => ({ code, label: getSubjectInfo(code as SubjectType).label })) : [],
+        withLevels: showsQualitativeLevels(group),
+        finalScore: id => calculateStudentFinalScore(id),
+      });
+      const termPart = { ALL: 'curs', T1: '1r_trimestre', T2: '2n_trimestre', T3: '3r_trimestre' }[selectedTerm];
+      const areaPart = selectedSubjects.length === 0 ? '' : `_${selectedSubjects.map(a => getSubjectInfo(a as SubjectType).shortLabel).join('-')}`;
+      const today = new Date().toISOString().slice(0, 10);
+      await saveTextFile(csv, `Notes_${group.name}_${termPart}${areaPart}_${today}.csv`, 'text/csv;charset=utf-8');
+      toast({
+        variant: 'success',
+        title: 'Graella exportada',
+        description: `${students.length} alumnes i ${shown.length} activitats. S'obre amb Excel, LibreOffice o Google Fulls.`,
+        key: 'grid-export',
+      });
+    } catch (err: any) {
+      toastError('No s\'ha pogut exportar la graella', err?.message);
+    }
+  };
+
   const computeColumnAverage = (activity: Activity) => {
     const avg = scorer.columnAverage(activity, students.map(s => s.id));
     return avg === null ? null : formatNota(avg, 1);
@@ -759,6 +799,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
         {/* Dreta: vista (desplegable) i plegar. Equips i Butlletins ja són a la barra lateral. */}
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleExportGrid}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition shrink-0 cursor-pointer"
+            title="Exportar la graella que es veu (trimestre i àrees triats) a un fitxer per a Excel, LibreOffice o Google Fulls"
+            data-testid="export-grid"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-sky-700" />
+            <span className="hidden sm:inline">Exportar</span>
+          </button>
           <ViewModeMenu value={viewMode} onChange={handleSetViewMode} />
 
           {onToggleTop && (
