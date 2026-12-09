@@ -171,6 +171,11 @@
   .shot .bar { display: flex; gap: 6px; align-items: center; padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--border); }
   .shot .bar i { width: 10px; height: 10px; border-radius: 99px; background: var(--border); }
   .showcase { margin-top: -88px; position: relative; padding-top: 0; padding-bottom: 8px; }
+  /* Al mòbil, captures fetes en format telèfon (llegibles), amb aspecte de telèfon */
+  @media (max-width: 640px) {
+    .shot { max-width: 300px; margin-left: auto; margin-right: auto; border-radius: 28px; border-width: 6px; border-color: var(--navy-800); }
+    .showcase { margin-top: -72px; }
+  }
   .split { display: grid; gap: 40px; grid-template-columns: .9fr 1.1fr; align-items: center; }
   @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
   .split h2 { margin-bottom: 12px; }
@@ -225,7 +230,10 @@
 <section class="showcase" aria-label="Captura de Mestral">
   <div class="wrap">
     <figure class="shot">
-      <img src="./img/info-graella.png" width="1440" height="860" alt="La graella de notes de Mestral amb una classe de demostració: activitats amb pes, mitjana global i nivell d'assoliment de cada alumne." />
+      <picture>
+        <source media="(max-width: 640px)" srcset="./img/info-mobil-notes.png" width="780" height="1560" />
+        <img src="./img/info-graella.png" width="1440" height="860" alt="Mestral amb una classe de demostració: les notes de cada alumne, la nota final i el nivell d'assoliment." />
+      </picture>
     </figure>
   </div>
 </section>
@@ -259,7 +267,10 @@
         <li>S'imprimeix o es desa en PDF des del navegador</li>
       </ul>
     </div>
-    <figure class="shot"><img src="./img/info-butlleti.png" width="1024" height="792" loading="lazy" alt="Previsualització del butlletí de notes d'un alumne de demostració, amb les qualificacions per àrea i l'espai per a les observacions de la tutoria." /></figure>
+    <figure class="shot"><picture>
+      <source media="(max-width: 640px)" srcset="./img/info-mobil-butlleti.png" width="620" height="1360" />
+      <img src="./img/info-butlleti.png" width="1024" height="792" loading="lazy" alt="Previsualització del butlletí de notes d'un alumne de demostració, amb les qualificacions per àrea i l'espai per a les observacions de la tutoria." />
+    </picture></figure>
   </div>
 </section>
 
