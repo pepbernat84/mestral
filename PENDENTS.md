@@ -147,9 +147,16 @@ Queda obert de l'auditoria:
 
 - [ ] Primera sincronització d'un dispositiu amb la v1.30 (encara sense referència): es fa com
       abans, per dates. A partir de la segona ja és camp per camp.
-- [ ] Esborrats reals (no marcats) en tres llocs: desfer una importació d'estructura a mitges,
-      recarregar la demo i les notes duplicades d'una cel·la. Cap afecta classes reals ja
-      sincronitzades, però convé passar-los a «marcar com a esborrat».
+- [x] Esborrats reals (no marcats) en tres llocs. Revisats (desembre de 2026): cap dels tres
+      pot fer perdre feina ni fer «ressuscitar» dades des de Drive, i es deixen com estan:
+  - *Desfer una importació d'estructura a mitges*: esborra activitats d'una classe que no
+    s'ha arribat a crear; sense classe no es poden haver pujat mai a Drive.
+  - *Recarregar la demo*: demana confirmació, només toca «6è Primària A» de demostració i
+    la torna a deixar sense còpia a Drive, així que res no hi pot tornar des del núvol.
+  - *Notes duplicades d'una cel·la* (sincronització): l'índex únic alumne+activitat no deixa
+    tenir-ne dues a la mateixa cel·la, ni que una estigui marcada com a esborrada. La que
+    sobra queda al registre de conflictes (es pot recuperar) i, com que tots els
+    dispositius trien la mateixa, no torna; ho prova la simulació amb notes antigues.
 - [ ] Entre «comprovar la versió» i «escriure» a Drive queda una finestra d'uns mil·lisegons en
       què un altre docent pot desar. Es corregeix sol a la sincronització següent (el seu
       dispositiu torna a fusionar i pujar), però amb `If-Match`/ETag no existiria.
