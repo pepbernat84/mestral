@@ -9,6 +9,7 @@
  */
 
 import { GradeValue } from '../../types/models';
+import { gradeMark, markLabel } from './grade-marks';
 
 export type BulkGradeMode =
   /** Només els alumnes que encara no tenen nota (no es toca res posat). */
@@ -64,6 +65,8 @@ export function countGraded(studentIds: string[], current: (studentId: string) =
 
 /** Text curt de la nota per als avisos («Sí», «8,5»). */
 export function gradeLabel(value: GradeValue): string {
+  const mark = gradeMark(value);
+  if (mark) return markLabel(mark);
   if (value.type === 'NUMERIC') return String(value.score).replace('.', ',');
   if (value.type === 'QUALITATIVE') return value.label || value.level;
   return '';

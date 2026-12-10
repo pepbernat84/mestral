@@ -488,6 +488,13 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <strong>Retrocés (Backspace) o Supr (Delete)</strong>: Esborra la nota de la cel·la seleccionada
                   si us heu equivocat.
                 </li>
+                <li>
+                  <strong>NP i Exempt</strong>: escriviu <strong>NP</strong> (no presentat) o <strong>EX</strong> (exempt)
+                  en lloc d'una nota. NP compta com un 0 a la mitjana; Exempt no hi compta i la mitjana es fa amb la resta
+                  d'activitats. A les qualitatives i a les rúbriques, trobareu les dues opcions al desplegable i a la finestra
+                  de la rúbrica. Si una columna calculada fa servir una nota que falta (no exempta), hi surt un{' '}
+                  <strong>«!» groc</strong>: passant-hi el ratolí, diu quina.
+                </li>
               </ul>
             </div>
 

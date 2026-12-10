@@ -20,6 +20,7 @@ import { Activity, GradeValue, QualitativeLevelOption, Student } from '../../typ
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
 import { formatNota } from '../../services/calculations/format';
+import { gradeMark, markHint, markLabel } from '../../services/grades/grade-marks';
 import { scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 
 export interface GradeCellActions {
@@ -47,6 +48,8 @@ interface GradeCellProps {
   /** Columnes calculades: resultat de la fórmula. */
   calcScore?: number | null;
   calcTitle?: string;
+  /** Columnes que la fórmula fa servir i no tenen nota (vegeu GroupScorer). */
+  calcMissing?: string; // (text i no llista: la cel·la està memoritzada i una llista nova a cada pintada la tornaria a pintar)
   crosshair: Crosshair;
   isSaving: boolean;
   isEditing: boolean;
@@ -67,6 +70,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
   feedback,
   calcScore,
   calcTitle,
+  calcMissing,
   crosshair,
   isSaving,
   isEditing,
@@ -76,6 +80,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
   actions,
 }) => {
   const isCalculated = activity.evaluationType === 'CALCULATED';
+  const mark = gradeMark(value);
 
   return (
     <td
@@ -101,7 +106,8 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
         <NumericCell
           studentName={studentName}
           activityTitle={activity.title}
-          gradeValue={value?.type === 'NUMERIC' ? value : null}
+          gradeValue={value?.type === 'NUMERIC' && !mark ? value : null}
+          mark={mark}
           maxScore={activity.config?.numericConfig?.maxScore || 10}
           onSave={newVal => actions.save(student.id, activity.id, newVal)}
           isSaving={isSaving}
@@ -117,7 +123,8 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
         <QualitativeCell
           studentName={studentName}
           activityTitle={activity.title}
-          gradeValue={value?.type === 'QUALITATIVE' ? value : null}
+          gradeValue={value?.type === 'QUALITATIVE' && !mark ? value : null}
+          mark={mark}
           allowedLevels={allowedLevels}
           onSave={newVal => actions.save(student.id, activity.id, newVal)}
           isSaving={isSaving}
@@ -134,7 +141,14 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           onClick={() => actions.openRubric(student, activity)}
           className="w-full h-full flex items-center justify-center p-1 hover:bg-sky-50 transition rounded-lg"
         >
-          {value?.type === 'RUBRIC' ? (
+          {mark ? (
+            <span
+              className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+              title={markHint(mark)}
+            >
+              {markLabel(mark)}
+            </span>
+          ) : value?.type === 'RUBRIC' ? (
             <span
               className="inline-flex items-baseline gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 tabular-nums"
               title={`${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} sobre 10 · ${value.percentage} % · ${value.totalScore}/${value.maxTotalScore} punts`}
@@ -170,7 +184,14 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           levelBadge = { code: lvl.code, color: lvl.color || 'bg-cyan-100 text-cyan-800 border-cyan-300' };
         }
         return (
-          <div className="w-full h-full flex items-center justify-center p-1 cursor-help" title={calcTitle}>
+          <div className="relative w-full h-full flex items-center justify-center p-1 cursor-help" title={calcTitle}>
+            {calcMissing && (
+              <span
+                className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black leading-[14px]"
+                aria-label={`Falta la nota de ${calcMissing}`}
+                data-testid="calc-missing"
+              >!</span>
+            )}
             {score !== null ? (
               <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 font-mono shadow-2xs">
                 <span className="font-black text-xs tabular-nums">

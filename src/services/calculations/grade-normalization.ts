@@ -21,6 +21,7 @@
  * model i no el llegia ningú.
  */
 
+import { gradeMark } from '../grades/grade-marks';
 import {
   Activity,
   GradeValue,
@@ -127,6 +128,10 @@ export function normalizeGradeScore(
   activity?: Activity
 ): number | null {
   if (!value) return null;
+  // NP compta com un 0 i Exempt no compta (grade-marks.ts), sigui quin sigui el tipus de l'activitat
+  const mark = gradeMark(value);
+  if (mark === 'NP') return 0;
+  if (mark === 'EXEMPT') return null;
 
   switch (value.type) {
     case 'NUMERIC': {

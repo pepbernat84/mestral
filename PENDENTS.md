@@ -209,7 +209,8 @@ amb docents reals.
 **Nota final defensable (secundària)**
 - [ ] Marcar una fórmula com a **nota de l'àrea** (que vagi a «Per àrea» i al butlletí), per a les
       recuperacions (`MAX(examen, recuperació)`).
-- [ ] NP (= 0) i «Exempt» a les cel·les, i avís quan a una fórmula li falta una nota.
+- [x] NP (= 0) i «Exempt» a les cel·les, i avís quan a una fórmula li falta una nota. Fet a la v1.32.0
+      (es guarden amb tipus de nota que ja existien: les versions anteriors continuen llegint el fitxer).
 - [ ] Categories amb percentatge (exàmens 70 %, treball 15 %…) i desglossament de la nota final.
 - [ ] Lligar activitats a criteris d'avaluació i competències específiques, amb nota per criteri.
 - [x] Exportar la graella a CSV/Excel (notes com a nombres, no «8,5 AN»). Fet a la v1.31.0: botó «Exportar»

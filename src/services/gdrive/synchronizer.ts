@@ -28,10 +28,13 @@ import { ensureBeforeSyncSnapshot, ensureDailySnapshot } from '../safety/class-s
 import { localDay } from '../safety/snapshot-plan';
 import { DeviceMap, getDeviceId, mergePresence, presenceKey, silentCotutors, thisDeviceLabel } from './device-presence';
 import { APP_VERSION } from '../../version';
+import { gradeMark, markLabel } from '../grades/grade-marks';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
 function formatGradeValue(value: GradeValue | null | undefined): string {
   if (!value) return 'Sense nota';
+  const mark = gradeMark(value);
+  if (mark) return markLabel(mark);
   switch (value.type) {
     case 'NUMERIC':     return String(value.score).replace('.', ',');
     case 'QUALITATIVE': return value.label || value.level;

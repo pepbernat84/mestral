@@ -4,15 +4,18 @@
  */
 
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { NumericGradeValue } from '../../../types/models';
+import { GradeValue, NumericGradeValue } from '../../../types/models';
+import { GradeMark, markHint, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
 import { Check } from '../../icons/Icons';
 
 interface NumericCellProps {
   gradeValue: NumericGradeValue | null;
+  /** NP o Exempt (grade-marks.ts): es mostra en lloc de la nota. */
+  mark?: GradeMark | null;
   maxScore?: number;
   studentName: string;
   activityTitle: string;
-  onSave: (val: NumericGradeValue | null) => void;
+  onSave: (val: GradeValue | null) => void;
   isSaving?: boolean;
   isEditing?: boolean;
   onStartEdit?: () => void;
@@ -25,6 +28,7 @@ interface NumericCellProps {
 
 export const NumericCell: React.FC<NumericCellProps> = ({
   gradeValue,
+  mark = null,
   maxScore = 10,
   studentName,
   activityTitle,
@@ -39,17 +43,16 @@ export const NumericCell: React.FC<NumericCellProps> = ({
   const [localIsEditing, setLocalIsEditing] = useState(false);
   const isEditing = controlledIsEditing !== undefined ? controlledIsEditing : localIsEditing;
 
-  const [inputValue, setInputValue] = useState<string>(
-    gradeValue?.score !== undefined ? String(gradeValue.score) : ''
-  );
+  const initialText = mark ? (mark === 'NP' ? 'NP' : 'EX') : gradeValue?.score !== undefined ? String(gradeValue.score) : '';
+  const [inputValue, setInputValue] = useState<string>(initialText);
   const inputRef = useRef<HTMLInputElement>(null);
   const cellRef = useRef<HTMLDivElement>(null);
   const committedRef = useRef(false);
   const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
-  }, [gradeValue]);
+    setInputValue(initialText);
+  }, [gradeValue, mark]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // El focus s'ha de donar de manera SÍNCRONA dins del mateix toc que obre
   // l'edició: iOS només mostra el teclat si el focus() arriba dins d'un gest
@@ -57,13 +60,13 @@ export const NumericCell: React.FC<NumericCellProps> = ({
   // però cap teclat, i semblava que la nota no es podia editar.
   useLayoutEffect(() => {
     if (isEditing) {
-      setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
+      setInputValue(initialText);
       if (inputRef.current) {
         inputRef.current.focus();
         inputRef.current.select();
       }
     }
-  }, [isEditing, gradeValue]);
+  }, [isEditing, gradeValue, mark]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * Desa el valor. Retorna false si NO és vàlid: la cel·la es queda oberta,
@@ -75,9 +78,17 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     committedRef.current = true;
     const trimmed = inputValue.trim();
     if (trimmed === '') {
-      if (gradeValue !== null) {
+      if (gradeValue !== null || mark) {
         onSave(null);
       }
+      return true;
+    }
+
+    // «NP» o «EX» (exempt) en lloc d'una nota
+    const typedMark = parseMarkInput(trimmed);
+    if (typedMark) {
+      setInvalidMessage(null);
+      if (typedMark !== mark) onSave(markValue(typedMark));
       return true;
     }
 
@@ -86,7 +97,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     if (isNaN(parsed) || parsed < 0 || parsed > maxScore) {
       committedRef.current = false;
       const message = isNaN(parsed)
-        ? `«${trimmed}» no és un nombre.`
+        ? `«${trimmed}» no és un nombre (o escriu NP per a no presentat, EX per a exempt).`
         : `La nota ha d'estar entre 0 i ${maxScore}.`;
       setInvalidMessage(message);
       onInvalid?.(message);
@@ -97,7 +108,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
 
     setInvalidMessage(null);
     const newScore = Math.round(parsed * 100) / 100;
-    if (gradeValue?.score !== newScore) {
+    if (mark || gradeValue?.score !== newScore) {
       onSave({
         type: 'NUMERIC',
         score: newScore,
@@ -114,7 +125,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     }
     // En sortir amb el ratolí, un valor invàlid es descarta (torna a l'original).
     if (!commitValue()) {
-      setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
+      setInputValue(initialText);
       setInvalidMessage(null);
     }
     setLocalIsEditing(false);
@@ -158,7 +169,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     if (e.key === 'Escape') {
       e.preventDefault();
       committedRef.current = true;
-      setInputValue(gradeValue?.score !== undefined ? String(gradeValue.score) : '');
+      setInputValue(initialText);
       setLocalIsEditing(false);
       onCloseEdit?.();
       return;
@@ -178,7 +189,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         onKeyDown={handleKeyDown}
         aria-label={`Nota numèrica per a ${studentName} a l'activitat ${activityTitle}`}
         aria-invalid={invalidMessage ? true : undefined}
-        title={invalidMessage ?? `Nota numèrica per a ${studentName} a l'activitat ${activityTitle} (Enter = Següent alumne, Fletxes = Moure's)`}
+        title={invalidMessage ?? `Nota numèrica per a ${studentName} a l'activitat ${activityTitle} (NP = no presentat, EX = exempt · Enter = Següent alumne, Fletxes = Moure's)`}
         className={`w-full h-full text-center text-sm font-extrabold font-mono tabular-nums rounded-lg outline-none p-0 touch-manipulation shadow-xs border-2 ring-2 ${
           invalidMessage
             ? 'bg-rose-50 text-rose-900 border-rose-500 ring-rose-500/30'
@@ -221,7 +232,14 @@ export const NumericCell: React.FC<NumericCellProps> = ({
           : 'hover:bg-slate-100/80'
       }`}
     >
-      {score !== undefined ? (
+      {mark ? (
+        <span
+          className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+          title={markHint(mark)}
+        >
+          {markLabel(mark)}
+        </span>
+      ) : score !== undefined ? (
         <span
           className={`font-mono font-bold text-sm tabular-nums tracking-tight ${
             isPassing ? 'text-slate-800' : 'text-rose-600 font-black'

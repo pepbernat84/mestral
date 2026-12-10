@@ -24,6 +24,7 @@ import type { Activity, GradeValue, Student } from '../../types/models';
 import type { FinalScore, GroupScorer } from '../calculations/group-scoring';
 import { normalizeGradeScore } from '../calculations/grade-normalization';
 import { gestibName } from '../gestib/gestib-transfer';
+import { gradeMark, markLabel } from '../grades/grade-marks';
 
 export const CSV_SEPARATOR = ';';
 
@@ -75,6 +76,9 @@ function cellOf(input: GridExportInput, student: Student, activity: Activity): {
   }
   const value = input.resolveGradeValue(student.id, activity.id);
   if (!value) return { text: '', number: null };
+  // NP compta com un 0 a la mitjana de la columna; Exempt no hi compta
+  const mark = gradeMark(value);
+  if (mark) return { text: csvText(markLabel(mark)), number: mark === 'NP' ? 0 : null };
   switch (value.type) {
     case 'NUMERIC':
       return Number.isFinite(value.score) ? { text: csvNumber(value.score), number: value.score } : { text: '', number: null };

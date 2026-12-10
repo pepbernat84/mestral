@@ -21,11 +21,18 @@ import { areaWeight, baseWeight, isInArea } from './activity-areas';
 import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
+import { gradeMark } from '../grades/grade-marks';
 
 export interface CalculationResult {
   score: number | null;
   breakdown?: string;
   error?: string;
+  /**
+   * Codis de les columnes que la fórmula fa servir i que no tenen nota (ni són
+   * exemptes). MITJANA() se les salta en silenci: sense aquest avís, una mitjana
+   * feta amb dues notes de tres semblava completa.
+   */
+  missing?: string[];
 }
 
 export interface FinalScore {
@@ -127,20 +134,27 @@ export class GroupScorer {
       this.formulaVariables.set(activity.id, codes);
     }
     const vars: Record<string, number | null> = {};
+    const missing: string[] = [];
     for (const code of codes) {
       const act = this.activityByCode.get(code);
       if (!act || act.id === activity.id) continue;
-      vars[code] =
-        act.evaluationType === 'CALCULATED'
-          ? this.evaluateCalculated(studentId, act, visiting).score
-          : normalizeGradeScore(this.resolveGradeValue(studentId, act.id), act);
+      if (act.evaluationType === 'CALCULATED') {
+        const inner = this.evaluateCalculated(studentId, act, visiting);
+        vars[code] = inner.score;
+        for (const m of inner.missing ?? []) if (!missing.includes(m)) missing.push(m);
+      } else {
+        const value = this.resolveGradeValue(studentId, act.id);
+        vars[code] = normalizeGradeScore(value, act);
+        // Exempt no hi compta, però no FALTA
+        if (vars[code] === null && gradeMark(value) !== 'EXEMPT' && !missing.includes(code)) missing.push(code);
+      }
     }
 
     visiting.delete(activity.id);
 
     const decimals = activity.config?.calculatedConfig?.decimalPlaces ?? 2;
     const evaluated = evaluateFormula(formula, vars, decimals);
-    const result: CalculationResult = { score: evaluated.value, breakdown: evaluated.breakdown, error: evaluated.error };
+    const result: CalculationResult = { score: evaluated.value, breakdown: evaluated.breakdown, error: evaluated.error, ...(missing.length ? { missing } : {}) };
     if (this.cycleCount === cyclesBefore) this.calculatedCache.set(cacheKey, result);
     return result;
   }

@@ -7,7 +7,8 @@ import React, { useState } from 'react';
 import { showNotice } from '../../common/ConfirmDialog';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { X, Award, Check, Trash2 } from '../../icons/Icons';
-import { RubricGradeValue, RubricCriterionConfig, RubricCriterionScore } from '../../../types/models';
+import { GradeValue, RubricGradeValue, RubricCriterionConfig, RubricCriterionScore } from '../../../types/models';
+import { GradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 import { formatNota } from '../../../services/calculations/format';
 
 interface RubricModalProps {
@@ -20,7 +21,9 @@ interface RubricModalProps {
   /** Observació desada amb la nota (camp `feedback` de Grade). */
   currentFeedback?: string;
   /** `feedback`: observació del docent (buida = cap). */
-  onSave: (val: RubricGradeValue | null, feedback: string) => void;
+  onSave: (val: GradeValue | null, feedback: string) => void;
+  /** L'alumne ja té NP o Exempt en aquesta activitat. */
+  currentMark?: GradeMark | null;
 }
 
 /** Límit de l'esquema de còpies de seguretat (backup-schema.ts). */
@@ -69,6 +72,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
   activityTitle,
   criteria = DEFAULT_CRITERIA,
   currentGrade,
+  currentMark = null,
   currentFeedback,
   onSave,
 }) => {
@@ -130,6 +134,12 @@ export const RubricModal: React.FC<RubricModalProps> = ({
       percentage,
     };
     onSave(rubricValue, feedback.trim());
+    onClose();
+  };
+
+  // NP o Exempt en lloc de la rúbrica (l'observació escrita es conserva)
+  const handleMark = (m: GradeMark) => {
+    onSave(markValue(m), feedback.trim());
     onClose();
   };
 
@@ -253,7 +263,23 @@ export const RubricModal: React.FC<RubricModalProps> = ({
           </div>
 
           <div className="flex items-center space-x-3">
-            {currentGrade && (
+            {(['NP', 'EXEMPT'] as GradeMark[]).map(m => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => handleMark(m)}
+                title={markHint(m)}
+                aria-pressed={currentMark === m}
+                className={`px-2.5 py-2 text-xs font-bold rounded-lg border transition cursor-pointer ${
+                  currentMark === m
+                    ? (m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-slate-200 text-slate-700 border-slate-400')
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {markLabel(m)}
+              </button>
+            ))}
+            {(currentGrade || currentMark) && (
               <button
                 type="button"
                 onClick={handleClear}

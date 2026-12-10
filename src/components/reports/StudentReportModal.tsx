@@ -20,6 +20,7 @@ import { StudentAvatar } from '../common/StudentAvatar';
 import { activityAreas, isInArea } from '../../services/calculations/activity-areas';
 
 import { useStudentNaming } from '../common/StudentNaming';
+import { gradeMark, markLabel } from '../../services/grades/grade-marks';
 interface StudentReportModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -356,8 +357,9 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                   <td className="p-2.5 text-center text-slate-500">{formatDate(act.date)}</td>
                                   <td className="p-2.5 text-right font-semibold tabular-nums">
                                     {calc ? formatNota(calc.score, act.config?.calculatedConfig?.decimalPlaces ?? 2) : null}
-                                    {val?.type === 'NUMERIC' && formatNota(val.score, 2)}
-                                    {val?.type === 'QUALITATIVE' && (() => {
+                                    {gradeMark(val) && markLabel(gradeMark(val)!)}
+                                    {val?.type === 'NUMERIC' && !gradeMark(val) && formatNota(val.score, 2)}
+                                    {val?.type === 'QUALITATIVE' && !gradeMark(val) && (() => {
                                       const actLevels = act.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group);
                                       const matched = actLevels.find(l => l.code === val.level);
                                       const name = val.label || matched?.label || '';

@@ -100,6 +100,8 @@ export interface NumericGradeValue {
   type: 'NUMERIC';
   score: number; // e.g., 8.5
   maxScore?: number; // default: 10
+  /** «NP»: no presentat (compta com un 0). Vegeu services/grades/grade-marks.ts. */
+  mark?: 'NP';
 }
 
 /**
@@ -109,6 +111,8 @@ export interface QualitativeGradeValue {
   type: 'QUALITATIVE';
   level: QualitativeScaleLevel | string; // 'AE' | 'AN' | 'AS' | 'NA'
   label?: string; // e.g. "Assolit Excel·lent"
+  /** «Exempt»: no compta a la mitjana. Vegeu services/grades/grade-marks.ts. */
+  mark?: 'EXEMPT';
 }
 
 /**

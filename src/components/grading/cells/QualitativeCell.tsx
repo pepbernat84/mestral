@@ -5,8 +5,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { QualitativeGradeValue, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption } from '../../../types/models';
+import { GradeValue, QualitativeGradeValue, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption } from '../../../types/models';
 import { Check, Trash2 } from '../../icons/Icons';
+import { GradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 import { quickLevelForKey, typedLevel } from './quick-level';
 
 interface QualitativeCellProps {
@@ -14,7 +15,9 @@ interface QualitativeCellProps {
   allowedLevels?: QualitativeLevelOption[];
   studentName: string;
   activityTitle: string;
-  onSave: (val: QualitativeGradeValue | null) => void;
+  onSave: (val: GradeValue | null) => void;
+  /** NP o Exempt (grade-marks.ts): es mostra en lloc del nivell. */
+  mark?: GradeMark | null;
   isSaving?: boolean;
   isFocused?: boolean;
   onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => boolean | void;
@@ -22,6 +25,7 @@ interface QualitativeCellProps {
 
 export const QualitativeCell: React.FC<QualitativeCellProps> = ({
   gradeValue,
+  mark = null,
   allowedLevels = DEFAULT_QUALITATIVE_LEVELS,
   studentName,
   activityTitle,
@@ -100,6 +104,11 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
     setIsOpen(false);
   };
 
+  const handleMark = (m: GradeMark) => {
+    onSave(markValue(m));
+    setIsOpen(false);
+  };
+
   const handleClear = () => {
     onSave(null);
     setIsOpen(false);
@@ -161,6 +170,13 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
     // typedLevel: una lletra que pot començar un altre codi espera la segona.
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && (/^\p{L}$/u.test(e.key) || /^[1-9]$/.test(e.key))) {
       const typed = (typedRef.current + e.key).slice(-2);
+      if (typed.toUpperCase() === 'NP') {
+        e.preventDefault();
+        clearTyped();
+        onSave(markValue('NP'));
+        navigateNext('down');
+        return;
+      }
       let result = typedLevel(typed, allowedLevels);
       // Dues lletres que no fan cap codi: es torna a començar amb l'última
       if (typed.length === 2 && !result.level) result = typedLevel(e.key, allowedLevels);
@@ -222,14 +238,21 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         onClick={openDropdown}
         onKeyDown={handleKeyDown}
         aria-label={`Avaluar ${studentName} a l'activitat ${activityTitle} (Qualitatiu)`}
-        title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Escriu el codi (AE, AN, AS, NA) o prem 1-4`}
+        title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Escriu el codi (AE, AN, AS, NA), NP, o prem 1-4`}
         className={`w-full h-full flex items-center justify-center cursor-pointer focus:ring-2 focus:ring-emerald-500 focus:outline-none rounded-lg transition-all duration-200 px-1 touch-manipulation relative select-none ${
           isSaving
             ? 'bg-emerald-50/90 ring-2 ring-emerald-400/80 shadow-2xs'
             : 'hover:bg-slate-100/80'
         }`}
       >
-        {currentLevel ? (
+        {mark ? (
+          <span
+            className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+            title={markHint(mark)}
+          >
+            {markLabel(mark)}
+          </span>
+        ) : currentLevel ? (
           <span className={`px-2 py-0.5 rounded text-xs font-bold border ${currentLevel.color}`}>
             {currentLevel.shortLabel}
           </span>
@@ -290,6 +313,21 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
               <span className="text-slate-700 text-[11px] truncate ml-2 font-semibold">{lvl.label}</span>
             </button>
           ))}
+          <div className="border-t border-slate-100 pt-1 mt-1 flex flex-col space-y-0.5">
+            {(['NP', 'EXEMPT'] as GradeMark[]).map(m => (
+              <button
+                key={m}
+                type="button"
+                onMouseDown={e => { e.preventDefault(); e.stopPropagation(); handleMark(m); }}
+                onClick={e => { e.preventDefault(); e.stopPropagation(); handleMark(m); }}
+                title={markHint(m)}
+                className={`w-full px-2.5 py-1.5 text-[11px] text-left font-medium flex items-center justify-between hover:bg-slate-50 rounded-lg transition cursor-pointer ${mark === m ? 'bg-sky-50/70 font-bold' : ''}`}
+              >
+                <span className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(m)}</span>
+                <span className="text-slate-600 text-[11px] ml-2">{m === 'NP' ? 'No presentat (compta 0)' : 'No compta a la mitjana'}</span>
+              </button>
+            ))}
+          </div>
           <div className="border-t border-slate-100 pt-1 mt-1">
             <button
               type="button"

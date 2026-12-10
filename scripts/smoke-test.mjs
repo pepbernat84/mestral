@@ -122,6 +122,30 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await step('NP i Exempt a la graella, i avís de nota que falta a la fórmula', async () => {
+    // Fila 7 (sense notes a la demo): NP al control (A1) i EX (exempt) als problemes (A3)
+    const numeric = (r, c) => page.locator('tbody tr').nth(r).locator('td').nth(c);
+    const typeIn = async (r, c, text) => {
+      await numeric(r, c).locator('[role=button]').first().click();
+      const input = page.locator('input[aria-label^="Nota numèrica"]').first();
+      await input.fill(text);
+      await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+    };
+    await typeIn(6, 1, 'np');
+    await typeIn(6, 3, 'EX');
+    await until(async () => (await numeric(6, 1).innerText()).includes('NP') && (await numeric(6, 3).innerText()).includes('Exempt'));
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('grades').objectStore('grades').getAll(); q.onsuccess = () => res(q.result); });
+      return all.filter(g => !g.isDeleted && g.value?.mark).map(g => g.value.mark).sort().join(',');
+    });
+    // La fila 6 (només amb un AE a Català) no té cap nota de Mates: la «Mitjana de Mates» avisa que en falten
+    const warned = await page.locator('tbody tr').nth(5).locator('[data-testid="calc-missing"]').count();
+    // La fila 7 té NP (0) i Exempt: la mitjana es pot fer (0) i no falta cap nota
+    const noWarn = await page.locator('tbody tr').nth(6).locator('[data-testid="calc-missing"]').count();
+    expect(stored === 'EXEMPT,NP' && warned === 1 && noWarn === 0, `desat: ${stored}, avís fila 6: ${warned}, avís fila 7: ${noWarn}`);
+  });
+
   await step('la puntuació màxima no passa a l\'activitat següent', async () => {
     await page.getByText('Nova Activitat', { exact: true }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').fill('Projecte sobre 20');

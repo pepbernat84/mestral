@@ -16,6 +16,7 @@ import { StudentAvatar } from '../common/StudentAvatar';
 import { Check, Edit, X } from '../icons/Icons';
 
 import { useStudentNaming } from '../common/StudentNaming';
+import { gradeMark, markLabel } from '../../services/grades/grade-marks';
 interface DeskCardProps {
   deskKey: string; // "row_col"
   row: number;
@@ -51,7 +52,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
   const [isAssignMenuOpen, setIsAssignMenuOpen] = useState(false);
   const [isGradingMenuOpen, setIsGradingMenuOpen] = useState(false);
   const [numericInput, setNumericInput] = useState<string>(
-    gradeValue?.type === 'NUMERIC' ? String(gradeValue.score) : ''
+    gradeValue?.type === 'NUMERIC' && !gradeMark(gradeValue) ? String(gradeValue.score) : ''
   );
 
   // If this position is an empty aisle / inactive cell
@@ -165,12 +166,17 @@ export const DeskCard: React.FC<DeskCardProps> = ({
               onClick={() => setIsGradingMenuOpen(!isGradingMenuOpen)}
               className="flex-1 flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 transition cursor-pointer border border-slate-200/70 text-xs font-bold touch-manipulation"
             >
-              {gradeValue?.type === 'NUMERIC' && (
+              {gradeMark(gradeValue) && (
+                <span className={gradeMark(gradeValue) === 'NP' ? 'text-rose-700 font-black' : 'text-slate-600 font-black'}>
+                  {markLabel(gradeMark(gradeValue)!)}
+                </span>
+              )}
+              {gradeValue?.type === 'NUMERIC' && !gradeMark(gradeValue) && (
                 <span className="text-blue-900 font-mono">
                   {gradeValue.score} pts
                 </span>
               )}
-              {gradeValue?.type === 'QUALITATIVE' && (
+              {gradeValue?.type === 'QUALITATIVE' && !gradeMark(gradeValue) && (
                 <span className="text-emerald-800 font-black">
                   {gradeValue.level}
                 </span>

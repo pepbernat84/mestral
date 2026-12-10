@@ -22,6 +22,7 @@ import { FileText, Award, Calculator, Check, TrendingUp } from '../../icons/Icon
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 import { useStudentNaming } from '../../common/StudentNaming';
+import { GradeMark, gradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 interface StudentCardViewProps {
   students: Student[];
   activities: Activity[];
@@ -281,7 +282,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                         <NumericCell
                           studentName={nameOf(currentStudent)}
                           activityTitle={activity.title}
-                          gradeValue={gradeVal?.type === 'NUMERIC' ? gradeVal : null}
+                          gradeValue={gradeVal?.type === 'NUMERIC' && !gradeMark(gradeVal) ? gradeVal : null}
+                          mark={gradeMark(gradeVal)}
                           maxScore={activity.config?.numericConfig?.maxScore || 10}
                           onSave={val => onSaveGrade(currentStudent.id, activity.id, val)}
                           isSaving={isSaving}
@@ -296,7 +298,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                   {/* Case B: QUALITATIVE (One-Touch Quick Tap Buttons) */}
                   {activity.evaluationType === 'QUALITATIVE' && (() => {
                     const allowed = activity.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group);
-                    const currentLevelCode = gradeVal?.type === 'QUALITATIVE' ? gradeVal.level : null;
+                    const currentMark = gradeMark(gradeVal);
+                    const currentLevelCode = gradeVal?.type === 'QUALITATIVE' && !currentMark ? gradeVal.level : null;
 
                     return (
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -332,8 +335,26 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                           );
                         })}
 
+                        {/* NP i Exempt (grade-marks.ts) */}
+                        {(['NP', 'EXEMPT'] as GradeMark[]).map(m => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => onSaveGrade(currentStudent.id, activity.id, currentMark === m ? null : markValue(m))}
+                            title={markHint(m)}
+                            aria-pressed={currentMark === m}
+                            className={`min-w-[56px] py-2 px-2.5 rounded-xl font-black text-xs border transition cursor-pointer active:scale-95 touch-manipulation ${
+                              currentMark === m
+                                ? (m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-300 ring-2 ring-sky-500/40' : 'bg-slate-200 text-slate-700 border-slate-400 ring-2 ring-sky-500/40')
+                                : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {markLabel(m)}
+                          </button>
+                        ))}
+
                         {/* Clear Button if graded */}
-                        {currentLevelCode && (
+                        {(currentLevelCode || currentMark) && (
                           <button
                             type="button"
                             onClick={() => onSaveGrade(currentStudent.id, activity.id, null)}

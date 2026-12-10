@@ -21,6 +21,7 @@ import { resolveActivityCodes } from '../../services/calculations/activity-codes
 import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { buildGridCsv } from '../../services/export/grid-export';
+import { gradeMark } from '../../services/grades/grade-marks';
 import { saveTextFile } from '../../services/native/platform';
 import { ActivityActionsModal } from '../modals/ActivityActionsModal';
 import { ObservationsView } from '../observations/ObservationsView';
@@ -1157,7 +1158,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           value={resolveGradeValue(student.id, activity.id)}
                           feedback={gradeMap.get(`${student.id}_${activity.id}`)?.feedback}
                           calcScore={calc ? calc.score : undefined}
-                          calcTitle={calc ? (calc.breakdown || (calc.error ? `Error: ${calc.error}` : `Fórmula: ${activity.config?.calculatedConfig?.formula || '-'}`)) : undefined}
+                          calcTitle={calc ? [
+                            calc.breakdown || (calc.error ? `Error: ${calc.error}` : `Fórmula: ${activity.config?.calculatedConfig?.formula || '-'}`),
+                            calc.missing?.length ? `Falta la nota de ${calc.missing.join(', ')}: ${calc.score !== null ? 'el resultat no la té en compte' : 'no es pot calcular'}.` : '',
+                          ].filter(Boolean).join('\n') : undefined}
+                          calcMissing={calc?.missing?.join(', ')}
                           crosshair={isColHovered && isRowHovered ? 'cross' : isColHovered || isRowHovered ? 'beam' : 'none'}
                           isSaving={savingKeys.has(`${student.id}_${activity.id}`)}
                           isEditing={editingCell?.studentIndex === sIdx && editingCell?.activityId === activity.id}
@@ -1290,6 +1295,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 : null
             }
             currentFeedback={activeRubricModal.currentGrade?.feedback}
+            currentMark={gradeMark(activeRubricModal.currentGrade?.value)}
             onSave={(newVal, feedback) => {
               handleSaveGrade(
                 activeRubricModal.student.id,
