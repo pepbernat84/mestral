@@ -211,7 +211,8 @@ amb docents reals.
       recuperacions (`MAX(examen, recuperació)`).
 - [x] NP (= 0) i «Exempt» a les cel·les, i avís quan a una fórmula li falta una nota. Fet a la v1.32.0
       (es guarden amb tipus de nota que ja existien: les versions anteriors continuen llegint el fitxer).
-- [ ] Categories amb percentatge (exàmens 70 %, treball 15 %…) i desglossament de la nota final.
+- [x] Categories amb percentatge (exàmens 70 %, treball 15 %…) i desglossament de la nota final. Fet a
+      la v1.33.0 (Ajustos de la Classe → Nota final per categories).
 - [ ] Lligar activitats a criteris d'avaluació i competències específiques, amb nota per criteri.
 - [x] Exportar la graella a CSV/Excel (notes com a nombres, no «8,5 AN»). Fet a la v1.31.0: botó «Exportar»
       de la graella; respecta el trimestre i les àrees triats, amb nota per àrea, final i nivell.

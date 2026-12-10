@@ -22,6 +22,8 @@ import { normalizeGradeScore } from '../../services/calculations/grade-normaliza
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { buildGridCsv } from '../../services/export/grid-export';
 import { gradeMark } from '../../services/grades/grade-marks';
+import { activeCategories, categoryOf, describeBreakdown } from '../../services/calculations/grade-categories';
+import { isInArea } from '../../services/calculations/activity-areas';
 import { saveTextFile } from '../../services/native/platform';
 import { ActivityActionsModal } from '../modals/ActivityActionsModal';
 import { ObservationsView } from '../observations/ObservationsView';
@@ -639,6 +641,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         areas: areasShown.length > 1 ? areasShown.map(code => ({ code, label: getSubjectInfo(code as SubjectType).label })) : [],
         withLevels: showsQualitativeLevels(group),
         finalScore: id => calculateStudentFinalScore(id),
+        categories: classCategories,
+        categoryBreakdown: selectedSubjects.length <= 1 ? finalBreakdown : undefined,
       });
       const termPart = { ALL: 'curs', T1: '1r_trimestre', T2: '2n_trimestre', T3: '3r_trimestre' }[selectedTerm];
       const areaPart = selectedSubjects.length === 0 ? '' : `_${selectedSubjects.map(a => getSubjectInfo(a as SubjectType).shortLabel).join('-')}`;
@@ -654,6 +658,22 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       toastError('No s\'ha pogut exportar la graella', err?.message);
     }
   };
+
+  /**
+   * Desglossament per categories de la nota final que es veu (grade-categories.ts).
+   * Amb diverses àrees triades no n'hi ha (la nota és la mitjana de les àrees).
+   */
+  const finalBreakdown = (studentId: string) => {
+    if (!scorer.usesCategories() || selectedSubjects.length > 1) return null;
+    return selectedSubjects.length === 0
+      ? scorer.categoryBreakdown(studentId, filteredActivities)
+      : scorer.categoryBreakdown(studentId, filteredActivities.filter(a => isInArea(a, selectedSubjects[0])), selectedSubjects[0]);
+  };
+  const classCategories = useMemo(() => activeCategories(group), [group]);
+  /** Activitats que es veuen i, amb categories, no en tenen: no compten a la nota final. */
+  const uncategorizedShown = classCategories.length === 0
+    ? 0
+    : filteredActivities.filter(a => (a.weight ?? 1) > 0 && !categoryOf(a, classCategories)).length;
 
   const computeColumnAverage = (activity: Activity) => {
     const avg = scorer.columnAverage(activity, students.map(s => s.id));
@@ -827,6 +847,21 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         </div>
       </div>
 
+      {/* Amb categories, una activitat sense categoria no compta: es diu */}
+      {uncategorizedShown > 0 && viewMode === 'GRID' && (
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-[12px] text-amber-900" data-testid="uncategorized-warning">
+          <span>
+            {uncategorizedShown === 1 ? '1 activitat' : `${uncategorizedShown} activitats`} d'aquesta vista no {uncategorizedShown === 1 ? 'té' : 'tenen'} categoria
+            i no {uncategorizedShown === 1 ? 'compta' : 'compten'} a la nota final.
+          </span>
+          {onManageSubjects && (
+            <button type="button" onClick={onManageSubjects} className="font-bold underline cursor-pointer">
+              Assignar-les a «Ajustos de la Classe»
+            </button>
+          )}
+        </div>
+      )}
+
       {/* View Mode Switching */}
       {viewMode === 'SEATING' ? (
         <SeatingChart
@@ -862,6 +897,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           onSaveGrade={handleSaveGrade}
           savingKeys={savingKeys}
           calculateStudentFinalScore={calculateStudentFinalScore}
+          finalBreakdown={finalBreakdown}
           evaluateStudentCalculation={evaluateStudentCalculation}
           activityCodeMap={activityCodeMap}
           getSubjectInfo={getSubjectInfo}
@@ -1088,6 +1124,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 if (!student) return null;
                 const isRowHovered = hoveredRowId === student.id || activeRowStudentId === student.id;
                 const finalGrade = calculateStudentFinalScore(student.id);
+                const breakdown = finalBreakdown(student.id);
 
                 return (
                   <tr
@@ -1203,7 +1240,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       isRowHovered ? avgColor.solidCellHover : avgColor.solidCell
                     }`}>
                       {finalGrade ? (
-                        <div className="flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-sky-200/70">
+                        <div
+                          className="relative flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-sky-200/70"
+                          title={breakdown ? describeBreakdown(breakdown, n => formatNota(n, 2)) : undefined}
+                          data-testid={breakdown ? 'final-breakdown' : undefined}
+                        >
                           <span className="font-black text-sm text-navy-900 tabular-nums">
                             {formatNota(finalGrade.score, 2)}
                           </span>

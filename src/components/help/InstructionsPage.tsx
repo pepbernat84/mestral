@@ -792,6 +792,19 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         ],
         renderContent: () => (
           <div className="space-y-4 text-xs text-slate-700">
+            <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1.5">
+              <span className="font-bold text-sky-950 text-xs block">Nota final per categories (exàmens 60 %, treballs 30 %…)</span>
+              <p className="leading-relaxed">
+                Si la vostra programació reparteix la nota per categories, no cal cap fórmula: a{' '}
+                <strong>Ajustos de la Classe → Nota final per categories</strong> definiu les categories i el seu
+                percentatge (han de fer 100 %) i trieu a quina va cada activitat (també es tria en crear-la). Dins de
+                cada categoria, cada activitat compta segons el seu pes. Si una categoria encara no té notes, el seu
+                percentatge es reparteix entre les altres. Passant el ratolí per la nota final de la graella en veureu
+                el desglossament, i a la fitxa de l'alumne surt sempre. Una activitat sense categoria no compta: la
+                graella ho avisa.
+              </p>
+            </div>
+
             <p className="leading-relaxed">
               Quan necessiteu anar més enllà d'una mitjana ponderada estàndard, el{' '}
               <strong>Generador de Fórmules</strong> de Mestral us permet definir operacions matemàtiques a mida:

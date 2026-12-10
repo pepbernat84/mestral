@@ -22,6 +22,7 @@ import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
 import { gradeMark } from '../grades/grade-marks';
+import { activeCategories, CategoryBreakdown, combineByCategory, GradeCategory } from './grade-categories';
 
 export interface CalculationResult {
   score: number | null;
@@ -65,6 +66,8 @@ export class GroupScorer {
   private readonly activityById: Map<string, Activity>;
   private readonly codeById: Map<string, string>;
   private readonly levels: QualitativeLevelOption[];
+  /** Categories amb percentatge de la classe (buida: mitjana ponderada de sempre). */
+  private readonly categories: GradeCategory[];
   /** false en grups numèrics: la nota final no duu nivell (levelCode buit). */
   private readonly withLevels: boolean;
   private readonly resolveGradeValue: GroupScoringOptions['resolveGradeValue'];
@@ -92,6 +95,7 @@ export class GroupScorer {
       const code = this.codeById.get(act.id);
       if (code) this.activityByCode.set(code.toUpperCase(), act);
     }
+    this.categories = activeCategories(options.group);
     this.levels = getGroupQualitativeLevels(options.group);
     this.withLevels = showsQualitativeLevels(options.group);
     this.resolveGradeValue = options.resolveGradeValue;
@@ -165,6 +169,10 @@ export class GroupScorer {
    * aquella àrea (vegeu activity-areas.ts); sense, amb el pes general.
    */
   finalScore(studentId: string, activities: Activity[] = this.activities, area?: string): FinalScore | null {
+    if (this.categories.length > 0) {
+      const breakdown = this.categoryBreakdown(studentId, activities, area);
+      return breakdown && breakdown.score !== null ? this.toFinalScore(breakdown.score) : null;
+    }
     let totalWeight = 0;
     let weightedSum = 0;
     let gradedCount = 0;
@@ -182,6 +190,25 @@ export class GroupScorer {
     if (gradedCount === 0 || totalWeight === 0) return null;
 
     return this.toFinalScore(weightedSum / totalWeight);
+  }
+
+  /** La classe calcula la nota final per categories amb percentatge. */
+  usesCategories(): boolean {
+    return this.categories.length > 0;
+  }
+
+  /**
+   * Desglossament per categories de la nota final (o d'una àrea) d'un alumne.
+   * null si la classe no fa servir categories.
+   */
+  categoryBreakdown(studentId: string, activities: Activity[] = this.activities, area?: string): CategoryBreakdown | null {
+    if (this.categories.length === 0) return null;
+    return combineByCategory(
+      this.categories,
+      activities
+        .filter(act => !act.isDeleted)
+        .map(act => ({ activity: act, score: this.normalizedScore(studentId, act), weight: area ? areaWeight(act, area) : baseWeight(act) }))
+    );
   }
 
   /** Nota d'una àrea: les activitats d'aquella àrea, amb el pes que hi tenen. */

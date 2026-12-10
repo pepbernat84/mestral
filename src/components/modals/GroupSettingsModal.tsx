@@ -10,6 +10,8 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { ColumnColorPicker } from '../common/ColumnColorPicker';
 import { ClassSafetyModal } from '../sync/ClassSafetyModal';
+import { GradeCategoriesEditor } from './GradeCategoriesEditor';
+import { activeCategories, GradeCategory, percentTotal } from '../../services/calculations/grade-categories';
 import { Shield } from '../icons/Icons';
 interface GroupSettingsModalProps {
   isOpen: boolean;
@@ -43,6 +45,11 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const [averageColor, setAverageColor] = useState<string | undefined>(undefined);
   const [showGlobalAvg, setShowGlobalAvg] = useState(true);
   const [safetyOpen, setSafetyOpen] = useState(false);
+  // Nota final per categories (grade-categories.ts)
+  const [categories, setCategories] = useState<GradeCategory[]>([]);
+  const [classActivities, setClassActivities] = useState<Activity[]>([]);
+  const [assignment, setAssignment] = useState<Record<string, string>>({});
+  const initialAssignment = useRef<Record<string, string>>({});
 
   useEffect(() => {
     if (isOpen && group) {
@@ -71,6 +78,17 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       if (focusSection === 'subjects') {
         setTimeout(() => subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
       }
+
+      setCategories(activeCategories(group));
+      void nativeDb.queryByIndex<Activity>('activities', 'groupId', group.id).then(list => {
+        const shown = list
+          .filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE')
+          .sort((a, b) => (a.term || '').localeCompare(b.term || '') || (a.date || '').localeCompare(b.date || '') || a.title.localeCompare(b.title));
+        const map = Object.fromEntries(shown.map(a => [a.id, a.category ?? '']));
+        initialAssignment.current = map;
+        setClassActivities(shown);
+        setAssignment(map);
+      });
 
       // Load qualitative levels
       const levels = group.customQualitativeLevels || DEFAULT_QUALITATIVE_LEVELS;
@@ -112,6 +130,19 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const handleSave = async () => {
     if (!name.trim()) return;
 
+    const cleanCategories = categories.map(c => ({ ...c, name: c.name.trim() })).filter(c => c.percent > 0);
+    if (cleanCategories.length > 0) {
+      if (cleanCategories.some(c => !c.name)) {
+        await showNotice({ title: 'Falta el nom d\'una categoria', message: 'Posa un nom a cada categoria de la nota final (o treu la que sobra).', tone: 'warning' });
+        return;
+      }
+      const total = percentTotal(cleanCategories);
+      if (total !== 100) {
+        await showNotice({ title: 'Els percentatges han de fer 100 %', message: `Ara fan ${total.toLocaleString('ca-ES')} %. Ajusta'ls abans de desar.`, tone: 'warning' });
+        return;
+      }
+    }
+
     try {
       // Find which subjects were modified or added compared to default
       const defaults = defaultSubjectsForStage(stage);
@@ -143,10 +174,20 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         studentSortBy: sortBy === 'NAME' ? 'NAME' : undefined,
         averageColumnColor: averageColor,
         showGlobalAverageInReport: showGlobalAvg,
+        gradeCategories: cleanCategories.length > 0 ? cleanCategories : undefined,
         updatedAt: new Date().toISOString()
       };
 
       await nativeDb.put('groups', updated);
+      // La categoria de cada activitat que ha canviat
+      const now = new Date().toISOString();
+      const changed = classActivities
+        .filter(a => (assignment[a.id] ?? '') !== (initialAssignment.current[a.id] ?? ''))
+        .map(a => {
+          const { category, ...rest } = a;
+          return assignment[a.id] ? { ...rest, category: assignment[a.id], updatedAt: now } : { ...rest, updatedAt: now };
+        });
+      if (changed.length > 0) await nativeDb.bulkPut('activities', changed as Activity[]);
       success('Configuració desada', 'Les dades del grup s\'han actualitzat correctament.');
       onClose();
     } catch (err: any) {
@@ -355,6 +396,18 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
               noneLabel="Per defecte"
             />
             <p className="text-[11px] text-slate-500">El color de cada activitat es tria al seu formulari (crear o editar l'activitat).</p>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Nota final per categories</h3>
+            <GradeCategoriesEditor
+              categories={categories}
+              onChange={setCategories}
+              activities={classActivities}
+              assignment={assignment}
+              onAssign={(activityId, categoryId) => setAssignment(prev => ({ ...prev, [activityId]: categoryId }))}
+              newId={() => uuidv4()}
+            />
           </div>
 
           <div className="space-y-4">

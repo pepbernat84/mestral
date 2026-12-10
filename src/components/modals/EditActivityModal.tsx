@@ -18,6 +18,7 @@ import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scal
 import { YesNoConfigPanel } from './YesNoConfigPanel';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
+import { ActivityCategorySelect } from './ActivityCategorySelect';
 import { AreaWeightsEditor } from './AreaWeightsEditor';
 import { activityAreas, withAreas } from '../../services/calculations/activity-areas';
 
@@ -48,6 +49,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   const [subject, setSubject] = useState<SubjectType>(activity.subject || 'MATES');
   const [date, setDate] = useState(activity.date);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(activity.term || 'T1');
+  const [category, setCategory] = useState<string>(activity.category ?? '');
   const [weight, setWeight] = useState<number>(activity.weight ?? 1); // `??`: un pes 0 (columna calculada) no ha de tornar a 1 en editar
   const [extraAreas, setExtraAreas] = useState<string[]>(() => activityAreas(activity).slice(1));
   const [areaWeights, setAreaWeights] = useState<Record<string, number>>(() => ({ ...(activity.subjectWeights ?? {}) }));
@@ -81,6 +83,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       setAreaWeights({ ...(activity.subjectWeights ?? {}) });
       setDate(activity.date);
       setTerm(activity.term || 'T1');
+      setCategory(activity.category ?? '');
       setWeight(activity.weight ?? 1);
       setEvaluationType(activity.evaluationType || 'NUMERIC');
       setIsYesNo(activity.evaluationType === 'QUALITATIVE' && isYesNoScale(activity.config?.qualitativeConfig?.allowedLevels));
@@ -146,6 +149,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
         date,
         term,
         weight: !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : 1,
+        category: category || undefined,
         evaluationType,
         config: {
           ...activity.config,
@@ -288,6 +292,13 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             weights={areaWeights}
             baseWeight={weight}
             onChange={(areas, weights) => { setExtraAreas(areas); setAreaWeights(weights); }}
+          />
+
+          <ActivityCategorySelect
+            group={group}
+            value={category}
+            onChange={setCategory}
+            countsForFinal={!(evaluationType === 'CALCULATED' && Number(weight) === 0)}
           />
 
           {/* Term, Weight, and Date */}

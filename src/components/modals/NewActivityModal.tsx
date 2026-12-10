@@ -9,6 +9,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { X, Plus, Hash, Tag, Award, Calculator, Trash2, CheckSquare } from '../icons/Icons';
 import { EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, Activity, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { createActivity } from '../../db/operations';
+import { ActivityCategorySelect } from './ActivityCategorySelect';
 import { AreaWeightsEditor } from './AreaWeightsEditor';
 import { withAreas } from '../../services/calculations/activity-areas';
 import { RubricBuilder } from '../rubrics/RubricBuilder';
@@ -47,6 +48,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   const [subject, setSubject] = useState<SubjectType>(defaultSubject);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(defaultTerm ?? termForDate(new Date()));
+  const [category, setCategory] = useState<string>('');
   const [weight, setWeight] = useState<number>(1);
   const [extraAreas, setExtraAreas] = useState<string[]>([]);
   const [areaWeights, setAreaWeights] = useState<Record<string, number>>({});
@@ -139,6 +141,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
         date,
         term,
         weight: baseWeight,
+        category: category || undefined,
         evaluationType,
         config: {
           numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
@@ -251,6 +254,13 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
             weights={areaWeights}
             baseWeight={weight}
             onChange={(areas, weights) => { setExtraAreas(areas); setAreaWeights(weights); }}
+          />
+
+          <ActivityCategorySelect
+            group={group}
+            value={category}
+            onChange={setCategory}
+            countsForFinal={!(evaluationType === 'CALCULATED' && Number(weight) === 0)}
           />
 
           <div className="grid grid-cols-3 gap-3">

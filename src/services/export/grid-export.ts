@@ -25,6 +25,7 @@ import type { FinalScore, GroupScorer } from '../calculations/group-scoring';
 import { normalizeGradeScore } from '../calculations/grade-normalization';
 import { gestibName } from '../gestib/gestib-transfer';
 import { gradeMark, markLabel } from '../grades/grade-marks';
+import type { CategoryBreakdown, GradeCategory } from '../calculations/grade-categories';
 
 export const CSV_SEPARATOR = ';';
 
@@ -42,6 +43,9 @@ export interface GridExportInput {
   withLevels: boolean;
   /** Nota final com a la graella: global, d'una àrea o de diverses. */
   finalScore: (studentId: string) => FinalScore | null;
+  /** Categories de la nota final (exàmens 60 %…): una columna per a cadascuna. */
+  categories?: GradeCategory[];
+  categoryBreakdown?: (studentId: string) => CategoryBreakdown | null;
 }
 
 /** Nombre amb coma decimal i com a màxim dos decimals (8,5 · 7,25 · 6). */
@@ -93,17 +97,20 @@ function cellOf(input: GridExportInput, student: Student, activity: Activity): {
 
 export function buildGridCsv(input: GridExportInput): string {
   const { students, activities, areas, withLevels } = input;
+  const cats = input.categoryBreakdown && input.categories ? input.categories : [];
   const header = [
     'Núm.',
     'Alumne',
     'Codi GestIB',
     ...activities.map(a => csvText(activityHeader(a, input.codeOf(a)))),
     ...areas.flatMap(a => (withLevels ? [csvText(a.label), csvText(`${a.label} · nivell`)] : [csvText(a.label)])),
+    ...cats.map(c => csvText(`${c.name} (${String(c.percent).replace('.', ',')} %)`)),
     'Nota final',
     ...(withLevels ? ['Nivell'] : []),
   ];
 
   const columnNumbers: (number | null)[][] = activities.map(() => []);
+  const categoryNumbers: (number | null)[][] = cats.map(() => []);
   const areaNumbers: (number | null)[][] = areas.map(() => []);
   const finals: (number | null)[] = [];
 
@@ -118,6 +125,12 @@ export function buildGridCsv(input: GridExportInput): string {
       areaNumbers[i].push(score?.score ?? null);
       return withLevels ? [csvNumber(score?.score), csvText(score?.levelCode)] : [csvNumber(score?.score)];
     });
+    const breakdown = cats.length > 0 ? input.categoryBreakdown!(student.id) : null;
+    const categoryCells = cats.map((c, i) => {
+      const score = breakdown?.parts.find(p => p.category.id === c.id)?.score ?? null;
+      categoryNumbers[i].push(score);
+      return csvNumber(score);
+    });
     const final = input.finalScore(student.id);
     finals.push(final?.score ?? null);
     return [
@@ -126,6 +139,7 @@ export function buildGridCsv(input: GridExportInput): string {
       csvText(student.gestibId),
       ...cells,
       ...areaCells,
+      ...categoryCells,
       csvNumber(final?.score),
       ...(withLevels ? [csvText(final?.levelCode)] : []),
     ];
@@ -141,6 +155,7 @@ export function buildGridCsv(input: GridExportInput): string {
     '',
     ...columnNumbers.map(v => csvNumber(average(v))),
     ...areaNumbers.flatMap(v => (withLevels ? [csvNumber(average(v)), ''] : [csvNumber(average(v))])),
+    ...categoryNumbers.map(v => csvNumber(average(v))),
     csvNumber(average(finals)),
     ...(withLevels ? [''] : []),
   ];

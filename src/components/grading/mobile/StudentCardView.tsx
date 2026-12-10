@@ -22,6 +22,7 @@ import { FileText, Award, Calculator, Check, TrendingUp } from '../../icons/Icon
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 import { useStudentNaming } from '../../common/StudentNaming';
+import type { CategoryBreakdown } from '../../../services/calculations/grade-categories';
 import { GradeMark, gradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 interface StudentCardViewProps {
   students: Student[];
@@ -31,6 +32,8 @@ interface StudentCardViewProps {
   onSaveGrade: (studentId: string, activityId: string, value: GradeValue | null) => Promise<void>;
   savingKeys: Set<string>;
   calculateStudentFinalScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string; color: string } | null;
+  /** Desglossament per categories de la nota final (null: la classe no en fa servir). */
+  finalBreakdown?: (studentId: string) => CategoryBreakdown | null;
   evaluateStudentCalculation: (studentId: string, activity: Activity) => { score: number | null; breakdown?: string; error?: string };
   activityCodeMap: Map<string, string>;
   getSubjectInfo: (subCode?: SubjectType) => SubjectOption;
@@ -47,6 +50,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   onSaveGrade,
   savingKeys,
   calculateStudentFinalScore,
+  finalBreakdown,
   evaluateStudentCalculation,
   activityCodeMap,
   getSubjectInfo,
@@ -67,6 +71,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
 
   const currentStudent = students[currentIndex];
   const finalScore = calculateStudentFinalScore(currentStudent.id);
+  const breakdown = finalBreakdown?.(currentStudent.id) ?? null;
 
   const handlePrev = () => {
     if (currentIndex > 0) setCurrentIndex(currentIndex - 1);
@@ -172,6 +177,23 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Nota final per categories: d'on surt (grade-categories.ts) */}
+        {breakdown && (
+          <div className="flex flex-wrap gap-1.5 pt-1" data-testid="card-breakdown">
+            {breakdown.parts.map(p => (
+              <span key={p.category.id} className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
+                <strong className="font-bold">{p.category.name}</strong> {p.category.percent.toLocaleString('ca-ES')} % ·{' '}
+                <span className="font-mono font-bold">{p.score === null ? '—' : formatNota(p.score, 2)}</span>
+              </span>
+            ))}
+            {breakdown.uncategorized > 0 && (
+              <span className="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 text-[11px] text-amber-800">
+                {breakdown.uncategorized === 1 ? '1 activitat sense categoria no compta' : `${breakdown.uncategorized} activitats sense categoria no compten`}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Evolució de qualificacions (mini gràfic de barres, escala 0-10 normalitzada) */}
         {(() => {

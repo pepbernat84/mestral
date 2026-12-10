@@ -415,6 +415,12 @@ export interface Group extends BaseEntity {
    * primària (no és una nota oficial i confon les famílies), sí a la resta.
    */
   showGlobalAverageInReport?: boolean;
+  /**
+   * Nota final per categories amb percentatge (exàmens 60 %, treballs 30 %…).
+   * Buida o absent: la nota final és la mitjana ponderada de sempre.
+   * Vegeu services/calculations/grade-categories.ts.
+   */
+  gradeCategories?: { id: string; name: string; percent: number }[];
 }
 
 export function showsGlobalAverageInReport(group: Pick<Group, 'showGlobalAverageInReport' | 'stage'>): boolean {
@@ -497,6 +503,8 @@ export interface Activity extends BaseEntity {
   shortTitle?: string;
   /** Color de la columna a la graella (clau de column-colors.ts). */
   color?: string;
+  /** Categoria de la nota final (id d'una de Group.gradeCategories). */
+  category?: string;
 }
 
 /**
