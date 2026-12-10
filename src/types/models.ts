@@ -416,11 +416,11 @@ export interface Group extends BaseEntity {
    */
   showGlobalAverageInReport?: boolean;
   /**
-   * Nota final per categories amb percentatge (exàmens 60 %, treballs 30 %…).
-   * Buida o absent: la nota final és la mitjana ponderada de sempre.
+   * Categories amb percentatge de cada àrea (exàmens 60 %, treballs 30 %…).
+   * Una àrea sense categories (o la classe sense cap) calcula la mitjana ponderada de sempre.
    * Vegeu services/calculations/grade-categories.ts.
    */
-  gradeCategories?: { id: string; name: string; percent: number }[];
+  gradeCategories?: { id: string; name: string; percent: number; area: string }[];
 }
 
 export function showsGlobalAverageInReport(group: Pick<Group, 'showGlobalAverageInReport' | 'stage'>): boolean {
@@ -503,8 +503,8 @@ export interface Activity extends BaseEntity {
   shortTitle?: string;
   /** Color de la columna a la graella (clau de column-colors.ts). */
   color?: string;
-  /** Categoria de la nota final (id d'una de Group.gradeCategories). */
-  category?: string;
+  /** Categoria de l'activitat a cada àrea (àrea → id d'una de Group.gradeCategories). */
+  categoryByArea?: Record<string, string>;
 }
 
 /**

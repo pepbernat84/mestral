@@ -11,7 +11,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { ColumnColorPicker } from '../common/ColumnColorPicker';
 import { ClassSafetyModal } from '../sync/ClassSafetyModal';
 import { GradeCategoriesEditor } from './GradeCategoriesEditor';
-import { activeCategories, GradeCategory, percentTotal } from '../../services/calculations/grade-categories';
+import { activeCategories, areasWithCategories, GradeCategory, percentTotal } from '../../services/calculations/grade-categories';
+import { activityAreas } from '../../services/calculations/activity-areas';
 import { Shield } from '../icons/Icons';
 interface GroupSettingsModalProps {
   isOpen: boolean;
@@ -48,8 +49,8 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   // Nota final per categories (grade-categories.ts)
   const [categories, setCategories] = useState<GradeCategory[]>([]);
   const [classActivities, setClassActivities] = useState<Activity[]>([]);
-  const [assignment, setAssignment] = useState<Record<string, string>>({});
-  const initialAssignment = useRef<Record<string, string>>({});
+  const [assignment, setAssignment] = useState<Record<string, Record<string, string>>>({});
+  const initialAssignment = useRef<Record<string, Record<string, string>>>({});
 
   useEffect(() => {
     if (isOpen && group) {
@@ -84,7 +85,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         const shown = list
           .filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE')
           .sort((a, b) => (a.term || '').localeCompare(b.term || '') || (a.date || '').localeCompare(b.date || '') || a.title.localeCompare(b.title));
-        const map = Object.fromEntries(shown.map(a => [a.id, a.category ?? '']));
+        const map = Object.fromEntries(shown.map(a => [a.id, { ...(a.categoryByArea ?? {}) }]));
         initialAssignment.current = map;
         setClassActivities(shown);
         setAssignment(map);
@@ -131,14 +132,16 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
     if (!name.trim()) return;
 
     const cleanCategories = categories.map(c => ({ ...c, name: c.name.trim() })).filter(c => c.percent > 0);
-    if (cleanCategories.length > 0) {
-      if (cleanCategories.some(c => !c.name)) {
-        await showNotice({ title: 'Falta el nom d\'una categoria', message: 'Posa un nom a cada categoria de la nota final (o treu la que sobra).', tone: 'warning' });
-        return;
-      }
-      const total = percentTotal(cleanCategories);
+    const labelOf = (code: string) => subjects.find(x => x.code === code)?.label ?? code;
+    if (cleanCategories.some(c => !c.name)) {
+      const area = cleanCategories.find(c => !c.name)!.area;
+      await showNotice({ title: 'Falta el nom d\'una categoria', message: `A ${labelOf(area)}, posa un nom a cada categoria (o treu la que sobra).`, tone: 'warning' });
+      return;
+    }
+    for (const area of areasWithCategories(cleanCategories)) {
+      const total = percentTotal(cleanCategories.filter(c => c.area === area));
       if (total !== 100) {
-        await showNotice({ title: 'Els percentatges han de fer 100 %', message: `Ara fan ${total.toLocaleString('ca-ES')} %. Ajusta'ls abans de desar.`, tone: 'warning' });
+        await showNotice({ title: 'Els percentatges han de fer 100 %', message: `A ${labelOf(area)} fan ${total.toLocaleString('ca-ES')} %. Ajusta'ls abans de desar.`, tone: 'warning' });
         return;
       }
     }
@@ -181,11 +184,18 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       await nativeDb.put('groups', updated);
       // La categoria de cada activitat que ha canviat
       const now = new Date().toISOString();
+      // (només es guarden les assignacions a categories que existeixen)
+      const kept = new Set(cleanCategories.map(c => c.id));
+      const cleanMap = (m: Record<string, string> | undefined) =>
+        Object.fromEntries(Object.entries(m ?? {}).filter(([, id]) => kept.has(id)));
+      const same = (x: Record<string, string>, y: Record<string, string>) =>
+        JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort());
       const changed = classActivities
-        .filter(a => (assignment[a.id] ?? '') !== (initialAssignment.current[a.id] ?? ''))
+        .filter(a => !same(cleanMap(assignment[a.id]), cleanMap(a.categoryByArea)))
         .map(a => {
-          const { category, ...rest } = a;
-          return assignment[a.id] ? { ...rest, category: assignment[a.id], updatedAt: now } : { ...rest, updatedAt: now };
+          const { categoryByArea, ...rest } = a;
+          const next = cleanMap(assignment[a.id]);
+          return Object.keys(next).length > 0 ? { ...rest, categoryByArea: next, updatedAt: now } : { ...rest, updatedAt: now };
         });
       if (changed.length > 0) await nativeDb.bulkPut('activities', changed as Activity[]);
       success('Configuració desada', 'Les dades del grup s\'han actualitzat correctament.');
@@ -399,13 +409,17 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Nota final per categories</h3>
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Nota per categories</h3>
             <GradeCategoriesEditor
+              areas={subjects
+                .filter(x => categories.some(c => c.area === x.code) || classActivities.some(a => activityAreas(a).includes(x.code)))
+                .map(x => ({ code: x.code, label: x.label }))}
               categories={categories}
               onChange={setCategories}
               activities={classActivities}
               assignment={assignment}
-              onAssign={(activityId, categoryId) => setAssignment(prev => ({ ...prev, [activityId]: categoryId }))}
+              onAssign={(activityId, area, categoryId) =>
+                setAssignment(prev => ({ ...prev, [activityId]: { ...(prev[activityId] ?? {}), [area]: categoryId } }))}
               newId={() => uuidv4()}
             />
           </div>

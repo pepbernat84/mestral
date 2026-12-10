@@ -146,27 +146,28 @@ try {
     expect(stored === 'EXEMPT,NP' && warned === 1 && noWarn === 0, `desat: ${stored}, avís fila 6: ${warned}, avís fila 7: ${noWarn}`);
   });
 
-  await step('nota final per categories (exàmens 60 %, treballs 30 %, actitud 10 %)', async () => {
+  await step('nota per categories a Matemàtiques (exàmens 60 %, treballs 30 %, actitud 10 %)', async () => {
     const openSettings = async () => {
       await page.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
       await page.getByRole('button', { name: 'Desar Canvis' }).waitFor();
     };
     await openSettings();
+    await page.getByRole('tab', { name: /Matemàtiques/ }).click();
     await page.getByRole('button', { name: /Exàmens 60 % · Treballs 30 % · Actitud 10 %/ }).click();
     await page.getByLabel('Categoria de Control Fraccions').selectOption({ label: 'Exàmens' });
-    await page.getByLabel('Categoria de Expressió Escrita').selectOption({ label: 'Treballs' });
-    // «Problemes» es queda sense categoria: no compta i la graella ho ha de dir
+    await page.getByLabel('Categoria de Problemes').selectOption({ label: 'Treballs' });
     await page.getByRole('button', { name: 'Desar Canvis' }).click();
     await page.getByRole('button', { name: 'Desar Canvis' }).waitFor({ state: 'hidden' });
+    // Alcover: Matemàtiques = (8,5·60 + 9·30) / 90 = 8,67 (actitud encara sense notes) · Català (sense categories) = 9,5
+    // Mitjana global = mitjana de les àrees = 9,08 (abans, la mitjana de les activitats: 9)
     const final = page.locator('tbody tr').nth(0).locator('[data-testid="final-breakdown"]');
-    await until(async () => (await final.count()) > 0 && (await final.innerText()).includes('8,83'));
+    await until(async () => (await final.count()) > 0 && (await final.innerText()).includes('9,08'));
     const title = await final.getAttribute('title');
-    const warning = await page.getByTestId('uncategorized-warning').innerText();
-    // Alcover: exàmens 8,5 · treballs 9,5 (AE) · actitud sense notes → (8,5·60 + 9,5·30) / 90 = 8,83
-    expect(/Exàmens \(60 %\): 8,5/.test(title) && /Actitud/.test(title) && /1 activitat/.test(warning), `títol: ${title} · avís: ${warning}`);
+    expect(/Mitjana de les notes de cada àrea/.test(title) && /Matemàtiques: 8,67/.test(title) && /9,5/.test(title), `títol: ${title}`);
     // Es tornen a treure, perquè els passos següents comptin com sempre
     await openSettings();
-    await page.getByRole('button', { name: /No fer servir categories/ }).click();
+    await page.getByRole('tab', { name: /Matemàtiques/ }).click();
+    await page.getByRole('button', { name: /No fer servir categories a Matemàtiques/ }).click();
     await page.getByRole('button', { name: 'Desar Canvis' }).click();
     await page.getByRole('button', { name: 'Desar Canvis' }).waitFor({ state: 'hidden' });
     await until(async () => (await page.locator('[data-testid="final-breakdown"]').count()) === 0);

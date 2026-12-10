@@ -48,7 +48,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   const [subject, setSubject] = useState<SubjectType>(defaultSubject);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(defaultTerm ?? termForDate(new Date()));
-  const [category, setCategory] = useState<string>('');
+  const [categoryByArea, setCategoryByArea] = useState<Record<string, string>>({});
   const [weight, setWeight] = useState<number>(1);
   const [extraAreas, setExtraAreas] = useState<string[]>([]);
   const [areaWeights, setAreaWeights] = useState<Record<string, number>>({});
@@ -141,7 +141,12 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
         date,
         term,
         weight: baseWeight,
-        category: category || undefined,
+        categoryByArea: (() => {
+          // Només les àrees de l'activitat, i sense «sense categoria»
+          const areas = new Set([subject, ...extraAreas]);
+          const kept = Object.fromEntries(Object.entries(categoryByArea).filter(([area, id]) => areas.has(area as any) && !!id));
+          return Object.keys(kept).length > 0 ? kept : undefined;
+        })(),
         evaluationType,
         config: {
           numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
@@ -258,8 +263,9 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
           <ActivityCategorySelect
             group={group}
-            value={category}
-            onChange={setCategory}
+            areas={[subject, ...extraAreas]}
+            value={categoryByArea}
+            onChange={(area, id) => setCategoryByArea(prev => ({ ...prev, [area]: id }))}
             countsForFinal={!(evaluationType === 'CALCULATED' && Number(weight) === 0)}
           />
 

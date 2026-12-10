@@ -49,7 +49,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   const [subject, setSubject] = useState<SubjectType>(activity.subject || 'MATES');
   const [date, setDate] = useState(activity.date);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(activity.term || 'T1');
-  const [category, setCategory] = useState<string>(activity.category ?? '');
+  const [categoryByArea, setCategoryByArea] = useState<Record<string, string>>(() => ({ ...(activity.categoryByArea ?? {}) }));
   const [weight, setWeight] = useState<number>(activity.weight ?? 1); // `??`: un pes 0 (columna calculada) no ha de tornar a 1 en editar
   const [extraAreas, setExtraAreas] = useState<string[]>(() => activityAreas(activity).slice(1));
   const [areaWeights, setAreaWeights] = useState<Record<string, number>>(() => ({ ...(activity.subjectWeights ?? {}) }));
@@ -83,7 +83,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       setAreaWeights({ ...(activity.subjectWeights ?? {}) });
       setDate(activity.date);
       setTerm(activity.term || 'T1');
-      setCategory(activity.category ?? '');
+      setCategoryByArea({ ...(activity.categoryByArea ?? {}) });
       setWeight(activity.weight ?? 1);
       setEvaluationType(activity.evaluationType || 'NUMERIC');
       setIsYesNo(activity.evaluationType === 'QUALITATIVE' && isYesNoScale(activity.config?.qualitativeConfig?.allowedLevels));
@@ -149,7 +149,12 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
         date,
         term,
         weight: !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : 1,
-        category: category || undefined,
+        categoryByArea: (() => {
+          // Només les àrees de l'activitat, i sense «sense categoria»
+          const areas = new Set([subject, ...extraAreas]);
+          const kept = Object.fromEntries(Object.entries(categoryByArea).filter(([area, id]) => areas.has(area as any) && !!id));
+          return Object.keys(kept).length > 0 ? kept : undefined;
+        })(),
         evaluationType,
         config: {
           ...activity.config,
@@ -296,8 +301,9 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
 
           <ActivityCategorySelect
             group={group}
-            value={category}
-            onChange={setCategory}
+            areas={[subject, ...extraAreas]}
+            value={categoryByArea}
+            onChange={(area, id) => setCategoryByArea(prev => ({ ...prev, [area]: id }))}
             countsForFinal={!(evaluationType === 'CALCULATED' && Number(weight) === 0)}
           />
 

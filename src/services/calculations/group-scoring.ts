@@ -17,12 +17,12 @@
  */
 
 import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
-import { areaWeight, baseWeight, isInArea } from './activity-areas';
+import { activityAreas, areaWeight, baseWeight, isInArea } from './activity-areas';
 import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
 import { gradeMark } from '../grades/grade-marks';
-import { activeCategories, CategoryBreakdown, combineByCategory, GradeCategory } from './grade-categories';
+import { activeCategories, categoriesForArea, CategoryBreakdown, categoryOf, combineByCategory, GradeCategory } from './grade-categories';
 
 export interface CalculationResult {
   score: number | null;
@@ -169,9 +169,13 @@ export class GroupScorer {
    * aquella àrea (vegeu activity-areas.ts); sense, amb el pes general.
    */
   finalScore(studentId: string, activities: Activity[] = this.activities, area?: string): FinalScore | null {
-    if (this.categories.length > 0) {
+    if (area) {
+      // Una àrea amb categories: per categories (grade-categories.ts)
       const breakdown = this.categoryBreakdown(studentId, activities, area);
-      return breakdown && breakdown.score !== null ? this.toFinalScore(breakdown.score) : null;
+      if (breakdown) return breakdown.score !== null ? this.toFinalScore(breakdown.score) : null;
+    } else if (this.categories.length > 0) {
+      // Nota global d'una classe amb categories: la mitjana de les notes de cada àrea
+      return this.combinedAreasScore(studentId, activities, this.areasOf(activities));
     }
     let totalWeight = 0;
     let weightedSum = 0;
@@ -197,17 +201,22 @@ export class GroupScorer {
     return this.categories.length > 0;
   }
 
+  /** Àrees que tenen activitats (sense les esborrades ni l'assistència). */
+  areasOf(activities: Activity[]): string[] {
+    return [...new Set(activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE').flatMap(a => activityAreas(a)))];
+  }
+
   /**
-   * Desglossament per categories de la nota final (o d'una àrea) d'un alumne.
-   * null si la classe no fa servir categories.
+   * Desglossament per categories de la nota d'una àrea. null si l'àrea no en té.
    */
-  categoryBreakdown(studentId: string, activities: Activity[] = this.activities, area?: string): CategoryBreakdown | null {
-    if (this.categories.length === 0) return null;
+  categoryBreakdown(studentId: string, activities: Activity[], area: string): CategoryBreakdown | null {
+    const categories = categoriesForArea(this.categories, area);
+    if (categories.length === 0) return null;
     return combineByCategory(
-      this.categories,
+      categories,
       activities
-        .filter(act => !act.isDeleted)
-        .map(act => ({ activity: act, score: this.normalizedScore(studentId, act), weight: area ? areaWeight(act, area) : baseWeight(act) }))
+        .filter(act => !act.isDeleted && isInArea(act, area))
+        .map(act => ({ category: categoryOf(act, area, categories), score: this.normalizedScore(studentId, act), weight: areaWeight(act, area) }))
     );
   }
 

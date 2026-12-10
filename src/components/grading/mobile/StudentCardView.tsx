@@ -34,6 +34,8 @@ interface StudentCardViewProps {
   calculateStudentFinalScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string; color: string } | null;
   /** Desglossament per categories de la nota final (null: la classe no en fa servir). */
   finalBreakdown?: (studentId: string) => CategoryBreakdown | null;
+  /** Nota de cada àrea (quan la «Mitjana global» n'és la mitjana, en classes amb categories). */
+  areaScores?: (studentId: string) => { area: string; label: string; score: number | null }[] | null;
   evaluateStudentCalculation: (studentId: string, activity: Activity) => { score: number | null; breakdown?: string; error?: string };
   activityCodeMap: Map<string, string>;
   getSubjectInfo: (subCode?: SubjectType) => SubjectOption;
@@ -51,6 +53,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   savingKeys,
   calculateStudentFinalScore,
   finalBreakdown,
+  areaScores,
   evaluateStudentCalculation,
   activityCodeMap,
   getSubjectInfo,
@@ -72,6 +75,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   const currentStudent = students[currentIndex];
   const finalScore = calculateStudentFinalScore(currentStudent.id);
   const breakdown = finalBreakdown?.(currentStudent.id) ?? null;
+  const perArea = breakdown ? null : areaScores?.(currentStudent.id) ?? null;
 
   const handlePrev = () => {
     if (currentIndex > 0) setCurrentIndex(currentIndex - 1);
@@ -177,6 +181,17 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Amb categories, la «Mitjana global» és la mitjana de les àrees */}
+        {perArea && perArea.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1" data-testid="card-area-scores">
+            {perArea.map(x => (
+              <span key={x.area} className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
+                <strong className="font-bold">{x.label}</strong> · <span className="font-mono font-bold">{x.score === null ? '—' : formatNota(x.score, 2)}</span>
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Nota final per categories: d'on surt (grade-categories.ts) */}
         {breakdown && (
