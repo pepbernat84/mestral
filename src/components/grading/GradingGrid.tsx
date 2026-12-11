@@ -6,8 +6,8 @@ import { formatNota } from '../../services/calculations/format';
  * Master Spreadsheet with Subject Filtering, Term Filtering, Competencial Weighting, Printable Report Cards, and Custom Calculated Columns
  */
 
-import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, ChevronDown } from '../icons/Icons';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
 import { GradeCell, GradeCellActions } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
@@ -31,6 +31,7 @@ import { AttendanceView } from '../attendance/AttendanceView';
 import { SubjectSummaryView } from './summary/SubjectSummaryView';
 import { ViewModeMenu } from './ViewModeMenu';
 import { StudentCardView } from './mobile/StudentCardView';
+import { FinalScoreExplanationModal } from './FinalScoreExplanationModal';
 import { SeatingChart } from '../seating/SeatingChart';
 import { SeatingChartConfig } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
@@ -666,6 +667,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const finalBreakdown = (studentId: string) =>
     selectedSubjects.length === 1 ? scorer.categoryBreakdown(studentId, filteredActivities, selectedSubjects[0]) : null;
   const classCategories = useMemo(() => activeCategories(group), [group]);
+  /** Alumne de qui s'explica la nota final (panell «D'on surt la nota?»). */
+  const [explainStudentId, setExplainStudentId] = useState<string | null>(null);
+  /** «Passar al GestIB» des de la barra: obre la vista per àrea amb el recorregut pas a pas. */
+  const [gestibRequested, setGestibRequested] = useState(false);
+  const handleGestibHandled = useCallback(() => setGestibRequested(false), []);
   /** Nota de cada àrea que es veu (la «Mitjana global» d'una classe amb categories n'és la mitjana). */
   const areaScoresOf = (studentId: string) => {
     if (classCategories.length === 0 || selectedSubjects.length === 1) return null;
@@ -844,6 +850,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             <FileSpreadsheet className="w-4 h-4 text-sky-700" />
             <span className="hidden sm:inline">Exportar</span>
           </button>
+          <button
+            type="button"
+            onClick={() => { handleSetViewMode('SUBJECTS'); setGestibRequested(true); }}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition shrink-0 cursor-pointer"
+            title="Passar les notes de cada àrea al GestIB, alumne per alumne i en el seu ordre, amb una marca de «fet»"
+            data-testid="open-gestib-transfer"
+          >
+            <Upload className="w-4 h-4 text-sky-700" />
+            <span className="hidden sm:inline">Passar al GestIB</span>
+          </button>
           <ViewModeMenu value={viewMode} onChange={handleSetViewMode} />
 
           {onToggleTop && (
@@ -895,6 +911,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           activities={activities.filter(a => !a.isDeleted && (selectedTerm === 'ALL' || a.term === selectedTerm))}
           scorer={scorer}
           termLabel={selectedTerm === 'ALL' ? 'tot el curs' : { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm]}
+          transferRequested={gestibRequested}
+          onTransferRequestHandled={handleGestibHandled}
           term={selectedTerm}
           allStudents={students}
         />
@@ -1260,9 +1278,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       isRowHovered ? avgColor.solidCellHover : avgColor.solidCell
                     }`}>
                       {finalGrade ? (
-                        <div
-                          className="relative flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 rounded-lg shadow-2xs border border-sky-200/70"
-                          title={explanation}
+                        <button
+                          type="button"
+                          onClick={() => setExplainStudentId(student.id)}
+                          aria-label={`D'on surt la nota de ${nameOf(student)}`}
+                          className="relative w-full flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 hover:bg-sky-50 rounded-lg shadow-2xs border border-sky-200/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
+                          title={[explanation, 'Fes clic per veure d\'on surt la nota.'].filter(Boolean).join('\n\n')}
                           data-testid={explanation ? 'final-breakdown' : undefined}
                         >
                           <span className="font-black text-sm text-navy-900 tabular-nums">
@@ -1273,7 +1294,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                               {finalGrade.levelCode}
                             </span>
                           )}
-                        </div>
+                        </button>
                       ) : (
                         <span className="text-slate-400 text-xs font-mono">-</span>
                       )}
@@ -1412,6 +1433,24 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             initialTerm={selectedTerm !== 'ALL' ? selectedTerm : 'T1'}
           />
         )}
+
+        {explainStudentId && (() => {
+          const st = students.find(x => x.id === explainStudentId);
+          if (!st) return null;
+          return (
+            <FinalScoreExplanationModal
+              studentName={nameOf(st)}
+              explanation={scorer.explain(st.id, filteredActivities, selectedSubjects)}
+              tone={score => scorer.scoreTone(score)}
+              areaLabel={area => getSubjectInfo(area as SubjectType).label}
+              scopeLabel={[
+                selectedTerm === 'ALL' ? 'Tot el curs' : { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm],
+                selectedSubjects.length === 1 ? getSubjectInfo(selectedSubjects[0] as SubjectType).label : null,
+              ].filter(Boolean).join(' · ')}
+              onClose={() => setExplainStudentId(null)}
+            />
+          );
+        })()}
 
         {/* Student Inspector Drawer */}
         <StudentInspectorDrawer

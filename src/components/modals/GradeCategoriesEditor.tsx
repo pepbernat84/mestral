@@ -8,7 +8,7 @@
 
 import React, { useState } from 'react';
 import { Activity } from '../../types/models';
-import { GradeCategory, percentTotal } from '../../services/calculations/grade-categories';
+import { GradeCategory, percentTotal, suggestCategory } from '../../services/calculations/grade-categories';
 import { isInArea } from '../../services/calculations/activity-areas';
 import { Plus, Trash2 } from '../icons/Icons';
 
@@ -40,6 +40,9 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
   const [selected, setSelected] = useState<string>(() => areas.find(a => categories.some(c => c.area === a.code))?.code ?? areas[0]?.code ?? '');
   const area = areas.some(a => a.code === selected) ? selected : areas[0]?.code ?? '';
   const areaLabel = areas.find(a => a.code === area)?.label ?? area;
+  // Abans del `return` de sota: els hooks han d'anar sempre en el mateix ordre.
+  /** Resultat de l'última proposta automàtica, per dir-ho (només a l'àrea on es va fer). */
+  const [proposal, setProposal] = useState<{ area: string; text: string } | null>(null);
 
   if (areas.length === 0) {
     return <p className="text-[12px] text-slate-500">Quan la classe tingui activitats, aquí podreu repartir la nota de cada àrea per categories.</p>;
@@ -53,17 +56,50 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
   const valid = new Set(mine.map(c => c.id));
   const inArea = activities.filter(a => isInArea(a, area));
   /** Pes 0 (p. ex. una columna calculada auxiliar): no compta mai, no cal categoria. */
-  const counts = (a: Activity) => {
-    const w = a.subjectWeights?.[area];
+  const counts = (a: Activity, areaCode: string = area) => {
+    const w = a.subjectWeights?.[areaCode];
     return (typeof w === 'number' ? w : a.weight ?? 1) > 0;
   };
   const current = (a: Activity) => (valid.has(assignment[a.id]?.[area] ?? '') ? assignment[a.id][area] : '');
   const unassigned = inArea.filter(a => counts(a) && !current(a)).length;
   const areasWithout = areas.filter(a => a.code !== area && !categories.some(c => c.area === a.code));
 
+
+  /**
+   * Proposa, pel títol, la categoria de les activitats d'una àrea que encara no
+   * en tenen (suggestCategory). Abans, en activar categories, totes les
+   * activitats que ja hi havia quedaven sense i deixaven de comptar.
+   */
+  const assignSuggested = (areaCode: string, cats: GradeCategory[]) => {
+    const ids = new Set(cats.map(c => c.id));
+    const pending = activities.filter(a => isInArea(a, areaCode) && counts(a, areaCode) && !ids.has(assignment[a.id]?.[areaCode] ?? ''));
+    let done = 0;
+    for (const a of pending) {
+      const c = suggestCategory(a, cats);
+      if (c) { onAssign(a.id, areaCode, c.id); done++; }
+    }
+    return { done, total: pending.length };
+  };
+  const report = (areaCode: string, r: { done: number; total: number }) => {
+    if (r.total === 0) { setProposal(null); return; }
+    setProposal({
+      area: areaCode,
+      text: r.done === r.total
+        ? `S'ha posat categoria a ${r.total === 1 ? 'l\'activitat que ja hi havia' : `les ${r.total} activitats que ja hi havia`}, pel títol. Reviseu-ho a la llista.`
+        : r.done === 0
+        ? `No s'ha pogut deduir la categoria de cap activitat pel títol: trieu-la a la llista (mentre no en tinguin, no compten).`
+        : `S'ha posat categoria a ${r.done} de ${r.total} activitats, pel títol. Trieu la de les altres a la llista (mentre no en tinguin, no compten).`,
+    });
+  };
+  const startWith = (cats: GradeCategory[]) => {
+    setMine(cats);
+    report(area, assignSuggested(area, cats));
+  };
+
   const copyToOthers = () => {
     const copies = areasWithout.flatMap(a => mine.map(c => ({ id: newId(), name: c.name, percent: c.percent, area: a.code })));
     onChange([...categories, ...copies]);
+    for (const a of areasWithout) assignSuggested(a.code, copies.filter(c => c.area === a.code));
   };
 
   return (
@@ -101,14 +137,14 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setMine(PRESET.map(p => ({ ...p, id: newId(), area })))}
+              onClick={() => startWith(PRESET.map(p => ({ ...p, id: newId(), area })))}
               className="px-3 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-lg cursor-pointer"
             >
               Exàmens 60 % · Treballs 30 % · Actitud 10 %
             </button>
             <button
               type="button"
-              onClick={() => setMine([{ id: newId(), name: '', percent: 100, area }])}
+              onClick={() => startWith([{ id: newId(), name: '', percent: 100, area }])}
               className="px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
             >
               Les meves categories
@@ -172,11 +208,24 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-700">A quina categoria va cada activitat de {areaLabel}</span>
               {unassigned > 0 && (
-                <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
-                  {unassigned === 1 ? '1 sense categoria: no compta' : `${unassigned} sense categoria: no compten`}
+                <span className="flex items-center gap-2">
+                  <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
+                    {unassigned === 1 ? '1 sense categoria: no compta' : `${unassigned} sense categoria: no compten`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => report(area, assignSuggested(area, mine))}
+                    className="text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer whitespace-nowrap"
+                    title="Posa la categoria a les activitats sense, segons el títol (Control → Exàmens, Projecte → Treballs…)"
+                  >
+                    Proposar-ne la categoria
+                  </button>
                 </span>
               )}
             </div>
+            {proposal?.area === area && (
+              <p data-testid="category-proposal" className="text-[11px] text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5">{proposal.text}</p>
+            )}
             {inArea.length === 0 ? (
               <p className="text-[11px] text-slate-500">Encara no hi ha activitats d'aquesta àrea. En crear-ne una, triareu la seva categoria.</p>
             ) : (

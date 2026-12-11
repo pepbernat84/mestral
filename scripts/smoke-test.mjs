@@ -192,8 +192,11 @@ try {
     await openSettings();
     await page.getByRole('tab', { name: /Matemàtiques/ }).click();
     await page.getByRole('button', { name: /Exàmens 60 % · Treballs 30 % · Actitud 10 %/ }).click();
-    await page.getByLabel('Categoria de Control Fraccions').selectOption({ label: 'Exàmens' });
-    await page.getByLabel('Categoria de Problemes').selectOption({ label: 'Treballs' });
+    // Les activitats que ja hi havia reben la categoria pel títol (abans, totes sense i no comptaven)
+    const chosen = async label => page.getByLabel(label).evaluate(el => el.options[el.selectedIndex].text);
+    const [cf, pr] = [await chosen('Categoria de Control Fraccions'), await chosen('Categoria de Problemes')];
+    expect(cf === 'Exàmens' && pr === 'Treballs', `Control Fraccions → ${cf}, Problemes → ${pr}`);
+    await page.getByTestId('category-proposal').waitFor({ timeout: 3_000 });
     await page.getByRole('button', { name: 'Desar Canvis' }).click();
     await page.getByRole('button', { name: 'Desar Canvis' }).waitFor({ state: 'hidden' });
     // Alcover: Matemàtiques = (8,5·60 + 9·30) / 90 = 8,67 (actitud encara sense notes) · Català (sense categories) = 9,5
@@ -202,6 +205,15 @@ try {
     await until(async () => (await final.count()) > 0 && (await final.innerText()).includes('9,08'));
     const title = await final.getAttribute('title');
     expect(/Mitjana de les notes de cada àrea/.test(title) && /Matemàtiques: 8,67/.test(title) && /9,5/.test(title), `títol: ${title}`);
+    // «D'on surt la nota?»: en clicar-la, el càlcul pas a pas
+    await final.click();
+    const panel = page.getByTestId('final-explanation');
+    await panel.waitFor({ timeout: 5_000 });
+    await panel.getByText('Matemàtiques').click(); // obre el detall de l'àrea
+    const text = await panel.innerText();
+    expect(/Exàmens/.test(text) && /Control Fraccions/.test(text) && /9,08/.test(text), `panell: ${text.slice(0, 200)}`);
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden', timeout: 3_000 });
     // Es tornen a treure, perquè els passos següents comptin com sempre
     await openSettings();
     await page.getByRole('tab', { name: /Matemàtiques/ }).click();
@@ -275,9 +287,8 @@ try {
   });
 
   await step('passar al GestIB pas a pas', async () => {
-    await page.getByRole('button', { name: /Vista:/ }).filter({ visible: true }).first().click();
-    await page.getByText('Per àrea', { exact: true }).first().click();
-    await page.getByRole('button', { name: 'Passar al GestIB pas a pas' }).click();
+    // Des del botó de la barra de la graella (abans calia saber que era a Vista → Per àrea)
+    await page.getByTestId('open-gestib-transfer').click();
     await page.getByText(/Alumne 1 de \d+/).waitFor();
     await page.keyboard.press('Enter');
     const moved = await until(async () => (await page.getByText(/Alumne 2 de \d+/).count()) > 0);

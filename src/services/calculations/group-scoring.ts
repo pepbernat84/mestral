@@ -43,6 +43,36 @@ export interface FinalScore {
   color: string;
 }
 
+/** Com compta una activitat a la nota final d'un alumne (per explicar-la). */
+export type ExplainedStatus =
+  | 'counts'       // té nota i hi compta
+  | 'np'           // no presentat: compta com un 0
+  | 'exempt'       // exempt: no compta
+  | 'ungraded'     // encara sense nota: no compta
+  | 'zero-weight'  // pes 0: no compta
+  | 'uncategorized'; // l'àrea fa servir categories i aquesta no en té: no compta
+
+export interface ExplainedActivity {
+  activity: Activity;
+  code: string;
+  score: number | null;
+  weight: number;
+  status: ExplainedStatus;
+}
+
+export interface ExplainedCategory {
+  category: GradeCategory;
+  score: number | null;
+  effectivePercent: number;
+  activities: ExplainedActivity[];
+}
+
+/** D'on surt una nota final, tal com la calcula la graella. */
+export type ScoreExplanation =
+  | { kind: 'weighted'; score: number | null; area?: string; activities: ExplainedActivity[] }
+  | { kind: 'categories'; score: number | null; area: string; categories: ExplainedCategory[]; uncategorized: ExplainedActivity[] }
+  | { kind: 'areas'; score: number | null; areas: { area: string; score: number | null; detail: ScoreExplanation }[] };
+
 export const gradeKey = (studentId: string, activityId: string) => `${studentId}_${activityId}`;
 
 /** Índex de notes per cel·la, ignorant les esborrades. */
@@ -237,6 +267,73 @@ export class GroupScorer {
       .map(s => s.score);
     if (scores.length === 0) return null;
     return this.toFinalScore(scores.reduce((a, b) => a + b, 0) / scores.length);
+  }
+
+  /**
+   * Explicació de la nota final que es veu (la mateixa tria que la graella):
+   * cap àrea → nota global; una → la de l'àrea; diverses → mitjana de les àrees.
+   */
+  explain(studentId: string, activities: Activity[], areas: string[] = []): ScoreExplanation {
+    if (areas.length === 1) return this.explainArea(studentId, activities.filter(a => isInArea(a, areas[0])), areas[0]);
+    if (areas.length > 1 || this.categories.length > 0) {
+      const list = areas.length > 1 ? areas : this.areasOf(activities);
+      const parts = list.map(area => {
+        const detail = this.explainArea(studentId, activities.filter(a => isInArea(a, area)), area);
+        return { area, score: detail.score, detail };
+      });
+      const scored = parts.filter(p => p.score !== null).map(p => p.score as number);
+      return { kind: 'areas', score: scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null, areas: parts };
+    }
+    const rows = this.explainActivities(studentId, activities, undefined);
+    return { kind: 'weighted', score: this.finalScore(studentId, activities)?.score ?? null, activities: rows };
+  }
+
+  private explainArea(studentId: string, activities: Activity[], area: string): ScoreExplanation {
+    const rows = this.explainActivities(studentId, activities, area);
+    const categories = categoriesForArea(this.categories, area);
+    if (categories.length === 0) {
+      return { kind: 'weighted', area, score: this.finalScore(studentId, activities, area)?.score ?? null, activities: rows };
+    }
+    const breakdown = this.categoryBreakdown(studentId, activities, area);
+    const uncategorized: ExplainedActivity[] = [];
+    const byCategory = new Map<string, ExplainedActivity[]>();
+    for (const row of rows) {
+      const cat = categoryOf(row.activity, area, categories);
+      if (!cat) {
+        if (row.weight > 0) uncategorized.push(row.status === 'counts' || row.status === 'np' ? { ...row, status: 'uncategorized' } : row);
+        continue;
+      }
+      byCategory.set(cat.id, [...(byCategory.get(cat.id) ?? []), row]);
+    }
+    return {
+      kind: 'categories',
+      area,
+      score: breakdown?.score ?? null,
+      categories: (breakdown?.parts ?? []).map(p => ({
+        category: p.category,
+        score: p.score,
+        effectivePercent: p.effectivePercent,
+        activities: byCategory.get(p.category.id) ?? [],
+      })),
+      uncategorized,
+    };
+  }
+
+  private explainActivities(studentId: string, activities: Activity[], area: string | undefined): ExplainedActivity[] {
+    return activities
+      .filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE')
+      .map(activity => {
+        const weight = area ? areaWeight(activity, area) : baseWeight(activity);
+        const score = this.normalizedScore(studentId, activity);
+        const mark = activity.evaluationType === 'CALCULATED' ? null : gradeMark(this.resolveGradeValue(studentId, activity.id));
+        const status: ExplainedStatus =
+          !(weight > 0) ? 'zero-weight'
+          : mark === 'EXEMPT' ? 'exempt'
+          : score === null ? 'ungraded'
+          : mark === 'NP' ? 'np'
+          : 'counts';
+        return { activity, code: this.codeById.get(activity.id) ?? '', score, weight, status };
+      });
   }
 
   /** Nivell i color d'una puntuació amb els llindars del grup (els de la graella). */

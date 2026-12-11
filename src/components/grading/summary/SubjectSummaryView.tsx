@@ -10,7 +10,7 @@
  * copiar en format de full de càlcul.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { printCurrentPage } from '../../../services/native/platform';
 import { Activity, Group, Student, getGroupSubjects, showsQualitativeLevels } from '../../../types/models';
 import { GroupScorer } from '../../../services/calculations/group-scoring';
@@ -32,12 +32,20 @@ interface SubjectSummaryViewProps {
   term: string;
   /** Tot l'alumnat (sense el filtre de cerca) per al recorregut del GestIB. */
   allStudents?: Student[];
+  /** S'ha demanat obrir «Passar al GestIB» (botó de la graella): s'obre i es diu que ja està. */
+  transferRequested?: boolean;
+  onTransferRequestHandled?: () => void;
 }
 
-export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents }) => {
+export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents, transferRequested, onTransferRequestHandled }) => {
   const { display: nameOf } = useStudentNaming();
   const [copied, setCopied] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
+  useEffect(() => {
+    if (!transferRequested) return;
+    setIsTransferOpen(true);
+    onTransferRequestHandled?.();
+  }, [transferRequested, onTransferRequestHandled]);
   const withLevels = showsQualitativeLevels(group);
 
   // Només les matèries que tenen alguna activitat avaluable en aquest filtre.

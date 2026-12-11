@@ -104,3 +104,47 @@ check('combinar una llista buida dona null', combineByCategory(categoriesForArea
   check('l\'exportació porta una columna per categoria de l\'àrea i la nota per categories',
     header.includes('Exàmens (60 %);Treballs (30 %);Actitud (10 %);Nota final') && row.endsWith(';8;5;;7'), `${header} | ${row}`);
 }
+
+// --- explicació de la nota final (panell «D'on surt la nota»)
+{
+  const acts = [
+    act('e1', 'MATES', { MATES: 'm-ex' }), act('e2', 'MATES', { MATES: 'm-ex' }, 2), act('t1', 'MATES', { MATES: 'm-tr' }),
+    act('a1', 'MATES', { MATES: 'm-ac' }), act('x1', 'MATES'), act('f1', 'EF', { EF: 'ef-pr' }), act('f2', 'EF', { EF: 'ef-te' }),
+  ];
+  const s = scorerFor(acts, { e1: 6, e2: npValue(), t1: 7, a1: exemptValue(), x1: 4, f1: 9, f2: 5 });
+  const one = s.explain('s', acts, ['MATES']);
+  check('explicació d\'una àrea amb categories: mateixa nota que la graella',
+    one.kind === 'categories' && near(one.score, s.areaScore('s', acts, 'MATES')!.score));
+  if (one.kind === 'categories') {
+    const ex = one.categories.find(c => c.category.id === 'm-ex')!;
+    check('...amb cada activitat i com hi compta (NP, exempt, sense categoria)',
+      ex.activities.map(r => r.status).join() === 'counts,np'
+      && one.categories.find(c => c.category.id === 'm-ac')!.activities[0].status === 'exempt'
+      && one.uncategorized.length === 1 && one.uncategorized[0].status === 'uncategorized');
+  }
+  const all = s.explain('s', acts, []);
+  check('explicació global d\'una classe amb categories: mitjana de les àrees, com la graella',
+    all.kind === 'areas' && all.areas.length === 2 && near(all.score, s.finalScore('s', acts)!.score));
+}
+{
+  const acts = [act('n1', 'MATES', undefined, 2), act('n2', 'MATES'), act('n3', 'MATES', undefined, 0), act('n4', 'MATES')];
+  const s = scorerFor(acts, { n1: 8, n2: 5, n3: 10 }, []);
+  const e = s.explain('s', acts, []);
+  check('explicació sense categories: mitjana ponderada i activitats sense nota o amb pes 0',
+    e.kind === 'weighted' && near(e.score, 7) && e.activities.map(r => r.status).join() === 'counts,counts,zero-weight,ungraded');
+}
+
+// --- proposta de categoria per a les activitats que ja hi havia
+import { suggestCategory } from '../src/services/calculations/grade-categories';
+{
+  const mates = categoriesForArea(CATS as any, 'MATES');
+  const cat = (title: string) => suggestCategory({ title, evaluationType: 'NUMERIC' } as any, mates)?.name ?? '-';
+  check('es proposa la categoria pel títol de l\'activitat',
+    cat('Control de fraccions') === 'Exàmens' && cat('Examen tema 3') === 'Exàmens' && cat('Projecte de l\'hort') === 'Treballs'
+    && cat('Problemes de geometria') === 'Treballs' && cat('Participació a classe') === 'Actitud',
+    ['Control de fraccions', 'Examen tema 3', 'Projecte de l\'hort', 'Problemes de geometria', 'Participació a classe'].map(cat).join());
+  check('sense coincidència clara, no s\'endevina', cat('Sortida al museu') === '-');
+  check('amb una sola categoria a l\'àrea, aquesta', suggestCategory({ title: 'Qualsevol cosa' } as any, [mates[0]])?.id === 'm-ex');
+  check('el nom de la categoria al títol mana («Lectura»)',
+    suggestCategory({ title: 'Lectura en veu alta' } as any, [{ id: 'l', name: 'Lectura', percent: 50, area: 'X' }, { id: 'e', name: 'Exàmens', percent: 50, area: 'X' }])?.id === 'l');
+}

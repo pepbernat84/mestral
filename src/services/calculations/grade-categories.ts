@@ -147,3 +147,37 @@ export function describeBreakdown(b: CategoryBreakdown, format: (n: number) => s
   if (b.uncategorized > 0) notes.push(`${b.uncategorized} ${b.uncategorized === 1 ? 'activitat sense categoria no compta' : 'activitats sense categoria no compten'}.`);
   return [...parts, ...notes].join('\n');
 }
+
+/**
+ * Famílies de categories habituals: paraules del NOM de la categoria i paraules
+ * del TÍTOL d'una activitat que hi solen anar. Serveix per proposar la categoria
+ * de les activitats que ja hi havia quan s'activen les categories en una àrea
+ * (abans s'havien d'assignar una per una i, mentrestant, no comptaven).
+ */
+const CATEGORY_FAMILIES: { category: RegExp; title: RegExp }[] = [
+  { category: /exam|prova|control|test/, title: /examen|exam|control|prova|test|recuperaci|avaluaci[oó] (inicial|final)/ },
+  { category: /actitud|comportament|participaci|conducta|esfor|inter[eè]s|h[aà]bit/, title: /actitud|comportament|participaci|conducta|esfor|inter[eè]s|h[aà]bit|puntualitat|material/ },
+  { category: /treball|projecte|tasc|activitat|pr[aà]ctic|deures|quadern|llibreta|exercic/, title: /treball|projecte|tasca|activitat|pr[aà]ctic|deures|quadern|llibreta|exercic|problemes|fitxa|dossier|exposici|redacci|informe|lectura|presentaci|investigaci|laboratori/ },
+];
+
+const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/**
+ * Categoria proposada per a una activitat dins d'una àrea, pel títol. Amb una
+ * sola categoria a l'àrea, aquesta. Sense cap coincidència clara, undefined (val
+ * més deixar-la sense categoria i que es vegi l'avís que no pas endevinar-la).
+ */
+export function suggestCategory(activity: Pick<Activity, 'title' | 'evaluationType'>, categories: GradeCategory[]): GradeCategory | undefined {
+  if (categories.length === 0) return undefined;
+  if (categories.length === 1) return categories[0];
+  const title = normalize(activity.title || '');
+  // Una categoria que es diu com part del títol («Lectura» → categoria «Lectura»)
+  const byName = categories.find(c => c.name.trim().length >= 4 && title.includes(normalize(c.name.trim())));
+  if (byName) return byName;
+  for (const family of CATEGORY_FAMILIES) {
+    if (!family.title.test(title)) continue;
+    const match = categories.filter(c => family.category.test(normalize(c.name)));
+    if (match.length === 1) return match[0];
+  }
+  return undefined;
+}
