@@ -304,13 +304,13 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
             onClick={() => setPrivacyMode(!privacyMode)}
             className={`flex items-center space-x-1.5 px-3 py-2 border rounded-xl text-xs font-bold transition cursor-pointer shadow-2xs ${
               privacyMode 
-                ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200' 
+                ? 'bg-sky-50 hover:bg-sky-100 text-sky-900 border-sky-200' 
                 : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
             }`}
             title="Mode Privacitat / Passar llista (Amaga les notes i fa més grans les fotos)"
           >
             {privacyMode ? (
-              <EyeOff className="w-3.5 h-3.5 text-emerald-600" />
+              <EyeOff className="w-3.5 h-3.5 text-sky-600" />
             ) : (
               <Eye className="w-3.5 h-3.5 text-slate-500" />
             )}

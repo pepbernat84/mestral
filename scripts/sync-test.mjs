@@ -292,7 +292,7 @@ const setGrade = async (page, row, value) => {
     const stopped = await waitPhase(a, ['ERROR'], 15000);
     expect('si el fitxer desapareix de Drive, NO se\'n crea un de nou: s\'atura i ho diu',
       stopped && drive.log.filter(x => x === 'CREATE').length === createsBefore, await badge(a));
-    await a.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
+    await a.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
     await a.getByRole('button', { name: /Seguretat i sincronització/ }).click();
     await a.getByRole('button', { name: 'Crear un fitxer nou a Drive' }).click();
     await a.getByRole('button', { name: 'Crear un fitxer nou', exact: true }).click();
@@ -399,7 +399,7 @@ const setGrade = async (page, row, value) => {
     const scoreInDrive = async sid => JSON.parse((await fileOfA()).content).entities.grades.find(x => x.studentId === sid && !x.isDeleted)?.value?.score;
     const before = await localGrade(a, 's1');
     const openPanel = async () => {
-      await a.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
+      await a.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
       await a.getByRole('button', { name: /Seguretat i sincronització/ }).click();
       await a.getByTestId('class-safety').waitFor();
     };
@@ -471,7 +471,7 @@ const setGrade = async (page, row, value) => {
     drive.keepLimitReached = false;
 
     // Versions anteriors a Drive (una per dia es guarda per sempre)
-    await a.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
+    await a.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
     await a.getByRole('button', { name: /Seguretat i sincronització/ }).click();
     await a.getByRole('button', { name: 'Mostrar-les' }).click();
     await a.getByTestId('drive-versions').waitFor();

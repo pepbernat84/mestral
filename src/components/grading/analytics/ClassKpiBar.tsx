@@ -115,7 +115,7 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
         {/* Mitjana del grup */}
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4">
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Mitjana del grup</div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Mitjana de la classe</div>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">{formatNota(stats.average)}</span>
               <span className="text-xs text-slate-500">/10</span>

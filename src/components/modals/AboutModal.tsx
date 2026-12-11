@@ -340,7 +340,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                 <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
                   <span className="font-bold text-slate-800 text-xs">Com ho veu l'altre docent?</span>
                   <p className="text-slate-600 text-[11px]">
-                    Quan l'altre mestre iniciï sessió amb el seu compte de Google, l'aplicació consultarà automàticament la secció <em>"Compartit amb mi"</em> de Google Drive i <strong>la classe li apareixerà directament al seu selector de grups</strong>.
+                    Quan l'altre mestre iniciï sessió amb el seu compte de Google, l'aplicació consultarà automàticament la secció <em>"Compartit amb mi"</em> de Google Drive i <strong>la classe li apareixerà directament al seu selector de classes</strong>.
                   </p>
                 </div>
 

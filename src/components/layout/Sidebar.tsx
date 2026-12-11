@@ -244,7 +244,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs font-bold text-sky-400 hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus size={14} />
-                      <span>Crear Nou Grup...</span>
+                      <span>Crear una classe nova…</span>
                     </button>
                   </div>
                 </div>
@@ -486,7 +486,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
 
-            {/* Configuració del Grup */}
+            {/* Ajustos de la classe */}
             {currentGroup && (
               <button
                 type="button"
@@ -494,10 +494,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
                   isCollapsed ? 'justify-center px-0' : ''
                 }`}
-                title="Configuració del Grup (Àrees, Centre, Capçalera)"
+                title="Ajustos de la classe (àrees, centre, capçalera)"
               >
                 <Settings size={16} className="text-slate-500 shrink-0" />
-                {!isCollapsed && <span>Ajustos de la Classe</span>}
+                {!isCollapsed && <span>Ajustos de la classe</span>}
               </button>
             )}
 

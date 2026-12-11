@@ -199,7 +199,7 @@ try {
 
   await step('nota per categories a Matemàtiques (exàmens 60 %, treballs 30 %, actitud 10 %)', async () => {
     const openSettings = async () => {
-      await page.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();
+      await page.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
       await page.getByRole('button', { name: 'Desar Canvis' }).waitFor();
     };
     await openSettings();

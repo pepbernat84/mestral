@@ -710,7 +710,7 @@ const AppInner: React.FC = () => {
                   className="w-full sm:w-auto px-5 py-3 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <FolderPlus className="w-4 h-4" />
-                  <span>Crear grup en blanc</span>
+                  <span>Crear classe en blanc</span>
                 </button>
 
                 {currentUser && (

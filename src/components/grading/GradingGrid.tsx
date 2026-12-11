@@ -96,6 +96,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
    * modest amb una classe de 28×80. La fila es ressalta amb :hover (index.css).
    */
   const hoverStyleRef = useRef<HTMLStyleElement>(null);
+  /** Ressaltat de la fila i la columna que s'editen (també amb CSS: vegeu GradeCell.tsx). */
+  const activeStyleRef = useRef<HTMLStyleElement>(null);
   const hoveredColRef = useRef<string | null>(null);
   const setHoveredCol = useCallback((activityId: string | null) => {
     if (hoveredColRef.current === activityId) return;
@@ -297,6 +299,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
   const activeRowStudentId = editingCell !== null ? filteredStudents[editingCell.studentIndex]?.id : null;
   const activeColActivityId = editingCell !== null ? editingCell.activityId : null;
+  useLayoutEffect(() => {
+    const el = activeStyleRef.current;
+    if (!el) return;
+    const esc = (v: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(v) : v);
+    const overlay = 'background-image:linear-gradient(rgba(14,165,233,.1),rgba(14,165,233,.1))';
+    el.textContent = [
+      activeRowStudentId ? `.grade-grid tr[data-row="${esc(activeRowStudentId)}"]>td[data-col]{${overlay}}` : '',
+      activeColActivityId ? `.grade-grid td[data-col="${esc(activeColActivityId)}"]{${overlay}}` : '',
+    ].join('');
+  }, [activeRowStudentId, activeColActivityId]);
 
   const resolveGradeValue = (studentId: string, activityId: string): GradeValue | null | undefined => {
     const key = `${studentId}_${activityId}`;
@@ -728,8 +740,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     return (
       <EmptyState
         icon={<Users className="w-8 h-8" />}
-        badgeText="Grup sense alumnat"
-        title={`El grup «${group.name}» encara no té cap alumne`}
+        badgeText="Classe sense alumnat"
+        title={`La classe «${group.name}» encara no té cap alumne`}
         description="Pots importar directament l'alumnat a partir d'un fitxer CSV o llista de GestIB, o afegir-los manualment per començar a avaluar."
         primaryAction={
           onOpenGestibImport
@@ -910,7 +922,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           </span>
           {onManageSubjects && (
             <button type="button" onClick={onManageSubjects} className="font-bold underline cursor-pointer">
-              Assignar-les a «Ajustos de la Classe»
+              Assignar-les a «Ajustos de la classe»
             </button>
           )}
         </div>
@@ -969,7 +981,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         /* Empty activities state */
         <EmptyState
           badgeText={activities.length === 0 ? "Sense activitats" : "Filtre sense activitats"}
-          title={activities.length === 0 ? `El grup «${group.name}» encara no té cap activitat creada` : "No hi ha activitats amb els filtres seleccionats"}
+          title={activities.length === 0 ? `La classe «${group.name}» encara no té cap activitat creada` : "No hi ha activitats amb els filtres seleccionats"}
           description={
             activities.length === 0
               ? "Afegeix la teva primera activitat d'avaluació: pots escollir qualificació numèrica, nivells LOMLOE, rúbriques o columnes calculades."
@@ -998,7 +1010,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           icon={<Search className="w-8 h-8" />}
           badgeText="Sense coincidències"
           title="No s'ha trobat cap alumne"
-          description={`Cap alumne del grup coincideix amb la cerca «${searchQuery}». Comprova que el nom estigui ben escrit.`}
+          description={`Cap alumne de la classe coincideix amb la cerca «${searchQuery}». Comprova que el nom estigui ben escrit.`}
           primaryAction={{
             label: "Netejar cerca",
             onClick: () => setSearchQuery(''),
@@ -1014,6 +1026,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           style={foldedMaxHeight ? { maxHeight: foldedMaxHeight } : undefined}
         >
           <style ref={hoverStyleRef} />
+          <style ref={activeStyleRef} />
           <table className="grade-grid w-full border-collapse text-xs" onMouseLeave={() => setHoveredCol(null)}>
             {/* Table Header */}
             {/* La capçalera sencera és la que queda fixa a dalt. Abans ho era la fila
@@ -1082,7 +1095,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       onMouseLeave={() => setHoveredCol(null)}
                       title={
                         isCalculated
-                          ? `${activity.title}\nColumna calculada: ${activity.config?.calculatedConfig?.formula || 'Sense fórmula'} (fes clic per editar; arrossega per moure-la)`
+                          ? `${activity.title}\nNota combinada: ${activity.config?.calculatedConfig?.formula || 'Sense fórmula'} (fes clic per editar; arrossega per moure-la)`
                           : `${activity.title}\nFes clic per editar l'activitat. Arrossega-la per canviar-la de lloc.`
                       }
                     >
@@ -1195,6 +1208,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   <tr
                     key={student.id}
                     style={{ position: "absolute", top: 0, left: 0, width: "100%", height: `${rowHeight}px`, transform: `translateY(${virtualRow.start}px)`, gridTemplateColumns }}
+                    data-row={student.id}
                     className={`grade-row grid ${isRowHovered ? 'bg-sky-50/40' : ''}`}
                   >
                     {/* Sticky Student Name & Avatar Cell (Item 3) */}
@@ -1245,7 +1259,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                     {/* Grade Data Cells (memoritzades: vegeu GradeCell.tsx) */}
                     {filteredActivities.map(activity => {
-                      const isColHovered = activeColActivityId === activity.id;
                       const isCalculated = activity.evaluationType === 'CALCULATED';
                       const calc = isCalculated ? scorer.evaluateCalculated(student.id, activity) : null;
                       return (
@@ -1263,7 +1276,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             calc.missing?.length ? `Falta la nota de ${calc.missing.join(', ')}: ${calc.score !== null ? 'el resultat no la té en compte' : 'no es pot calcular'}.` : '',
                           ].filter(Boolean).join('\n') : undefined}
                           calcMissing={calc?.missing?.join(', ')}
-                          crosshair={isColHovered && isRowHovered ? 'cross' : isColHovered || isRowHovered ? 'beam' : 'none'}
                           isSaving={savingKeys.has(`${student.id}_${activity.id}`)}
                           isEditing={editingCell?.studentIndex === sIdx && editingCell?.activityId === activity.id}
                           colorClass={columnColor(activity.color)?.cell}

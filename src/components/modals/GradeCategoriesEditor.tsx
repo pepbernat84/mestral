@@ -1,7 +1,7 @@
 /**
  * src/components/modals/GradeCategoriesEditor.tsx
  *
- * «Nota per categories» a Ajustos de la Classe: per a cada àrea, les categories
+ * «Nota per categories» a Ajustos de la classe: per a cada àrea, les categories
  * amb el seu percentatge (exàmens 60 %, treballs 30 %…) i a quina va cada
  * activitat d'aquella àrea. El càlcul és a services/calculations/grade-categories.ts.
  */
@@ -236,7 +236,7 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
                     <li key={a.id} className="flex items-center gap-2 px-3 py-1.5">
                       <span className="flex-1 min-w-0 truncate text-[12px] text-slate-800" title={a.title}>
                         {a.title}
-                        <span className="text-slate-500"> · {TERM_LABEL[a.term] ?? a.term}{a.evaluationType === 'CALCULATED' ? ' · calculada' : ''}{counts(a) ? '' : ' · pes 0, no compta'}</span>
+                        <span className="text-slate-500"> · {TERM_LABEL[a.term] ?? a.term}{a.evaluationType === 'CALCULATED' ? ' · nota combinada' : ''}{counts(a) ? '' : ' · pes 0, no compta'}</span>
                       </span>
                       <select
                         value={value}

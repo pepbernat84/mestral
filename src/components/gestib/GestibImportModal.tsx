@@ -121,7 +121,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
             </div>
             <div>
               <h3 className="text-lg font-bold text-slate-800">Importar Alumnes des de GestIB</h3>
-              <p className="text-xs text-slate-500">Grup: <span className="font-semibold text-slate-700">{groupName}</span></p>
+              <p className="text-xs text-slate-500">Classe: <span className="font-semibold text-slate-700">{groupName}</span></p>
             </div>
           </div>
           <button aria-label="Tancar"

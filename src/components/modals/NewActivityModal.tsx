@@ -185,7 +185,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
             </div>
             <div>
               <h3 id="modal-title" className="text-lg font-bold text-slate-800">Nova Activitat d'Avaluació</h3>
-              <p className="text-sm text-slate-500 font-medium">Afegeix una nova columna al quadern del grup</p>
+              <p className="text-sm text-slate-500 font-medium">Afegeix una nova columna al quadern de la classe</p>
             </div>
           </div>
           <button 
@@ -344,7 +344,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                 }}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'QUALITATIVE' && !isYesNo
-                    ? 'border-sky-500 bg-sky-50/70 text-sky-900 ring-2 ring-sky-400/30 font-bold'
+                    ? 'border-sky-600 bg-sky-50/70 text-sky-900 ring-2 ring-sky-500/30 font-bold'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >
@@ -364,7 +364,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                 }}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'QUALITATIVE' && isYesNo
-                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 ring-2 ring-emerald-400/30 font-bold'
+                    ? 'border-sky-600 bg-sky-50/70 text-sky-900 ring-2 ring-sky-500/30 font-bold'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >

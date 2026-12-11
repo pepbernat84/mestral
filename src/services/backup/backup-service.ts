@@ -53,7 +53,7 @@ export const RESTORE_CONFIRM = {
   message:
     'Les dades de la còpia es combinaran amb les que ja hi ha en aquest ordinador. Si una nota existeix als dos llocs, mana la de la còpia.\n\n' +
     'Les classes que es desen a Google Drive també quedaran com a la còpia, per a tots els docents que les comparteixen. ' +
-    'Abans es fa una còpia de cada classe, per si cal tornar enrere («Ajustos de la Classe» → «Seguretat i sincronització»).',
+    'Abans es fa una còpia de cada classe, per si cal tornar enrere («Ajustos de la classe» → «Seguretat i sincronització»).',
   confirmLabel: 'Restaurar',
 };
 
@@ -63,7 +63,7 @@ export function restoreSummary(res: RestoreResult): string {
   const parts = [`${res.groupsCount} grups i ${res.studentsCount} alumnes a la còpia.`];
   if (res.touchedGroups > 0) {
     parts.push(
-      `${res.touchedGroups === 1 ? 'Ha canviat 1 classe' : `Han canviat ${res.touchedGroups} classes`} que ja tenies: se n'ha desat una còpia d'abans a «Ajustos de la Classe» → «Seguretat i sincronització».`
+      `${res.touchedGroups === 1 ? 'Ha canviat 1 classe' : `Han canviat ${res.touchedGroups} classes`} que ja tenies: se n'ha desat una còpia d'abans a «Ajustos de la classe» → «Seguretat i sincronització».`
     );
   }
   return parts.join(' ');

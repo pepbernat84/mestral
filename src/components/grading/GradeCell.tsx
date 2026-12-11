@@ -35,7 +35,12 @@ export interface GradeCellActions {
   leaveColumn: () => void;
 }
 
-export type Crosshair = 'none' | 'beam' | 'cross';
+/*
+ * La fila i la columna de la cel·la que s'edita es ressalten amb CSS des de la
+ * graella (GradingGrid, `activeStyleRef`), no amb una propietat de cada cel·la:
+ * abans, a cada Enter es tornaven a pintar la fila d'abans, la nova i la
+ * columna sencera (~190 cel·les en una classe de 28×80) en lloc de 2.
+ */
 
 /**
  * Cap on es mou el focus: fletxes, Inici/Fi (primera/última columna de la fila)
@@ -103,7 +108,6 @@ interface GradeCellProps {
   calcTitle?: string;
   /** Columnes que la fórmula fa servir i no tenen nota (vegeu GroupScorer). */
   calcMissing?: string; // (text i no llista: la cel·la està memoritzada i una llista nova a cada pintada la tornaria a pintar)
-  crosshair: Crosshair;
   isSaving: boolean;
   isEditing: boolean;
   /** Classe de color de la columna (column-colors.ts), si en té. */
@@ -124,7 +128,6 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
   calcScore,
   calcTitle,
   calcMissing,
-  crosshair,
   isSaving,
   isEditing,
   colorClass,
@@ -149,12 +152,8 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
       className={`p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
         isSaving
           ? 'bg-emerald-50/80 ring-2 ring-emerald-400/70 z-10'
-          : crosshair === 'cross'
+          : isEditing
           ? 'bg-sky-100/80 ring-2 ring-sky-500/50 z-10'
-          : crosshair === 'beam'
-          ? colorClass
-            ? `${colorClass} brightness-95` // la columna acolorida no perd el color en passar-hi
-            : 'bg-sky-50/50'
           : colorClass
           ? colorClass
           : isCalculated

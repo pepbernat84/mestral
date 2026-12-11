@@ -59,7 +59,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
             <div className="p-2 bg-sky-100 text-sky-700 rounded-xl">
               <Users className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-slate-800">Crear Nou Grup / Classe</h3>
+            <h3 className="text-lg font-bold text-slate-800">Crear una classe nova</h3>
           </div>
           <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-600 transition cursor-pointer">
             <X className="w-5 h-5" />
@@ -68,7 +68,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Nom del grup (Ex: 6è A, 5è B) *</label>
+            <label className="block font-semibold text-slate-700 mb-1">Nom de la classe (Ex: 6è A, 5è B) *</label>
             <input
               type="text"
               required
@@ -147,7 +147,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
               className="px-5 py-2 text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 font-semibold rounded-lg shadow-xs flex items-center space-x-1.5 transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Crear Grup</span>
+              <span>Crear la classe</span>
             </button>
           </div>
         </form>

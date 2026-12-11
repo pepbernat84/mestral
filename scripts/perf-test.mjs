@@ -17,6 +17,8 @@
  * cel·les: 19 s, 31 s i 142 s.
  * Desembre 2026 (v1.37): passar el ratolí per 60 cel·les ~3 s (abans ~7 s: cada
  * cel·la tornava a calcular tota la graella); ~1 s d'això és el cost de la prova.
+ * v1.38: 10 notes seguides ~2,6 s (abans ~4,8 s: cada nota tornava a pintar ~3.000
+ * cel·les perquè les dades rellegides eren objectes nous; vegeu db/replace-equal-deep.ts).
  */
 
 import { spawn } from 'node:child_process';

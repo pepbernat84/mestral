@@ -96,9 +96,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'INICI',
         category: 'INICI',
         badge: 'Pas 1 · Començar',
-        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
         icon: FolderPlus,
-        title: '1. Com crear i configurar un Grup o Classe',
+        title: '1. Com crear i configurar una classe',
         subtitle: "Donar d'alta un curs, definir el nivell, matèries, centre educatiu i carregar la demo.",
         keywords: [
           'crear grup',
@@ -117,16 +117,16 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         renderContent: () => (
           <div className="space-y-4 text-xs text-slate-700">
             <p className="leading-relaxed">
-              Mestral permet gestionar múltiples grups i nivells educatius de manera completament
+              Mestral permet gestionar diverses classes i nivells educatius de manera completament
               independent i organitzada:
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="font-bold text-slate-900 block text-xs">Pas 1: Crear nou grup</span>
+                <span className="font-bold text-slate-900 block text-xs">Pas 1: Crear una classe nova</span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
                   Feu clic al botó <strong>"+"</strong> al costat del desplegable de classes a la barra
-                  superior o al menú lateral, i trieu <strong>"Crear Nou Grup..."</strong>.
+                  superior o al menú lateral, i trieu <strong>"Crear una classe nova…"</strong>.
                 </p>
               </div>
 
@@ -164,7 +164,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'GESTIB',
         category: 'GESTIB',
         badge: 'Pas 2 · Alumnat',
-        badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
+        badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-200',
         icon: FileSpreadsheet,
         title: '2. Com importar alumnes des del GestIB en 1 minut',
         subtitle: "Carregar la llista d'alumnes ràpidament, neteja de cognoms compostos balears i fotos.",
@@ -192,7 +192,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="space-y-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <div className="flex items-center space-x-2 font-bold text-slate-900 text-xs">
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px]">
+                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">
                     1
                   </span>
                   <span>Mètode Recomanat: Copiar i Enganxar des de GestIB</span>
@@ -224,7 +224,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <div className="flex items-center space-x-2 font-bold text-slate-900 text-xs">
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px]">
+                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">
                     2
                   </span>
                   <span>Mètode Alternatiu: Pujar arxiu CSV exportat</span>
@@ -246,12 +246,12 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </p>
               </div>
 
-              <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-2">
-                <span className="font-bold text-emerald-950 text-xs flex items-center space-x-1.5">
-                  <Sparkles className="w-4 h-4 text-emerald-700" />
+              <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-2">
+                <span className="font-bold text-sky-950 text-xs flex items-center space-x-1.5">
+                  <Sparkles className="w-4 h-4 text-sky-700" />
                   <span>Separació intel·ligent de llinatges balears</span>
                 </span>
-                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-[11px] leading-relaxed">
                   El motor d'importació està preparat específicament per a la nomenclatura tradicional balear i
                   catalana. Reconeix correctament llinatges compostos i partícules (per exemple:{' '}
                   <em>"De la Cruz Mas, Maria"</em>, <em>"Pons i Coll, Joan"</em>, <em>"Vanrell Bauzà, Pere"</em>)
@@ -318,9 +318,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </p>
               </div>
 
-              <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-1.5">
-                <span className="font-bold text-emerald-950 text-xs">2. Qualitativa LOMLOE</span>
-                <p className="text-emerald-900 text-[11px] leading-relaxed">
+              <div className="p-4 bg-sky-50/60 rounded-2xl border border-sky-200 space-y-1.5">
+                <span className="font-bold text-sky-950 text-xs">2. Qualitativa LOMLOE</span>
+                <p className="text-sky-900 text-[11px] leading-relaxed">
                   Els 4 nivells d'assoliment oficials de Primària i Secundària:
                   <br />• <strong>AE</strong>: Assolit Excel·lent (9-10)
                   <br />• <strong>AN</strong>: Assolit Notable (7-8.9)
@@ -348,9 +348,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </p>
             </div>
 
-            <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-2">
-              <span className="font-bold text-emerald-950 text-xs">Posar la mateixa nota a tota la classe:</span>
-              <p className="text-emerald-900 text-[11px] leading-relaxed">
+            <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-2">
+              <span className="font-bold text-sky-950 text-xs">Posar la mateixa nota a tota la classe:</span>
+              <p className="text-sky-900 text-[11px] leading-relaxed">
                 Per a activitats on gairebé tothom té el mateix (p. ex. «Ha fet els deures?»): feis clic al títol
                 de la columna i, a <strong>«Posar a tothom»</strong>, triau el nivell (Sí, AE…). S'omple als que encara
                 no tenen nota i després només cal canviar els que siguin diferents. L'avís que surt permet{' '}
@@ -492,19 +492,19 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <strong>NP i Exempt</strong>: escriviu <strong>NP</strong> (no presentat) o <strong>EX</strong> (exempt)
                   en lloc d'una nota. NP compta com un 0 a la mitjana; Exempt no hi compta i la mitjana es fa amb la resta
                   d'activitats. A les qualitatives i a les rúbriques, trobareu les dues opcions al desplegable i a la finestra
-                  de la rúbrica. Si una columna calculada fa servir una nota que falta (no exempta), hi surt un{' '}
+                  de la rúbrica. Si una nota combinada fa servir una nota que falta (no exempta), hi surt un{' '}
                   <strong>«!» groc</strong>: passant-hi el ratolí, diu quina.
                 </li>
               </ul>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-1">
-                <span className="font-bold text-emerald-950 text-xs flex items-center space-x-1.5">
-                  <Check className="w-4 h-4 text-emerald-600" />
+              <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
+                <span className="font-bold text-sky-950 text-xs flex items-center space-x-1.5">
+                  <Check className="w-4 h-4 text-sky-600" />
                   <span>Feedback instantani de desat:</span>
                 </span>
-                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-[11px] leading-relaxed">
                   Cada vegada que introduïu una qualificació, la cel·la emet un subtil indicador visual i es desa
                   a l'instant a la memòria del dispositiu sense necessitat de prémer cap botó de guardar.
                 </p>
@@ -754,9 +754,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   </p>
                 </div>
 
-                <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1">
-                  <span className="font-bold text-emerald-950 text-xs">Aplicar al Plànol d'Aula:</span>
-                  <p className="text-emerald-900 text-[11px] leading-relaxed">
+                <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 space-y-1">
+                  <span className="font-bold text-sky-950 text-xs">Aplicar al Plànol d'Aula:</span>
+                  <p className="text-sky-900 text-[11px] leading-relaxed">
                     Amb el botó <strong>"Aplicar al Plànol"</strong>, els equips creats es traslladen
                     automàticament a les illes de 4 taules del plànol d'aula sense haver de refer la feina.
                   </p>
@@ -796,7 +796,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <span className="font-bold text-sky-950 text-xs block">Nota per categories a cada àrea (exàmens 60 %, treballs 30 %…)</span>
               <p className="leading-relaxed">
                 Si la programació d'una àrea reparteix la nota per categories, no cal cap fórmula: a{' '}
-                <strong>Ajustos de la Classe → Nota per categories</strong> trieu l'àrea, definiu les categories i el
+                <strong>Ajustos de la classe → Nota per categories</strong> trieu l'àrea, definiu les categories i el
                 seu percentatge (han de fer 100 %) i a quina va cada activitat (també es tria en crear-la). Cada àrea té
                 les seves (Matemàtiques: exàmens, treballs, actitud; Educació Física: pràctica, teoria…), i una àrea
                 sense categories calcula com sempre. Dins de cada categoria, cada activitat compta segons el seu pes; si
@@ -860,7 +860,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'INSPECTOR',
         category: 'INSPECTOR',
         badge: 'Nou · Seguiment',
-        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
         icon: User,
         title: "9. Fitxa de l'alumne, seguiment individual i mode mòbil/tauleta",
         subtitle: "Calaix lateral d'historial, evolució de notes, anotacions privades i vista tàctil per a iPad o mòbil.",
@@ -921,7 +921,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         id: 'INFORMES',
         category: 'INFORMES',
         badge: 'Pas 6 · Famílies',
-        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
         icon: FileText,
         title: "10. Generació de Butlletins d'Avaluació per a les Famílies (PDF)",
         subtitle: 'Informes nets i professionals en PDF per a reunions de tutoria o tancament de trimestre.',
@@ -986,8 +986,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </div>
             </div>
 
-            <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 text-[11px] flex items-start space-x-2">
-              <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-sky-50 rounded-xl border border-sky-200 text-sky-900 text-[11px] flex items-start space-x-2">
+              <Check className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
               <span>
                 <strong>Disseny d'impressió millorat:</strong> S'han aplicat regles CSS anti-tall perquè les
                 taules de qualificacions i rúbriques no quedin mai tallades pel mig en passar de pàgina.
@@ -1053,9 +1053,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </p>
               </div>
 
-              <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-1">
-                <span className="font-bold text-emerald-950 text-xs">Només voleu passar les activitats a un company? Compartiu l'estructura</span>
-                <p className="text-emerald-900 text-[11px] leading-relaxed">
+              <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
+                <span className="font-bold text-sky-950 text-xs">Només voleu passar les activitats a un company? Compartiu l'estructura</span>
+                <p className="text-sky-900 text-[11px] leading-relaxed">
                   La co-tutoria dona accés a <strong>tota</strong> la classe, alumnes i notes inclosos. Si un company
                   fa el mateix curs amb un altre grup i només vol les vostres activitats, feu servir{' '}
                   <strong>«Compartir estructura»</strong> (menú lateral): s'envien les activitats amb rúbriques,
@@ -1199,7 +1199,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <p className="text-sky-900 text-[11px] leading-relaxed">
                 Sense fer res, Mestral guarda una còpia de cada classe cada dia (les dels darrers 30 dies) i una altra
                 just abans de rebre canvis d'un altre ordinador o d'un co-tutor. Si alguna cosa surt malament, a{' '}
-                <strong>Ajustos de la Classe → Seguretat i sincronització</strong> podeu tornar la classe a com estava
+                <strong>Ajustos de la classe → Seguretat i sincronització</strong> podeu tornar la classe a com estava
                 un altre dia amb un clic (abans es desa una còpia de com és ara, per si us equivocau). Al mateix lloc
                 es veu l'estat de la còpia a Drive: quin fitxer fa servir la classe, qui hi té accés i quan hi ha desat
                 cada docent. El botó «Copiar l'estat» el copia en text, sense cap dada d'alumnes, per demanar ajuda.
@@ -1211,9 +1211,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </p>
             </div>
 
-            <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-1">
-              <span className="font-bold text-emerald-950 text-xs">Recomanat: còpies automàtiques</span>
-              <p className="text-emerald-900 text-[11px] leading-relaxed">
+            <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
+              <span className="font-bold text-sky-950 text-xs">Recomanat: còpies automàtiques</span>
+              <p className="text-sky-900 text-[11px] leading-relaxed">
                 A <strong>Configuració → Còpies de seguretat automàtiques</strong>, trieu una carpeta i una contrasenya
                 una sola vegada. Mestral hi desarà sola una còpia xifrada cada dia (o cada setmana), només quan hi
                 hagi canvis, i en guardarà les 10 més recents. Si la carpeta és dins <strong>OneDrive</strong>,{' '}
@@ -1227,7 +1227,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs flex items-center space-x-1.5">
-                  <Download className="w-4 h-4 text-emerald-600" />
+                  <Download className="w-4 h-4 text-sky-600" />
                   <span>Descarregar Còpia de Seguretat</span>
                 </span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
@@ -1333,7 +1333,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </span>
               <p className="text-slate-600 text-[11px] leading-relaxed">
                 Primer feu una còpia de seguretat (barra lateral → icona de descàrrega; va xifrada amb la vostra
-                contrasenya) per guardar el curs. Després, a <strong>«Ajustos de la Classe»</strong>, el botó
+                contrasenya) per guardar el curs. Després, a <strong>«Ajustos de la classe»</strong>, el botó
                 <strong> «Eliminar aquesta classe»</strong> la treu d'aquest ordinador (es pot desfer just després).
                 Si tenia còpia a Google Drive, el fitxer de Drive no s'esborra.
               </p>
@@ -1429,14 +1429,14 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
       {/* Targetes d'Autoria i Privadesa RGPD */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Targeta d'Autoria */}
-        <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-sky-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-500 flex items-center justify-center text-white shadow-md">
                 <Sparkles className="w-6 h-6 text-amber-300" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-sky-700 uppercase tracking-wider block">
                   Autoria i Desenvolupament
                 </span>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -1454,7 +1454,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
             <span>✨ Eina docent autònoma i sense ànim de lucre</span>
-            <span className="text-emerald-700 font-bold">Avaluació Competencial Integral</span>
+            <span className="text-sky-700 font-bold">Avaluació Competencial Integral</span>
           </div>
         </div>
 
@@ -1485,7 +1485,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
             <span className="flex items-center space-x-1 text-sky-900 font-bold">
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
+              <Check className="w-3.5 h-3.5 text-sky-600" />
               <span>Sense servidor de dades de l'alumnat</span>
             </span>
             <span>Sense rastrejadors ni publicitat</span>
@@ -1539,7 +1539,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-bold scrollbar-thin">
           {[
             { id: 'ALL', label: 'Tots els Tutorials (14)' },
-            { id: 'INICI', label: '🚀 1. Grups' },
+            { id: 'INICI', label: '🚀 1. Classes' },
             { id: 'GESTIB', label: '📥 2. GestIB' },
             { id: 'AVALUACIO', label: '📐 3. Avaluació' },
             { id: 'TECLAT', label: '⚡ 4. Teclat' },
@@ -1662,13 +1662,13 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
       </div>
 
       {/* SECCIÓ DETALLADA DE CONFORMITAT RGPD I PRIVADESA ALS COMPTES CORPORATIUS */}
-      <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white border border-emerald-500/20 shadow-xl space-y-5">
+      <div className="bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white border border-sky-500/20 shadow-xl space-y-5">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400">
+            <span className="text-[11px] font-black uppercase tracking-widest text-sky-400">
               PROTECCIÓ DE DADES
             </span>
             <h3 className="text-lg font-black text-white tracking-tight">
@@ -1708,7 +1708,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
         <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
           <span>Mestral · Edició Balear</span>
-          <span className="text-emerald-300 font-medium">Desenvolupada per Josep Bernat Sánchez Moner</span>
+          <span className="text-sky-300 font-medium">Desenvolupada per Josep Bernat Sánchez Moner</span>
         </div>
       </div>
 
@@ -1727,7 +1727,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
         <button
           onClick={onBackToGrading}
-          className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer"
+          className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer"
         >
           <span>← Tornar a la Graella de Notes</span>
         </button>

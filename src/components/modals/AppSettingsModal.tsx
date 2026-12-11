@@ -102,7 +102,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
       : '';
     const ok = await requestConfirm({
       title: 'Esborrar totes les dades d\'aquest ordinador?',
-      message: 'S\'esborraran TOTS els grups, alumnes, notes i rúbriques d\'aquest navegador. És irreversible si no tens una còpia de seguretat descarregada.' + pendingWarning,
+      message: 'S\'esborraran TOTES les classes, alumnes, notes i rúbriques d\'aquest navegador. És irreversible si no tens una còpia de seguretat descarregada.' + pendingWarning,
       confirmLabel: 'Esborrar-ho tot',
       danger: true,
       requireText: 'ELIMINAR',
@@ -187,7 +187,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                   placeholder="Ex: CEIP Mestral, CEIP Ses Rotes Velles..."
                   className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500 outline-none"
                 />
-                <span className="text-[11px] text-slate-500">S'utilitzarà automàticament en crear nous grups i als butlletins.</span>
+                <span className="text-[11px] text-slate-500">S'utilitzarà automàticament en crear classes noves i als butlletins.</span>
               </div>
 
               <div>

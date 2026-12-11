@@ -198,7 +198,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           return Object.keys(next).length > 0 ? { ...rest, categoryByArea: next, updatedAt: now } : { ...rest, updatedAt: now };
         });
       if (changed.length > 0) await nativeDb.bulkPut('activities', changed as Activity[]);
-      success('Configuració desada', 'Les dades del grup s\'han actualitzat correctament.');
+      success('Configuració desada', 'Els ajustos de la classe s\'han desat.');
       onClose();
     } catch (err: any) {
       error('Error en desar', err?.message);
@@ -292,7 +292,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           <div className="flex items-center space-x-3">
             <MestralLogo size={32} />
             <div>
-              <h2 className="text-lg font-bold text-slate-800">Configuració del Grup</h2>
+              <h2 className="text-lg font-bold text-slate-800">Ajustos de la classe</h2>
               <p className="text-xs text-slate-500">{group.name} ({group.academicYear})</p>
             </div>
           </div>

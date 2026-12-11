@@ -227,7 +227,7 @@ export class SyncEngine {
         throw new Error(
           `No s'ha trobat a Google Drive el fitxer de «${localGroup.name}». No s'ha creat cap fitxer nou per no ` +
           "separar la feina en dues còpies; la teva feina continua en aquest dispositiu. Si l'has esborrat sense voler, " +
-          "treu-lo de la paperera de Drive. Si vols començar un fitxer nou: «Ajustos de la Classe» → «Seguretat i " +
+          "treu-lo de la paperera de Drive. Si vols començar un fitxer nou: «Ajustos de la classe» → «Seguretat i " +
           "sincronització» → «Crear un fitxer nou a Drive»."
         );
       }

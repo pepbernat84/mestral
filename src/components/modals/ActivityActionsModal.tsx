@@ -119,12 +119,12 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
             <div className="space-y-3">
               {/* Posar a tothom (Sí, AE…) en un clic; després es canvien només els diferents */}
               {isQualitative && studentCount > 0 && (
-                <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60 space-y-2" data-testid="quick-all">
-                  <div className="flex items-center gap-1.5 font-bold text-sm text-emerald-950">
-                    <Zap className="w-4 h-4 text-emerald-600" />
+                <div className="p-3.5 rounded-xl border border-sky-200 bg-sky-50/60 space-y-2" data-testid="quick-all">
+                  <div className="flex items-center gap-1.5 font-bold text-sm text-sky-950">
+                    <Zap className="w-4 h-4 text-sky-600" />
                     <span>Posar a tothom</span>
                   </div>
-                  <p className="text-[11px] text-emerald-900 leading-relaxed">
+                  <p className="text-[11px] text-sky-900 leading-relaxed">
                     {emptyCount === 0
                       ? 'Tothom ja té nota. Per substituir-les totes, fes servir «Posar la mateixa nota a tothom».'
                       : emptyCount === studentCount
@@ -250,7 +250,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
               {isQualitative && (
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center space-x-1.5">
-                    <Tag className="w-3.5 h-3.5 text-emerald-600" />
+                    <Tag className="w-3.5 h-3.5 text-sky-600" />
                     <span>Nivell a aplicar:</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -261,7 +261,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                         onClick={() => setSelectedQualitative(lvl.code)}
                         className={`p-2 rounded-xl border text-center transition cursor-pointer active:scale-95 ${
                           selectedQualitative === lvl.code
-                            ? `${lvl.color} ring-2 ring-emerald-500/40 font-black`
+                            ? `${lvl.color} ring-2 ring-sky-500/40 font-black`
                             : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                         }`}
                       >

@@ -4,6 +4,7 @@ import React from 'react';
  * Zero-dependency native IndexedDB database wrapper with reactive custom event subscriptions and Rubric Templates store
  */
 
+import { replaceEqualDeep } from './replace-equal-deep';
 import { useState, useEffect } from 'react';
 import { Grade } from '../types/models';
 import { stableStringify } from '../services/gdrive/stable-json';
@@ -465,7 +466,8 @@ export function useNativeLiveQuery<T>(
       try {
         const result = await queryFn();
         if (isMounted && myGeneration === generationRef.current) {
-          setData(result);
+          // Els objectes que no han canviat es reaprofiten (vegeu replace-equal-deep.ts)
+          setData(prev => replaceEqualDeep(prev, result));
         }
       } catch (err: any) {
         if (isMounted && myGeneration === generationRef.current) {

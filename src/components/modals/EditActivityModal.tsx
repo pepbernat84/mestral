@@ -399,12 +399,12 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 }}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'QUALITATIVE' && isYesNo
-                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 ring-2 ring-emerald-400/30 font-bold'
+                    ? 'border-sky-600 bg-sky-50/70 text-sky-900 ring-2 ring-sky-500/30 font-bold'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >
                 <div className="flex items-center space-x-1.5">
-                  <CheckSquare className="w-4 h-4 text-emerald-600" />
+                  <CheckSquare className="w-4 h-4 text-sky-600" />
                   <span className="font-bold text-xs">Sí / No</span>
                 </div>
                 <span className="text-[11px] text-slate-500">Sí, No o A vegades (p. ex. deures)</span>

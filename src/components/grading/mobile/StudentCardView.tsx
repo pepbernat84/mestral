@@ -67,7 +67,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   if (students.length === 0) {
     return (
       <div className="p-8 text-center bg-white rounded-2xl border border-slate-200">
-        <p className="text-sm text-slate-500">No hi ha cap alumne en aquest grup.</p>
+        <p className="text-sm text-slate-500">No hi ha cap alumne en aquesta classe.</p>
       </div>
     );
   }
