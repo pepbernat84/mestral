@@ -61,7 +61,7 @@ export const ViewModeMenu: React.FC<ViewModeMenuProps> = ({ value, onChange }) =
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 z-50 mt-1.5 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5">
+        <div role="menu" className="absolute left-0 sm:left-auto sm:right-0 z-50 mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5">
           {VIEWS.map(({ mode, label, hint, Icon }) => {
             const on = mode === value;
             return (

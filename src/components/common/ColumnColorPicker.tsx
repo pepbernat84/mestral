@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { Check } from '../icons/Icons';
-import { COLUMN_COLORS } from '../../services/activities/column-colors';
+import { pickableColumnColors } from '../../services/activities/column-colors';
 
 interface ColumnColorPickerProps {
   value?: string;
@@ -32,7 +32,7 @@ export const ColumnColorPicker: React.FC<ColumnColorPickerProps> = ({ value, onC
       >
         {noneLabel}
       </button>
-      {COLUMN_COLORS.map(c => (
+      {pickableColumnColors(value).map(c => (
         <button
           key={c.key}
           type="button"

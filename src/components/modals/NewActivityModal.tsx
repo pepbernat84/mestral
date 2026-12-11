@@ -369,7 +369,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                 }`}
               >
                 <div className="flex items-center space-x-1.5">
-                  <CheckSquare className="w-4 h-4 text-emerald-600" />
+                  <CheckSquare className="w-4 h-4 text-sky-600" />
                   <span className="font-bold text-xs">Sí / No</span>
                 </div>
                 <span className="text-[11px] text-slate-500">Sí, No o A vegades (p. ex. deures)</span>

@@ -189,6 +189,8 @@ const looksLikeNameHeader = (h: string) =>
   h.includes('estudiant') ||
   h.includes('llinatge');
 
+const HAS_LETTER = /\p{L}/u;
+
 /**
  * Detects header indexes from table columns.
  *
@@ -198,7 +200,7 @@ const looksLikeNameHeader = (h: string) =>
  * mai. Es comprova del criteri més específic al més genèric: primer el correu,
  * després l'identificador i finalment el nom.
  */
-function detectColumnMapping(headers: string[]): {
+function detectColumnMapping(headers: string[], rows: string[][] = []): {
   idIndex: number;
   nameIndex: number;
   emailIndex: number;
@@ -224,15 +226,19 @@ function detectColumnMapping(headers: string[]): {
 
   // Si cap capçalera sembla un nom, agafam la primera columna que no s'hagi
   // reconegut ja com a identificador o correu (abans agafava sempre la 0, que
-  // podia ser justament la del codi).
+  // podia ser justament la del codi) i que dugui lletres: una columna de
+  // números (núm. de llista, codi) no és la dels noms.
   if (nameIndex === -1) {
+    const sample = rows.slice(0, 30);
+    const hasLetters = (i: number) => {
+      const values = sample.map(r => (r[i] || '').trim()).filter(Boolean);
+      return values.length > 0 && values.filter(v => HAS_LETTER.test(v)).length * 2 >= values.length;
+    };
+    const candidates: number[] = [];
     for (let i = 0; i < Math.max(headers.length, 1); i++) {
-      if (i !== idIndex && i !== emailIndex) {
-        nameIndex = i;
-        break;
-      }
+      if (i !== idIndex && i !== emailIndex) candidates.push(i);
     }
-    if (nameIndex === -1) nameIndex = 0;
+    nameIndex = candidates.find(hasLetters) ?? candidates[0] ?? 0;
   }
 
   return { idIndex, nameIndex, emailIndex, hasHeaderRow };
@@ -249,7 +255,7 @@ export function parseGestibTextContent(
   if (rows.length === 0) return [];
 
   const headers = rows[0];
-  const { idIndex, nameIndex, emailIndex, hasHeaderRow } = detectColumnMapping(headers);
+  const { idIndex, nameIndex, emailIndex, hasHeaderRow } = detectColumnMapping(headers, rows);
 
   const startIndex = hasHeaderRow && rows.length > 1 ? 1 : 0;
   const rawRows: GestibRawRow[] = [];
@@ -259,6 +265,7 @@ export function parseGestibTextContent(
     const row = rows[i];
     const rawFullName = row[nameIndex] || '';
     if (!rawFullName.trim() || rawFullName.toLowerCase().startsWith('nom')) continue;
+    if (!HAS_LETTER.test(rawFullName)) continue; // «12», «---»: no és el nom de ningú
 
     rawRows.push({
       rawFullName,

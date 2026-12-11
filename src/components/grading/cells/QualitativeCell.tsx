@@ -23,6 +23,14 @@ interface QualitativeCellProps {
   onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => boolean | void;
 }
 
+/**
+ * Quan es va posar l'última nota amb el teclat (a qualsevol cel·la qualitativa).
+ * La nota ja passa a l'alumne següent; l'Enter que el docent prem tot seguit
+ * (per costum, com a les numèriques) no ha de saltar-ne un altre.
+ */
+let lastQuickAssign = 0;
+const ENTER_AFTER_QUICK_MS = 1500;
+
 export const QualitativeCell: React.FC<QualitativeCellProps> = ({
   gradeValue,
   mark = null,
@@ -41,6 +49,8 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
   const menuRef = useRef<HTMLDivElement>(null);
   /** Lletra escrita que espera la segona (p. ex. «A» d'«AE»). */
   const typedRef = useRef('');
+  /** El nivell que val si no arriba la segona lletra (per a l'Enter). */
+  const pendingFallback = useRef<QualitativeLevelOption | null>(null);
   const typedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (typedTimer.current) clearTimeout(typedTimer.current); }, []);
 
@@ -155,6 +165,15 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
 
   const applyQuick = (level: QualitativeLevelOption) => {
     handleSelect(level);
+    lastQuickAssign = Date.now();
+    navigateNext('down');
+  };
+
+  /** NP o Exempt escrits amb el teclat: es desa i es passa a l'alumne següent, com un nivell. */
+  const applyMark = (m: GradeMark) => {
+    onSave(markValue(m));
+    setIsOpen(false);
+    lastQuickAssign = Date.now();
     navigateNext('down');
   };
 
@@ -162,6 +181,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
     if (typedTimer.current) clearTimeout(typedTimer.current);
     typedTimer.current = null;
     typedRef.current = '';
+    pendingFallback.current = null;
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -170,14 +190,18 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
     // typedLevel: una lletra que pot començar un altre codi espera la segona.
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && (/^\p{L}$/u.test(e.key) || /^[1-9]$/.test(e.key))) {
       const typed = (typedRef.current + e.key).slice(-2);
-      if (typed.toUpperCase() === 'NP') {
+      const typedUpper = typed.toUpperCase();
+      if (typedUpper === 'NP' || typedUpper === 'EX') {
         e.preventDefault();
         clearTyped();
-        onSave(markValue('NP'));
-        navigateNext('down');
+        applyMark(typedUpper === 'NP' ? 'NP' : 'EXEMPT');
         return;
       }
       let result = typedLevel(typed, allowedLevels);
+      // «E» pot ser AE o el començament d'«EX» (exempt): s'espera la segona lletra
+      if (typed.length === 1 && typedUpper === 'E' && result.level && !result.wait) {
+        result = { wait: true, fallback: result.level };
+      }
       // Dues lletres que no fan cap codi: es torna a començar amb l'última
       if (typed.length === 2 && !result.level) result = typedLevel(e.key, allowedLevels);
       if (result.level || result.wait) e.preventDefault();
@@ -189,15 +213,33 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
       if (result.wait) {
         typedRef.current = e.key;
         const fallback = result.fallback;
+        pendingFallback.current = fallback ?? null;
         typedTimer.current = setTimeout(() => {
           typedRef.current = '';
           typedTimer.current = null;
+          pendingFallback.current = null;
           if (fallback) applyQuick(fallback);
         }, 700);
         return;
       }
     }
+    // Enter amb una lletra pendent (p. ex. «N», que pot ser AN o el començament de NA):
+    // val la lletra (abans es perdia i, a més, l'Enter passava a l'alumne següent)
+    if (e.key === 'Enter' && typedRef.current && pendingFallback.current) {
+      e.preventDefault();
+      const fallback = pendingFallback.current;
+      clearTyped();
+      applyQuick(fallback);
+      return;
+    }
     if (typedRef.current) clearTyped();
+    // L'Enter just després d'una nota posada amb el teclat no salta cap alumne:
+    // la nota ja ha passat sola a l'alumne següent (abans la columna quedava «AN, –, AE, –…»)
+    if (e.key === 'Enter' && Date.now() - lastQuickAssign < ENTER_AFTER_QUICK_MS) {
+      e.preventDefault();
+      lastQuickAssign = 0;
+      return;
+    }
     const quick = /^[1-9]$/.test(e.key) ? quickLevelForKey(e.key, allowedLevels) : undefined;
     if (quick) {
       e.preventDefault();
@@ -282,7 +324,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
           }}
           className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/80 p-1.5 min-w-[190px] flex flex-col space-y-0.5 animate-in fade-in duration-150"
         >
-          <div className="px-2.5 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
+          <div className="px-2.5 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between gap-3">
             <span>Nivell d'Assoliment</span>
             <span className="font-mono text-[11px] text-slate-500 font-medium normal-case" title="Escriu el codi (p. ex. AE) o el número">1-{allowedLevels.length} o codi</span>
           </div>

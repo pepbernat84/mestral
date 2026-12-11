@@ -689,7 +689,7 @@ const AppInner: React.FC = () => {
               <div className="space-y-2">
                 <h2 className="text-2xl font-black text-slate-800">Benvingut/da a Mestral</h2>
                 <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
-                  La teva eina d'avaluació docent <strong>Local-First</strong> (100% Autònoma). Sincronitza fàcilment amb Google Drive del teu compte corporatiu, gestiona co-tutories, genera butlletins per a famílies i utilitza el <strong>Banc de Rúbriques</strong>.
+                  La teva eina d'avaluació docent. Sincronitza fàcilment amb Google Drive del teu compte corporatiu, gestiona co-tutories, genera butlletins per a famílies i utilitza el <strong>Banc de Rúbriques</strong>.
                 </p>
               </div>
 

@@ -146,6 +146,44 @@ try {
     expect(stored === 'EXEMPT,NP' && warned === 1 && noWarn === 0, `desat: ${stored}, avís fila 6: ${warned}, avís fila 7: ${noWarn}`);
   });
 
+  await step('«AE» i Enter de seguida no posa nota a l\'alumne següent', async () => {
+    const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
+    await cell(4).focus();
+    await page.keyboard.type('AE', { delay: 80 });
+    await page.keyboard.press('Enter'); // costum de full de càlcul: abans saltava una fila de més
+    await page.waitForTimeout(900);
+    const a = (await cell(4).innerText()).trim(), b = (await cell(5).innerText()).trim(); // l'alumne 6 ja té AE (pas anterior)
+    const focusOnNext = await cell(5).evaluate(el => el === document.activeElement || el.contains(document.activeElement));
+    expect(a === 'AE' && b === 'AE' && focusOnNext, `alumne 5: ${a}, alumne 6: ${b}, focus a l'alumne 6: ${focusOnNext}`);
+    await page.keyboard.press('Escape');
+  });
+
+  await step('«EX» en una cel·la qualitativa és Exempt', async () => {
+    const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
+    await cell(6).focus();
+    await page.keyboard.type('EX', { delay: 80 });
+    await until(async () => (await cell(6).innerText()).trim() === 'Exempt');
+    await page.keyboard.press('Escape');
+  });
+
+  await step('mòbil: el menú lateral es tanca en triar i el menú Vista cap a la pantalla', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await page.getByTitle('Obrir menú de navegació').click();
+      const drawer = page.locator('div.fixed.inset-0.z-50.md\\:hidden');
+      await drawer.waitFor({ timeout: 5_000 });
+      await drawer.getByRole('button', { name: /Banc de Rúbriques/ }).click();
+      await until(async () => (await drawer.count()) === 0);
+      await page.keyboard.press('Escape'); // tanca el Banc
+      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+      const box = await page.locator('[role="menu"]').first().boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= 390, `menú Vista fora de la pantalla: ${JSON.stringify(box)}`);
+      await page.keyboard.press('Escape');
+    } finally {
+      await page.setViewportSize({ width: 1300, height: 900 });
+    }
+  });
+
   await step('nota per categories a Matemàtiques (exàmens 60 %, treballs 30 %, actitud 10 %)', async () => {
     const openSettings = async () => {
       await page.getByTitle('Configuració del Grup (Àrees, Centre, Capçalera)').click();

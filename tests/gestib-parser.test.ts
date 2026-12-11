@@ -115,3 +115,19 @@ test('separació de noms', () => {
   assert.equal(splitGestibFullName('Marina Alcover Pons').fullName, 'Alcover Pons, Marina', 'sense coma: nom davant');
   assert.equal(splitGestibFullName('').fullName, '');
 });
+
+test('sense capçaleres, la columna del número de llista no es pren pels noms', () => {
+  const rows = [
+    ['1', 'Puig Serra, Anna'],
+    ['2', 'Mas Coll, Biel'],
+    ['3', 'Vidal Roig, Carla'],
+  ];
+  const parsed = parseGestibTextContent(csv(rows), []);
+  assert.equal(parsed.length, 3);
+  assert.ok(parsed.every(p => /[a-z]/i.test(p.fullName)), parsed.map(p => p.fullName).join(' | '));
+});
+
+test('les files amb un «nom» sense cap lletra no són alumnes', () => {
+  const rows = [['Nom'], ['Puig Serra, Anna'], ['12'], ['---'], ['Mas Coll, Biel']];
+  assert.equal(parseGestibTextContent(csv(rows), []).length, 2);
+});

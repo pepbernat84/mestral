@@ -20,7 +20,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   resolveGradeValue,
 }) => {
   const { display: nameOf } = useStudentNaming();
-  const { success } = useToast();
+  const { success, info } = useToast();
 
   const attendanceActivities = useMemo(() => {
     return activities
@@ -31,12 +31,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   const handleCreateToday = async () => {
     const today = new Date();
     const todayStr = today.toLocaleDateString('ca-ES');
+    // Data local (toISOString és UTC: de nit podia caure al dia anterior).
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    if (attendanceActivities.some(a => a.date?.slice(0, 10) === todayKey)) {
+      info('Ja tens la llista d\'avui', 'Marca-hi les faltes i els retards a la primera columna.');
+      return;
+    }
     const term: Activity['term'] = today.getMonth() >= 8 || today.getMonth() === 0 ? 'T1' : today.getMonth() <= 3 ? 'T2' : 'T3';
     // L'assistència és una activitat amb pes 0: mai entra a la nota final ni a la graella.
     await createActivity(group.id, {
       title: `Assistència ${todayStr}`,
       subject: 'ALTRES',
-      date: today.toISOString().split('T')[0],
+      date: todayKey,
       term,
       weight: 0,
       evaluationType: 'ATTENDANCE',
@@ -51,19 +57,19 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto pb-12 pt-2">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-gradient-to-r from-emerald-50 to-teal-50 p-5 rounded-3xl border border-emerald-200/60 shadow-sm gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-sky-50 p-5 rounded-3xl border border-sky-200/70 shadow-sm gap-4">
         <div className="flex items-start gap-4">
-          <Calendar className="w-7 h-7 mt-1 text-emerald-700" />
+          <Calendar className="w-7 h-7 mt-1 text-sky-700" />
           <div>
-            <h2 className="text-emerald-900 font-bold text-lg mb-1">Control d'Assistència</h2>
-            <p className="text-emerald-800 text-sm leading-relaxed max-w-xl">
+            <h2 className="text-sky-950 font-bold text-lg mb-1">Control d'Assistència</h2>
+            <p className="text-sky-900 text-sm leading-relaxed max-w-xl">
               Crea una llista d'assistència per avui. Per defecte tothom hi és. Clica el botó de falta o retard per a qui correspongui.
             </p>
           </div>
         </div>
         <button
           onClick={handleCreateToday}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-2xl shadow-md transition shrink-0 cursor-pointer"
+          className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-6 rounded-2xl shadow-md transition shrink-0 cursor-pointer"
         >
           + Passar Llista Avui
         </button>

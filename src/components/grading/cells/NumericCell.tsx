@@ -172,6 +172,8 @@ export const NumericCell: React.FC<NumericCellProps> = ({
       setInputValue(initialText);
       setLocalIsEditing(false);
       onCloseEdit?.();
+      // El focus torna a la cel·la perquè es pugui seguir amb les fletxes.
+      setTimeout(() => cellRef.current?.focus(), 0);
       return;
     }
   };
@@ -190,7 +192,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         aria-label={`Nota numèrica per a ${studentName} a l'activitat ${activityTitle}`}
         aria-invalid={invalidMessage ? true : undefined}
         title={invalidMessage ?? `Nota numèrica per a ${studentName} a l'activitat ${activityTitle} (NP = no presentat, EX = exempt · Enter = Següent alumne, Fletxes = Moure's)`}
-        className={`w-full h-full text-center text-sm font-extrabold font-mono tabular-nums rounded-lg outline-none p-0 touch-manipulation shadow-xs border-2 ring-2 ${
+        className={`w-full h-full text-center text-sm font-extrabold tabular-nums rounded-lg outline-none p-0 touch-manipulation shadow-xs border-2 ring-2 ${
           invalidMessage
             ? 'bg-rose-50 text-rose-900 border-rose-500 ring-rose-500/30'
             : 'bg-sky-50 text-sky-950 border-sky-500 ring-sky-500/30'
@@ -241,7 +243,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         </span>
       ) : score !== undefined ? (
         <span
-          className={`font-mono font-bold text-sm tabular-nums tracking-tight ${
+          className={`font-bold text-sm tabular-nums tracking-tight ${
             isPassing ? 'text-slate-800' : 'text-rose-600 font-black'
           }`}
         >

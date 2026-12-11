@@ -239,6 +239,11 @@ export class GroupScorer {
     return this.toFinalScore(scores.reduce((a, b) => a + b, 0) / scores.length);
   }
 
+  /** Nivell i color d'una puntuació amb els llindars del grup (els de la graella). */
+  scoreTone(score: number): FinalScore {
+    return this.toFinalScore(score);
+  }
+
   private toFinalScore(score: number): FinalScore {
     if (!this.withLevels) {
       // Grup numèric: cap xip AE/AN/AS/NA; el color només distingeix aprovat/suspès.

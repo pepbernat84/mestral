@@ -58,7 +58,7 @@ export const seedCompleteDemoData = async (): Promise<string> => {
       id: 'a2', groupId, code: 'A2', title: 'Expressió Escrita', subject: 'CATALA', date: today,
       term: 'T1', weight: 1, evaluationType: 'QUALITATIVE', config: { qualitativeConfig: { allowedLevels: [
         { code: 'AE', label: 'Assoliment excel·lent', shortLabel: 'AE', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-        { code: 'AN', label: 'Assoliment notable', shortLabel: 'AN', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        { code: 'AN', label: 'Assoliment notable', shortLabel: 'AN', color: 'bg-sky-50 text-sky-700 border-sky-200' },
         { code: 'AS', label: 'Assoliment satisfactori', shortLabel: 'AS', color: 'bg-amber-50 text-amber-700 border-amber-200' },
         { code: 'NA', label: 'No assolit', shortLabel: 'NA', color: 'bg-rose-50 text-rose-700 border-rose-200' }
       ]}},

@@ -346,6 +346,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                             <button
                               key={lvl.code}
                               type="button"
+                              title={lvl.label}
+                              aria-pressed={isSelected}
                               onClick={() => {
                                 if (isSelected) {
                                   // toggle off
@@ -365,9 +367,6 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                               }`}
                             >
                               <span className="text-xs tracking-wider">{lvl.shortLabel}</span>
-                              <span className="text-[11px] font-normal truncate max-w-full opacity-80">
-                                {lvl.code}
-                              </span>
                             </button>
                           );
                         })}

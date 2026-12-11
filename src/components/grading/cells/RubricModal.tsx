@@ -120,7 +120,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
   const handleSave = () => {
     if (!isFullyEvaluated) {
       showNotice({
-        title: `Queden ${pendingCount} criteri${pendingCount > 1 ? 's' : ''} per avaluar`,
+        title: pendingCount === 1 ? 'Queda 1 criteri per avaluar' : `Queden ${pendingCount} criteris per avaluar`,
         message: 'Tria un nivell a cada fila abans de desar la rúbrica.',
         tone: 'warning',
       });
@@ -256,8 +256,8 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               </span>
             </div>
             {!isFullyEvaluated && (
-              <span className="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 font-medium">
-                Queden {pendingCount} criteri{pendingCount > 1 ? 's' : ''} per seleccionar
+              <span className="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 font-medium whitespace-nowrap">
+                {pendingCount === 1 ? 'Queda 1 criteri' : `Queden ${pendingCount} criteris`} per seleccionar
               </span>
             )}
           </div>

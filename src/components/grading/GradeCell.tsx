@@ -193,7 +193,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
               >!</span>
             )}
             {score !== null ? (
-              <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 font-mono shadow-2xs">
+              <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 tabular-nums shadow-2xs">
                 <span className="font-black text-xs tabular-nums">
                   {formatNota(score, activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
                 </span>

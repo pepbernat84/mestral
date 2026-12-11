@@ -14,6 +14,7 @@ import { X, FileText, Check, Award, BookOpen, Edit } from '../../icons/Icons';
 import { nativeDb } from '../../../db/native-db';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
+import type { GroupScorer } from '../../../services/calculations/group-scoring';
 
 import { useStudentNaming } from '../../common/StudentNaming';
 export interface StudentInspectorDrawerProps {
@@ -26,6 +27,19 @@ export interface StudentInspectorDrawerProps {
   getStudentScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string; color: string } | null;
   getNormalizedScore: (val: any, activity?: Activity) => number | null;
   onOpenReport?: (studentId: string) => void;
+  /** El càlcul de la graella: columnes calculades, categories i llindars del grup. */
+  scorer?: GroupScorer;
+}
+
+/** Color de la barra d'una àrea segons el nivell (el mateix que la graella). */
+function barColorOf(levelCode: string | undefined, score: number): string {
+  switch (levelCode) {
+    case 'AE': return 'bg-emerald-500';
+    case 'AN': return 'bg-sky-500';
+    case 'AS': return 'bg-amber-400';
+    case 'NA': return 'bg-rose-500';
+    default: return score >= 5 ? 'bg-sky-500' : 'bg-rose-500';
+  }
 }
 
 export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
@@ -38,7 +52,15 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   getStudentScore,
   getNormalizedScore,
   onOpenReport,
+  scorer,
 }) => {
+  // L'assistència té la seva vista: no és una activitat avaluable.
+  const gradable = useMemo(
+    () => activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE'),
+    [activities]
+  );
+  const scoreOf = (act: Activity): number | null =>
+    scorer && student ? scorer.normalizedScore(student.id, act) : getNormalizedScore(studentGradeMap.get(act.id)?.value, act);
   const { display: nameOf } = useStudentNaming();
   const [notes, setNotes] = useState<string>('');
   const [isSavingNotes, setIsSavingNotes] = useState<boolean>(false);
@@ -119,7 +141,17 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
     const subjects = getGroupSubjects(group);
 
     return subjects.map(sub => {
-      const subActivities = activities.filter(a => !a.isDeleted && isInArea(a, sub.code));
+      const subActivities = gradable.filter(a => isInArea(a, sub.code));
+      if (scorer) {
+        const area = scorer.areaScore(student.id, subActivities, sub.code);
+        return {
+          subject: sub,
+          average: area?.score ?? null,
+          tone: area,
+          activityCount: subActivities.length,
+          gradedCount: subActivities.filter(a => scorer.normalizedScore(student.id, a) !== null).length,
+        };
+      }
       let totalWeight = 0;
       let weightedSum = 0;
       let gradedCount = 0;
@@ -141,28 +173,27 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
       return {
         subject: sub,
         average: avg,
+        tone: avg !== null ? { score: avg, levelCode: '', levelLabel: '', color: '' } : null,
         activityCount: subActivities.length,
         gradedCount,
       };
     }).filter(s => s.activityCount > 0);
-  }, [student, group, activities, studentGradeMap, getNormalizedScore]);
+  }, [student, group, gradable, studentGradeMap, getNormalizedScore, scorer]);
 
   // Recent activities list
   const recentActivities = useMemo(() => {
     if (!student) return [];
-    const active = activities.filter(a => !a.isDeleted);
-    // Sort by date desc
-    const sorted = [...active].sort((a, b) => b.date.localeCompare(a.date));
+    const sorted = [...gradable].sort((a, b) => b.date.localeCompare(a.date));
     return sorted.slice(0, 6).map(act => {
       const grade = studentGradeMap.get(act.id);
-      const normScore = getNormalizedScore(grade?.value, act);
+      const normScore = scoreOf(act);
       return {
         activity: act,
         grade,
         normScore,
       };
     });
-  }, [student, activities, studentGradeMap, getNormalizedScore]);
+  }, [student, gradable, studentGradeMap, getNormalizedScore, scorer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen || !student) return null;
 
@@ -258,17 +289,9 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {subjectAverages.map(({ subject, average, gradedCount, activityCount }) => {
+                {subjectAverages.map(({ subject, average, tone, gradedCount, activityCount }) => {
                   const percent = average !== null ? Math.min(100, Math.max(0, (average / 10) * 100)) : 0;
-                  const barColor = average === null
-                    ? 'bg-slate-200'
-                    : average >= 9
-                    ? 'bg-emerald-500'
-                    : average >= 7
-                    ? 'bg-sky-500'
-                    : average >= 5
-                    ? 'bg-amber-400'
-                    : 'bg-rose-500';
+                  const barColor = average === null ? 'bg-slate-200' : barColorOf(tone?.levelCode, average);
 
                   return (
                     <div key={subject.code} className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70">
@@ -289,7 +312,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                       <div className="mt-1 flex items-center justify-between text-[11px] text-slate-600 font-medium">
                         <span>{gradedCount} de {activityCount} tasques</span>
                         <span>
-                          {average === null ? 'Pendent' : average >= 7 ? 'Assolit' : average >= 5 ? 'Satisfactori' : 'No assolit'}
+                          {average === null ? 'Pendent' : tone?.levelLabel || (average >= 5 ? 'Aprovat' : 'Suspès')}
                         </span>
                       </div>
                     </div>
@@ -333,11 +356,8 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
 
                     <div className="shrink-0 text-right">
                       {normScore !== null ? (
-                        <span className={`px-2 py-0.5 rounded-lg text-xs font-mono font-bold ${
-                          normScore >= 9 ? 'bg-emerald-100 text-emerald-800' :
-                          normScore >= 7 ? 'bg-sky-100 text-sky-800' :
-                          normScore >= 5 ? 'bg-amber-100 text-amber-800' :
-                          'bg-rose-100 text-rose-800'
+                        <span className={`px-2 py-0.5 rounded-lg text-xs tabular-nums font-bold border ${
+                          scorer ? scorer.scoreTone(normScore).color : normScore >= 5 ? 'bg-slate-100 text-slate-800 border-slate-300' : 'bg-rose-50 text-rose-800 border-rose-200'
                         }`}>
                           {formatNota(normScore, 1)}
                         </span>

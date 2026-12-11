@@ -214,6 +214,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => {
                           onSelectGroup(g.id);
                           setIsGroupDropdownOpen(false);
+                          onCloseMobile();
                         }}
                         className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between hover:bg-slate-700/60 transition cursor-pointer ${
                           selectedGroupId === g.id
@@ -238,6 +239,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onClick={() => {
                         onOpenNewGroup();
                         setIsGroupDropdownOpen(false);
+                        onCloseMobile();
                       }}
                       className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs font-bold text-sky-400 hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer"
                     >
@@ -253,7 +255,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* 3. Middle Section: Navigation Menu */}
-      <div className="flex-1 overflow-y-auto py-3 px-2.5 space-y-4">
+      {/* Al mòbil, triar qualsevol opció tanca el calaix: abans es quedava obert
+          damunt la vista nova i tapava, per exemple, «Passar llista avui». */}
+      <div
+        className="flex-1 overflow-y-auto py-3 px-2.5 space-y-4"
+        onClick={e => { if ((e.target as HTMLElement).closest('button')) onCloseMobile(); }}
+      >
         {/* Primary Sections */}
         <div>
           {!isCollapsed && (
@@ -384,7 +391,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onOpenNewActivity}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white shadow-md active:scale-98 transition cursor-pointer ${
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-md active:scale-98 transition cursor-pointer ${
                 isCollapsed ? 'px-0' : ''
               }`}
               title="Afegir nova activitat d'avaluació"

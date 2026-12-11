@@ -69,15 +69,19 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
     // Abans de pintar (useLayoutEffect) i no «un moment després»: si el docent (o
     // un ordinador lent) premia una tecla just en veure el diàleg, anava al botó
     // de darrere i es perdia (la prova de fum fallava a vegades al CI per això).
-    const preferred =
-      root.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ??
-      root.querySelector<HTMLElement>(FOCUSABLE);
-    (preferred ?? root).focus();
+    // Només controls visibles: un <input type=file> amagat «s'enduia» el focus,
+    // que es quedava fora del diàleg i l'Esc ja no el tancava (Banc de Rúbriques).
+    const firstVisible = () =>
+      Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).find(el => el.offsetParent !== null) ?? null;
+    const focusInside = () => {
+      const preferred = root.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ?? firstVisible();
+      preferred?.focus();
+      if (!root.contains(document.activeElement)) root.focus();
+    };
+    focusInside();
     // Per si un fill encara no hi era (es pinta en un segon temps)
     setTimeout(() => {
-      if (!root.contains(document.activeElement)) {
-        (root.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ?? root.querySelector<HTMLElement>(FOCUSABLE) ?? root).focus();
-      }
+      if (!root.contains(document.activeElement)) focusInside();
     }, 0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
