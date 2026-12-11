@@ -12,13 +12,17 @@ import { AlertTriangle } from '../icons/Icons';
 import { resumeSync, useAutoSyncState } from '../../services/gdrive/auto-sync-instance';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
 import { PICK_CLASS_FILE_LABEL, usePickClassFile } from './usePickClassFile';
+import { useOnlineStatus } from '../common/useOnlineStatus';
 
 export const SyncAttentionBanner: React.FC = () => {
   const sync = useAutoSyncState();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const pickClassFile = usePickClassFile();
+  const online = useOnlineStatus();
 
+  // Sense connexió ja ho diu OfflineBanner (i la còpia es reprèn sola en tornar)
+  if (!online) return null;
   if (sync.phase !== 'ERROR' || !sync.error || sync.pendingGroups.length === 0) return null;
 
   const names = sync.pendingGroups.map(g => g.name);

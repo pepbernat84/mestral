@@ -15,6 +15,8 @@
  * Referència (octubre 2026, ×4): obrir la classe gran ~1,5 s, posar una nota
  * ~1 s, 10 notes seguides ~5,5 s. Abans de memoritzar les fórmules i les
  * cel·les: 19 s, 31 s i 142 s.
+ * Desembre 2026 (v1.37): passar el ratolí per 60 cel·les ~3 s (abans ~7 s: cada
+ * cel·la tornava a calcular tota la graella); ~1 s d'això és el cost de la prova.
  */
 
 import { spawn } from 'node:child_process';
@@ -145,6 +147,15 @@ const seed = async () => {
     await page.waitForTimeout(300);
   });
   await page.keyboard.press('Escape');
+  // Les posicions abans de mesurar: localitzar cada cel·la costa més que moure-hi el ratolí
+  const boxes = [];
+  for (let i = 0; i < 60; i++) boxes.push(await page.locator('tbody tr').nth(2 + (i % 12)).locator('td').nth(1 + (i % 8)).boundingBox());
+  await measure('passar el ratolí per 60 cel·les', async () => {
+    // Cada cel·la nova ressalta la seva fila i columna: no ha de tornar a pintar tota la graella
+    // (el ratolí sol, fora de la graella, ja triga ~1 s aquí: és el cost de la prova)
+    for (const box of boxes) if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  });
   await measure('desplaçar la graella a la dreta i avall', async () => {
     await page.evaluate(async () => {
       const sc = [...document.querySelectorAll('*')].find(e => e.scrollWidth > e.clientWidth + 200 && getComputedStyle(e).overflowX !== 'visible');

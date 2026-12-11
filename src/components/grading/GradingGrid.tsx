@@ -9,7 +9,7 @@ import { formatNota } from '../../services/calculations/format';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
-import { GradeCell, GradeCellActions } from './GradeCell';
+import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
 import { EditActivityModal } from '../modals/EditActivityModal';
 import { StudentAvatar } from '../common/StudentAvatar';
@@ -89,8 +89,25 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const AREA_COL_WIDTH = 96;
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [inspectedStudent, setInspectedStudent] = useState<Student | null>(null);
-  const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
-  const [hoveredColId, setHoveredColId] = useState<string | null>(null);
+  /**
+   * Ressaltat de la columna sota el ratolí: una regla CSS que es reescriu, i no
+   * estat de React. Abans cada cel·la nova tornava a calcular tota la graella
+   * (notes finals, fórmules…): 60 cel·les amb el ratolí, ~22 s en un portàtil
+   * modest amb una classe de 28×80. La fila es ressalta amb :hover (index.css).
+   */
+  const hoverStyleRef = useRef<HTMLStyleElement>(null);
+  const hoveredColRef = useRef<string | null>(null);
+  const setHoveredCol = useCallback((activityId: string | null) => {
+    if (hoveredColRef.current === activityId) return;
+    hoveredColRef.current = activityId;
+    const el = hoverStyleRef.current;
+    if (!el) return;
+    if (!activityId) { el.textContent = ''; return; }
+    const sel = `[data-col="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(activityId) : activityId}"]`;
+    el.textContent =
+      `.grade-grid ${sel}{background-image:linear-gradient(rgba(14,165,233,.09),rgba(14,165,233,.09))}` +
+      `.grade-grid .grade-row:hover>${sel}{background-image:linear-gradient(rgba(14,165,233,.2),rgba(14,165,233,.2));box-shadow:inset 0 0 0 2px rgba(14,165,233,.5)}`;
+  }, []);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [actionActivity, setActionActivity] = useState<Activity | null>(null);
   const [reportModalStudentId, setReportModalStudentId] = useState<string | null | undefined>(undefined);
@@ -213,9 +230,19 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const handleCellNavigate = (
     currentStudentIdx: number,
     currentActivityId: string,
-    direction: 'up' | 'down' | 'left' | 'right'
+    direction: GridDirection
   ): boolean => {
     const editable = filteredActivities.filter(a => a.evaluationType !== 'CALCULATED');
+    const goTo = (studentIndex: number, activityId: string | undefined) => {
+      if (activityId === undefined || studentIndex < 0 || studentIndex >= filteredStudents.length) return false;
+      rowVirtualizer.scrollToIndex(studentIndex, { align: 'auto' });
+      setEditingCell({ studentIndex, activityId });
+      return true;
+    };
+    if (direction === 'home') return goTo(currentStudentIdx, editable[0]?.id);
+    if (direction === 'end') return goTo(currentStudentIdx, editable[editable.length - 1]?.id);
+    if (direction === 'top') return goTo(0, currentActivityId);
+    if (direction === 'bottom') return goTo(filteredStudents.length - 1, currentActivityId);
     if (direction === 'down') {
       const nextIdx = currentStudentIdx + 1;
       if (nextIdx < filteredStudents.length) {
@@ -581,11 +608,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         },
       });
     },
-    hover: (studentId, activityId) => {
-      setHoveredRowId(studentId);
-      setHoveredColId(activityId);
-    },
-    leaveColumn: () => setHoveredColId(null),
+    hover: (_studentId, activityId) => setHoveredCol(activityId),
+    leaveColumn: () => setHoveredCol(null),
   };
   const cellActions = useMemo<GradeCellActions>(() => ({
     save: (...a) => cellActionsRef.current!.save(...a),
@@ -989,7 +1013,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           className={`overflow-x-auto overflow-y-auto relative scrollbar-thin ${foldedMaxHeight ? '' : 'max-h-[calc(100vh-250px)]'}`}
           style={foldedMaxHeight ? { maxHeight: foldedMaxHeight } : undefined}
         >
-          <table className="w-full border-collapse text-xs">
+          <style ref={hoverStyleRef} />
+          <table className="grade-grid w-full border-collapse text-xs" onMouseLeave={() => setHoveredCol(null)}>
             {/* Table Header */}
             {/* La capçalera sencera és la que queda fixa a dalt. Abans ho era la fila
                 (<tr>), però un element «sticky» no pot sortir del seu pare, i el <thead>
@@ -1008,7 +1033,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 {filteredActivities.map(activity => {
                   const code = activityCodeMap.get(activity.id) || 'A';
                   const isCalculated = activity.evaluationType === 'CALCULATED';
-                  const isColActive = hoveredColId === activity.id || activeColActivityId === activity.id;
+                  const isColActive = activeColActivityId === activity.id;
                   const colColor = columnColor(activity.color);
 
                   return (
@@ -1052,8 +1077,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           ? 'bg-cyan-50/70 hover:bg-cyan-100/80'
                           : 'bg-slate-50 hover:bg-sky-50'
                       }`}
-                      onMouseEnter={() => setHoveredColId(activity.id)}
-                      onMouseLeave={() => setHoveredColId(null)}
+                      data-col={activity.id}
+                      onMouseEnter={() => setHoveredCol(activity.id)}
+                      onMouseLeave={() => setHoveredCol(null)}
                       title={
                         isCalculated
                           ? `${activity.title}\nColumna calculada: ${activity.config?.calculatedConfig?.formula || 'Sense fórmula'} (fes clic per editar; arrossega per moure-la)`
@@ -1160,7 +1186,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 const sIdx = virtualRow.index;
                 const student = filteredStudents[sIdx];
                 if (!student) return null;
-                const isRowHovered = hoveredRowId === student.id || activeRowStudentId === student.id;
+                // Només la fila que s'edita: la del ratolí es ressalta amb CSS (.grade-row:hover)
+                const isRowHovered = activeRowStudentId === student.id;
                 const finalGrade = calculateStudentFinalScore(student.id);
                 const explanation = finalExplanation(student.id);
 
@@ -1168,9 +1195,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   <tr
                     key={student.id}
                     style={{ position: "absolute", top: 0, left: 0, width: "100%", height: `${rowHeight}px`, transform: `translateY(${virtualRow.start}px)`, gridTemplateColumns }}
-                    className={`grid transition-colors ${isRowHovered ? 'bg-sky-50/40' : 'hover:bg-slate-50/30'}`}
-                    onMouseEnter={() => setHoveredRowId(student.id)}
-                    onMouseLeave={() => setHoveredRowId(null)}
+                    className={`grade-row grid ${isRowHovered ? 'bg-sky-50/40' : ''}`}
                   >
                     {/* Sticky Student Name & Avatar Cell (Item 3) */}
                     <td
@@ -1220,7 +1245,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                     {/* Grade Data Cells (memoritzades: vegeu GradeCell.tsx) */}
                     {filteredActivities.map(activity => {
-                      const isColHovered = hoveredColId === activity.id || activeColActivityId === activity.id;
+                      const isColHovered = activeColActivityId === activity.id;
                       const isCalculated = activity.evaluationType === 'CALCULATED';
                       const calc = isCalculated ? scorer.evaluateCalculated(student.id, activity) : null;
                       return (

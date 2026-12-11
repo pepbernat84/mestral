@@ -52,6 +52,8 @@ import { autoSync } from './services/gdrive/auto-sync-instance';
 import { installAutoSync } from './services/gdrive/auto-sync';
 import { forgetSyncAccounts } from './services/gdrive/pending-sync';
 import { SyncAttentionBanner } from './components/sync/SyncAttentionBanner';
+import { OfflineBanner } from './components/sync/OfflineBanner';
+import { isCloudSyncEnabled } from './services/gdrive/sync-policy';
 
 
 // ==========================================
@@ -669,6 +671,7 @@ const AppInner: React.FC = () => {
 
         {/* Còpia a Drive aturada amb feina només en aquest ordinador */}
         {currentUser && <SyncAttentionBanner />}
+        <OfflineBanner syncsToDrive={!!currentUser && !!currentGroup && isCloudSyncEnabled(currentGroup)} />
 
         {/* Scrollable Main View Area */}
         <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 print:p-0 print:m-0 print:overflow-visible">

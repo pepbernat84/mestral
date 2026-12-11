@@ -15,7 +15,7 @@
  * que només canvien quan canvia la cel·la.
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Activity, GradeValue, QualitativeLevelOption, Student } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
@@ -28,7 +28,7 @@ export interface GradeCellActions {
   startEdit: (studentIndex: number, activityId: string) => void;
   /** Tanca l'edició només si és aquesta cel·la la que s'edita. */
   closeEdit: (studentIndex: number, activityId: string) => void;
-  navigate: (studentIndex: number, activityId: string, direction: 'up' | 'down' | 'left' | 'right') => boolean;
+  navigate: (studentIndex: number, activityId: string, direction: GridDirection) => boolean;
   invalid: (message: string) => void;
   openRubric: (student: Student, activity: Activity) => void;
   hover: (studentId: string, activityId: string) => void;
@@ -36,6 +36,59 @@ export interface GradeCellActions {
 }
 
 export type Crosshair = 'none' | 'beam' | 'cross';
+
+/**
+ * Cap on es mou el focus: fletxes, Inici/Fi (primera/última columna de la fila)
+ * i Ctrl+Inici/Ctrl+Fi (primer/últim alumne de la columna), com en un full de càlcul.
+ */
+export type GridDirection = 'up' | 'down' | 'left' | 'right' | 'home' | 'end' | 'top' | 'bottom';
+
+/** Inici/Fi des de qualsevol cel·la que no estigui escrivint (al quadre de text mouen el cursor). */
+function jumpDirection(e: React.KeyboardEvent): GridDirection | null {
+  const tag = (e.target as HTMLElement).tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return null;
+  if (e.altKey || e.metaKey) return null;
+  if (e.key === 'Home') return e.ctrlKey ? 'top' : 'home';
+  if (e.key === 'End') return e.ctrlKey ? 'bottom' : 'end';
+  return null;
+}
+
+/**
+ * Cel·la de rúbrica: un botó que obre la rúbrica (Enter o Espai) i que es mou
+ * amb les fletxes com la resta. Abans les fletxes no hi feien res i, en arribar-hi
+ * des d'una altra columna, el focus es perdia.
+ */
+const RubricCellButton: React.FC<{
+  isEditing: boolean;
+  onOpen: () => void;
+  onNavigate: (d: GridDirection) => boolean;
+  label: string;
+  children: React.ReactNode;
+}> = ({ isEditing, onOpen, onNavigate, label, children }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (isEditing && ref.current && document.activeElement !== ref.current) ref.current.focus();
+  }, [isEditing]);
+  const ARROWS: Record<string, GridDirection> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onOpen}
+      onKeyDown={e => {
+        const d = ARROWS[e.key];
+        if (!d || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        onNavigate(d);
+      }}
+      className="w-full h-full flex items-center justify-center p-1 hover:bg-sky-50 transition rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+    >
+      {children}
+    </button>
+  );
+};
 
 interface GradeCellProps {
   student: Student;
@@ -84,6 +137,13 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
 
   return (
     <td
+      data-col={activity.id}
+      onKeyDown={e => {
+        const d = jumpDirection(e);
+        if (!d) return;
+        e.preventDefault();
+        actions.navigate(studentIndex, activity.id, d);
+      }}
       onMouseEnter={() => actions.hover(student.id, activity.id)}
       onMouseLeave={actions.leaveColumn}
       className={`p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
@@ -134,12 +194,11 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
       )}
 
       {activity.evaluationType === 'RUBRIC' && (
-        <button
-          type="button"
-          aria-label={`Avaluar rúbrica per a ${studentName} a l'activitat ${activity.title}`}
-          title={`Avaluar rúbrica per a ${studentName}`}
-          onClick={() => actions.openRubric(student, activity)}
-          className="w-full h-full flex items-center justify-center p-1 hover:bg-sky-50 transition rounded-lg"
+        <RubricCellButton
+          isEditing={isEditing}
+          label={`Avaluar rúbrica per a ${studentName} a l'activitat ${activity.title}`}
+          onOpen={() => actions.openRubric(student, activity)}
+          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
         >
           {mark ? (
             <span
@@ -173,7 +232,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
               + Rúbrica
             </span>
           )}
-        </button>
+        </RubricCellButton>
       )}
 
       {isCalculated && (() => {

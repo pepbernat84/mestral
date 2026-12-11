@@ -166,6 +166,19 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await step('Inici i Fi salten a la primera i l\'última columna, com en un full de càlcul', async () => {
+    const label = async () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '');
+    await page.locator('tbody tr').nth(1).locator('td').nth(2).locator('button').first().focus(); // A2, qualitativa
+    await page.keyboard.press('End'); // → A3 (la calculada A4 no s'edita)
+    await until(async () => /activitat Problemes/.test(await label()));
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Home'); // → A1
+    await until(async () => /activitat Control Fraccions/.test(await label()));
+    const first = await label();
+    await page.keyboard.press('Escape');
+    expect(/Bernat|activitat Control Fraccions/.test(first), `focus: ${first}`);
+  });
+
   await step('mòbil: el menú lateral es tanca en triar i el menú Vista cap a la pantalla', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     try {
@@ -324,6 +337,17 @@ try {
 
   // La web caiguda (Cloudflare torna 530 quan el Mac mini no respon): qui ja
   // havia obert Mestral l'ha de poder continuar fent servir des de la còpia desada.
+  await step('sense connexió es diu, i en tornar també', async () => {
+    await page.context().setOffline(true);
+    try {
+      await page.getByTestId('offline-banner').waitFor({ timeout: 5_000 });
+    } finally {
+      await page.context().setOffline(false);
+    }
+    await page.getByTestId('online-again').waitFor({ timeout: 5_000 });
+    expect(await page.getByTestId('offline-banner').count() === 0, 'l\'avís de sense connexió no ha marxat');
+  });
+
   await step('amb el servidor caigut, s\'obre la còpia desada', async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload(); // ara la pàgina ja la controla el service worker
