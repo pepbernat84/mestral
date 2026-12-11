@@ -1,12 +1,13 @@
 {
   "name": "mestral",
   "private": true,
-  "version": "1.34.0",
+  "license": "AGPL-3.0-or-later",
+  "version": "1.34.1",
   "type": "module",
   "scripts": {
     "predev": "node scripts/copy-pdfjs.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/copy-pdfjs.mjs",
+    "prebuild": "node scripts/copy-pdfjs.mjs && node scripts/third-party-licenses.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node scripts/run-tests.mjs",

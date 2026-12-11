@@ -99,8 +99,9 @@ const walk = (dir: string) => {
         // comentaris no són recursos que es descarreguin mai. mestral.online és
         // la pròpia web: l'app d'iPhone/iPad l'obre a Safari, no la carrega.
         // mail.google.com: «Suggeriments» hi obre una pestanya nova per escriure un
-        // correu (navegació), no és cap recurs que la pàgina descarregui.
-        if (!/^(www\.w3\.org|tauri\.app|schema\.tauri\.app|vitejs\.dev|developer\.mozilla\.org|github\.com|cdn\.sheetjs\.com|localhost|mestral\.online|mail\.google\.com)$/.test(host)) {
+        // correu (navegació), no és cap recurs que la pàgina descarregui. www.gnu.org:
+        // l'enllaç al text de la llicència (AGPL) de «Quant a».
+        if (!/^(www\.w3\.org|tauri\.app|schema\.tauri\.app|vitejs\.dev|developer\.mozilla\.org|github\.com|cdn\.sheetjs\.com|localhost|mestral\.online|mail\.google\.com|www\.gnu\.org)$/.test(host)) {
           origins.add(m[0]);
         }
       }

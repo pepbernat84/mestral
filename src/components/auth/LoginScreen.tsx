@@ -345,7 +345,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </button>{' '}·{' '}
         <a href="./privacitat.html" className="underline hover:text-slate-300">Privadesa</a> ·{' '}
         <a href="./condicions.html" className="underline hover:text-slate-300">Condicions</a> ·{' '}
-        <a href="./administradors.html" className="underline hover:text-slate-300">Administradors de centre</a>
+        <a href="./administradors.html" className="underline hover:text-slate-300">Administradors de centre</a> · 
+        <a href="https://github.com/pepbernat84/mestral" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300" title="Mestral és programari lliure (AGPL 3.0)">Codi font</a>
       </div>
 
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />

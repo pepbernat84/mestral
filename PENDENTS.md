@@ -4,6 +4,16 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 ## Al Mac mini / Google (no cal codi)
 
+- [ ] **Fer públic el repositori de GitHub** (Settings → General → Danger Zone → Change visibility).
+      Mestral és AGPL-3.0 des de la v1.34.1 i els enllaços «Codi font» de l'app, de /info i de les
+      condicions hi porten. Revisat (desembre de 2026): a l'historial no hi ha secrets ni dades
+      d'alumnes; hi surt el correu personal de l'autor (ja era públic a la web) i la clau de navegador
+      de Google Picker (ja és visible a la web i està restringida a mestral.online). De retruc, les
+      proves de GitHub Actions passen a ser gratuïtes.
+- [ ] Apps d'escriptori i d'iPhone: quan es distribueixin, afegir-hi l'avís de llicències de les
+      llibreries natives (crates de Rust/Tauri, pods/paquets de Swift); el de la web es genera sol
+      (`scripts/third-party-licenses.mjs`).
+
 - [ ] Després de publicar la v1.30.1, comprovar la pàgina de presentació: `curl -sI https://mestral.online/info`
       ha de donar `200`, i `curl -sI https://mestral.online/presentacio.html` un `301` cap a `/info`.
       (L'ordre de les regles de `nginx.conf` s'ha provat amb una simulació, no amb nginx.) Provar també

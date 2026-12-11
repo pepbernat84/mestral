@@ -145,7 +145,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
                   <li><strong>Autor i Desenvolupador</strong>: Josep Bernat Sánchez Moner</li>
                   <li><strong>Contacte</strong>: <a href="mailto:contacte@mestral.online" className="text-sky-700 underline">contacte@mestral.online</a> (dubtes, errors, suggeriments)</li>
                   <li><strong>Arquitectura</strong>: Zero dependències d'execució, React 19 + IndexedDB natiu + Google Drive API v3</li>
-                  <li><strong>Llicència & Ús</strong>: Ús lliure per a docents i centres educatius</li>
+                  <li><strong>Llicència</strong>: programari lliure, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" className="text-sky-700 underline">GNU AGPL 3.0</a> o posterior. Gratuït per a tothom. <a href="https://github.com/pepbernat84/mestral" target="_blank" rel="noopener noreferrer" className="text-sky-700 underline">Codi font</a> · <a href="./llicencies-tercers.txt" target="_blank" rel="noopener noreferrer" className="text-sky-700 underline">Llicències de les llibreries</a></li>
                 </ul>
               </div>
 
