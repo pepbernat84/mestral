@@ -143,8 +143,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   };
 
   return (
-    <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 print:p-0 print:bg-white">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-5xl w-full h-[92vh] flex flex-col overflow-hidden border border-slate-200 print:h-auto print:border-none print:shadow-none print:max-w-none">
+    <ModalOverlay onClose={onClose} className="print-report fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 print:static print:block print:p-0 print:bg-white print:backdrop-blur-none">
+      <div className="bg-white rounded-3xl shadow-2xl max-w-5xl w-full h-[92vh] flex flex-col overflow-hidden border border-slate-200 print:block print:h-auto print:overflow-visible print:rounded-none print:border-none print:shadow-none print:max-w-none">
         {/* Header - Screen only */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 print:hidden">
           <div className="flex items-center space-x-3">

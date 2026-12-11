@@ -206,6 +206,19 @@ try {
     expect(closed && saved === 0.25, `finestra tancada: ${closed}, pes desat: ${saved}`);
   });
 
+  await step('imprimir els butlletins de tota la classe treu una pàgina per alumne', async () => {
+    await page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
+    await page.getByText('Butlletí de notes', { exact: true }).first().waitFor();
+    await page.waitForTimeout(500);
+    const sheets = await page.getByText('Butlletí de notes', { exact: true }).count();
+    const pdf = Buffer.from(await page.pdf({ format: 'A4' })).toString('latin1');
+    const pages = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    await page.keyboard.press('Escape');
+    await page.getByText('Butlletí de notes', { exact: true }).first().waitFor({ state: 'hidden' });
+    // (abans: la finestra s'imprimia com a element fix de pantalla i en sortia un sol full, tallat)
+    expect(sheets > 1 && pages === sheets, `${sheets} butlletins a la vista prèvia, ${pages} pàgines impreses`);
+  });
+
   await step('tancar els butlletins amb Esc no perd l\'observació', async () => {
     const open = () => page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
     await open();

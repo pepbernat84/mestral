@@ -85,5 +85,19 @@ button, input, select, [role="button"] {
   .no-print {
     display: none !important;
   }
+  /*
+   * Butlletins: la finestra és un element fix de pantalla. Sense això, el
+   * navegador n'imprimia només el tros visible (una sola pàgina, tallada) i la
+   * resta de l'app, que és darrere, també sortia al paper. En imprimir-los,
+   * només hi ha la finestra dels butlletins, i la pàgina creix amb el contingut.
+   */
+  html:has(body > .print-report),
+  body:has(> .print-report) {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body:has(> .print-report) > :not(.print-report) {
+    display: none !important;
+  }
 }
 
