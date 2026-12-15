@@ -14,7 +14,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       llibreries natives (crates de Rust/Tauri, pods/paquets de Swift); el de la web es genera sol
       (`scripts/third-party-licenses.mjs`).
 
-- [ ] Després de publicar la v1.30.1, comprovar la pàgina de presentació: `curl -sI https://mestral.online/info`
+- [x] Comprovada la pàgina de presentació (15-12-2026): `curl -sI https://mestral.online/info`
       ha de donar `200`, i `curl -sI https://mestral.online/presentacio.html` un `301` cap a `/info`.
       (L'ordre de les regles de `nginx.conf` s'ha provat amb una simulació, no amb nginx.) Provar també
       que en compartir l'enllaç per WhatsApp surt la targeta amb la imatge (`img/og-info.png`).
@@ -22,7 +22,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] **Selector de Google Drive**: clau creada i desada a `.env.production` (v1.10.2).
       Només cal desplegar i provar-ho amb dos comptes (punt «Provar» de sota).
 
-- [x] **Desplegada la 1.23.0** (14-10-2026). Per a les properes: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
+- [x] **Desplegada la 1.38.0** (15-12-2026; comprovat: `sw.js` diu `mestral-v86`). Per a les properes: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
       (i, si el `git pull` llista el `Caddyfile`, `docker compose up -d --force-recreate caddy`).
       Abans, mira que a GitHub → Actions «Proves» estigui en verd (✓) per a l'últim commit de `main`.
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
