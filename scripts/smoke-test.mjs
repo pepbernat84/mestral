@@ -173,6 +173,23 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await step('«A», una pausa i «E» és AE (mai NA per temps); «A» + Enter sí que és NA', async () => {
+    const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
+    await cell(3).focus();
+    await page.keyboard.press('a');
+    await page.waitForTimeout(1500); // un ordinador lent o un docent que escriu a poc a poc
+    await page.keyboard.press('e');
+    await until(async () => (await cell(3).innerText()).trim() === 'AE');
+    const slow = (await cell(3).innerText()).trim();
+    await cell(3).focus();
+    await page.keyboard.press('a');
+    await page.keyboard.press('Enter');
+    await until(async () => (await cell(3).innerText()).trim() === 'NA');
+    const na = (await cell(3).innerText()).trim();
+    await page.keyboard.press('Escape');
+    expect(slow === 'AE' && na === 'NA', `amb pausa: ${slow}; «A» + Enter: ${na}`);
+  });
+
   await step('«EX» en una cel·la qualitativa és Exempt', async () => {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
     await cell(6).focus();

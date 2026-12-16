@@ -214,12 +214,17 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         typedRef.current = e.key;
         const fallback = result.fallback;
         pendingFallback.current = fallback ?? null;
+        // «A» sola és NA, però també el començament d'AE, AN i AS: si la segona
+        // lletra arribava tard (ordinador lent, o escriure a poc a poc) es desava
+        // NA en lloc d'AE. Un suspès no es posa mai per temps: cal «A» + Enter.
+        // Amb les altres lletres («E» = AE, «N» = AN) sí, com sempre.
+        const autoApply = !!fallback && String(fallback.code).toUpperCase() !== 'NA';
         typedTimer.current = setTimeout(() => {
           typedRef.current = '';
           typedTimer.current = null;
           pendingFallback.current = null;
-          if (fallback) applyQuick(fallback);
-        }, 700);
+          if (fallback && autoApply) applyQuick(fallback);
+        }, autoApply ? 800 : 4000);
         return;
       }
     }
