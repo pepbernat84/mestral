@@ -227,6 +227,13 @@ try {
     expect(/Exàmens/.test(text) && /Control Fraccions/.test(text) && /9,08/.test(text), `panell: ${text.slice(0, 200)}`);
     await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'hidden', timeout: 3_000 });
+    // Esc tanca els ajustos encara que el botó clicat hagi desaparegut (abans el focus
+    // quedava a <body> i l'Esc no hi feia res); es tornen a obrir per treure-les
+    await openSettings();
+    await page.getByRole('tab', { name: /Matemàtiques/ }).click();
+    await page.getByRole('button', { name: /No fer servir categories a Matemàtiques/ }).click(); // el botó desapareix
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Desar Canvis' }).waitFor({ state: 'hidden', timeout: 3_000 });
     // Es tornen a treure, perquè els passos següents comptin com sempre
     await openSettings();
     await page.getByRole('tab', { name: /Matemàtiques/ }).click();

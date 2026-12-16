@@ -110,8 +110,28 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
     };
     root.addEventListener('keydown', handleKeyDown);
 
+    // Si el control que tenia el focus desapareix (p. ex. un botó que es
+    // substitueix per una llista en clicar-lo), el focus torna a <body> i les
+    // tecles ja no arriben al diàleg: l'Esc no el tancava. Aleshores l'atén el
+    // document, però només el diàleg de més amunt.
+    const handleOrphanKey = (e: KeyboardEvent) => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const dialogs = document.querySelectorAll('[aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] !== root) return;
+      if (e.key === 'Escape' && onCloseRef.current) {
+        e.stopPropagation();
+        onCloseRef.current();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        root.focus();
+      }
+    };
+    document.addEventListener('keydown', handleOrphanKey);
+
     return () => {
       root.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleOrphanKey);
       // Torna el focus a qui va obrir el modal, si encara hi és.
       if (opener && document.contains(opener)) opener.focus();
     };
