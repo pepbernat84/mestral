@@ -65,6 +65,18 @@ const until = async (fn, ms = 5000) => {
   }
   return last;
 };
+/** Posa el focus en un element i espera que el tingui de debò: en un ordinador
+ *  lent, un focus pendent del pas anterior (p. ex. després d'un Esc) arribava
+ *  més tard i les tecles anaven a una altra casella. */
+const focusOn = async loc => {
+  for (let i = 0; i < 20; i++) {
+    await loc.focus();
+    await new Promise(r => setTimeout(r, 100));
+    if (await loc.evaluate(el => el === document.activeElement)) return;
+  }
+  throw new Error('no s\'ha pogut posar el focus a la casella');
+};
+
 const expect = (cond, message) => { if (!cond) throw new Error(message); };
 
 let browser;
@@ -113,7 +125,7 @@ try {
   // Errors trobats pel panell de docents (v1.24.0): que no tornin
   await step('escriure «AE» en una cel·la qualitativa no toca l\'alumne següent', async () => {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
-    await cell(5).focus();
+    await focusOn(cell(5));
     await page.keyboard.type('AE', { delay: 80 });
     await until(async () => (await cell(5).innerText()).trim() === 'AE');
     await page.waitForTimeout(900); // si la «A» hagués valgut sola, el següent ja tindria nota
@@ -158,12 +170,13 @@ try {
     const near = eb && cb && Math.abs(eb.y - (cb.y + cb.height)) < 40 && Math.abs((eb.x + eb.width / 2) - (cb.x + cb.width / 2)) < 60;
     const text = await error.innerText();
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(300); // l'Esc torna el focus a la casella un moment després
     expect(near && /entre 0 i 10/.test(text), `missatge «${text}» a ${JSON.stringify(eb)}, casella a ${JSON.stringify(cb)}`);
   });
 
   await step('«AE» i Enter de seguida no posa nota a l\'alumne següent', async () => {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
-    await cell(4).focus();
+    await focusOn(cell(4));
     await page.keyboard.type('AE', { delay: 80 });
     await page.keyboard.press('Enter'); // costum de full de càlcul: abans saltava una fila de més
     await page.waitForTimeout(900);
@@ -175,13 +188,13 @@ try {
 
   await step('«A», una pausa i «E» és AE (mai NA per temps); «A» + Enter sí que és NA', async () => {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
-    await cell(3).focus();
+    await focusOn(cell(3));
     await page.keyboard.press('a');
     await page.waitForTimeout(1500); // un ordinador lent o un docent que escriu a poc a poc
     await page.keyboard.press('e');
     await until(async () => (await cell(3).innerText()).trim() === 'AE');
     const slow = (await cell(3).innerText()).trim();
-    await cell(3).focus();
+    await focusOn(cell(3));
     await page.keyboard.press('a');
     await page.keyboard.press('Enter');
     await until(async () => (await cell(3).innerText()).trim() === 'NA');
@@ -192,7 +205,7 @@ try {
 
   await step('«EX» en una cel·la qualitativa és Exempt', async () => {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
-    await cell(6).focus();
+    await focusOn(cell(6));
     await page.keyboard.type('EX', { delay: 80 });
     await until(async () => (await cell(6).innerText()).trim() === 'Exempt');
     await page.keyboard.press('Escape');
@@ -200,7 +213,7 @@ try {
 
   await step('Inici i Fi salten a la primera i l\'última columna, com en un full de càlcul', async () => {
     const label = async () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '');
-    await page.locator('tbody tr').nth(1).locator('td').nth(2).locator('button').first().focus(); // A2, qualitativa
+    await focusOn(page.locator('tbody tr').nth(1).locator('td').nth(2).locator('button').first()); // A2, qualitativa
     await page.keyboard.press('End'); // → A3 (la calculada A4 no s'edita)
     await until(async () => /activitat Problemes/.test(await label()));
     await page.keyboard.press('Escape');
