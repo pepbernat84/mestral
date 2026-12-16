@@ -133,7 +133,7 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
                       }`}
                     >
                       <span className="block truncate">{s.shortLabel}</span>
-                      <span className={`text-[11px] ${s.code === area ? 'text-sky-100' : complete ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
+                      <span className={`text-xs ${s.code === area ? 'text-sky-100' : complete ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
                         {complete ? '✓ Feta' : `${n} de ${ids.length}`}
                       </span>
                     </button>
@@ -164,7 +164,7 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
                 <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 text-center space-y-3" aria-live="polite">
                   <div className="text-xs font-semibold text-slate-500">
                     Alumne {index + 1} de {ordered.length}
-                    {student?.gestibId && <span className="ml-2 font-mono text-slate-400">{student.gestibId}</span>}
+                    {student?.gestibId && <span className="ml-2 tabular-nums text-slate-500">{student.gestibId}</span>}
                   </div>
                   <div className="text-xl sm:text-2xl font-bold text-slate-900">{student && gestibName(student)}</div>
                   {final ? (
@@ -213,12 +213,12 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
                 {/* Llista: per saltar a qualsevol alumne */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       {subject?.label} · {done.size > 0 ? `${[...done].filter(id => ids.includes(id)).length} de ${ids.length} fets` : 'cap de fet'}
                     </h4>
                     {done.size > 0 && (
                       <button type="button" onClick={() => { keepFocus(); setDone(new Set()); writeDone(group.id, term, area, new Set()); refreshCounts(); setIndex(0); }}
-                        className="text-[11px] text-slate-500 hover:text-slate-800 underline">
+                        className="text-xs text-slate-500 hover:text-slate-800 underline">
                         Tornar a començar aquesta àrea
                       </button>
                     )}
@@ -230,7 +230,7 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
                         <li key={s.id}>
                           <button type="button" onClick={() => setIndex(i)}
                             className={`w-full flex items-center gap-3 px-3 py-2 text-left text-sm ${i === index ? 'bg-sky-50' : 'hover:bg-slate-50'}`}>
-                            <span className="w-6 text-right text-xs text-slate-400 tabular-nums">{i + 1}</span>
+                            <span className="w-6 text-right text-xs text-slate-500 tabular-nums">{i + 1}</span>
                             <span className="flex-1 truncate text-slate-800">{gestibName(s)}</span>
                             <span className="text-xs font-semibold tabular-nums text-slate-700">
                               {f ? (withLevels && f.levelCode ? f.levelCode : roundForGestib(f.score)) : <span className="text-amber-700">sense nota</span>}

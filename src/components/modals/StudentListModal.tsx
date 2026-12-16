@@ -168,7 +168,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                 <div key={st.id} className={`flex items-center justify-between p-3 rounded-lg border transition cursor-pointer ${editingStudent?.id === st.id ? 'bg-white border-sky-300 shadow-xs' : 'border-transparent hover:bg-slate-100'}`} onClick={() => handleEditClick(st)}>
                   <div className="truncate pr-4">
                     <div className="font-semibold text-sm text-slate-800 truncate">{nameOf(st)}</div>
-                    {st.gestibId && <div className="text-xs text-slate-500 font-mono">{st.gestibId}</div>}
+                    {st.gestibId && <div className="text-xs text-slate-500 tabular-nums">{st.gestibId}</div>}
                   </div>
                   <div className="flex items-center space-x-1 shrink-0">
                     <button
@@ -234,7 +234,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                       type="text"
                       value={gestibId}
                       onChange={e => setGestibId(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg tabular-nums focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
                     />
                   </div>
                 </div>
@@ -258,7 +258,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
               </>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-                <div className="w-16 h-16 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mb-4">
+                <div className="w-16 h-16 bg-slate-50 text-slate-500 rounded-full flex items-center justify-center mb-4">
                   <Edit size={32} />
                 </div>
                 <h3 className="text-slate-700 font-semibold mb-2">Cap alumne seleccionat</h3>

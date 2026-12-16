@@ -161,14 +161,14 @@ export const PhraseBankModal: React.FC<PhraseBankModalProps> = ({ isOpen, onClos
 
           {groups.map(([category, list]) => (
             <div key={category} className="space-y-1.5">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{category}</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">{category}</h4>
               <ul className="space-y-1.5">
                 {list.map(p => (
                   <li key={p.id} className="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white">
                     <div className="flex-1 min-w-0 text-sm text-slate-700">
                       {p.text}
                       {(p.area || p.level) && (
-                        <span className="ml-2 inline-block whitespace-nowrap text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+                        <span className="ml-2 inline-block whitespace-nowrap text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
                           {[subjectLabel(p.area), p.level].filter(Boolean).join(' · ')}
                         </span>
                       )}

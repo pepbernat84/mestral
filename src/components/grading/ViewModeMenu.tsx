@@ -76,13 +76,13 @@ export const ViewModeMenu: React.FC<ViewModeMenuProps> = ({ value, onChange }) =
                 <Icon className={`w-4 h-4 shrink-0 ${on ? 'text-sky-700' : 'text-slate-500'}`} />
                 <span className="min-w-0 flex-1">
                   <span className={`block text-xs font-bold ${on ? 'text-sky-950' : 'text-slate-800'}`}>{label}</span>
-                  <span className="block text-[11px] text-slate-500 truncate">{hint}</span>
+                  <span className="block text-xs text-slate-500 truncate">{hint}</span>
                 </span>
                 {on && <Check size={14} className="text-sky-700 shrink-0" />}
               </button>
             );
           })}
-          <p className="px-2.5 pt-1 pb-0.5 text-[11px] text-slate-400">Drecera: Alt+M</p>
+          <p className="px-2.5 pt-1 pb-0.5 text-xs text-slate-500">Drecera: Alt+M</p>
         </div>
       )}
     </div>

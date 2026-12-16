@@ -99,11 +99,11 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
       <span className="inline-flex items-center gap-1.5 tabular-nums">
         <span className={`font-semibold ${v.score < 5 ? 'text-rose-700' : 'text-slate-900'}`}>{formatNota(v.score, 2)}</span>
         {withLevels && v.levelCode && (
-          <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${v.color}`}>{v.levelCode}</span>
+          <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${v.color}`}>{v.levelCode}</span>
         )}
       </span>
     ) : (
-      <span className="text-slate-400">—</span>
+      <span className="text-slate-500">—</span>
     );
 
   if (subjects.length === 0) {
@@ -119,7 +119,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
       <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3 print:hidden">
         <div>
           <h2 className="text-sm font-semibold text-slate-800">Nota final per àrea · {termLabel}</h2>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-slate-500">
             Mitjana ponderada de les activitats de cada matèria. És la nota que va al GestIB.
           </p>
         </div>
@@ -185,7 +185,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
           </tbody>
           <tfoot>
             <tr className="bg-slate-50 text-slate-700 font-semibold border-t-2 border-slate-200">
-              <th scope="row" className="text-left px-4 py-2 sticky left-0 bg-slate-50 z-10 uppercase tracking-wider text-[11px]">Mitjana de classe</th>
+              <th scope="row" className="text-left px-4 py-2 sticky left-0 bg-slate-50 z-10 uppercase tracking-wider text-xs">Mitjana de classe</th>
               {subjects.map((s, i) => (
                 <td key={s.code} className="px-3 py-2 text-center tabular-nums">{formatNota(classAverage(i), 1)}</td>
               ))}

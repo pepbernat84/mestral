@@ -99,7 +99,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, w
               className="w-full h-40 text-xs font-mono p-2 rounded-lg border border-slate-300 bg-slate-50"
             />
           )}
-          <p className="text-[11px] text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-500 leading-relaxed">
             Si el botó del programa de correu no fa res, és que aquest ordinador no en té cap de configurat: fes servir
             el de Gmail o copia el text.
           </p>

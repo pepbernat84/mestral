@@ -37,13 +37,13 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
         </div>
 
         <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
-          <p className="text-[11px] text-slate-500 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Adapta els elements visuals de l'aula virtual per orientar-te millor segons com és la teva classe real.
           </p>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Posició de la Pissarra
               </label>
               <select
@@ -60,7 +60,7 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Taula Professorat
               </label>
               <select

@@ -51,7 +51,7 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, Erro
 
           <details className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
             <summary className="cursor-pointer font-semibold text-slate-600">Detalls tècnics</summary>
-            <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-[11px]">
+            <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs">
               {error.name}: {error.message}
             </pre>
           </details>

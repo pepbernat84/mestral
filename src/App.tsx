@@ -126,7 +126,14 @@ const AppInner: React.FC = () => {
   const handleContinueOffline = () => {
     setIsLocalMode(true);
     rememberLocalMode(true);
-    info('Mode Local Actiu', 'Estàs treballant en mode local. La sincronització al núvol romandrà desactivada.');
+    // Només el primer cop: després ja ho diu la barra lateral («Mode local»), i
+    // l'avís tapava la capçalera cada vegada que s'entrava (revisió visual).
+    try {
+      if (localStorage.getItem('mestral_local_mode_explained') !== '1') {
+        info('Mode local', 'Tot es desa en aquest dispositiu. Per tenir còpia a Google Drive, inicia la sessió amb Google.');
+        localStorage.setItem('mestral_local_mode_explained', '1');
+      }
+    } catch { /* sense emmagatzematge: no cal insistir */ }
   };
 
   /**
@@ -636,7 +643,7 @@ const AppInner: React.FC = () => {
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Mobile Header Bar */}
-        <div className="md:hidden flex items-center justify-between px-4 py-2.5 safe-top bg-[#0c2440] text-white border-b border-slate-800 shrink-0 print:hidden">
+        <div className="lg:hidden flex items-center justify-between px-4 py-2.5 safe-top bg-[#0c2440] text-white border-b border-slate-800 shrink-0 print:hidden">
           <div className="flex items-center space-x-2.5">
             <button
               type="button"
@@ -656,7 +663,7 @@ const AppInner: React.FC = () => {
               <button
                 type="button"
                 onClick={pwa.handleInstallClick}
-                className="px-3 py-2 text-[11px] font-bold bg-sky-600 hover:bg-sky-500 active:scale-95 text-white rounded-lg transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="px-3 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-500 active:scale-95 text-white rounded-lg transition cursor-pointer flex items-center gap-1 shadow-2xs"
                 title="Instal·lar Mestral al dispositiu"
               >
                 <Smartphone size={14} />
@@ -679,7 +686,7 @@ const AppInner: React.FC = () => {
             <InstructionsPage onBackToGrading={() => setCurrentView('GRADING')} />
           ) : !isDbReady ? (
             // IndexedDB encara no ha respost: ni benvinguda (semblaria buida) ni graella.
-            <div className="flex items-center justify-center h-full text-xs text-slate-400">Carregant el quadern...</div>
+            <div className="flex items-center justify-center h-full text-xs text-slate-500">Carregant el quadern...</div>
           ) : groups.length === 0 ? (
             <div className="max-w-xl mx-auto mt-16 bg-white rounded-3xl p-8 border border-slate-200 shadow-xl text-center space-y-6 relative overflow-hidden">
               {/* Decorative accent top line */}
@@ -744,25 +751,21 @@ const AppInner: React.FC = () => {
             // primer render després de recarregar (F5), abans que l'efecte de dalt
             // triï el primer grup. Abans es renderitzava la graella amb
             // `group={currentGroup!}` i l'app petava amb la pantalla en blanc.
-            <div className="flex items-center justify-center h-full text-xs text-slate-400">Carregant el quadern...</div>
+            <div className="flex items-center justify-center h-full text-xs text-slate-500">Carregant el quadern...</div>
           ) : (
-            <div className={isTopCollapsed ? 'space-y-2' : 'space-y-4'}>
-              <div className={`flex items-center justify-between ${isTopCollapsed ? 'hidden' : ''}`}>
-                <div className="flex items-center space-x-3.5">
-                  <div className="p-1.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                    <MestralLogo size={32} />
-                  </div>
-                  <div>
-                    <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center space-x-2">
-                      <span>{currentGroup?.name}</span>
-                      {currentGroup?.description && (
-                        <span className="text-xs font-medium text-slate-600">· {currentGroup.description}</span>
-                      )}
-                    </h1>
-                    <p className="text-xs text-slate-500">
-                      Curs {currentGroup?.academicYear} · {students.length} alumnes · {activities.length} activitats
-                    </p>
-                  </div>
+            <div className={isTopCollapsed ? 'space-y-2' : 'space-y-3'}>
+              <div className={`flex items-center justify-between gap-3 ${isTopCollapsed ? 'hidden' : ''}`}>
+                {/* Una sola línia: el logotip ja és a la barra lateral (i al mòbil, a la barra de dalt) */}
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+                  <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
+                    {currentGroup?.name}
+                    {currentGroup?.description && (
+                      <span className="ml-2 text-sm font-normal text-slate-600">· {currentGroup.description}</span>
+                    )}
+                  </h1>
+                  <p className="text-xs text-slate-600">
+                    Curs {currentGroup?.academicYear} · {students.length} alumnes · {activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE').length} activitats
+                  </p>
                 </div>
 
                 <div className="flex items-center space-x-2">
@@ -772,7 +775,7 @@ const AppInner: React.FC = () => {
                       className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition shadow-2xs"
                       title="Recarregar la classe de demostració 6è A (no afecta les teves altres classes)"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+                      <Sparkles className="w-3.5 h-3.5 text-slate-500" />
                       <span>Restaurar la classe de demostració</span>
                     </button>
                   )}

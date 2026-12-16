@@ -124,7 +124,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 block text-xs">Pas 1: Crear una classe nova</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Feu clic al botó <strong>"+"</strong> al costat del desplegable de classes a la barra
                   superior o al menú lateral, i trieu <strong>"Crear una classe nova…"</strong>.
                 </p>
@@ -132,7 +132,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 block text-xs">Pas 2: Dades de la classe</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Introduïu el nom del curs (ex: <em>"6è de Primària A"</em>), l'any acadèmic (ex: <em>2026/2027</em>)
                   i una descripció opcional de l'aula.
                 </p>
@@ -140,14 +140,14 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 block text-xs">Pas 3: Nom Oficial del Centre</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Amb el botó <strong>"⚙️ Configuració"</strong> podeu indicar el nom oficial del CEIP o IES per tal
                   que aparegui automàticament imprès a la capçalera de tots els butlletins oficials.
                 </p>
               </div>
             </div>
 
-            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] flex items-start space-x-2">
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-start space-x-2">
               <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
                 <strong>Consell per provar:</strong> Si voleu explorar una classe completa amb notes, rúbriques
@@ -192,21 +192,21 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="space-y-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <div className="flex items-center space-x-2 font-bold text-slate-900 text-xs">
-                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">
+                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs">
                     1
                   </span>
                   <span>Mètode Recomanat: Copiar i Enganxar des de GestIB</span>
                 </div>
-                <ol className="list-decimal list-inside space-y-1.5 text-slate-600 text-[11px] pl-6">
+                <ol className="list-decimal list-inside space-y-1.5 text-slate-600 text-xs pl-6">
                   <li>Entrau a <strong>GestIB</strong> amb el vostre usuari docent corporatiu.</li>
                   <li>Aneu a la secció de la vostra classe: <em>Alumnat &gt; Llistes d'alumnes</em>.</li>
                   <li>
                     Seleccionau amb el ratolí la taula amb els noms dels nins i nines i premeu{' '}
-                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[11px]">
+                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-xs">
                       Ctrl+C
                     </kbd>{' '}
                     (o{' '}
-                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[11px]">
+                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-xs">
                       Cmd+C
                     </kbd>{' '}
                     a Mac).
@@ -214,7 +214,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <li>A Mestral, feis clic al botó <strong>"Importar GestIB"</strong> a la barra superior o menú lateral.</li>
                   <li>
                     Enganxau el text al requadre gran amb{' '}
-                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[11px]">
+                    <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-xs">
                       Ctrl+V
                     </kbd>{' '}
                     i premeu <strong>«Processar text»</strong>.
@@ -224,12 +224,12 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <div className="flex items-center space-x-2 font-bold text-slate-900 text-xs">
-                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">
+                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs">
                     2
                   </span>
                   <span>Mètode Alternatiu: Pujar arxiu CSV exportat</span>
                 </div>
-                <p className="text-slate-600 text-[11px] leading-relaxed pl-6">
+                <p className="text-slate-600 text-xs leading-relaxed pl-6">
                   Si teniu l'arxiu descarregat des de GestIB en format CSV o TSV, simplement arrossegueu-lo
                   sobre la finestra d'importació. L'aplicació analitza automàticament els caràcters delimitadors
                   (comes, punts i comes o tabulacions).
@@ -238,7 +238,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Fotos de l'alumnat des del GestIB</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Al GestIB, obriu el llistat de <strong>fotos de l'alumnat</strong> del grup, imprimiu-lo i triau
                   <strong> «Desar com a PDF»</strong>. A Mestral, a <strong>Gestió d'Alumnat → «Fotos GestIB»</strong>, triau
                   aquest PDF: Mestral proposa l'alumne de cada foto (pel número d'expedient o pel nom) i les validau
@@ -251,7 +251,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <Sparkles className="w-4 h-4 text-sky-700" />
                   <span>Separació intel·ligent de llinatges balears</span>
                 </span>
-                <p className="text-sky-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-xs leading-relaxed">
                   El motor d'importació està preparat específicament per a la nomenclatura tradicional balear i
                   catalana. Reconeix correctament llinatges compostos i partícules (per exemple:{' '}
                   <em>"De la Cruz Mas, Maria"</em>, <em>"Pons i Coll, Joan"</em>, <em>"Vanrell Bauzà, Pere"</em>)
@@ -264,7 +264,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <Camera className="w-4 h-4 text-slate-700" />
                   <span>Fotografies d'alumnes sense alentir l'ordinador</span>
                 </span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Podeu posar foto a cada alumne fent clic damunt el seu avatar circular a la graella o al
                   llistat d'alumnes. L'aplicació la retalla en cercle i la comprimeix a menys de 30KB per mantenir
                   el sistema ràpid com un llamp i respectar la memòria local.
@@ -312,7 +312,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-200 space-y-1.5">
                 <span className="font-bold text-blue-950 text-xs">1. Numèrica (0 - 10)</span>
-                <p className="text-blue-900 text-[11px] leading-relaxed">
+                <p className="text-blue-900 text-xs leading-relaxed">
                   Ideal per a controls clàssics, càlcul mental, dictats o proves puntuables amb suport per a decimals
                   (ex: <code>7.5</code>, <code>8.25</code>).
                 </p>
@@ -320,7 +320,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-sky-50/60 rounded-2xl border border-sky-200 space-y-1.5">
                 <span className="font-bold text-sky-950 text-xs">2. Qualitativa LOMLOE</span>
-                <p className="text-sky-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-xs leading-relaxed">
                   Els 4 nivells d'assoliment oficials de Primària i Secundària:
                   <br />• <strong>AE</strong>: Assolit Excel·lent (9-10)
                   <br />• <strong>AN</strong>: Assolit Notable (7-8.9)
@@ -331,7 +331,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-sky-50/60 rounded-2xl border border-sky-200 space-y-1.5">
                 <span className="font-bold text-sky-950 text-xs">3. Rúbrica Competencial</span>
-                <p className="text-sky-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-xs leading-relaxed">
                   Avaluació formativa multicriteri basada en descriptors detallats. Calcula automàticament el
                   percentatge i la nota final de la tasca en temps real.
                 </p>
@@ -340,7 +340,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs">Com funciona la Ponderació de Notes?</span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 Quan creeu una activitat podeu establir el seu <strong>pes ponderat</strong> (per defecte és{' '}
                 <code>1.0</code>). Si voleu que un projecte o examen compti el doble que una tasca de deures,
                 poseu-li pes <code>2.0</code>. La columna <strong>"Nota Final"</strong> pondera automàticament
@@ -350,7 +350,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-2">
               <span className="font-bold text-sky-950 text-xs">Posar la mateixa nota a tota la classe:</span>
-              <p className="text-sky-900 text-[11px] leading-relaxed">
+              <p className="text-sky-900 text-xs leading-relaxed">
                 Per a activitats on gairebé tothom té el mateix (p. ex. «Ha fet els deures?»): feis clic al títol
                 de la columna i, a <strong>«Posar a tothom»</strong>, triau el nivell (Sí, AE…). S'omple als que encara
                 no tenen nota i després només cal canviar els que siguin diferents. L'avís que surt permet{' '}
@@ -361,7 +361,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs">Modificar o Eliminar Activitats:</span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 Per canviar el nom, el pes, el trimestre o el tipus d'una tasca ja creada,{' '}
                 <strong>feis clic directament damunt el títol de la columna</strong> a la part superior de la
                 graella. S'obrirà la fitxa de l'activitat per modificar-la a l'instant.
@@ -370,7 +370,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs">Canviar l'Ordre de les Columnes:</span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 A l'ordinador, <strong>arrossegau la capçalera d'una columna</strong> i deixau-la anar on la vulgueu.
                 Al mòbil o amb el teclat, feis clic al títol de la columna i triau <strong>«A l'esquerra»</strong> o{' '}
                 <strong>«A la dreta»</strong>. Les notes i les fórmules no canvien, i des del mateix menú podeu{' '}
@@ -424,7 +424,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   </kbd>
                 </div>
                 <span className="font-bold text-emerald-950 block text-xs mt-1">AE</span>
-                <span className="text-[11px] text-emerald-800">Assolit Excel·lent</span>
+                <span className="text-xs text-emerald-800">Assolit Excel·lent</span>
               </div>
 
               <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 text-center space-y-1">
@@ -438,7 +438,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   </kbd>
                 </div>
                 <span className="font-bold text-sky-950 block text-xs mt-1">AN</span>
-                <span className="text-[11px] text-sky-800">Assolit Notable</span>
+                <span className="text-xs text-sky-800">Assolit Notable</span>
               </div>
 
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-center space-y-1">
@@ -452,7 +452,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   </kbd>
                 </div>
                 <span className="font-bold text-amber-950 block text-xs mt-1">AS</span>
-                <span className="text-[11px] text-amber-800">Assolit Satisfactori</span>
+                <span className="text-xs text-amber-800">Assolit Satisfactori</span>
               </div>
 
               <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-center space-y-1">
@@ -466,13 +466,13 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   </kbd>
                 </div>
                 <span className="font-bold text-rose-950 block text-xs mt-1">NA</span>
-                <span className="text-[11px] text-rose-800">No Assolit</span>
+                <span className="text-xs text-rose-800">No Assolit</span>
               </div>
             </div>
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs">Moure's per la Graella amb el Teclat:</span>
-              <ul className="space-y-1.5 text-[11px] text-slate-600 list-disc list-inside">
+              <ul className="space-y-1.5 text-xs text-slate-600 list-disc list-inside">
                 <li>
                   <strong>Fletxes del teclat (↑, ↓, ←, →)</strong>: Mouen el focus directament a la cel·la de
                   dalt, de baix, de l'esquerra o de la dreta.
@@ -504,7 +504,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <Check className="w-4 h-4 text-sky-600" />
                   <span>Feedback instantani de desat:</span>
                 </span>
-                <p className="text-sky-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-xs leading-relaxed">
                   Cada vegada que introduïu una qualificació, la cel·la emet un subtil indicador visual i es desa
                   a l'instant a la memòria del dispositiu sense necessitat de prémer cap botó de guardar.
                 </p>
@@ -512,7 +512,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Mitjanes de Classe Sempre Fixes:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   La fila de <strong>"Mitjana de la Classe"</strong> queda fixada a la part inferior de la pantalla
                   (peu flotant o <em>sticky</em>) de manera que mai no perdeu de vista l'evolució global del grup.
                 </p>
@@ -556,7 +556,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="space-y-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">8 Rúbriques Oficials Precarregades:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   L'aplicació inclou plantilles redactades per a les àrees clau: <em>Expressió Escrita</em>,{' '}
                   <em>Resolució de Problemes Matemàtics</em>, <em>Presentació Oral</em>,{' '}
                   <em>Treball Cooperatiu en Equip</em>, <em>Projectes de Ciències i Medi</em>,{' '}
@@ -566,7 +566,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Com aplicar una rúbrica a una tasca:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   En crear una activitat nova, trieu el tipus <strong>"Rúbrica"</strong> i feu clic a{' '}
                   <strong>"Carregar des del Banc"</strong>. Podreu triar qualsevol plantilla oficial o rúbrica
                   pròpia i assignar-la a la tasca amb un sol clic.
@@ -575,7 +575,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Desar les teves pròpies rúbriques a la biblioteca:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Si redacteu una rúbrica personalitzada, premeu <strong>"💾 Desar al banc"</strong>, o digueu que sí
                   quan, en desar l'activitat, Mestral us pregunti si la voleu desar també al banc. Quedarà a la vostra
                   biblioteca personal i la podreu utilitzar en qualsevol altre grup o en cursos futurs. Si feu servir
@@ -585,7 +585,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Compartir rúbriques entre mestres de cicle:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Des del botó <strong>"Banc de Rúbriques"</strong> de la barra superior, podeu exportar qualsevol
                   rúbrica a fitxer <code>.json</code> per enviar-la per correu a altres companys d'escola. Ells
                   només l'hauran d'importar al seu Mestral.
@@ -594,7 +594,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Importar una rúbrica de Word, LibreOffice o el GestIB:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Al <strong>"Banc de Rúbriques"</strong>, el botó <strong>"Importar"</strong> llegeix rúbriques fetes
                   en una taula de Word (<code>.docx</code>; de Google Docs, «Baixa → Microsoft Word»), de LibreOffice
                   (<code>.odt</code>) o exportades del GestIB (<code>.xls</code>). La taula ha de tenir una fila per
@@ -644,7 +644,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">1. Canviar a la Vista Plànol</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Feu clic a <strong>"🪑 Plànol d'Aula"</strong> al menú lateral o seleccioneu la vista Plànol al
                   panell superior de la graella. Veureu les taules amb els noms i fotos dels nins i nines.
                 </p>
@@ -652,7 +652,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">2. Plantilles de Distribució Ràpida</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Podeu aplicar patrons automàtics amb 1 clic: <strong>Files individuals</strong> clàssiques,{' '}
                   <strong>Parelles</strong>, <strong>Illes de 4</strong> (treball cooperatiu) o{' '}
                   <strong>Ferradura en U</strong>.
@@ -661,7 +661,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">3. Mode Lliure i Personalitzat</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Amb el botó <strong>«Forma aula»</strong> podeu afegir noves taules, moure-les
                   lliurement per la pantalla o eliminar-ne per adaptar-vos a columnes o aules singulars.
                 </p>
@@ -669,14 +669,14 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">4. Avaluar en Directe des del Plànol</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   A cada targeta de taula podeu seleccionar una tasca activa i posar la nota directament fent un
                   toc damunt la casella. Ideal quan avalueu feina diària amb una tauleta.
                 </p>
               </div>
             </div>
 
-            <div className="p-3 bg-sky-50 rounded-xl border border-sky-200 text-sky-900 text-[11px] flex items-start space-x-2">
+            <div className="p-3 bg-sky-50 rounded-xl border border-sky-200 text-sky-900 text-xs flex items-start space-x-2">
               <FileText className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
               <span>
                 <strong>Impressió per a substituts:</strong> Podeu imprimir el plànol d'aula amb les fotos i noms
@@ -722,7 +722,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="space-y-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">Com crear equips equilibrats:</span>
-                <ol className="list-decimal list-inside space-y-1.5 text-slate-600 text-[11px] pl-2">
+                <ol className="list-decimal list-inside space-y-1.5 text-slate-600 text-xs pl-2">
                   <li>Feu clic a <strong>"👥 Equips"</strong> a la barra superior o al menú lateral.</li>
                   <li>Trieu el nombre de membres per equip (típicament 4 alumnes per grup).</li>
                   <li>
@@ -737,7 +737,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-2">
                 <span className="font-bold text-sky-950 text-xs block">Rols Cooperatius Oficials:</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-sky-900">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-sky-900">
                   <div>👑 <strong>Coordinador/a:</strong> Condueix l'activitat i controla el temps.</div>
                   <div>✍️ <strong>Secretari/ària:</strong> Anota les conclusions i lliuraments.</div>
                   <div>📢 <strong>Portaveu:</strong> Comunica les preguntes i resultats al mestre/a.</div>
@@ -748,7 +748,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                   <span className="font-bold text-slate-900 text-xs">Imprimir Targetes d'Equip:</span>
-                  <p className="text-slate-600 text-[11px] leading-relaxed">
+                  <p className="text-slate-600 text-xs leading-relaxed">
                     L'aplicació genera targetes plegables amb el nom de l'equip, el color distintiu, els noms i els
                     rols de cadascú per col·locar al centre de les taules.
                   </p>
@@ -756,7 +756,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
                 <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 space-y-1">
                   <span className="font-bold text-sky-950 text-xs">Aplicar al Plànol d'Aula:</span>
-                  <p className="text-sky-900 text-[11px] leading-relaxed">
+                  <p className="text-sky-900 text-xs leading-relaxed">
                     Amb el botó <strong>"Aplicar al Plànol"</strong>, els equips creats es traslladen
                     automàticament a les illes de 4 taules del plànol d'aula sense haver de refer la feina.
                   </p>
@@ -814,7 +814,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="space-y-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">Variables i Sintaxi:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Cada activitat creada rep un identificador breu (com <code>A1</code>, <code>A2</code>,{' '}
                   <code>A3</code>...). Podeu fer servir operadors bàsics com <code>+</code>, <code>-</code>,{' '}
                   <code>*</code>, <code>/</code> i parèntesis <code>( )</code>.
@@ -824,26 +824,26 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
                   <span className="font-bold text-slate-900 text-xs">Exemple 1: Blocs Competencials</span>
-                  <code className="text-[11px] font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-800">
+                  <code className="text-xs font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-800">
                     (A1 * 0.4) + ((A2 + A3)/2 * 0.6)
                   </code>
-                  <p className="text-slate-600 text-[11px]">
+                  <p className="text-slate-600 text-xs">
                     40% d'un examen o control i 60% de la mitjana de dos projectes de classe.
                   </p>
                 </div>
 
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
                   <span className="font-bold text-slate-900 text-xs">Exemple 2: Descartar la nota més baixa</span>
-                  <code className="text-[11px] font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-900">
+                  <code className="text-xs font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-900">
                     MAX(A1, A2, A3)
                   </code>
-                  <p className="text-slate-600 text-[11px]">
+                  <p className="text-slate-600 text-xs">
                     Agafa automàticament la millor qualificació entre diverses oportunitats de recuperació.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] flex items-start space-x-2">
+              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-start space-x-2">
                 <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
                   <strong>Validació en temps real:</strong> El constructor de fórmules comprova la sintaxi
@@ -889,10 +889,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">Fitxa de l'alumne (calaix lateral)</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Feu clic damunt la foto o el nom de qualsevol nin/a a la graella. S'obrirà un calaix lateral amb:
                 </p>
-                <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-600 pl-1">
+                <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 pl-1">
                   <li>Evolució trimestral i gràfiques de progrés.</li>
                   <li>Totes les notes i rúbriques desglossades.</li>
                   <li>Espai per a <strong>anotacions privades del tutor/a</strong> (actitud, esforç, tutoria).</li>
@@ -901,11 +901,11 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">Mode Mòbil / Tauletes (StudentCardView)</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   En obrir Mestral des d'una tauleta (iPad o Android) o un telèfon mòbil, podeu activar la{' '}
                   <strong>Vista per Targetes</strong>:
                 </p>
-                <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-600 pl-1">
+                <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 pl-1">
                   <li>Botons tàctils grans per qualificar sense necessitat de ratolí.</li>
                   <li>Navegació suau d'alumne a alumne amb un sol toc.</li>
                   <li>Totalment responsive i optimitzat per a pantalla tàctil.</li>
@@ -947,7 +947,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Informe Individual d'un Alumne:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Feu clic damunt el nom de qualsevol nin o nina a la columna esquerra de la graella. S'obrirà el
                   seu informe amb totes les notes detallades, observacions del mestre/a i el nivell d'assoliment per
                   competències.
@@ -956,7 +956,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Butlletins de Tota la Classe en Bloc:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Feu clic al botó <strong>"📄 Butlletins (PDF)"</strong> de la barra lateral. L'aplicació genera
                   els informes de tots els alumnes del grup preparats per enviar a la impressora o desar com un sol
                   PDF complet.
@@ -965,7 +965,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Passar les notes al GestIB pas a pas:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Trieu el trimestre i obriu <strong>Vista → Per àrea</strong> → <strong>«Passar al GestIB pas a pas»</strong>.
                   Tria l'àrea (com al GestIB, que va per matèria) i Mestral us mostra l'alumnat en el mateix ordre que
                   el GestIB (per llinatges), amb el nivell ben gros. Poseu la nota al GestIB i premeu <strong>Retorn</strong>:
@@ -975,7 +975,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Observacions per trimestre i banc de frases:</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Cada alumne té una observació per trimestre (es desa mentre escriviu, i es veu la del trimestre
                   anterior). Sota l'observació, <strong>«Frases»</strong> obre el vostre banc de frases: primer les
                   <strong> suggerides</strong> per a aquell alumne segons les seves notes, i un clic l'afegeix amb el seu
@@ -986,7 +986,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </div>
             </div>
 
-            <div className="p-3 bg-sky-50 rounded-xl border border-sky-200 text-sky-900 text-[11px] flex items-start space-x-2">
+            <div className="p-3 bg-sky-50 rounded-xl border border-sky-200 text-sky-900 text-xs flex items-start space-x-2">
               <Check className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
               <span>
                 <strong>Disseny d'impressió millorat:</strong> S'han aplicat regles CSS anti-tall perquè les
@@ -1034,7 +1034,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="space-y-3">
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Com compartir una classe:</span>
-                <ol className="list-decimal list-inside space-y-1 text-slate-600 text-[11px]">
+                <ol className="list-decimal list-inside space-y-1 text-slate-600 text-xs">
                   <li>Feu clic al botó <strong>"👥 Co-tutoria"</strong> a la barra superior o menú lateral.</li>
                   <li>Escriviu el correu corporatiu Google del company/a (ex: <code>mestre2@educaib.eu</code>).</li>
                   <li>
@@ -1047,7 +1047,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Com ho rep l'altre docent?</span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   L'altre mestre només ha d'obrir Mestral amb el seu compte de Google. La classe compartida li
                   apareixerà directament al seu selector de grups com a classe compartida.
                 </p>
@@ -1055,7 +1055,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
                 <span className="font-bold text-sky-950 text-xs">Només voleu passar les activitats a un company? Compartiu l'estructura</span>
-                <p className="text-sky-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-xs leading-relaxed">
                   La co-tutoria dona accés a <strong>tota</strong> la classe, alumnes i notes inclosos. Si un company
                   fa el mateix curs amb un altre grup i només vol les vostres activitats, feu servir{' '}
                   <strong>«Compartir estructura»</strong> (menú lateral): s'envien les activitats amb rúbriques,
@@ -1068,7 +1068,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
               <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
                 <span className="font-bold text-sky-950 text-xs">Fusió intel·ligent sense pèrdua de dades:</span>
-                <p className="text-sky-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-xs leading-relaxed">
                   Si el tutor i l'especialista estan posant notes alhora a activitats diferents, l'algorisme de
                   resolució natiu integra les dues feines de manera harmoniosa sense sobreescriure ni perdre cap
                   qualificació.
@@ -1111,13 +1111,13 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1.5">
                 <span className="font-bold text-emerald-950 text-xs">🟢 «Tot desat · 10:42»</span>
-                <p className="text-emerald-900 text-[11px] leading-relaxed">
+                <p className="text-emerald-900 text-xs leading-relaxed">
                   Tot és a Drive. Podeu tancar Mestral i obrir-lo en un altre ordinador.
                 </p>
               </div>
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 space-y-1.5">
                 <span className="font-bold text-amber-950 text-xs">🟡 «Per desar: 5è A»</span>
-                <p className="text-amber-900 text-[11px] leading-relaxed">
+                <p className="text-amber-900 text-xs leading-relaxed">
                   Hi ha canvis que encara no són a Drive; es pujaran en un moment. Si tancau Mestral ara, el
                   navegador us preguntarà si voleu sortir. Si sortiu, no es perden: es pujaran la propera vegada que
                   obriu Mestral en aquest ordinador.
@@ -1125,14 +1125,14 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </div>
               <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 space-y-1.5">
                 <span className="font-bold text-sky-950 text-xs">🔵 «Desant al Drive…» / «Comprovant Drive…»</span>
-                <p className="text-sky-900 text-[11px] leading-relaxed">
+                <p className="text-sky-900 text-xs leading-relaxed">
                   S'està pujant, o s'està mirant si hi ha feina feta en un altre ordinador o per un co-tutor (es fa
                   sempre en obrir Mestral i en obrir una classe).
                 </p>
               </div>
               <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 space-y-1.5">
                 <span className="font-bold text-rose-950 text-xs">🔴 «Còpia aturada · Reprendre»</span>
-                <p className="text-rose-900 text-[11px] leading-relaxed">
+                <p className="text-rose-900 text-xs leading-relaxed">
                   Normalment la sessió de Google ha caducat (a la web dura una hora) o no hi ha connexió. Si hi ha
                   canvis per pujar, surt també una franja vermella a dalt. Un clic a «Reprendre» ho soluciona.
                 </p>
@@ -1141,7 +1141,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs block">Canviar d'ordinador sense perdre res</span>
-              <ol className="list-decimal list-inside space-y-1 text-slate-600 text-[11px] leading-relaxed">
+              <ol className="list-decimal list-inside space-y-1 text-slate-600 text-xs leading-relaxed">
                 <li>Abans de tancar, mirau que el botó digui <strong>«Tot desat»</strong>.</li>
                 <li>A l'altre ordinador, obriu Mestral amb el mateix compte: en obrir la classe, mira Drive i porta la feina.</li>
                 <li>Si a l'altre ordinador hi falta alguna cosa, torneu al primer i obriu Mestral: es pujarà el que hi hagués quedat.</li>
@@ -1150,7 +1150,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-slate-900 text-xs block">Com funciona la Resolució de Conflictes?</span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 Si dos mestres (o vosaltres des de dos equips) canvieu la mateixa classe abans de sincronitzar,
                 Mestral ho ajunta tot: una nota posada per un i una altra posada per l'altre, el diari d'un alumne
                 escrit per un i l'observació del butlletí escrita per l'altre, dues reunions amb la mateixa
@@ -1196,7 +1196,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
               <span className="font-bold text-sky-950 text-xs">Sempre activat: còpies de cada classe dins Mestral</span>
-              <p className="text-sky-900 text-[11px] leading-relaxed">
+              <p className="text-sky-900 text-xs leading-relaxed">
                 Sense fer res, Mestral guarda una còpia de cada classe cada dia (les dels darrers 30 dies) i una altra
                 just abans de rebre canvis d'un altre ordinador o d'un co-tutor. Si alguna cosa surt malament, a{' '}
                 <strong>Ajustos de la classe → Seguretat i sincronització</strong> podeu tornar la classe a com estava
@@ -1213,7 +1213,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
             <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
               <span className="font-bold text-sky-950 text-xs">Recomanat: còpies automàtiques</span>
-              <p className="text-sky-900 text-[11px] leading-relaxed">
+              <p className="text-sky-900 text-xs leading-relaxed">
                 A <strong>Configuració → Còpies de seguretat automàtiques</strong>, trieu una carpeta i una contrasenya
                 una sola vegada. Mestral hi desarà sola una còpia xifrada cada dia (o cada setmana), només quan hi
                 hagi canvis, i en guardarà les 10 més recents. Si la carpeta és dins <strong>OneDrive</strong>,{' '}
@@ -1230,7 +1230,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <Download className="w-4 h-4 text-sky-600" />
                   <span>Descarregar Còpia de Seguretat</span>
                 </span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Feu clic a la icona de <strong>Descarregar</strong> (fletxa cap avall) de la barra lateral i
                   trieu una contrasenya. Es descarregarà un fitxer <code>.encrypted.json</code> xifrat amb tots els
                   grups, alumnes, activitats i qualificacions. Sense la contrasenya no es pot obrir: no l'oblideu.
@@ -1243,7 +1243,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <Upload className="w-4 h-4 text-sky-700" />
                   <span>Restaurar Còpia en un altre ordinador</span>
                 </span>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Si canvieu d'ordinador a casa o a l'escola, només heu de fer clic a la icona de <strong>Pujar</strong>{' '}
                   (fletxa cap amunt), triar el fitxer de la còpia i escriure'n la contrasenya.
                 </p>
@@ -1255,7 +1255,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <AlertCircle className="w-4 h-4 text-rose-600" />
                 <span>Ordinadors compartits de sala de professors</span>
               </span>
-              <p className="text-rose-900 text-[11px] leading-relaxed">
+              <p className="text-rose-900 text-xs leading-relaxed">
                 Si utilitzeu un ordinador comunitari del centre educatiu, recordeu que a la configuració podeu
                 fer servir <strong>«Esborrar totes les dades d'aquest ordinador»</strong> (Configuració) abans de
                 marxar: Mestral no té contrasenya pròpia i qui obrís el navegador després veuria les vostres classes.
@@ -1295,7 +1295,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <span className="font-bold text-slate-900 text-xs block">
                 ❓ Puc utilitzar Mestral si a l'aula no hi ha connexió a Internet?
               </span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 <strong>Sí, al 100%.</strong> Mestral ha estat dissenyada amb arquitectura <em>Local-First</em>.
                 Totes les dades es guarden a la base de dades local del navegador (IndexedDB). No cal connexió per
                 posar notes, fer rúbriques o gestionar taules. Quan torneu a tenir xarxa, se sincronitzarà amb el Drive.
@@ -1306,7 +1306,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <span className="font-bold text-slate-900 text-xs block">
                 ❓ Què passa si tanco la pestanya sense voler o l'ordinador es queda sense bateria?
               </span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 <strong>No es perd absolutament res.</strong> A diferència d'altres programes que demanen "Desar",
                 Mestral grava cada nota en el mateix mil·lisegon que premeu la tecla o marqueu una casella.
               </p>
@@ -1316,7 +1316,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <span className="font-bold text-slate-900 text-xs block">
                 ❓ I la protecció de dades (RGPD i LOPDGDD)?
               </span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 Mestral està pensat per posar-ho fàcil, però <strong>el compliment depèn de com s'usa</strong>. No hi
                 ha cap servidor de Mestral amb dades de l'alumnat, ni publicitat ni rastreig: les dades es desen al
                 vostre dispositiu i, si ho activau, al vostre Google Drive (Google és qui guarda aquests fitxers; el
@@ -1331,7 +1331,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <span className="font-bold text-slate-900 text-xs block">
                 ❓ Com puc tancar o arxivar un grup a final de curs?
               </span>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 Primer feu una còpia de seguretat (barra lateral → icona de descàrrega; va xifrada amb la vostra
                 contrasenya) per guardar el curs. Després, a <strong>«Ajustos de la classe»</strong>, el botó
                 <strong> «Eliminar aquesta classe»</strong> la treu d'aquest ordinador (es pot desfer just després).
@@ -1436,7 +1436,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <Sparkles className="w-6 h-6 text-amber-300" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-sky-700 uppercase tracking-wider block">
+                <span className="text-xs font-bold text-sky-700 uppercase tracking-wider block">
                   Autoria i Desenvolupament
                 </span>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -1452,7 +1452,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             </p>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
+          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 font-medium">
             <span>✨ Eina docent autònoma i sense ànim de lucre</span>
             <span className="text-sky-700 font-bold">Avaluació Competencial Integral</span>
           </div>
@@ -1466,7 +1466,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <Shield className="w-6 h-6 text-sky-700" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-sky-800 uppercase tracking-wider block">
+                <span className="text-xs font-bold text-sky-800 uppercase tracking-wider block">
                   Privadesa, Seguretat i RGPD
                 </span>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -1478,12 +1478,12 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <p className="text-xs text-slate-600 leading-relaxed">
               <strong>Mestral no té cap servidor amb dades de l'alumnat.</strong> Tot es guarda en aquest
               dispositiu i, si activau la sincronització, a la vostra unitat de Google Drive. Us recomanam el
-              compte corporatiu del professorat (<code className="text-[11px] bg-sky-50 text-sky-800 px-1 py-0.5 rounded font-mono">@educaib.eu</code>),
+              compte corporatiu del professorat (<code className="text-xs bg-sky-50 text-sky-800 px-1 py-0.5 rounded font-mono">@educaib.eu</code>),
               que està cobert pel contracte del centre amb Google.
             </p>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 font-medium">
+          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 font-medium">
             <span className="flex items-center space-x-1 text-sky-900 font-bold">
               <Check className="w-3.5 h-3.5 text-sky-600" />
               <span>Sense servidor de dades de l'alumnat</span>
@@ -1629,7 +1629,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                     <div className="min-w-0">
                       <div className="flex items-center space-x-2">
                         <span
-                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${tutorial.badgeColor}`}
+                          className={`text-xs font-bold px-2 py-0.5 rounded-full border ${tutorial.badgeColor}`}
                         >
                           {tutorial.badge}
                         </span>
@@ -1668,7 +1668,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-black uppercase tracking-widest text-sky-400">
+            <span className="text-xs font-black uppercase tracking-widest text-sky-400">
               PROTECCIÓ DE DADES
             </span>
             <h3 className="text-lg font-black text-white tracking-tight">
@@ -1680,7 +1680,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-400">
           <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
             <span className="font-bold text-white block">1. Sense servidor de dades</span>
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-slate-400">
               Les dades es desen al vostre ordinador o tauleta. No hi ha cap servidor de Mestral que les rebi, ni
               analítiques ni publicitat. El web es lliura a través de Cloudflare, que només veu l'adreça IP i el
               fitxer demanat, mai les notes ni els noms de l'alumnat.
@@ -1689,7 +1689,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
           <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
             <span className="font-bold text-white block">2. Google Drive, si ho activau</span>
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-slate-400">
               Cada classe es desa a la vostra unitat de Drive, amb un permís limitat als fitxers de Mestral. Amb el
               compte corporatiu (Google Workspace for Education) s'aplica el contracte del centre amb Google; amb un
               compte personal, no. Per això recomanam el corporatiu.
@@ -1698,7 +1698,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
 
           <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
             <span className="font-bold text-white block">3. Responsabilitat del centre i del docent</span>
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-slate-400">
               El responsable del tractament és el centre. Mestral us dona les eines (còpies xifrades, esborrar una
               classe o totes les dades, permisos limitats), però no té contrasenya pròpia: en un ordinador compartit,
               esborrau les dades en acabar o protegiu la sessió de l'ordinador.
@@ -1706,7 +1706,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
           </div>
         </div>
 
-        <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
+        <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
           <span>Mestral · Edició Balear</span>
           <span className="text-sky-300 font-medium">Desenvolupada per Josep Bernat Sánchez Moner</span>
         </div>

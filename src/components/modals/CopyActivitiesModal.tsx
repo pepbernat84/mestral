@@ -176,7 +176,7 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
               <p className="text-xs text-slate-500 truncate">Des de {sourceGroup.name}. Les notes i l'assistència no es copien.</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} disabled={isSaving} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
+          <button type="button" onClick={onClose} disabled={isSaving} className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
             <X size={18} />
           </button>
         </div>
@@ -223,10 +223,10 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm text-slate-800 truncate">{a.title}</span>
                               {duplicates.has(a.id) && (
-                                <span className="block text-[11px] text-amber-700">Sembla que ja hi és a la classe destí</span>
+                                <span className="block text-xs text-amber-700">Sembla que ja hi és a la classe destí</span>
                               )}
                             </span>
-                            {a.code && <span className="text-[11px] font-mono text-slate-400 shrink-0">{a.code}</span>}
+                            {a.code && <span className="text-xs font-mono text-slate-500 shrink-0">{a.code}</span>}
                           </label>
                         </li>
                       ))}

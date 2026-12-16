@@ -164,7 +164,7 @@ export const AutoBackupSettings: React.FC = () => {
 
       {!config ? (
         <>
-          <p className="text-[11px] text-slate-600 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             Mestral desa sola una còpia xifrada del quadern {support === 'FOLDER' ? 'a la carpeta que triïs' : WHERE[support]}, només
             quan hi ha canvis, i en guarda les 10 més recents.
             {support === 'FOLDER' && (
@@ -173,7 +173,7 @@ export const AutoBackupSettings: React.FC = () => {
             )}
           </p>
           {support === 'DOWNLOAD' && (
-            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
               Aquest navegador no deixa desar a una carpeta sense preguntar (cal Chrome o Edge a l'ordinador). Mestral
               t'avisarà quan toqui i la descarregaràs amb un clic, sense escriure la contrasenya.
             </p>
@@ -193,21 +193,21 @@ export const AutoBackupSettings: React.FC = () => {
         </>
       ) : (
         <>
-          <p className="text-[11px] text-slate-600 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             {config.frequency === 'DAILY' ? 'Cada dia' : 'Cada setmana'}, si hi ha canvis,{' '}
             {config.mode === 'FOLDER' ? <>a la carpeta <strong>«{config.folderName}»</strong></> : WHERE[config.mode]}.
             {' '}Es guarden les {config.keep} més recents. Per restaurar-ne una: «Restaurar còpia» i la contrasenya.
           </p>
           {config.lastBackupAt ? (
-            <p className="flex items-start gap-1.5 text-[11px] text-emerald-800">
+            <p className="flex items-start gap-1.5 text-xs text-emerald-800">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-px" />
               <span>Última còpia: {formatWhen(config.lastBackupAt)}{config.lastFileName ? ` (${config.lastFileName})` : ''}</span>
             </p>
           ) : (
-            <p className="text-[11px] text-slate-500">Encara no s'ha fet cap còpia.</p>
+            <p className="text-xs text-slate-500">Encara no s'ha fet cap còpia.</p>
           )}
           {config.lastError && (
-            <p className="flex items-start gap-1.5 text-[11px] text-rose-700" role="alert">
+            <p className="flex items-start gap-1.5 text-xs text-rose-700" role="alert">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
               <span>{config.lastError}</span>
             </p>

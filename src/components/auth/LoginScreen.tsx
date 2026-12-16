@@ -204,7 +204,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   rows={8}
                   onFocus={e => e.currentTarget.select()}
                   aria-label="Missatge per a l'administrador del centre"
-                  className="w-full mt-1 p-2 text-[11px] font-mono bg-white border border-sky-200 rounded-xl"
+                  className="w-full mt-1 p-2 text-xs font-mono bg-white border border-sky-200 rounded-xl"
                 />
               )}
             </div>
@@ -259,7 +259,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 Continuar en mode local / fora de línia
               </button>
               {storedGroupCount > 0 && (
-                <p className="mt-2 text-[11px] leading-relaxed text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-left">
+                <p className="mt-2 text-xs leading-relaxed text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-left">
                   <strong>Atenció:</strong> en aquest navegador ja hi ha{' '}
                   {storedGroupCount === 1 ? '1 classe desada' : `${storedGroupCount} classes desades`}.
                   Aquesta pantalla no les protegeix: qualsevol persona que obri Mestral en aquest
@@ -271,7 +271,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* Privacy & RGPD Badge */}
-          <div className="mt-6 pt-5 border-t border-slate-100 flex items-start space-x-2.5 text-slate-500 text-[11px] leading-relaxed">
+          <div className="mt-6 pt-5 border-t border-slate-100 flex items-start space-x-2.5 text-slate-500 text-xs leading-relaxed">
             <Shield className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <div>
               <strong className="text-slate-700 font-semibold">Les dades queden només en aquest ordinador. </strong>
@@ -285,13 +285,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div className="text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
                 <span>Configurar Google OAuth Client ID</span>
                 {isConfigured && (
-                  <span className="text-[11px] text-emerald-600 font-semibold flex items-center space-x-1">
+                  <span className="text-xs text-emerald-600 font-semibold flex items-center space-x-1">
                     <CheckCircle className="w-3 h-3" />
                     <span>Configurat</span>
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 mb-2">
+              <p className="text-xs text-slate-500 mb-2">
                 Introdueix l'identificador de client de Google Cloud Console per habilitar l'accés oficial:
               </p>
               <input
@@ -322,7 +322,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </div>
 
       {/* Footer Disclaimer */}
-      <div className="w-full max-w-md mx-auto text-center text-[11px] text-slate-400 font-medium py-2">
+      <div className="w-full max-w-md mx-auto text-center text-xs text-slate-400 font-medium py-2">
         <p className="mb-1.5 text-slate-500">
           App gratuïta, feta per un docent.
           {DONATION_URL && (

@@ -5,6 +5,11 @@
  * Completely injection-proof: does not use eval() or Function().
  */
 
+/** Un nombre per al desglossament que veu el docent: coma decimal (8,75). */
+function caNumber(n: number): string {
+  return String(n).replace('.', ',');
+}
+
 export interface FormulaEvaluationResult {
   value: number | null;
   error?: string;
@@ -288,7 +293,7 @@ class FormulaParser {
     if (tok.type === 'NUMBER') {
       this.consume();
       const num = parseFloat(tok.value);
-      this.breakdownTokens.push(tok.value);
+      this.breakdownTokens.push(caNumber(num));
       return num;
     }
     
@@ -296,7 +301,7 @@ class FormulaParser {
       this.consume();
       const varName = tok.value.toUpperCase();
       const val = this.vars[varName] !== undefined ? this.vars[varName] : null;
-      this.breakdownTokens.push(val !== null && val !== undefined ? String(Math.round(val * 100) / 100) : '-');
+      this.breakdownTokens.push(val !== null && val !== undefined ? caNumber(Math.round(val * 100) / 100) : '-');
       return val;
     }
     
@@ -317,7 +322,7 @@ class FormulaParser {
           
           if (this.peek() && this.peek()?.type === 'COMMA') {
             this.consume();
-            this.breakdownTokens.push(', ');
+            this.breakdownTokens.push('; '); // amb coma decimal, la coma separaria malament (8,5, 9)
           } else {
             break;
           }
@@ -477,7 +482,8 @@ export function evaluateFormula(
     const factor = Math.pow(10, decimalPlaces);
     const rounded = Math.round(rawVal * factor) / factor;
     
-    const breakdown = `${parser.breakdownTokens.join('')} = ${rounded.toFixed(decimalPlaces)}`;
+    // En català i com a la resta de l'app: coma decimal i sense zeros sobrers («= 8,75», no «= 8.75»)
+    const breakdown = `${parser.breakdownTokens.join('')} = ${caNumber(rounded)}`;
     
     return { value: rounded, breakdown };
   } catch (err: any) {

@@ -33,3 +33,15 @@ export function formatNota(value: number | null | undefined, maxDecimals = 2, fi
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
   return formatter(maxDecimals, fixed ? maxDecimals : 0).format(value);
 }
+
+/**
+ * Data d'una activitat en format català (dd/mm/aaaa o, curta, dd/mm). Les dates
+ * es desen com a «2026-12-16»; abans la graella les mostrava així, en format
+ * ISO, i el camp de data del navegador a vegades en format americà.
+ */
+export function formatDateCa(iso: string | null | undefined, short = false): string {
+  if (!iso) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  return short ? `${m[3]}/${m[2]}` : `${m[3]}/${m[2]}/${m[1]}`;
+}

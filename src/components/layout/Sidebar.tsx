@@ -139,7 +139,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-base font-black tracking-tight text-white">Mestral</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 " title="Local-First Actiu" />
                 </div>
-                <span className="block text-[11px] font-bold text-sky-400 uppercase tracking-widest -mt-0.5">
+                <span className="block text-xs font-bold text-sky-400 uppercase tracking-widest -mt-0.5">
                   Quadern Docent
                 </span>
               </div>
@@ -150,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden md:flex p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+            className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
             title={isCollapsed ? 'Desplegar barra lateral' : 'Plegar barra lateral'}
           >
             {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
@@ -160,7 +160,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button aria-label="Tancar"
             type="button"
             onClick={onCloseMobile}
-            className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -175,21 +175,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full flex items-center justify-between p-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-left border border-slate-700/60 transition cursor-pointer shadow-xs"
             >
               <div className="min-w-0 pr-1">
-                <div className="text-[11px] uppercase font-bold tracking-wider text-sky-400">
+                <div className="text-xs uppercase font-bold tracking-wider text-sky-400">
                   Classe Activa
                 </div>
                 <div className="text-xs font-bold text-white truncate">
                   {currentGroup ? currentGroup.name : 'Selecciona classe...'}
                 </div>
                 {currentGroup?.academicYear && (
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-xs text-slate-400">
                     Curs {currentGroup.academicYear}
                   </div>
                 )}
               </div>
               <ChevronDown
                 size={14}
-                className={`text-slate-500 transition-transform shrink-0 ${
+                className={`text-slate-400 transition-transform shrink-0 ${
                   isGroupDropdownOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -203,7 +203,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setIsGroupDropdownOpen(false)}
                 />
                 <div className="absolute top-full left-0 right-0 mt-1.5 z-50 bg-slate-850 rounded-xl shadow-2xl border border-slate-700 py-1.5 animate-in fade-in slide-in-from-top-2 duration-150 bg-[#132c4a]">
-                  <div className="px-3 py-1 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-700/60">
+                  <div className="px-3 py-1 text-xs font-bold uppercase text-slate-400 border-b border-slate-700/60">
                     Les Teves Classes
                   </div>
                   <div className="max-h-52 overflow-y-auto py-1">
@@ -224,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       >
                         <span className="truncate">
                           {g.name}{' '}
-                          <span className="text-slate-500 text-[11px]">({g.academicYear})</span>
+                          <span className="text-slate-400 text-xs">({g.academicYear})</span>
                         </span>
                         {selectedGroupId === g.id && (
                           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
@@ -264,7 +264,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Primary Sections */}
         <div>
           {!isCollapsed && (
-            <div className="px-2.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="px-2.5 mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
               Espai de Treball
             </div>
           )}
@@ -405,7 +405,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Secondary: Management & Tools */}
         <div className="pt-2 border-t border-slate-800/80">
           {!isCollapsed && (
-            <div className="px-2.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="px-2.5 mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
               Gestió & Eines
             </div>
           )}
@@ -421,7 +421,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
                 title="Llistat i Gestió d'Alumnat"
               >
-                <Users size={16} className="text-slate-500 shrink-0" />
+                <Users size={16} className="text-slate-400 shrink-0" />
                 {!isCollapsed && <span>Gestió d'Alumnat</span>}
               </button>
             )}
@@ -451,7 +451,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
                 title="Copiar activitats d'aquesta classe a una altra"
               >
-                <Clipboard size={16} className="text-slate-500 shrink-0" />
+                <Clipboard size={16} className="text-slate-400 shrink-0" />
                 {!isCollapsed && <span>Copiar activitats</span>}
               </button>
             )}
@@ -466,7 +466,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
                 title="Enviar les activitats i els ajustos d'aquesta classe a un company, sense dades de l'alumnat"
               >
-                <Handshake size={16} className="text-slate-500 shrink-0" />
+                <Handshake size={16} className="text-slate-400 shrink-0" />
                 {!isCollapsed && <span>Compartir estructura</span>}
               </button>
             )}
@@ -481,7 +481,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
                 title="Crear una classe (o completar-ne una) amb l'estructura que t'ha compartit un company"
               >
-                <FolderPlus size={16} className="text-slate-500 shrink-0" />
+                <FolderPlus size={16} className="text-slate-400 shrink-0" />
                 {!isCollapsed && <span>Importar estructura</span>}
               </button>
             )}
@@ -496,7 +496,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
                 title="Ajustos de la classe (àrees, centre, capçalera)"
               >
-                <Settings size={16} className="text-slate-500 shrink-0" />
+                <Settings size={16} className="text-slate-400 shrink-0" />
                 {!isCollapsed && <span>Ajustos de la classe</span>}
               </button>
             )}
@@ -601,7 +601,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onExportBackup}
-                className="p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer"
                 title="Exportar Còpia de Seguretat"
               >
                 <Download size={14} />
@@ -609,7 +609,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onRestoreBackupClick}
-                className="p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer"
                 title="Restaurar Còpia de Seguretat"
               >
                 <Upload size={14} />
@@ -618,7 +618,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAppSettings}
-                  className="p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer"
                   title="Ajustos Generals"
                 >
                   <Settings size={14} />
@@ -648,7 +648,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="text-xs font-bold text-white truncate">
                   {currentUser?.name || (isLocalMode ? 'Mode local' : 'Docent')}
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">
+                <div className="text-xs text-slate-400 truncate">
                   {currentUser?.email || (isLocalMode ? 'Dades només en aquest dispositiu' : 'Conselleria d\'Educació')}
                 </div>
               </div>
@@ -662,7 +662,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition cursor-pointer"
                   title="Tancar sessió"
                 >
                   <LogOut size={15} />
@@ -687,13 +687,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className="hidden md:block shrink-0 h-screen sticky top-0 z-30">
+      <div className="hidden lg:block shrink-0 h-screen sticky top-0 z-30">
         {sidebarContent}
       </div>
 
       {/* Mobile Drawer */}
       {isMobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}

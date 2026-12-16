@@ -186,7 +186,7 @@ export const GestibPhotoImportModal: React.FC<GestibPhotoImportModalProps> = ({ 
               <p className="text-xs text-slate-500">Les fotos es llegeixen i es desen només en aquest dispositiu.</p>
             </div>
           </div>
-          <button type="button" onClick={close} disabled={step === 'saving'} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
+          <button type="button" onClick={close} disabled={step === 'saving'} className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
             <X size={18} />
           </button>
         </div>
@@ -234,7 +234,7 @@ export const GestibPhotoImportModal: React.FC<GestibPhotoImportModalProps> = ({ 
               <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
                 <div className="text-center shrink-0">
                   <img src={row.photo.dataUrl} alt="Foto del PDF" className="w-[150px] h-[200px] object-cover rounded-xl border border-slate-200 shadow-sm" />
-                  <div className="mt-1.5 text-[11px] text-slate-500 max-w-[150px]">
+                  <div className="mt-1.5 text-xs text-slate-500 max-w-[150px]">
                     Al PDF: <strong className="text-slate-700">{row.photo.name}</strong>
                     {row.photo.exp && <> · Exp. {row.photo.exp}</>}
                   </div>
@@ -262,7 +262,7 @@ export const GestibPhotoImportModal: React.FC<GestibPhotoImportModalProps> = ({ 
                   </label>
 
                   {row.studentId && row.kind && (
-                    <span className={`inline-block text-[11px] font-semibold px-2 py-1 rounded-lg border ${KIND_LABEL[row.kind].cls}`}>
+                    <span className={`inline-block text-xs font-semibold px-2 py-1 rounded-lg border ${KIND_LABEL[row.kind].cls}`}>
                       {KIND_LABEL[row.kind].text}
                     </span>
                   )}
@@ -276,7 +276,7 @@ export const GestibPhotoImportModal: React.FC<GestibPhotoImportModalProps> = ({ 
                   {rowStudent?.avatarUrl && (
                     <div className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200">
                       <img src={rowStudent.avatarUrl} alt="Foto actual" className="w-10 h-10 rounded-full object-cover border border-slate-200" />
-                      <span className="text-[11px] text-slate-600">Ja té aquesta foto. Si valides la nova, la substituirà.</span>
+                      <span className="text-xs text-slate-600">Ja té aquesta foto. Si valides la nova, la substituirà.</span>
                     </div>
                   )}
 
@@ -298,7 +298,7 @@ export const GestibPhotoImportModal: React.FC<GestibPhotoImportModalProps> = ({ 
                       No desar aquesta foto
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-400">Intro: és correcte.</p>
+                  <p className="text-xs text-slate-500">Intro: és correcte.</p>
                 </div>
               </div>
 
@@ -344,8 +344,8 @@ export const GestibPhotoImportModal: React.FC<GestibPhotoImportModalProps> = ({ 
                       >
                         <img src={r.photo.dataUrl} alt="" className="w-9 h-12 object-cover rounded-md border border-slate-200 shrink-0" />
                         <span className="min-w-0">
-                          <span className="block text-[11px] font-semibold text-slate-800 truncate">{s?.fullName ?? '— Cap alumne —'}</span>
-                          <span className={`block text-[11px] font-bold ${badge.cls}`}>{badge.text}</span>
+                          <span className="block text-xs font-semibold text-slate-800 truncate">{s?.fullName ?? '— Cap alumne —'}</span>
+                          <span className={`block text-xs font-bold ${badge.cls}`}>{badge.text}</span>
                         </span>
                       </button>
                     </li>

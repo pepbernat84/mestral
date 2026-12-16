@@ -106,7 +106,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
             <h3 id="action-modal-title" className="font-bold text-slate-800 flex items-center space-x-2">
               <span className="truncate max-w-[200px]" title={activity.title}>{activity.title}</span>
             </h3>
-            <p className="text-[11px] text-slate-500 font-medium">Opcions de la columna</p>
+            <p className="text-xs text-slate-500 font-medium">Opcions de la columna</p>
           </div>
           <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition p-1 rounded-lg">
             <X className="w-5 h-5" />
@@ -124,7 +124,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                     <Zap className="w-4 h-4 text-sky-600" />
                     <span>Posar a tothom</span>
                   </div>
-                  <p className="text-[11px] text-sky-900 leading-relaxed">
+                  <p className="text-xs text-sky-900 leading-relaxed">
                     {emptyCount === 0
                       ? 'Tothom ja té nota. Per substituir-les totes, fes servir «Posar la mateixa nota a tothom».'
                       : emptyCount === studentCount
@@ -161,7 +161,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                 </div>
                 <div>
                   <div className="font-bold text-sm text-slate-800">Editar configuració</div>
-                  <div className="text-[11px] text-slate-500">Modificar títol, tipus, rúbrica o pes</div>
+                  <div className="text-xs text-slate-500">Modificar títol, tipus, rúbrica o pes</div>
                 </div>
               </button>
 
@@ -177,14 +177,14 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                 </div>
                 <div>
                   <div className="font-bold text-sm text-slate-800">Posar la mateixa nota a tothom</div>
-                  <div className="text-[11px] text-slate-500">Als que no en tenen, o a tots substituint-les</div>
+                  <div className="text-xs text-slate-500">Als que no en tenen, o a tots substituint-les</div>
                 </div>
               </button>
 
               {/* Moure la columna (alternativa a arrossegar: mòbil i teclat) */}
               {onMoveColumn && columnIndex >= 0 && columnCount > 1 && (
                 <div className="pt-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Moure la columna</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Moure la columna</div>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -203,7 +203,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                       A la dreta <ChevronRight size={14} />
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-1.5">A l'ordinador també pots arrossegar la capçalera de la columna.</p>
+                  <p className="text-xs text-slate-500 mt-1.5">A l'ordinador també pots arrossegar la capçalera de la columna.</p>
                   {hasManualOrder && onResetOrder && (
                     <button
                       type="button"
@@ -219,7 +219,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
           ) : (
             <form onSubmit={handleBulkSubmit} className="space-y-4">
               <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200/60 mb-4">
-                <p className="text-[11px] text-amber-900 font-medium leading-relaxed">
+                <p className="text-xs text-amber-900 font-medium leading-relaxed">
                   {overrideExisting
                     ? `S'aplicarà als ${studentCount} alumnes${gradedCount === 1 ? ' i se substituirà la nota que ja hi ha' : gradedCount > 1 ? ` i se substituiran les ${gradedCount} notes que ja hi ha` : ''}. Es pot desfer.`
                     : `S'aplicarà ${emptyCount === 1 ? "a l'alumne que no té nota" : `als ${emptyCount} alumnes que no tenen nota`}${gradedCount === 1 ? "; el que ja en té no es tocarà" : gradedCount > 1 ? `; els ${gradedCount} que ja en tenen no es tocaran` : ''}. Es pot desfer.`}
@@ -284,7 +284,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                     <div className="text-xs font-bold text-slate-700">
                       Sobreescriure notes existents
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-xs text-slate-500 mt-0.5">
                       Si ho marques, totes les notes d'aquesta activitat seran la mateixa (es pot desfer). Si no, només s'ompliran les cel·les buides.
                     </div>
                   </div>

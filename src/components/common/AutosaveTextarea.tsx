@@ -86,7 +86,7 @@ export const AutosaveTextarea = forwardRef<AutosaveTextareaHandle, AutosaveTexta
         }}
       />
       {showStatus && status !== 'idle' && (
-        <span className="print:hidden text-[11px] text-slate-500" aria-live="polite">
+        <span className="print:hidden text-xs text-slate-500" aria-live="polite">
           {status === 'pending' ? 'Desant…' : 'Desat ✓'}
         </span>
       )}

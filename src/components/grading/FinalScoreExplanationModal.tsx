@@ -42,7 +42,7 @@ const ScoreChip: React.FC<{ score: number | null; tone: (s: number) => FinalScor
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className={`${big ? 'text-lg' : 'text-sm'} font-black text-navy-900 tabular-nums`}>{formatNota(score, 2)}</span>
-      {t.levelCode && <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${t.color}`}>{t.levelCode}</span>}
+      {t.levelCode && <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${t.color}`}>{t.levelCode}</span>}
     </span>
   );
 };
@@ -54,8 +54,13 @@ const ActivityTable: React.FC<{ rows: ExplainedActivity[]; showTotal?: boolean }
   const sum = used.reduce((s, r) => s + (r.score ?? 0) * r.weight, 0);
   return (
     <table className="w-full text-xs">
+      {rows.some(r => r.level) && (
+        <caption className="caption-bottom pt-1.5 text-left text-xs text-slate-600">
+          Els nivells compten amb el seu valor numèric per fer la mitjana (el dels nivells de la classe).
+        </caption>
+      )}
       <thead>
-        <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500">
+        <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
           <th className="font-semibold py-1 pr-2">Activitat</th>
           <th className="font-semibold py-1 px-2 text-right">Nota</th>
           <th className="font-semibold py-1 pl-2 text-right">Pes</th>
@@ -63,14 +68,14 @@ const ActivityTable: React.FC<{ rows: ExplainedActivity[]; showTotal?: boolean }
       </thead>
       <tbody className="divide-y divide-slate-100">
         {rows.map(r => (
-          <tr key={r.activity.id} className={counts(r) ? '' : 'text-slate-400'}>
+          <tr key={r.activity.id} className={counts(r) ? '' : 'text-slate-500'}>
             <td className="py-1.5 pr-2">
-              <span className="font-mono text-[11px] text-slate-500 mr-1.5">{r.code}</span>
+              <span className="tabular-nums text-xs text-slate-500 mr-1.5">{r.code}</span>
               <span className={counts(r) ? 'text-slate-800 font-medium' : ''}>{r.activity.title}</span>
-              {STATUS_TEXT[r.status] && <span className="block text-[11px] text-slate-500">{STATUS_TEXT[r.status]}</span>}
+              {STATUS_TEXT[r.status] && <span className="block text-xs text-slate-500">{STATUS_TEXT[r.status]}</span>}
             </td>
             <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
-              {r.status === 'exempt' ? 'Exempt' : r.status === 'np' ? 'NP (0)' : r.score === null ? '—' : formatNota(r.score, 2)}
+              {r.status === 'exempt' ? 'Exempt' : r.status === 'np' ? 'NP (0)' : r.score === null ? '—' : r.level ? `${r.level} = ${formatNota(r.score, 2)}` : formatNota(r.score, 2)}
             </td>
             <td className="py-1.5 pl-2 text-right tabular-nums">{fmtWeight(r.weight)}</td>
           </tr>
@@ -79,7 +84,7 @@ const ActivityTable: React.FC<{ rows: ExplainedActivity[]; showTotal?: boolean }
       {showTotal && used.length > 0 && totalWeight > 0 && (
         <tfoot>
           <tr className="border-t border-slate-200 text-slate-600">
-            <td colSpan={3} className="pt-1.5 text-[11px]">
+            <td colSpan={3} className="pt-1.5 text-xs">
               Mitjana ponderada: {formatNota(sum, 2)} ÷ {fmtWeight(totalWeight)} (suma de pesos) = <strong className="text-slate-800">{formatNota(sum / totalWeight, 2)}</strong>
             </td>
           </tr>
@@ -118,7 +123,7 @@ const ExplanationBody: React.FC<{ e: ScoreExplanation; tone: (s: number) => Fina
           </div>
         ))}
         {e.categories.some(c => c.score === null) && e.score !== null && (
-          <p className="text-[11px] text-slate-600">Les categories encara sense notes no compten: el seu percentatge es reparteix entre la resta.</p>
+          <p className="text-xs text-slate-600">Les categories encara sense notes no compten: el seu percentatge es reparteix entre la resta.</p>
         )}
         {e.uncategorized.length > 0 && (
           <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5">
@@ -127,7 +132,7 @@ const ExplanationBody: React.FC<{ e: ScoreExplanation; tone: (s: number) => Fina
           </div>
         )}
         {present.length > 0 && e.score !== null && (
-          <p className="text-[11px] text-slate-600">
+          <p className="text-xs text-slate-600">
             {present.map(c => `${formatNota(c.score as number, 2)} × ${formatNota(c.effectivePercent, 1)} %`).join(' + ')} = <strong className="text-slate-800">{formatNota(e.score, 2)}</strong>
           </p>
         )}
@@ -150,7 +155,7 @@ const ExplanationBody: React.FC<{ e: ScoreExplanation; tone: (s: number) => Fina
         </details>
       ))}
       {scored.length > 0 && e.score !== null && (
-        <p className="text-[11px] text-slate-600">
+        <p className="text-xs text-slate-600">
           ({scored.map(a => formatNota(a.score as number, 2)).join(' + ')}) ÷ {scored.length} = <strong className="text-slate-800">{formatNota(e.score, 2)}</strong>
         </p>
       )}

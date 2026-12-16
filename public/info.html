@@ -22,6 +22,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
 <meta name="theme-color" content="#0c2440" />
 <style>
+  /* Punt volat (·) d'una lletra del sistema. El d'Inter és molt estret i, en
+   pantalles de resolució normal (els portàtils dels centres), «l·l» es llegia
+   com una H: «exceHent», «InstaHar» (revisió visual de desembre de 2026).
+   Només afecta aquest caràcter (unicode-range); la resta és Inter.
+   */
+@font-face {
+  font-family: 'Mestral Punt Volat';
+  src: local('Segoe UI'), local('Helvetica Neue'), local('Helvetica'), local('Arial'), local('Liberation Sans'), local('DejaVu Sans'), local('Roboto');
+  unicode-range: U+00B7;
+}
+
   :root {
     --navy: #0c2440;
     --navy-800: #132c4a;
@@ -63,7 +74,7 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Mestral Punt Volat", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 17px;
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;

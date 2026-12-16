@@ -127,11 +127,11 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
             <div>
               <h3 className="text-base font-black text-slate-900 flex items-center space-x-2">
                 <span>Configuració Global de l'App</span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
                   v{APP_VERSION}
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-500 font-medium">
+              <p className="text-xs text-slate-500 font-medium">
                 Preferències del docent, valors per defecte de nous grups i privadesa Local-First
               </p>
             </div>
@@ -187,7 +187,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                   placeholder="Ex: CEIP Mestral, CEIP Ses Rotes Velles..."
                   className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500 outline-none"
                 />
-                <span className="text-[11px] text-slate-500">S'utilitzarà automàticament en crear classes noves i als butlletins.</span>
+                <span className="text-xs text-slate-500">S'utilitzarà automàticament en crear classes noves i als butlletins.</span>
               </div>
 
               <div>
@@ -268,7 +268,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                 <Shield className="w-4 h-4" />
                 <span>On són les teves dades i qui hi accedeix</span>
               </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 leading-relaxed">
                 Mestral no empra servidors privats de tercers. Totes les dades d'alumnat i qualificacions resideixen a la base de dades local del teu navegador (IndexedDB) i, si actives la sincronització, al teu compte corporatiu oficial de Google Drive (@educaib.eu) de la Conselleria d'Educació i Universitats.
               </p>
             </div>
@@ -319,7 +319,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <div>
                 <h4 className="text-xs font-bold text-slate-800">Compte de Google</h4>
-                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                   {currentUserEmail ? (
                     <>Sessió oberta amb <strong className="text-slate-700">{currentUserEmail}</strong>. </>
                   ) : null}
@@ -345,7 +345,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                 <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <span>Instal·lació de l'Aplicació (PWA)</span>
                 </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Pots instal·lar Mestral al teu iPhone, iPad, Android o ordinador per fer-lo servir com una aplicació nativa a pantalla completa i sense connexió.
                 </p>
               </div>
@@ -356,7 +356,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
           )}
 
           {/* Author Credits */}
-          <div className="pt-2 border-t border-slate-100 text-center text-[11px] text-slate-500">
+          <div className="pt-2 border-t border-slate-100 text-center text-xs text-slate-500">
             Mestral · Creat per <strong className="text-slate-600">Josep Bernat Sánchez Moner</strong>
           </div>
 

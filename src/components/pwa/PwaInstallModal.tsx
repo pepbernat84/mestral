@@ -36,7 +36,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="absolute top-4 right-4 p-2 rounded-full text-slate-500 hover:text-white hover:bg-white/10 transition cursor-pointer"
             aria-label="Tancar"
           >
             <X size={18} />
@@ -155,36 +155,36 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 
           {/* Advantages Grid */}
           <div className="pt-2 border-t border-slate-100">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
               Avantatges de la versió instal·lada
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-left">
-                <div className="text-emerald-600 font-bold text-[11px] flex items-center gap-1 mb-1">
+                <div className="text-emerald-600 font-bold text-xs flex items-center gap-1 mb-1">
                   <Check size={13} />
                   <span>100% Offline</span>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
+                <p className="text-xs text-slate-500 leading-tight">
                   Funciona sense wifi a l'aula quan no hi ha cobertura.
                 </p>
               </div>
 
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-left">
-                <div className="text-sky-600 font-bold text-[11px] flex items-center gap-1 mb-1">
+                <div className="text-sky-600 font-bold text-xs flex items-center gap-1 mb-1">
                   <Check size={13} />
                   <span>Pantalla completa</span>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
+                <p className="text-xs text-slate-500 leading-tight">
                   Sense barres de navegador, màxim espai per a les graelles.
                 </p>
               </div>
 
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-left">
-                <div className="text-sky-700 font-bold text-[11px] flex items-center gap-1 mb-1">
+                <div className="text-sky-700 font-bold text-xs flex items-center gap-1 mb-1">
                   <Check size={13} />
                   <span>Privadesa total</span>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
+                <p className="text-xs text-slate-500 leading-tight">
                   Totes les notes es queden guardades al teu dispositiu.
                 </p>
               </div>

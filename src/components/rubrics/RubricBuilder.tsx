@@ -137,7 +137,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
           </div>
           <div>
             <h4 className="font-bold text-xs text-sky-950">Dissenyador de Rúbrica</h4>
-            <p className="text-[11px] text-slate-500">{criteria.length} criteris configurats</p>
+            <p className="text-xs text-slate-500">{criteria.length} criteris configurats</p>
           </div>
         </div>
 
@@ -165,7 +165,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
       {/* Nombre de nivells (columnes) i netejar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Nivells</span>
+          <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Nivells</span>
           <div className="flex items-center bg-white border border-sky-200 rounded-xl p-0.5" role="radiogroup" aria-label="Nombre de nivells de la rúbrica">
             {Array.from({ length: MAX_RUBRIC_LEVELS - MIN_RUBRIC_LEVELS + 1 }, (_, i) => MIN_RUBRIC_LEVELS + i).map(n => (
               <button
@@ -234,7 +234,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
         <div className="bg-white rounded-xl p-4 border border-sky-200/80 shadow-2xs space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
-              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Títol del Criteri #{activeCriterionIndex + 1}
               </label>
               <input
@@ -260,7 +260,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
 
           {/* Nivells d'assoliment: tantes columnes com nivells */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
               Nivells d'Assoliment i Descriptors
             </label>
             <div
@@ -275,7 +275,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
                       value={lvl.title}
                       onChange={e => handleUpdateLevel(activeCriterionIndex, lIdx, 'title', e.target.value)}
                       placeholder={lIdx === 0 ? 'Nivell més alt' : lIdx === currentCriterion.levels.length - 1 ? 'Nivell més baix' : `Nivell ${lIdx + 1}`}
-                      className="font-bold text-[11px] text-slate-800 bg-transparent border-b border-dashed border-slate-300 focus:border-sky-600 outline-none min-w-0 flex-1 mr-1 placeholder:font-normal placeholder:text-slate-400"
+                      className="font-bold text-xs text-slate-800 bg-transparent border-b border-dashed border-slate-300 focus:border-sky-600 outline-none min-w-0 flex-1 mr-1 placeholder:font-normal placeholder:text-slate-500"
                     />
                     <div className="flex items-center space-x-1">
                       <input
@@ -284,7 +284,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
                         onChange={e => handleUpdateLevel(activeCriterionIndex, lIdx, 'points', parseFloat(e.target.value) || 0)}
                         className="w-8 text-center text-xs font-bold bg-white border border-slate-300 rounded py-0.5"
                       />
-                      <span className="text-[11px] text-slate-500 font-bold">p</span>
+                      <span className="text-xs text-slate-500 font-bold">p</span>
                     </div>
                   </div>
 
@@ -293,7 +293,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
                     value={lvl.description}
                     onChange={e => handleUpdateLevel(activeCriterionIndex, lIdx, 'description', e.target.value)}
                     placeholder="Descripció del nivell..."
-                    className="w-full p-2 text-[11px] border border-slate-200 rounded-lg bg-white focus:ring-1 focus:ring-sky-500 outline-none text-slate-700 leading-snug"
+                    className="w-full p-2 text-xs border border-slate-200 rounded-lg bg-white focus:ring-1 focus:ring-sky-500 outline-none text-slate-700 leading-snug"
                   />
                 </div>
               ))}

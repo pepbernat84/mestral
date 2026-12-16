@@ -300,11 +300,11 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-base font-bold text-slate-800">Banc & Repositori de Rúbriques</h3>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900">
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-900">
                   {allTemplates.length} plantilles
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium">
+              <p className="text-xs text-slate-500 font-medium">
                 Mestral · Biblioteca de propostes pedagògiques i rúbriques reutilitzables
               </p>
             </div>
@@ -410,21 +410,21 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                         {tmpl.title}
                       </h4>
                       {tmpl.isDefault ? (
-                        <span className="px-1.5 py-0.2 bg-sky-100 text-sky-900 text-[11px] font-extrabold rounded shrink-0">
+                        <span className="px-1.5 py-0.5 bg-sky-100 text-sky-900 text-xs font-extrabold rounded shrink-0">
                           Model
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[11px] font-extrabold rounded shrink-0">
+                        <span className="px-1.5 py-0.5 bg-amber-100 text-amber-900 text-xs font-extrabold rounded shrink-0">
                           Pròpia
                         </span>
                       )}
                     </div>
                     {tmpl.description && (
-                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-tight">
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-tight">
                         {tmpl.description}
                       </p>
                     )}
-                    <div className="flex items-center space-x-2 text-[11px] text-slate-500 font-bold pt-1">
+                    <div className="flex items-center space-x-2 text-xs text-slate-500 font-bold pt-1">
                       <span>{tmpl.criteria.length} criteris</span>
                       <span>·</span>
                       <span>{tmpl.criteria[0]?.levels.length || 4} nivells</span>
@@ -445,7 +445,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <h3 className="text-lg font-black text-slate-900">{selectedTemplate.title}</h3>
                       {selectedTemplate.isDefault && (
-                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-900">
+                        <span className="px-2 py-0.5 rounded text-xs font-bold bg-sky-100 text-sky-900">
                           Plantilla Model
                         </span>
                       )}
@@ -512,7 +512,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                           <h5 className="font-bold text-xs text-slate-900">
                             {idx + 1}. {crit.title}
                           </h5>
-                          <span className="text-[11px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
+                          <span className="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
                             Pes: x{crit.weight || 1}
                           </span>
                         </div>
@@ -527,11 +527,11 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                               key={lIdx}
                               className="p-2.5 rounded-xl border border-slate-200/80 bg-white space-y-1"
                             >
-                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
+                              <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                                 <span>{lvl.title}</span>
                                 <span className="text-sky-800">{lvl.points}p</span>
                               </div>
-                              <p className="text-[11px] text-slate-600 leading-snug">
+                              <p className="text-xs text-slate-600 leading-snug">
                                 {lvl.description}
                               </p>
                             </div>

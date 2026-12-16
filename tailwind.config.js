@@ -43,6 +43,7 @@ export default {
       },
       fontFamily: {
         sans: [
+          '"Mestral Punt Volat"', // només el «·» (vegeu src/index.css)
           '"Inter Variable"',
           'Inter',
           'system-ui',

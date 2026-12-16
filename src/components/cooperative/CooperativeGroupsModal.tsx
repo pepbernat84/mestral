@@ -366,7 +366,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                   {isPresentationMode ? activeSet.title : 'Grups de Treball Cooperatiu'}
                 </h2>
                 {!isPresentationMode && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
                     {group.name}
                   </span>
                 )}
@@ -622,7 +622,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                     <span className="font-bold text-xs text-slate-700 group-hover:text-sky-900">
                       + Afegir Equip Nou
                     </span>
-                    <span className="text-[11px] text-slate-500 mt-0.5">
+                    <span className="text-xs text-slate-500 mt-0.5">
                       Crea un equip buit per afegir-hi alumnes
                     </span>
                   </button>
@@ -637,7 +637,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>Alumnes pendents d'assignar ({unassignedStudents.length})</span>
                     </span>
-                    <span className="text-[11px] text-amber-800">
+                    <span className="text-xs text-amber-800">
                       Tria a quin equip vols incorporar cadascun
                     </span>
                   </div>
@@ -655,7 +655,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                           onChange={e => {
                             if (e.target.value) handleAssignToTeam(student.id, e.target.value);
                           }}
-                          className="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg px-2 py-0.5 cursor-pointer outline-none"
+                          className="text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg px-2 py-0.5 cursor-pointer outline-none"
                         >
                           <option value="" disabled>+ Assignar a...</option>
                           {activeSet.teams.map(t => (

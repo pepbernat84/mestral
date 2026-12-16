@@ -36,7 +36,7 @@ export const CloudConsentDialog: React.FC<{
         </p>
       </div>
 
-      <div className="space-y-2 text-[11px]">
+      <div className="space-y-2 text-xs">
         <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-900">
           <div className="font-bold mb-1">Què es pujarà al núvol</div>
           <ul className="list-disc list-inside space-y-0.5 text-amber-800">
@@ -45,7 +45,7 @@ export const CloudConsentDialog: React.FC<{
             <li>Correus electrònics, si la llista importada en duia</li>
             <li>Totes les notes, comentaris i rúbriques</li>
           </ul>
-          <p className="mt-1.5 text-[11px] text-amber-700">
+          <p className="mt-1.5 text-xs text-amber-700">
             El fitxer queda a la teva carpeta &laquo;Mestral_Data&raquo;, sota el teu compte de Google.
             Qui comparteixis la classe hi tindrà accés permanent mentre no li revoquis el permís.
           </p>
@@ -59,7 +59,7 @@ export const CloudConsentDialog: React.FC<{
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-500 leading-relaxed">
+      <p className="text-xs text-slate-500 leading-relaxed">
         Si no ho actives, la classe continua funcionant igual, desada només en aquest
         dispositiu. Recorda fer còpies de seguretat xifrades.
       </p>

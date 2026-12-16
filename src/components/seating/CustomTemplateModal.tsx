@@ -154,7 +154,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
             }`}
           >
             <span>Les Meves Plantilles</span>
-            <span className="px-1.5 py-0.2 bg-slate-100 rounded-full text-[11px] text-slate-600">
+            <span className="px-1.5 py-0.5 bg-slate-100 rounded-full text-xs text-slate-600">
               {savedTemplates.length}
             </span>
           </button>
@@ -203,7 +203,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                 </div>
 
                 {/* Preset quick buttons */}
-                <div className="flex items-center space-x-1 text-[11px] font-semibold">
+                <div className="flex items-center space-x-1 text-xs font-semibold">
                   <span className="text-slate-500 mr-1">Plantilles ràpides:</span>
                   <button
                     type="button"
@@ -242,7 +242,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
 
               {/* Classroom Layout Canvas */}
               <div className="space-y-2">
-                <div className="w-full py-1.5 bg-slate-800 text-slate-200 text-[11px] font-bold uppercase tracking-widest text-center rounded-xl shadow-xs flex items-center justify-center space-x-2 select-none">
+                <div className="w-full py-1.5 bg-slate-800 text-slate-200 text-xs font-bold uppercase tracking-widest text-center rounded-xl shadow-xs flex items-center justify-center space-x-2 select-none">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
                   <span>Pissarra Digital / Taula del Mestre</span>
                 </div>
@@ -266,17 +266,17 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                           className={`h-12 rounded-xl flex flex-col items-center justify-center font-bold text-xs transition cursor-pointer active:scale-95 touch-manipulation select-none border-2 ${
                             isActive
                               ? 'bg-sky-50 text-sky-900 border-sky-400 shadow-xs'
-                              : 'bg-white/40 text-slate-400 border-dashed border-slate-300 hover:border-slate-400 hover:text-slate-500'
+                              : 'bg-white/40 text-slate-500 border-dashed border-slate-300 hover:border-slate-400 hover:text-slate-500'
                           }`}
                           title={`Posició Fila ${r + 1}, Col ${c + 1}: Clic per activar/desactivar`}
                         >
                           {isActive ? (
                             <>
                               <Armchair className="w-3 h-3" />
-                              <span className="text-[11px] font-mono leading-none">T{r + 1}.{c + 1}</span>
+                              <span className="text-xs tabular-nums leading-none">T{r + 1}.{c + 1}</span>
                             </>
                           ) : (
-                            <span className="text-xs font-mono">·</span>
+                            <span className="text-xs tabular-nums">·</span>
                           )}
                         </button>
                       );
@@ -333,7 +333,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                   >
                     <div>
                       <div className="font-bold text-sm text-slate-900">{tmpl.name}</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-xs text-slate-500 mt-0.5">
                         {tmpl.rows} files × {tmpl.cols} columnes · {tmpl.activeDesks.length} taules actives
                       </div>
                     </div>

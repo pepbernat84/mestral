@@ -92,7 +92,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
           <button
             type="button"
             onClick={() => setDraft(emptyDraft())}
-            className="flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-sky-900 hover:bg-sky-50 px-2 py-1 rounded-lg transition"
+            className="flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-900 hover:bg-sky-50 px-2 py-1 rounded-lg transition"
           >
             <Plus size={13} /> Nova entrevista
           </button>
@@ -102,7 +102,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
       {draft && (
         <form onSubmit={handleSave} className="space-y-2 p-3 rounded-xl border border-sky-200 bg-sky-50/40 mb-3">
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-[11px] font-semibold text-slate-600">
+            <label className="text-xs font-semibold text-slate-600">
               Data
               <input
                 type="date"
@@ -112,7 +112,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
                 className={`${inputClass} mt-1`}
               />
             </label>
-            <label className="text-[11px] font-semibold text-slate-600">
+            <label className="text-xs font-semibold text-slate-600">
               Qui hi assisteix
               <input
                 type="text"
@@ -123,7 +123,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
               />
             </label>
           </div>
-          <label className="block text-[11px] font-semibold text-slate-600">
+          <label className="block text-xs font-semibold text-slate-600">
             De què s'ha parlat *
             <textarea
               required
@@ -135,7 +135,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
               className={`${inputClass} mt-1 resize-none`}
             />
           </label>
-          <label className="block text-[11px] font-semibold text-slate-600">
+          <label className="block text-xs font-semibold text-slate-600">
             Acords i seguiment
             <textarea
               rows={2}
@@ -145,19 +145,19 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
               className={`${inputClass} mt-1 resize-none`}
             />
           </label>
-          {error && <p className="text-[11px] text-rose-700">{error}</p>}
+          {error && <p className="text-xs text-rose-700">{error}</p>}
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={() => setDraft(null)}
-              className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
+              className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
             >
               <X size={12} /> Cancel·lar
             </button>
             <button
               type="submit"
               disabled={isSaving || !draft.summary.trim()}
-              className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:opacity-50 rounded-lg transition"
+              className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:opacity-50 rounded-lg transition"
             >
               <Check size={12} /> Desar
             </button>
@@ -166,7 +166,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
       )}
 
       {meetings.length === 0 && !draft ? (
-        <p className="text-[11px] text-slate-500 italic">Encara no hi ha cap entrevista registrada.</p>
+        <p className="text-xs text-slate-500 italic">Encara no hi ha cap entrevista registrada.</p>
       ) : (
         <ul className="space-y-2">
           {meetings.map(m => (
@@ -174,7 +174,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-semibold text-slate-800">{formatDate(m.date)}</div>
-                  {m.attendees && <div className="text-[11px] text-slate-500">{m.attendees}</div>}
+                  {m.attendees && <div className="text-xs text-slate-500">{m.attendees}</div>}
                 </div>
                 <div className="flex items-center gap-0.5 shrink-0">
                   <button

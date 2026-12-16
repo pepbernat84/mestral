@@ -26,7 +26,7 @@ export const ColumnColorPicker: React.FC<ColumnColorPickerProps> = ({ value, onC
         role="radio"
         aria-checked={!value}
         onClick={() => onChange(undefined)}
-        className={`h-7 px-2.5 rounded-full border text-[11px] font-semibold transition cursor-pointer ${
+        className={`h-7 px-2.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
           !value ? 'border-sky-600 ring-2 ring-sky-500/30 bg-white text-slate-800' : 'border-slate-300 bg-white text-slate-500 hover:border-slate-400'
         }`}
       >

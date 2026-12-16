@@ -261,7 +261,7 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
                   <dt className="font-semibold text-slate-500">Sessió iniciada</dt>
                   <dd className="break-all">{diag.myEmail ?? '—'}</dd>
                   <dt className="font-semibold text-slate-500">Fitxer</dt>
-                  <dd className="break-all">{diag.file ? `${diag.file.name}` : diag.fileId ?? 'encara no n\'hi ha'} {diag.fileId && <span className="text-slate-400">({diag.fileId.slice(0, 8)}…)</span>}</dd>
+                  <dd className="break-all">{diag.file ? `${diag.file.name}` : diag.fileId ?? 'encara no n\'hi ha'} {diag.fileId && <span className="text-slate-500">({diag.fileId.slice(0, 8)}…)</span>}</dd>
                   {diag.file && <>
                     <dt className="font-semibold text-slate-500">Propietari</dt>
                     <dd>{diag.file.ownedByMe ? 'Tu' : diag.file.owner ?? '?'}</dd>

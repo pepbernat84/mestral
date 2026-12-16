@@ -151,7 +151,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
             <MestralLogo size={36} />
             <div>
               <h3 className="text-base font-bold text-slate-800">Butlletins per a famílies</h3>
-              <p className="text-[11px] text-slate-500 font-medium">Nota per àrea i observació de la tutoria. Imprimeix o desa en PDF.</p>
+              <p className="text-xs text-slate-500 font-medium">Nota per àrea i observació de la tutoria. Imprimeix o desa en PDF.</p>
             </div>
           </div>
 
@@ -222,12 +222,12 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
               className="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs outline-none"
               placeholder="Ex: Bon trimestre. Cal continuar amb l'hàbit de lectura diària."
             />
-            <label className="mt-2 flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer">
+            <label className="mt-2 flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
               <input type="checkbox" checked={includeDetail} onChange={e => setIncludeDetail(e.target.checked)} />
               Incloure el detall d'activitats
             </label>
             {includeDetail && (
-              <label className="mt-1 ml-5 flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer">
+              <label className="mt-1 ml-5 flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                 <input type="checkbox" checked={includeFeedback} onChange={e => setIncludeFeedback(e.target.checked)} />
                 I les observacions de les rúbriques
               </label>
@@ -278,7 +278,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                   </div>
                   {finalGrade && selectedSubject === 'ALL' && bySubject.length > 1 && showsGlobalAverageInReport(group) && (
                     <div className="text-right pl-4 border-l border-slate-200 print:border-slate-400">
-                      <div className="text-[11px] uppercase tracking-wider font-medium text-slate-500">Mitjana global</div>
+                      <div className="text-xs uppercase tracking-wider font-medium text-slate-500">Mitjana global</div>
                       <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">{finalGrade.score}</div>
                     </div>
                   )}
@@ -305,15 +305,15 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                               <td className="p-2.5 text-right">
                                 {final ? (
                                   <span className="inline-flex items-center gap-2">
-                                    <span className="font-semibold tabular-nums">{formatNota(final.score, 1)}</span>
+                                    <span className="font-semibold tabular-nums">{formatNota(final.score, 2)}</span>
                                     {final.levelCode && (
-                                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${final.color} print:bg-transparent print:border-0 print:px-0 print:text-slate-900 print:text-[10pt]`}>
+                                      <span className={`px-2 py-0.5 rounded text-xs font-bold border ${final.color} print:bg-transparent print:border-0 print:px-0 print:text-slate-900 print:text-[10pt]`}>
                                         {final.levelCode} · {final.levelLabel}
                                       </span>
                                     )}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400">Sense nota</span>
+                                  <span className="text-slate-500">Sense nota</span>
                                 )}
                               </td>
                             </tr>
@@ -413,7 +413,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                   {(() => {
                     const prev = previousReportComment(student, selectedTerm);
                     return prev ? (
-                      <p className="print:hidden text-[11px] text-slate-500 leading-relaxed">
+                      <p className="print:hidden text-xs text-slate-500 leading-relaxed">
                         <span className="font-semibold">{prev.term === 'T1' ? '1r' : prev.term === 'T2' ? '2n' : '3r'} trimestre:</span> {prev.text}
                       </p>
                     ) : null;
@@ -436,7 +436,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                 </div>
 
                 {/* Footer Brand Note */}
-                <div className="pt-2 text-center text-[11px] text-slate-600 font-semibold print:font-normal print:text-[8pt] print:text-slate-500">
+                <div className="pt-2 text-center text-xs text-slate-600 font-semibold print:font-normal print:text-[8pt] print:text-slate-500">
                   Document generat amb Mestral · Quadern Docent
                 </div>
               </div>

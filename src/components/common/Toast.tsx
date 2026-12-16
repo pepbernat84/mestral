@@ -207,8 +207,9 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) =>
       role="region"
       aria-label="Notificacions"
       aria-live="polite"
-      className="fixed right-3 sm:right-4 z-[9999] flex flex-col items-end space-y-2 pointer-events-none"
-      style={{ top: 'max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))' }}
+      // A baix: a dalt tapaven la capçalera i, al mòbil, el nom de la classe (revisió visual)
+      className="fixed inset-x-3 sm:inset-x-auto sm:right-4 z-[9999] flex flex-col items-stretch sm:items-end space-y-2 pointer-events-none"
+      style={{ bottom: 'max(0.75rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem))' }}
     >
       {toasts.map(t => (
         <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />
@@ -234,7 +235,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
         t.action!.onClick();
         onDismiss(t.id);
       }}
-      className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-lg transition"
+      className="shrink-0 text-xs font-bold uppercase tracking-wider text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-lg transition"
     >
       {t.action.label}
     </button>
@@ -246,10 +247,10 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
       aria-atomic="true"
       className={`
         pointer-events-auto
-        flex ${compact ? 'items-center space-x-2.5 px-3 py-2 max-w-xs' : 'items-start space-x-3 px-4 py-3 w-80 max-w-sm'}
+        flex ${compact ? 'items-center space-x-2.5 px-3 py-2 max-w-xs' : 'items-start space-x-3 px-4 py-3 w-full sm:w-80 sm:max-w-sm'}
         ${styles.bg} border-l-4 ${styles.border}
         rounded-2xl shadow-lg shadow-slate-900/10
-        animate-in slide-in-from-top-2 fade-in duration-200
+        animate-in slide-in-from-bottom-2 fade-in duration-200
       `}
     >
       <span className={`shrink-0 ${compact ? '' : 'mt-0.5'} ${styles.iconColor}`} aria-hidden>
@@ -261,7 +262,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
           {t.title}
         </p>
         {t.description && (
-          <p className="text-[11px] text-slate-600 leading-snug break-words">
+          <p className="text-xs text-slate-600 leading-snug break-words">
             {t.description}
           </p>
         )}

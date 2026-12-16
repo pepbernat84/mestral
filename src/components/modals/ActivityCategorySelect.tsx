@@ -46,7 +46,7 @@ export const ActivityCategorySelect: React.FC<Props> = ({ group, areas, value, o
               {categories.map(c => <option key={c.id} value={c.id}>{c.name} ({c.percent.toLocaleString('ca-ES')} %)</option>)}
             </select>
             {!current && countsForFinal && (
-              <p className="text-[11px] text-amber-800 mt-1">Sense categoria, aquesta activitat no comptarà a la nota de {labelOf(area)}.</p>
+              <p className="text-xs text-amber-800 mt-1">Sense categoria, aquesta activitat no comptarà a la nota de {labelOf(area)}.</p>
             )}
           </div>
         );

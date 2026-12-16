@@ -194,7 +194,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
                     value={pasteText}
                     onChange={e => setPasteText(e.target.value)}
                     placeholder="Exemple:&#10;PONS COLL, MIQUEL ÀNGEL&#10;GARCÍA VIDAL, LAURA&#10;DE LA TORRE MAS, AINA"
-                    className="w-full p-3 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
+                    className="w-full p-3 border border-slate-300 rounded-xl tabular-nums text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
                   />
                   <button
                     type="button"
@@ -222,7 +222,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
               <div className="flex items-center justify-between bg-slate-100 p-3 rounded-xl">
                 <div className="flex items-center space-x-4 text-xs font-medium">
                   <span className="text-slate-700">Total: <strong className="text-slate-900">{parsedList.length}</strong></span>
-                  {fileName && <span className="text-slate-500 font-medium text-[11px] truncate max-w-[140px]" title={fileName}>({fileName})</span>}
+                  {fileName && <span className="text-slate-500 font-medium text-xs truncate max-w-[140px]" title={fileName}>({fileName})</span>}
                   <span className="flex items-center text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
                     <UserPlus className="w-3.5 h-3.5 mr-1" /> {newCount} Nous
                   </span>
@@ -256,16 +256,16 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
                       <tr key={idx} className={s.isExisting ? 'bg-blue-50/30' : 'hover:bg-slate-50'}>
                         <td className="py-2 px-3">
                           {s.isExisting ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">
                               Existent
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">
                               Nou
                             </span>
                           )}
                         </td>
-                        <td className="py-2 px-3 font-mono text-slate-500">{s.gestibId || '-'}</td>
+                        <td className="py-2 px-3 tabular-nums text-slate-500">{s.gestibId || '-'}</td>
                         <td className="py-2 px-3 font-medium text-slate-800">
                           {s.firstSurname} {s.secondSurname || ''}
                         </td>

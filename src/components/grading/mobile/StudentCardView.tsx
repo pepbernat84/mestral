@@ -141,7 +141,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
               <div className="font-black text-base text-slate-900 leading-tight">
                 {nameOf(currentStudent)}
               </div>
-              <div className="text-[11px] text-slate-500 font-mono mt-0.5 flex items-center space-x-2 font-medium">
+              <div className="text-xs text-slate-500 tabular-nums mt-0.5 flex items-center space-x-2 font-medium">
                 <span>#{currentIndex + 1} de {students.length}</span>
                 {currentStudent.gestibId && <span>· GestIB: {currentStudent.gestibId}</span>}
               </div>
@@ -153,8 +153,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             {finalScore ? (
               <div className="flex items-center space-x-2 px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-2xs">
                 <div className="text-right">
-                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Nota Final</div>
-                  <div className="text-base font-black text-slate-900 font-mono leading-none">
+                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Nota Final</div>
+                  <div className="text-base font-black text-slate-900 tabular-nums leading-none">
                     {formatNota(finalScore.score, 2)}
                   </div>
                 </div>
@@ -186,8 +186,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
         {perArea && perArea.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-1" data-testid="card-area-scores">
             {perArea.map(x => (
-              <span key={x.area} className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
-                <strong className="font-bold">{x.label}</strong> · <span className="font-mono font-bold">{x.score === null ? '—' : formatNota(x.score, 2)}</span>
+              <span key={x.area} className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700">
+                <strong className="font-bold">{x.label}</strong> · <span className="tabular-nums font-bold">{x.score === null ? '—' : formatNota(x.score, 2)}</span>
               </span>
             ))}
           </div>
@@ -197,13 +197,13 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
         {breakdown && (
           <div className="flex flex-wrap gap-1.5 pt-1" data-testid="card-breakdown">
             {breakdown.parts.map(p => (
-              <span key={p.category.id} className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
+              <span key={p.category.id} className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700">
                 <strong className="font-bold">{p.category.name}</strong> {p.category.percent.toLocaleString('ca-ES')} % ·{' '}
-                <span className="font-mono font-bold">{p.score === null ? '—' : formatNota(p.score, 2)}</span>
+                <span className="tabular-nums font-bold">{p.score === null ? '—' : formatNota(p.score, 2)}</span>
               </span>
             ))}
             {breakdown.uncategorized > 0 && (
-              <span className="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 text-[11px] text-amber-800">
+              <span className="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-800">
                 {breakdown.uncategorized === 1 ? '1 activitat sense categoria no compta' : `${breakdown.uncategorized} activitats sense categoria no compten`}
               </span>
             )}
@@ -225,7 +225,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
 
           return (
             <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col h-32 relative">
-              <h4 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-sky-600" />
                 Evolució de qualificacions
               </h4>
@@ -243,7 +243,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                         className={`w-full max-w-[40px] rounded-t-sm transition-all duration-300 ${isPass ? 'bg-sky-500' : 'bg-rose-400'}`}
                         style={{ height: `${Math.min(height, 100)}%` }}
                       />
-                      <div className="text-[11px] text-slate-500 truncate w-full text-center font-medium">{d.code}</div>
+                      <div className="text-xs text-slate-500 truncate w-full text-center font-medium">{d.code}</div>
                     </div>
                   );
                 })}
@@ -259,7 +259,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
           <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
             Activitats ({activities.length})
           </h3>
-          <span className="text-[11px] text-slate-600 font-bold">
+          <span className="text-xs text-slate-600 font-bold">
             Tria una nota per a cada activitat
           </span>
         </div>
@@ -286,19 +286,19 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                 {/* Activity Metadata Header */}
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
-                    <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[11px] bg-sky-50 text-sky-800 border border-sky-200">
+                    <span className="px-1.5 py-0.5 rounded tabular-nums font-bold text-xs bg-sky-50 text-sky-800 border border-sky-200">
                       {code}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-700 flex items-center space-x-1">
+                    <span className="text-xs font-bold text-slate-700 flex items-center space-x-1">
                       <span>{sub.shortLabel}</span>
                     </span>
-                    <span className="text-[11px] font-semibold text-slate-600">
+                    <span className="text-xs font-semibold text-slate-600">
                       · {activity.term} · x{activity.weight ?? 1}
                     </span>
                   </div>
 
                   {isSaving && (
-                    <div className="flex items-center space-x-1 text-emerald-600 font-bold text-[11px] animate-pulse">
+                    <div className="flex items-center space-x-1 text-emerald-600 font-bold text-xs animate-pulse">
                       <Check className="w-3.5 h-3.5" />
                       <span>Desat</span>
                     </div>
@@ -414,11 +414,11 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                       <div className="flex items-center justify-between p-2.5 bg-cyan-50/70 border border-cyan-200 rounded-xl text-xs">
                         <div className="flex items-center space-x-2">
                           <Calculator className="w-4 h-4 text-cyan-600 shrink-0" />
-                          <div className="text-cyan-900 font-mono font-medium text-[11px] truncate">
+                          <div className="text-cyan-900 tabular-nums font-medium text-xs truncate">
                             {calc.breakdown || activity.config?.calculatedConfig?.formula || 'Fórmula automàtica'}
                           </div>
                         </div>
-                        <div className="font-black font-mono text-sm text-cyan-950 pl-2 shrink-0">
+                        <div className="font-black tabular-nums text-sm text-cyan-950 pl-2 shrink-0">
                           {calc.score !== null ? formatNota(calc.score, activity.config?.calculatedConfig?.decimalPlaces ?? 2) : '-'}
                         </div>
                       </div>
@@ -436,7 +436,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                         <Award className="w-4 h-4 text-sky-700" />
                         <span>Avaluar per Rúbrica</span>
                       </div>
-                      <div className="font-mono font-black text-sm text-sky-950">
+                      <div className="tabular-nums font-black text-sm text-sky-950">
                         {gradeVal?.type === 'RUBRIC' ? `${formatNota(gradeVal.totalScore, 2)} pts` : 'Pendent'}
                       </div>
                     </button>

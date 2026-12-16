@@ -438,7 +438,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
               <div className={`absolute bg-[#4a3023] rounded-full ${isVert ? (boardPos === 'left' ? '-right-1.5 top-2 bottom-2 w-1' : '-left-1.5 top-2 bottom-2 w-1') : '-bottom-1.5 left-1 right-1 h-1'}`}></div>
               
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>
-              <span className={`font-black uppercase tracking-[0.25em] text-slate-200/90 drop-shadow-sm ${isVert ? 'text-[11px] [writing-mode:vertical-rl] rotate-180' : 'text-xs md:text-sm'}`}>
+              <span className={`font-black uppercase tracking-[0.25em] text-slate-200/90 drop-shadow-sm ${isVert ? 'text-xs [writing-mode:vertical-rl] rotate-180' : 'text-xs md:text-sm'}`}>
                 Pissarra
               </span>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>
@@ -616,24 +616,24 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
           </div>
           
           <div className="flex items-center space-x-2">
-            <span className="text-[11px] text-slate-500 hidden md:inline-block mr-2">
+            <span className="text-xs text-slate-500 hidden md:inline-block mr-2">
               Toca o arrossega per assignar
             </span>
             <button
               onClick={handleShuffleRandom}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition"
             >
               <Shuffle className="w-3 h-3" /><span>Atzar</span>
             </button>
             <button
               onClick={handleFillAlphabetical}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition"
             >
               <ArrowDownAZ className="w-3 h-3" /><span>A-Z</span>
             </button>
             <button
               onClick={handleClearAllDesks}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-[11px] font-bold transition ml-2"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold transition ml-2"
             >
               <span>Buidar Aula</span>
             </button>

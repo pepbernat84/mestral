@@ -209,13 +209,13 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
               <span className="text-xs font-bold text-slate-700">A quina categoria va cada activitat de {areaLabel}</span>
               {unassigned > 0 && (
                 <span className="flex items-center gap-2">
-                  <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
+                  <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
                     {unassigned === 1 ? '1 sense categoria: no compta' : `${unassigned} sense categoria: no compten`}
                   </span>
                   <button
                     type="button"
                     onClick={() => report(area, assignSuggested(area, mine))}
-                    className="text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer whitespace-nowrap"
+                    className="text-xs font-bold text-sky-700 hover:text-sky-900 cursor-pointer whitespace-nowrap"
                     title="Posa la categoria a les activitats sense, segons el títol (Control → Exàmens, Projecte → Treballs…)"
                   >
                     Proposar-ne la categoria
@@ -224,10 +224,10 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
               )}
             </div>
             {proposal?.area === area && (
-              <p data-testid="category-proposal" className="text-[11px] text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5">{proposal.text}</p>
+              <p data-testid="category-proposal" className="text-xs text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5">{proposal.text}</p>
             )}
             {inArea.length === 0 ? (
-              <p className="text-[11px] text-slate-500">Encara no hi ha activitats d'aquesta àrea. En crear-ne una, triareu la seva categoria.</p>
+              <p className="text-xs text-slate-500">Encara no hi ha activitats d'aquesta àrea. En crear-ne una, triareu la seva categoria.</p>
             ) : (
               <ul className="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg">
                 {inArea.map(a => {
@@ -252,7 +252,7 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
                 })}
               </ul>
             )}
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               Dins de cada categoria, cada activitat compta segons el seu pes. Si una categoria encara no té cap nota, el seu
               percentatge es reparteix entre les altres (i la graella ho diu). Amb categories, la «Mitjana global» és la mitjana
               de les notes de cada àrea.
@@ -261,14 +261,14 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             {areasWithout.length > 0 && (
-              <button type="button" onClick={copyToOthers} className="text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer">
+              <button type="button" onClick={copyToOthers} className="text-xs font-bold text-sky-700 hover:text-sky-900 cursor-pointer">
                 Copiar aquestes categories a les àrees que no en tenen ({areasWithout.length})
               </button>
             )}
             <button
               type="button"
               onClick={() => setMine([])}
-              className="text-[11px] font-semibold text-slate-500 hover:text-rose-600 cursor-pointer"
+              className="text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer"
             >
               No fer servir categories a {areaLabel}
             </button>

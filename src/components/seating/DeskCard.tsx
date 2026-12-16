@@ -62,7 +62,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         className="w-full min-h-[105px] rounded-2xl border border-transparent bg-slate-50/20 select-none flex items-center justify-center opacity-30"
         title={`Passadís (Fila ${row + 1}, Columna ${col + 1})`}
       >
-        <span className="text-slate-400 text-xs font-mono">·</span>
+        <span className="text-slate-500 text-xs tabular-nums">·</span>
       </div>
     );
   }
@@ -74,7 +74,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         data-testid="empty-desk"
         className="relative w-full min-h-[105px] rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-400 bg-white/70 hover:bg-sky-50/40 transition p-2.5 flex flex-col items-center justify-center text-center group"
       >
-        <span className="text-slate-400 text-xs font-mono mb-1">
+        <span className="text-slate-500 text-xs tabular-nums mb-1">
           T{row + 1}.{col + 1}
         </span>
         <button
@@ -88,7 +88,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         {/* Dropdown to assign an unassigned student */}
         {isAssignMenuOpen && (
           <div className="absolute z-30 top-full mt-1 left-1/2 -translate-x-1/2 w-48 max-h-56 overflow-y-auto bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 text-left text-xs animate-fadeIn">
-            <div className="px-2 py-1 text-[11px] font-bold text-slate-500 uppercase border-b border-slate-100 flex items-center justify-between">
+            <div className="px-2 py-1 text-xs font-bold text-slate-500 uppercase border-b border-slate-100 flex items-center justify-between">
               <span>Alumnes lliures ({unassignedStudents.length})</span>
               <button
                 type="button"
@@ -99,7 +99,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
               </button>
             </div>
             {unassignedStudents.length === 0 ? (
-              <div className="p-3 text-center text-[11px] text-slate-500">Tots els alumnes tenen taula.</div>
+              <div className="p-3 text-center text-xs text-slate-500">Tots els alumnes tenen taula.</div>
             ) : (
               unassignedStudents.map(s => (
                 <button
@@ -129,7 +129,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
       className="relative w-full min-h-[105px] bg-white rounded-2xl border border-slate-200 hover:border-slate-300 shadow-2xs hover:shadow transition p-2.5 flex flex-col justify-between group"
     >
       {/* Top row: Desk Coordinate & Unassign Button */}
-      <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono">
+      <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
         <span>T{row + 1}.{col + 1}</span>
         <button
           type="button"
@@ -148,7 +148,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
           <div className="font-bold text-xs text-slate-900 truncate leading-tight" title={nameOf(student)}>
             {student.name} {student.firstSurname.charAt(0)}.
           </div>
-          <div className="text-[11px] text-slate-500 truncate">
+          <div className="text-xs text-slate-500 truncate">
             {student.firstSurname}
           </div>
         </div>
@@ -172,7 +172,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                 </span>
               )}
               {gradeValue?.type === 'NUMERIC' && !gradeMark(gradeValue) && (
-                <span className="text-blue-900 font-mono">
+                <span className="text-blue-900 tabular-nums">
                   {gradeValue.score} pts
                 </span>
               )}
@@ -182,12 +182,12 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                 </span>
               )}
               {gradeValue?.type === 'RUBRIC' && (
-                <span className="text-sky-900 font-mono font-bold">
+                <span className="text-sky-900 tabular-nums font-bold">
                   {formatNota(gradeValue.totalScore, 1)}p
                 </span>
               )}
               {!gradeValue && (
-                <span className="text-slate-500 font-normal text-[11px]">Sense nota</span>
+                <span className="text-slate-500 font-normal text-xs">Sense nota</span>
               )}
               <Edit className="w-3 h-3 text-slate-500" />
             </button>
@@ -201,13 +201,13 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         ) : (
           /* Show student's final grade if no specific activity selected */
           <div className="w-full flex items-center justify-between text-xs">
-            <span className="text-[11px] text-slate-500 font-medium">Nota Final:</span>
+            <span className="text-xs text-slate-500 font-medium">Nota Final:</span>
             {finalScore ? (
-              <span className={`px-1.5 py-0.2 rounded font-mono font-black text-[11px] border ${finalScore.color}`}>
-                {formatNota(finalScore.score, 1)}{finalScore.levelCode ? ` ${finalScore.levelCode}` : ''}
+              <span className={`px-1.5 py-0.5 rounded tabular-nums font-black text-xs border ${finalScore.color}`}>
+                {formatNota(finalScore.score, 2)}{finalScore.levelCode ? ` ${finalScore.levelCode}` : ''}
               </span>
             ) : (
-              <span className="text-slate-400 font-mono text-xs">-</span>
+              <span className="text-slate-500 tabular-nums text-xs">-</span>
             )}
           </div>
         )}
@@ -216,7 +216,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
       {/* Quick Grading Popover for Selected Activity */}
       {isGradingMenuOpen && selectedActivity && (
         <div className="absolute z-30 bottom-full mb-1.5 left-1/2 -translate-x-1/2 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 text-xs animate-fadeIn font-sans">
-          <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 font-bold text-[11px] text-slate-700">
+          <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 font-bold text-xs text-slate-700">
             <span className="truncate">Avaluar: {selectedActivity.title}</span>
             <button
               type="button"
@@ -253,7 +253,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                   onSaveGrade(student.id, selectedActivity.id, null);
                   setIsGradingMenuOpen(false);
                 }}
-                className="col-span-2 py-1 text-[11px] text-slate-500 hover:text-rose-600 transition cursor-pointer text-center"
+                className="col-span-2 py-1 text-xs text-slate-500 hover:text-rose-600 transition cursor-pointer text-center"
               >
                 Esborrar nota
               </button>
@@ -296,7 +296,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
           )}
 
           {selectedActivity.evaluationType === 'CALCULATED' && (
-            <div className="text-[11px] text-slate-500 p-1 text-center">
+            <div className="text-xs text-slate-500 p-1 text-center">
               Aquesta activitat es calcula automàticament per fórmula.
             </div>
           )}

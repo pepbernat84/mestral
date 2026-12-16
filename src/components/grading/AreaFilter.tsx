@@ -60,7 +60,7 @@ export const AreaFilter: React.FC<AreaFilterProps> = ({ group, value, onChange, 
         className="text-xs font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-800 rounded-xl px-3 py-1.5 border border-slate-200 outline-none cursor-pointer shadow-2xs max-w-[220px] truncate"
         title="Tria una o més àrees"
       >
-        {summary} <span className="text-slate-400">▾</span>
+        {summary} <span className="text-slate-500">▾</span>
       </button>
 
       {open && (
@@ -100,7 +100,7 @@ export const AreaFilter: React.FC<AreaFilterProps> = ({ group, value, onChange, 
               </button>
             );
           })}
-          <p className="px-2.5 pt-1.5 pb-1 text-[11px] text-slate-500 leading-snug">
+          <p className="px-2.5 pt-1.5 pb-1 text-xs text-slate-500 leading-snug">
             Amb dues o més àrees, la graella mostra la nota de cada àrea i la mitjana de totes.
           </p>
           {onManage && (

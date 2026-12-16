@@ -211,7 +211,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
                           <span className="font-bold text-xs">{lvl.title.trim() || `${lvl.points} ${lvl.points === 1 ? 'punt' : 'punts'}`}</span>
                           {isSelected && <Check className="w-4 h-4 text-sky-700 shrink-0" />}
                         </div>
-                        <p className="text-[11px] text-slate-600 leading-snug">{lvl.description}</p>
+                        <p className="text-xs text-slate-600 leading-snug">{lvl.description}</p>
                       </button>
                     );
                   })}

@@ -238,11 +238,11 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                 </h3>
                 <div className="flex items-center gap-2 mt-1">
                   {student.gestibId && (
-                    <span className="text-[11px] font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-semibold border border-slate-200">
+                    <span className="text-xs tabular-nums text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-semibold border border-slate-200">
                       {student.gestibId}
                     </span>
                   )}
-                  <span className="text-[11px] font-semibold text-slate-600">
+                  <span className="text-xs font-semibold text-slate-600">
                     {group.name} ({group.academicYear})
                   </span>
                 </div>
@@ -253,16 +253,16 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
             {finalScore ? (
               <div className="flex flex-col items-end shrink-0">
                 <span className={`px-2.5 py-1 rounded-xl text-xs font-black border shadow-2xs ${finalScore.color}`}>
-                  {finalScore.levelCode ? `${finalScore.levelCode} · ` : ''}{formatNota(finalScore.score, 1)}
+                  {finalScore.levelCode ? `${finalScore.levelCode} · ` : ''}{formatNota(finalScore.score, 2)}
                 </span>
                 {finalScore.levelLabel && (
-                  <span className="text-[11px] text-slate-600 font-bold mt-1">
+                  <span className="text-xs text-slate-600 font-bold mt-1">
                     {finalScore.levelLabel}
                   </span>
                 )}
               </div>
             ) : (
-              <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">
+              <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">
                 Pendent de notes
               </span>
             )}
@@ -278,7 +278,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                 <BookOpen size={14} className="text-sky-600" />
                 <span>Rendiment per Àrees</span>
               </h4>
-              <span className="text-[11px] text-slate-600 font-semibold">
+              <span className="text-xs text-slate-600 font-semibold">
                 {subjectAverages.length} àrees avaluades
               </span>
             </div>
@@ -299,8 +299,8 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                         <span className="flex items-center gap-1.5 text-slate-800">
                           <span>{subject.shortLabel}</span>
                         </span>
-                        <span className="font-mono text-slate-700">
-                          {average !== null ? `${formatNota(average, 1)} / 10` : '—'}
+                        <span className="tabular-nums text-slate-700">
+                          {average !== null ? `${formatNota(average, 2)} / 10` : '—'}
                         </span>
                       </div>
                       <div className="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
@@ -309,7 +309,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                           className={`h-full ${barColor} transition-all duration-300 rounded-full`}
                         />
                       </div>
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-600 font-medium">
+                      <div className="mt-1 flex items-center justify-between text-xs text-slate-600 font-medium">
                         <span>{gradedCount} de {activityCount} tasques</span>
                         <span>
                           {average === null ? 'Pendent' : tone?.levelLabel || (average >= 5 ? 'Aprovat' : 'Suspès')}
@@ -329,7 +329,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                 <Award size={14} className="text-sky-700" />
                 <span>Darreres Activitats</span>
               </h4>
-              <span className="text-[11px] text-slate-600 font-semibold">
+              <span className="text-xs text-slate-600 font-semibold">
                 Últimes {recentActivities.length}
               </span>
             </div>
@@ -345,7 +345,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                       <div className="text-xs font-bold text-slate-900 truncate" title={activity.title}>
                         {activity.title}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-600 font-medium">
+                      <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-600 font-medium">
                         <span>{activity.term}</span>
                         <span>·</span>
                         <span>{activity.date}</span>
@@ -359,10 +359,10 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                         <span className={`px-2 py-0.5 rounded-lg text-xs tabular-nums font-bold border ${
                           scorer ? scorer.scoreTone(normScore).color : normScore >= 5 ? 'bg-slate-100 text-slate-800 border-slate-300' : 'bg-rose-50 text-rose-800 border-rose-200'
                         }`}>
-                          {formatNota(normScore, 1)}
+                          {formatNota(normScore, 2)}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-600 font-mono">—</span>
+                        <span className="text-xs text-slate-600 tabular-nums">—</span>
                       )}
                     </div>
                   </div>
@@ -378,7 +378,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                 <Edit size={14} className="text-amber-600" />
                 <span>Observacions Pedagògiques</span>
               </h4>
-              <div className="flex items-center gap-1 text-[11px] font-semibold">
+              <div className="flex items-center gap-1 text-xs font-semibold">
                 {isSavingNotes && (
                   <span className="text-sky-600 flex items-center gap-1 animate-pulse">
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-500" /> Desant...
@@ -403,7 +403,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               rows={4}
               className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition resize-none placeholder:text-slate-600 leading-relaxed shadow-2xs"
             />
-            <p className="mt-1 text-[11px] text-slate-600 italic">
+            <p className="mt-1 text-xs text-slate-600 italic">
               Ús intern del docent: no surten al butlletí. L'observació per a la família s'escriu al butlletí mateix.
             </p>
           </div>

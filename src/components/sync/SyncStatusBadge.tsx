@@ -286,7 +286,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
           title="Aquesta classe només es desa en aquest dispositiu. Fes clic per activar la còpia a Google Drive."
         >
           <Cloud className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          {!isCollapsed && <span className="text-[11px]">Només en local</span>}
+          {!isCollapsed && <span className="text-xs">Només en local</span>}
         </button>
 
         {isConsentModalOpen && (
@@ -353,7 +353,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
         )}
 
         {!isCollapsed && (
-          <span className="truncate max-w-[150px] text-[11px]">{text}</span>
+          <span className="truncate max-w-[150px] text-xs">{text}</span>
         )}
       </button>
 
@@ -369,7 +369,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
           title={`${pendingConflicts.length} canvi(s) sobreescrit(s) per la sincronització. Fes clic per revisar-los i recuperar-los.`}
         >
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          {!isCollapsed && <span className="text-[11px]">Revisar {pendingConflicts.length}</span>}
+          {!isCollapsed && <span className="text-xs">Revisar {pendingConflicts.length}</span>}
         </button>
       )}
 

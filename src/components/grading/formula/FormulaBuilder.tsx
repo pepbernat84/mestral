@@ -138,14 +138,14 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
           </div>
           <div>
             <h4 className="font-bold text-slate-800 text-sm">Editor de Fórmula de Càlcul</h4>
-            <p className="text-[11px] text-slate-500">Defineix càlculs a partir de les activitats existents</p>
+            <p className="text-xs text-slate-500">Defineix càlculs a partir de les activitats existents</p>
           </div>
         </div>
 
         {/* Decimal places selector */}
         {onDecimalPlacesChange && (
           <div className="flex items-center space-x-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200">
-            <span className="text-[11px] text-slate-500 font-bold">Decimals:</span>
+            <span className="text-xs text-slate-500 font-bold">Decimals:</span>
             <select
               value={decimalPlaces}
               onChange={e => onDecimalPlacesChange(parseInt(e.target.value, 10))}
@@ -179,16 +179,16 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
       {/* Available Activity Chips / Tokens */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <span className="font-bold text-slate-700 text-[11px]">
+          <span className="font-bold text-slate-700 text-xs">
             Activitats disponibles per inserir (fes clic per afegir a la fórmula):
           </span>
-          <span className="text-[11px] text-slate-500 font-medium">
+          <span className="text-xs text-slate-500 font-medium">
             {availableActivities.length} activitats
           </span>
         </div>
 
         {availableActivities.length === 0 ? (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-[11px]">
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs">
             Encara no hi ha altres activitats creades en aquest grup. Crea primer les activitats que vols fer servir al càlcul.
           </div>
         ) : (
@@ -201,14 +201,14 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
                 className="group inline-flex items-center space-x-1.5 px-2.5 py-1 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 border border-slate-200 rounded-lg text-slate-700 transition shadow-2xs"
                 title={`Inserir ${act.code} (${act.title}) a la fórmula`}
               >
-                <span className="px-1.5 py-0.2 bg-blue-100 group-hover:bg-blue-200 text-blue-800 rounded font-mono font-bold text-[11px]">
+                <span className="px-1.5 py-0.5 bg-blue-100 group-hover:bg-blue-200 text-blue-800 rounded font-mono font-bold text-xs">
                   +{act.code}
                 </span>
-                <span className="font-medium text-slate-800 max-w-[140px] truncate text-[11px]">
+                <span className="font-medium text-slate-800 max-w-[140px] truncate text-xs">
                   {act.title}
                 </span>
                 {act.weight !== undefined && (
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     x{act.weight}
                   </span>
                 )}
@@ -237,11 +237,11 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
         {/* Preset formula templates */}
         {availableActivities.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-500">Plantilles:</span>
+            <span className="text-xs font-bold text-slate-500">Plantilles:</span>
             <button
               type="button"
               onClick={() => applyPreset('average')}
-              className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-[11px] shadow-2xs transition"
+              className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-xs shadow-2xs transition"
               title="Mitjana aritmètica de totes les activitats: MITJANA(A1, A2...)"
             >
               Mitjana simple
@@ -249,7 +249,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
             <button
               type="button"
               onClick={() => applyPreset('weighted')}
-              className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-[11px] shadow-2xs transition"
+              className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-xs shadow-2xs transition"
               title="Mitjana ponderada percentual (ex: A1*0.4 + A2*0.6)"
             >
               Mitjana ponderada
@@ -257,7 +257,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
             <button
               type="button"
               onClick={() => applyPreset('max')}
-              className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-[11px] shadow-2xs transition"
+              className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-xs shadow-2xs transition"
               title="Prendre la millor qualificació: MAX(A1, A2...)"
             >
               ⭐ Millor nota
@@ -274,7 +274,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
               <div className="flex items-center space-x-2">
                 <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span className="font-bold text-xs">Sintaxi correcta</span>
-                <span className="text-[11px] text-emerald-700">
+                <span className="text-xs text-emerald-700">
                   (Activitats utilitzades: {validation.referencedVars.join(', ') || 'Cap'})
                 </span>
               </div>
@@ -295,7 +295,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
       {validation.isValid && formula.trim() && validation.referencedVars.length > 0 && (
         <div className="p-3 bg-white rounded-xl border border-blue-200 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-800 text-[11px] flex items-center space-x-1">
+            <span className="font-bold text-slate-800 text-xs flex items-center space-x-1">
               <Sparkles className="w-3.5 h-3.5 text-blue-600" />
               <span>Simulació en temps real:</span>
             </span>
@@ -315,8 +315,8 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
               return (
                 <div key={code} className="bg-slate-50 p-2 rounded-lg border border-slate-200">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-mono font-bold text-blue-700 text-[11px]">{code}</span>
-                    <span className="text-[11px] text-slate-500 truncate max-w-[70px]" title={act?.title}>
+                    <span className="font-mono font-bold text-blue-700 text-xs">{code}</span>
+                    <span className="text-xs text-slate-500 truncate max-w-[70px]" title={act?.title}>
                       {act?.title || code}
                     </span>
                   </div>
@@ -344,14 +344,14 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
         <button
           type="button"
           onClick={() => setShowCheatsheet(!showCheatsheet)}
-          className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 transition"
+          className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 transition"
         >
           <HelpCircle className="w-3.5 h-3.5" />
           <span>{showCheatsheet ? 'Amagar guia de funcions' : 'Veure funcions i exemples admesos'}</span>
         </button>
 
         {showCheatsheet && (
-          <div className="mt-2 p-3 bg-white rounded-xl border border-slate-200 space-y-2 text-[11px] text-slate-600">
+          <div className="mt-2 p-3 bg-white rounded-xl border border-slate-200 space-y-2 text-xs text-slate-600">
             <div className="font-bold text-slate-800">Funcions i operadors admesos:</div>
             <ul className="list-disc list-inside space-y-1">
               <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">MITJANA(A1, A2, ...)</code> — Calcula la mitjana aritmètica de les activitats.</li>

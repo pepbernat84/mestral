@@ -130,7 +130,7 @@ export const ShareStructureModal: React.FC<ShareStructureModalProps> = ({ isOpen
               <p className="text-xs text-slate-500 truncate">{group.name}: perquè un company la faci servir a la seva classe.</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} disabled={!!busy} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
+          <button type="button" onClick={onClose} disabled={!!busy} className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
             <X size={18} />
           </button>
         </div>
@@ -173,7 +173,7 @@ export const ShareStructureModal: React.FC<ShareStructureModalProps> = ({ isOpen
                           <label className="flex items-start gap-2.5 px-3 py-2 cursor-pointer hover:bg-slate-50">
                             <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggle(a.id)} className="mt-0.5 accent-sky-600" />
                             <span className="min-w-0 flex-1 text-sm text-slate-800 truncate">{a.title}</span>
-                            {a.code && <span className="text-[11px] font-mono text-slate-400 shrink-0">{a.code}</span>}
+                            {a.code && <span className="text-xs font-mono text-slate-500 shrink-0">{a.code}</span>}
                           </label>
                         </li>
                       ))}
@@ -217,7 +217,7 @@ export const ShareStructureModal: React.FC<ShareStructureModalProps> = ({ isOpen
                   {busy === 'drive' ? 'Enviant…' : 'Enviar'}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Rebrà un correu de Google. A Mestral l'obrirà amb «Importar estructura» → «Des de Google Drive».
               </p>
             </div>

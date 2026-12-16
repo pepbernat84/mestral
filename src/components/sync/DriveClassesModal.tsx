@@ -136,7 +136,7 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Tancar" className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+          <button type="button" onClick={onClose} aria-label="Tancar" className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -164,13 +164,13 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-slate-900 truncate">{c.groupName}</span>
-                          <span className="text-[11px] text-slate-500 shrink-0">{c.academicYear}</span>
+                          <span className="text-xs text-slate-500 shrink-0">{c.academicYear}</span>
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-xs text-slate-500 mt-0.5">
                           {c.studentCount} alumnes · {c.activityCount} activitats · actualitzada el {formatDate(c.file.modifiedTime)}
                         </div>
                         {c.sharedBy && (
-                          <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-semibold">
+                          <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-semibold">
                             <Users className="w-3 h-3" /> Compartida per {c.sharedBy}
                           </div>
                         )}
@@ -183,7 +183,7 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
           )}
 
           {!isLoading && (
-            <div className="mt-4 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+            <div className="mt-4 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
               <strong className="text-slate-800">T'han compartit una classe i no surt aquí?</strong> Per privadesa, Google només
               deixa que Mestral vegi un fitxer compartit després que tu el triïs.{' '}
               <button type="button" onClick={handlePickShared} className="font-bold text-sky-700 hover:text-sky-900 underline">
@@ -193,7 +193,7 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
           )}
 
           {!isLoading && skipped.length > 0 && (
-            <p className="mt-3 text-[11px] text-slate-400">
+            <p className="mt-3 text-xs text-slate-500">
               {skipped.length} fitxer(s) del Drive no s'han pogut llegir com a classe de Mestral.
             </p>
           )}

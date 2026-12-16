@@ -393,7 +393,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 </div>
               </fieldset>
             </div>
-            <p className="text-[11px] text-slate-500">S'aplica a la graella, la fitxa, el plànol, l'assistència i els butlletins d'aquesta classe, també per als co-tutors.</p>
+            <p className="text-xs text-slate-500">S'aplica a la graella, la fitxa, el plànol, l'assistència i els butlletins d'aquesta classe, també per als co-tutors.</p>
           </div>
 
           {/* Color de la columna de mitjana de la graella */}
@@ -405,7 +405,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
               onChange={setAverageColor}
               noneLabel="Per defecte"
             />
-            <p className="text-[11px] text-slate-500">El color de cada activitat es tria al seu formulari (crear o editar l'activitat).</p>
+            <p className="text-xs text-slate-500">El color de cada activitat es tria al seu formulari (crear o editar l'activitat).</p>
           </div>
 
           <div className="space-y-3">
@@ -435,7 +435,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
               />
               <span>
                 Mostrar la «Mitjana global» al butlletí
-                <span className="block text-[11px] text-slate-500">A primària no és una nota oficial (per defecte no surt). Les notes per àrea surten sempre.</span>
+                <span className="block text-xs text-slate-500">A primària no és una nota oficial (per defecte no surt). Les notes per àrea surten sempre.</span>
               </span>
             </label>
             <div>
@@ -464,7 +464,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Matèries i Àrees</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5 normal-case">
+                <p className="text-xs text-slate-500 mt-0.5 normal-case">
                   Canvia'n el nom, afegeix-ne o amaga les que no fas en aquesta classe (l'ull). Amagar-ne una no esborra cap nota.
                 </p>
               </div>
@@ -522,7 +522,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
                   Barems d'Avaluació & Categories Qualitatives
                 </h3>
-                <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
                   Personalitza el nom de cada categoria i la puntuació numèrica a la que correspon (per a mitjanes i per a classificar notes numèriques).
                 </p>
               </div>
@@ -530,7 +530,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 <button
                   type="button"
                   onClick={resetQualitativeLevels}
-                  className="flex items-center space-x-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                  className="flex items-center space-x-1 px-2.5 py-1 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
                   title="Restablir barem per defecte de 4 nivells (AE, AN, AS, NA)"
                 >
                   <RefreshCwIcon />
@@ -549,7 +549,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
             {/* Table of levels */}
             <div className="space-y-2">
-              <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
                 <div className="col-span-2">Codi</div>
                 <div className="col-span-5">Nom de la Categoria</div>
                 <div className="col-span-2 text-center" title="Puntuació que computa en mitjanes quan s'usa aquesta categoria">Pt. Càlcul</div>
@@ -564,7 +564,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 >
                   {/* Codi */}
                   <div className="w-full sm:col-span-2">
-                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Codi:</label>
+                    <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Codi:</label>
                     <input
                       type="text"
                       value={lvl.code}
@@ -576,7 +576,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
                   {/* Nom complet */}
                   <div className="w-full sm:col-span-5">
-                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Nom Categoria:</label>
+                    <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Nom Categoria:</label>
                     <input
                       type="text"
                       value={lvl.label}
@@ -593,7 +593,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
                   {/* Puntuació equivalent per càlculs */}
                   <div className="w-full sm:col-span-2">
-                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Puntuació per a mitjanes:</label>
+                    <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Puntuació per a mitjanes:</label>
                     <input
                       type="number"
                       min="0"
@@ -608,7 +608,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
                   {/* Llindar mínim per a notes numèriques */}
                   <div className="w-full sm:col-span-2">
-                    <label className="sm:hidden text-[11px] font-bold text-slate-500 block mb-0.5">Llindar mínim (≥):</label>
+                    <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Llindar mínim (≥):</label>
                     <input
                       type="number"
                       min="0"

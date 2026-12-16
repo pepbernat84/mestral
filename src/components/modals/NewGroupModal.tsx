@@ -106,7 +106,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
                   <option key={o.code} value={o.code}>{o.label}</option>
                 ))}
               </select>
-              <p className="text-[11px] text-slate-500 mt-1">Determina les matèries disponibles.</p>
+              <p className="text-xs text-slate-500 mt-1">Determina les matèries disponibles.</p>
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Com es mostren les notes</label>
@@ -118,7 +118,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
                 <option value="QUALITATIVE">Nombre i nivell (AE / AN / AS / NA)</option>
                 <option value="NUMERIC">Només nombres (0-10)</option>
               </select>
-              <p className="text-[11px] text-slate-500 mt-1">Es pot canviar després a «Ajustos de la classe».</p>
+              <p className="text-xs text-slate-500 mt-1">Es pot canviar després a «Ajustos de la classe».</p>
             </div>
           </div>
 

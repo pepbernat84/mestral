@@ -10,11 +10,14 @@
  * mòbil ocupaven 900 px abans d'arribar a la graella. Els docents del panell
  * de revisió van coincidir que no les feien servir. A mòbil el resum queda
  * plegat en una sola línia.
+ *
+ * v1.39: una sola franja (mitjana · assoliment · comptadors) en lloc de dues
+ * targetes: la capçalera ocupava ~415 px de 768 al portàtil del centre i només
+ * es veien 5 alumnes (revisió visual de desembre de 2026).
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Student, Activity } from '../../../types/models';
-import { ChevronDown } from '../../icons/Icons';
 import { formatNota } from '../../../services/calculations/format';
 
 export interface ClassKpiBarProps {
@@ -42,9 +45,6 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
   withLevels = true,
   className = '',
 }) => {
-  // Plegat per defecte a mòbil (el docent hi va a posar notes, no a mirar estadístiques).
-  const [isOpenOnMobile, setIsOpenOnMobile] = useState(false);
-
   const stats = useMemo(() => {
     let totalScore = 0;
     let graded = 0;
@@ -85,81 +85,54 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
   const totalWeight = filteredActivities.reduce((acc, a) => acc + (a.weight ?? 1), 0);
 
   return (
-    <div className={className}>
-      {/* Línia de resum: sempre visible. A mòbil és l'únic que es veu fins que es desplega. */}
-      <button
-        type="button"
-        onClick={() => setIsOpenOnMobile(v => !v)}
-        className="w-full flex items-center justify-between gap-3 text-[11px] text-slate-600 sm:cursor-default"
-        aria-expanded={isOpenOnMobile}
-        aria-controls="class-kpi-cards"
-      >
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span><strong className="text-slate-800">{students.length}</strong> alumnes</span>
-          <span className="text-slate-400">·</span>
-          <span><strong className="text-slate-800">{filteredActivities.length}</strong> activitats al filtre</span>
-          <span className="text-slate-400">·</span>
-          <span>suma de pesos <strong className="text-slate-800">{formatNota(totalWeight, 2)}</strong></span>
-          <span className="text-slate-400">·</span>
-          <span>avaluats <strong className="text-slate-800">{stats.graded} de {students.length}</strong></span>
-          <span className="sm:hidden text-slate-400">·</span>
-          <span className="sm:hidden">mitjana <strong className="text-slate-800">{formatNota(stats.average)}</strong></span>
-        </span>
-        <ChevronDown className={`w-4 h-4 text-slate-500 shrink-0 sm:hidden transition-transform ${isOpenOnMobile ? 'rotate-180' : ''}`} />
-      </button>
+    <div
+      className={`flex flex-wrap items-center gap-x-5 gap-y-2 bg-white rounded-2xl border border-slate-200/80 shadow-2xs px-4 py-2.5 ${className}`}
+      data-testid="class-kpi"
+    >
+      {/* Mitjana de la classe (sempre visible: és el que es mira) */}
+      <div className="flex items-baseline gap-1.5 shrink-0">
+        <span className="text-xs text-slate-600">Mitjana de la classe</span>
+        <span className="text-lg font-semibold text-slate-900 tabular-nums">{formatNota(stats.average)}</span>
+        {sparkline && (
+          <svg width="72" height="20" viewBox="0 0 120 32" preserveAspectRatio="none" className="overflow-visible self-center hidden sm:block" aria-label="Evolució de la mitjana per activitat" role="img">
+            <path d={sparkline.pathD} fill="none" stroke="#0369a1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+        )}
+      </div>
 
-      <div
-        id="class-kpi-cards"
-        className={`${isOpenOnMobile ? 'grid' : 'hidden'} sm:grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2`}
-      >
-        {/* Mitjana del grup */}
-        <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4">
-          <div>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Mitjana de la classe</div>
-            <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">{formatNota(stats.average)}</span>
-              <span className="text-xs text-slate-500">/10</span>
-            </div>
-          </div>
-          {sparkline && (
-            <svg width="120" height="32" className="overflow-visible shrink-0" aria-label="Evolució de la mitjana per activitat" role="img">
-              <path d={sparkline.pathD} fill="none" stroke="#0369a1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx={sparkline.last.x} cy={sparkline.last.y} r="2.5" fill="#0369a1" />
-            </svg>
+      {/* Assoliment: barra i recompte en una línia */}
+      <div className="hidden sm:flex items-center gap-3 min-w-0 flex-1 basis-64">
+        <span className="text-xs text-slate-600 shrink-0">{withLevels ? 'Assoliment' : 'Aprovats'}</span>
+        <div className="h-2 flex-1 min-w-16 max-w-72 bg-slate-100 rounded-full overflow-hidden flex" role="img" aria-label={withLevels ? `Distribució: ${LEVELS.map(l => `${l.code} ${stats.counts[l.code]}`).join(', ')}` : `${stats.passed} de ${stats.graded} aproven`}>
+          {stats.graded > 0 && !withLevels && (
+            <div style={{ width: `${(stats.passed / stats.graded) * 100}%` }} className="bg-sky-500 transition-all duration-500" />
           )}
+          {stats.graded > 0 && withLevels &&
+            LEVELS.map(l => (
+              <div key={l.code} style={{ width: `${(stats.counts[l.code] / stats.graded) * 100}%` }} className={`${l.bar} transition-all duration-500`} title={`${l.code}: ${stats.counts[l.code]}`} />
+            ))}
         </div>
-
-        {/* Assoliment */}
-        <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{withLevels ? 'Assoliment' : 'Aprovats'}</span>
-            <span className="text-[11px] font-semibold text-slate-700">
-              {stats.graded > 0 ? `${stats.passed} de ${stats.graded} ${withLevels ? 'assoleixen' : 'aproven'}` : 'Sense notes'}
-            </span>
-          </div>
-          <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex" role="img" aria-label={withLevels ? 'Distribució AE/AN/AS/NA' : 'Proporció d\'aprovats'}>
-            {stats.graded > 0 && !withLevels && (
-              <div style={{ width: `${(stats.passed / stats.graded) * 100}%` }} className="bg-sky-500 transition-all duration-500" />
-            )}
-            {stats.graded > 0 && withLevels &&
-              LEVELS.map(l => (
-                <div
-                  key={l.code}
-                  style={{ width: `${(stats.counts[l.code] / stats.graded) * 100}%` }}
-                  className={`${l.bar} transition-all duration-500`}
-                  title={`${l.code}: ${stats.counts[l.code]}`}
-                />
-              ))}
-          </div>
-          {withLevels && <div className="flex items-center justify-between text-[11px] font-semibold">
+        {withLevels ? (
+          <span className="flex items-center gap-2.5 text-xs font-medium shrink-0">
             {LEVELS.map(l => (
-              <span key={l.code} className={`${l.text} flex items-center gap-1`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${l.bar}`} /> {l.code} {stats.counts[l.code]}
+              <span key={l.code} className={`${l.text} flex items-center gap-1 tabular-nums`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${l.bar}`} aria-hidden="true" />{l.code} {stats.counts[l.code]}
               </span>
             ))}
-          </div>}
-        </div>
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-slate-700 shrink-0 tabular-nums">{stats.graded > 0 ? `${stats.passed} de ${stats.graded}` : 'Sense notes'}</span>
+        )}
       </div>
+
+      {/* Comptadors: menys importants, a la dreta (amagats al mòbil) */}
+      <span className="hidden md:flex items-center gap-x-2 text-xs text-slate-600 ml-auto">
+        <span>avaluats <strong className="font-semibold text-slate-800 tabular-nums">{stats.graded} de {students.length}</strong></span>
+        <span className="text-slate-300" aria-hidden="true">·</span>
+        <span><strong className="font-semibold text-slate-800 tabular-nums">{filteredActivities.length}</strong> activitats</span>
+        <span className="text-slate-300" aria-hidden="true">·</span>
+        <span>pesos <strong className="font-semibold text-slate-800 tabular-nums">{formatNota(totalWeight, 2)}</strong></span>
+      </span>
     </div>
   );
 };

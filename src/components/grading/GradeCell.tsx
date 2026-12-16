@@ -201,7 +201,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
         >
           {mark ? (
             <span
-              className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+              className={`px-1.5 py-0.5 rounded text-xs font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
               title={markHint(mark)}
             >
               {markLabel(mark)}
@@ -227,7 +227,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
               )}
             </span>
           ) : (
-            <span className="text-slate-400 text-xs hover:text-sky-700 font-medium">
+            <span className="text-slate-500 text-xs hover:text-sky-700 font-medium">
               + Rúbrica
             </span>
           )}
@@ -256,13 +256,13 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
                   {formatNota(score, activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
                 </span>
                 {levelBadge && (
-                  <span className={`px-1 py-0.2 rounded text-[11px] font-bold border ${levelBadge.color}`}>
+                  <span className={`px-1 py-0.5 rounded text-xs font-bold border ${levelBadge.color}`}>
                     {levelBadge.code}
                   </span>
                 )}
               </div>
             ) : (
-              <span className="text-slate-400 text-xs font-mono">-</span>
+              <span className="text-slate-500 text-xs tabular-nums">-</span>
             )}
           </div>
         );

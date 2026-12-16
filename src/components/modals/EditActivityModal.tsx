@@ -224,7 +224,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             </div>
             <div>
               <h3 id="edit-activity-title" className="text-base font-bold text-slate-800">Editar Activitat d'Avaluació</h3>
-              <p className="text-[11px] text-slate-500 font-medium">Modifica matèria, títol, tipus de nota, pesos, rúbrica o fórmules</p>
+              <p className="text-xs text-slate-500 font-medium">Modifica matèria, títol, tipus de nota, pesos, rúbrica o fórmules</p>
             </div>
           </div>
           <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition cursor-pointer p-1 rounded-lg focus-visible:ring-2 focus-visible:ring-sky-500">
@@ -283,7 +283,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 placeholder={title.trim() ? title.trim().slice(0, 14) + (title.trim().length > 14 ? '…' : '') : 'Ex: Fraccions'}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
               />
-              <p className="text-[11px] text-slate-500 mt-1">Es veu a la capçalera de la columna; el títol complet, en passar-hi el ratolí.</p>
+              <p className="text-xs text-slate-500 mt-1">Es veu a la capçalera de la columna; el títol complet, en passar-hi el ratolí.</p>
             </div>
             <div className="sm:col-span-2">
               <ColumnColorPicker value={color} onChange={setColor} noneLabel="Sense color" />
@@ -334,7 +334,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   onChange={e => setWeight(e.target.value === '' ? 0 : (parseFloat(e.target.value) || 0))}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
                 />
-                <span className="text-[11px] text-slate-500 font-semibold shrink-0">x{weight}</span>
+                <span className="text-xs text-slate-500 font-semibold shrink-0">x{weight}</span>
               </div>
             </div>
 
@@ -366,7 +366,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Hash className="w-4 h-4 text-blue-600" />
                   <span className="font-bold text-xs">Numèrica</span>
                 </div>
-                <span className="text-[11px] text-slate-500">Nota estàndard (0-10)</span>
+                <span className="text-xs text-slate-500">Nota estàndard (0-10)</span>
               </button>
 
               <button
@@ -387,7 +387,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Tag className="w-4 h-4 text-sky-600" />
                   <span className="font-bold text-xs">Qualitativa</span>
                 </div>
-                <span className="text-[11px] text-slate-500">Nivells AE, AN, AS, NA</span>
+                <span className="text-xs text-slate-500">Nivells AE, AN, AS, NA</span>
               </button>
 
               <button
@@ -407,7 +407,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <CheckSquare className="w-4 h-4 text-sky-600" />
                   <span className="font-bold text-xs">Sí / No</span>
                 </div>
-                <span className="text-[11px] text-slate-500">Sí, No o A vegades (p. ex. deures)</span>
+                <span className="text-xs text-slate-500">Sí, No o A vegades (p. ex. deures)</span>
               </button>
 
               <button
@@ -423,7 +423,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Award className="w-4 h-4 text-sky-700" />
                   <span className="font-bold text-xs">Rúbrica</span>
                 </div>
-                <span className="text-[11px] text-slate-500">Matriu multicriteri a mida</span>
+                <span className="text-xs text-slate-500">Matriu multicriteri a mida</span>
               </button>
 
               <button
@@ -439,7 +439,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <Calculator className="w-4 h-4 text-cyan-600" />
                   <span className="font-bold text-xs">Nota combinada</span>
                 </div>
-                <span className="text-[11px] text-slate-500">Calculada a partir d'altres activitats</span>
+                <span className="text-xs text-slate-500">Calculada a partir d'altres activitats</span>
               </button>
             </div>
           </div>
@@ -453,7 +453,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <span className="font-bold text-xs text-blue-950">Avaluació Numèrica</span>
                 </div>
                 <div className="flex items-center space-x-1.5">
-                  <label className="text-[11px] font-bold text-slate-600">Puntuació màxima:</label>
+                  <label className="text-xs font-bold text-slate-600">Puntuació màxima:</label>
                   <input
                     type="number"
                     min="1"
@@ -464,7 +464,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   />
                 </div>
               </div>
-              <p className="text-[11px] text-blue-800/80 leading-relaxed">
+              <p className="text-xs text-blue-800/80 leading-relaxed">
                 Aquesta nota s'introdueix de 0 a {maxScore}. Als butlletins i informes de les famílies, es classificarà automàticament segons les categories de la classe ({getGroupQualitativeLevels(group).map(l => `${l.shortLabel} ≥ ${l.minScoreThreshold ?? (l.code === 'AE' ? 9 : l.code === 'AN' ? 7 : l.code === 'AS' ? 5 : 0)}`).join(', ')}).
               </p>
             </div>
@@ -478,14 +478,14 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="font-bold text-xs text-slate-800">Categories d'Avaluació per a aquesta Activitat</h4>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Pots fer servir les categories del grup o ajustar els noms i la puntuació de càlcul (mitjanes).
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))))}
-                  className="text-[11px] font-bold text-sky-700 hover:text-sky-900 underline"
+                  className="text-xs font-bold text-sky-700 hover:text-sky-900 underline"
                 >
                   Reaplicar barem del grup
                 </button>
@@ -502,7 +502,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                         next[idx] = { ...next[idx], code: e.target.value.toUpperCase() };
                         setQualitativeLevels(next);
                       }}
-                      className="w-14 px-2 py-1 text-center font-mono font-bold text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none"
+                      className="w-14 px-2 py-1 text-center tabular-nums font-bold text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none"
                       placeholder="Codi"
                     />
                     <input
@@ -517,7 +517,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                       placeholder="Nom de la categoria"
                     />
                     <div className="flex items-center space-x-1 shrink-0">
-                      <span className="text-[11px] text-slate-500 font-bold">Pt. mitjana:</span>
+                      <span className="text-xs text-slate-500 font-bold">Pt. mitjana:</span>
                       <input
                         type="number"
                         min="0"

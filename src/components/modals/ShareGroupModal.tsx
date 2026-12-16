@@ -142,7 +142,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-800">Co-tutoria & Compartir Classe</h3>
-              <p className="text-[11px] text-slate-500 font-medium">{group.name} ({group.academicYear})</p>
+              <p className="text-xs text-slate-500 font-medium">{group.name} ({group.academicYear})</p>
             </div>
           </div>
           <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-600 cursor-pointer">
@@ -155,7 +155,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           {/* Info Banner */}
           <div className="p-3.5 bg-sky-50/70 border border-sky-200 rounded-xl text-sky-900 leading-relaxed">
             <p className="font-semibold mb-1">Com funciona la co-tutoria?</p>
-            <p className="text-[11px] text-sky-800/90">
+            <p className="text-xs text-sky-800/90">
               Quan afegeixes un company/a de docència, rebrà un correu de Google. A Mestral, l'ha d'afegir des de «Classes al Drive» → «Triar la classe al Drive» (Google demana que la triï ell per privadesa).
             </p>
           </div>
@@ -224,7 +224,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           {/* Collaborators List */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+              <h4 className="font-bold text-slate-700 uppercase tracking-wider text-xs">
                 Docents amb accés a la classe ({permissions.length})
               </h4>
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin text-slate-500" />}
@@ -239,21 +239,21 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
                 permissions.map(perm => (
                   <div key={perm.id} className="p-2.5 flex items-center justify-between hover:bg-slate-50">
                     <div className="flex items-center space-x-2">
-                      <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center font-bold text-[11px] text-slate-700">
+                      <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center font-bold text-xs text-slate-700">
                         {perm.displayName ? perm.displayName.charAt(0).toUpperCase() : 'D'}
                       </div>
                       <div>
                         <div className="font-bold text-slate-800 text-xs">
                           {perm.displayName || perm.emailAddress}
                         </div>
-                        <div className="text-[11px] text-slate-500 font-mono">
+                        <div className="text-xs text-slate-500 font-mono">
                           {perm.emailAddress}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center space-x-2">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                         perm.role === 'owner'
                           ? 'bg-sky-100 text-sky-900'
                           : perm.role === 'writer'

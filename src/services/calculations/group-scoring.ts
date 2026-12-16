@@ -58,6 +58,8 @@ export interface ExplainedActivity {
   score: number | null;
   weight: number;
   status: ExplainedStatus;
+  /** Nivell qualitatiu posat (AE, AN…), per dir que «AE = 9,5» i no només 9,5. */
+  level?: string;
 }
 
 export interface ExplainedCategory {
@@ -325,14 +327,16 @@ export class GroupScorer {
       .map(activity => {
         const weight = area ? areaWeight(activity, area) : baseWeight(activity);
         const score = this.normalizedScore(studentId, activity);
-        const mark = activity.evaluationType === 'CALCULATED' ? null : gradeMark(this.resolveGradeValue(studentId, activity.id));
+        const raw = activity.evaluationType === 'CALCULATED' ? null : this.resolveGradeValue(studentId, activity.id);
+        const mark = gradeMark(raw);
+        const level = raw?.type === 'QUALITATIVE' && !mark ? String(raw.level) : undefined;
         const status: ExplainedStatus =
           !(weight > 0) ? 'zero-weight'
           : mark === 'EXEMPT' ? 'exempt'
           : score === null ? 'ungraded'
           : mark === 'NP' ? 'np'
           : 'counts';
-        return { activity, code: this.codeById.get(activity.id) ?? '', score, weight, status };
+        return { activity, code: this.codeById.get(activity.id) ?? '', score, weight, status, ...(level ? { level } : {}) };
       });
   }
 

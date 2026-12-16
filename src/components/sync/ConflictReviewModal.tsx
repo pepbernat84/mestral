@@ -104,7 +104,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">Canvis sobreescrits per la sincronització</h3>
-              <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed max-w-md">
+              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed max-w-md">
                 Aquestes dades s'havien editat als dos llocs alhora. S'ha conservat l'edició
                 més recent, però aquí tens la versió descartada per si la vols recuperar.
               </p>
@@ -127,36 +127,36 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
             <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500">
               <CheckCircle className="w-8 h-8 text-emerald-500 mb-2" />
               <p className="font-bold text-slate-700 text-sm">Cap conflicte pendent</p>
-              <p className="text-[11px] mt-1">Totes les versions estan revisades.</p>
+              <p className="text-xs mt-1">Totes les versions estan revisades.</p>
             </div>
           ) : (
             pending.map(entry => (
               <div key={entry.id} className="p-3 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-800 truncate">{entry.entityName}</span>
-                  <span className="text-[11px] text-slate-500 shrink-0">{formatMoment(entry.detectedAt)}</span>
+                  <span className="text-xs text-slate-500 shrink-0">{formatMoment(entry.detectedAt)}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide mb-0.5">
+                    <div className="text-xs font-bold text-emerald-700 uppercase tracking-wide mb-0.5">
                       S'ha conservat
                     </div>
                     <div className="font-mono font-bold text-emerald-900 text-sm truncate">{entry.keptSummary}</div>
-                    <div className="text-[11px] text-emerald-700/80 mt-0.5 truncate">
+                    <div className="text-xs text-emerald-700/80 mt-0.5 truncate">
                       {formatMoment(entry.keptUpdatedAt)}
                       {entry.keptBy ? ` · ${entry.keptBy}` : ''}
                     </div>
                   </div>
 
                   <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg">
-                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">
+                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-0.5">
                       {entry.discardedWasLocal ? 'La teva versió (descartada)' : 'Versió descartada'}
                     </div>
                     <div className="font-mono font-bold text-slate-700 text-sm truncate line-through decoration-slate-400">
                       {entry.discardedSummary}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                    <div className="text-xs text-slate-500 mt-0.5 truncate">
                       {formatMoment(entry.discardedUpdatedAt)}
                     </div>
                   </div>
@@ -166,7 +166,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
                   <button
                     type="button"
                     onClick={() => markConflictResolved(entry.id)}
-                    className="px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                   >
                     Mantenir la versió conservada
                   </button>
@@ -174,7 +174,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
                     type="button"
                     disabled={busyId === entry.id}
                     onClick={() => handleRestore(entry)}
-                    className="px-3 py-1.5 text-[11px] font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                   >
                     {busyId === entry.id
                       ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -189,21 +189,21 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
 
         {/* Peu */}
         <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
-          <span className="text-[11px] text-slate-500 font-medium">
+          <span className="text-xs text-slate-500 font-medium">
             {pending.length} pendent{pending.length === 1 ? '' : 's'} de revisar
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={clearResolvedConflicts}
-              className="px-3 py-1.5 text-[11px] font-medium text-slate-500 hover:bg-slate-200 rounded-lg transition cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-200 rounded-lg transition cursor-pointer"
             >
               Netejar els ja revisats
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 text-[11px] font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition cursor-pointer"
+              className="px-4 py-1.5 text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition cursor-pointer"
             >
               Tancar
             </button>

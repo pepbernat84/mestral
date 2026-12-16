@@ -289,7 +289,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
       >
         {mark ? (
           <span
-            className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+            className={`px-1.5 py-0.5 rounded text-xs font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
             title={markHint(mark)}
           >
             {markLabel(mark)}
@@ -299,7 +299,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
             {currentLevel.shortLabel}
           </span>
         ) : (
-          <span className="text-slate-400 text-xs hover:text-slate-500">-</span>
+          <span className="text-slate-500 text-xs hover:text-slate-500">-</span>
         )}
 
         {/* Save indicator feedback (Item 5) */}
@@ -324,9 +324,9 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
           }}
           className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/80 p-1.5 min-w-[190px] flex flex-col space-y-0.5 animate-in fade-in duration-150"
         >
-          <div className="px-2.5 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between gap-3">
+          <div className="px-2.5 py-1 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between gap-3">
             <span>Nivell d'Assoliment</span>
-            <span className="font-mono text-[11px] text-slate-500 font-medium normal-case" title="Escriu el codi (p. ex. AE) o el número">1-{allowedLevels.length} o codi</span>
+            <span className="tabular-nums text-xs text-slate-500 font-medium normal-case" title="Escriu el codi (p. ex. AE) o el número">1-{allowedLevels.length} o codi</span>
           </div>
           {allowedLevels.map((lvl, idx) => (
             <button
@@ -347,12 +347,12 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
               }`}
             >
               <div className="flex items-center space-x-2">
-                <span className="text-[11px] text-slate-500 font-mono font-bold w-3">{idx + 1}.</span>
-                <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${lvl.color}`}>
+                <span className="text-xs text-slate-500 tabular-nums font-bold w-3">{idx + 1}.</span>
+                <span className={`px-2 py-0.5 rounded text-xs font-bold border ${lvl.color}`}>
                   {lvl.shortLabel}
                 </span>
               </div>
-              <span className="text-slate-700 text-[11px] truncate ml-2 font-semibold">{lvl.label}</span>
+              <span className="text-slate-700 text-xs truncate ml-2 font-semibold">{lvl.label}</span>
             </button>
           ))}
           <div className="border-t border-slate-100 pt-1 mt-1 flex flex-col space-y-0.5">
@@ -363,10 +363,10 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
                 onMouseDown={e => { e.preventDefault(); e.stopPropagation(); handleMark(m); }}
                 onClick={e => { e.preventDefault(); e.stopPropagation(); handleMark(m); }}
                 title={markHint(m)}
-                className={`w-full px-2.5 py-1.5 text-[11px] text-left font-medium flex items-center justify-between hover:bg-slate-50 rounded-lg transition cursor-pointer ${mark === m ? 'bg-sky-50/70 font-bold' : ''}`}
+                className={`w-full px-2.5 py-1.5 text-xs text-left font-medium flex items-center justify-between hover:bg-slate-50 rounded-lg transition cursor-pointer ${mark === m ? 'bg-sky-50/70 font-bold' : ''}`}
               >
-                <span className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(m)}</span>
-                <span className="text-slate-600 text-[11px] ml-2">{m === 'NP' ? 'No presentat (compta 0)' : 'No compta a la mitjana'}</span>
+                <span className={`px-1.5 py-0.5 rounded text-xs font-black border ${m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(m)}</span>
+                <span className="text-slate-600 text-xs ml-2">{m === 'NP' ? 'No presentat (compta 0)' : 'No compta a la mitjana'}</span>
               </button>
             ))}
           </div>
@@ -383,7 +383,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
                 e.stopPropagation();
                 handleClear();
               }}
-              className="w-full px-2.5 py-1.5 text-[11px] text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg text-left transition cursor-pointer flex items-center space-x-1.5"
+              className="w-full px-2.5 py-1.5 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg text-left transition cursor-pointer flex items-center space-x-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Esborrar nota (Supr)</span>

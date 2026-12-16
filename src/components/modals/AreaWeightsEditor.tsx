@@ -54,7 +54,7 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
   };
 
   const weightInput = (code: string) => (
-    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 shrink-0">
+    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 shrink-0">
       pes
       <input
         type="number"
@@ -73,7 +73,7 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
       <button
         type="button"
         onClick={addArea}
-        className="flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-sky-900"
+        className="flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-900"
       >
         <Plus size={12} /> També compta a una altra àrea (p. ex. un projecte)
       </button>
@@ -82,7 +82,7 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
 
   return (
     <div className="p-3 rounded-2xl border border-sky-200 bg-sky-50/50 space-y-2">
-      <p className="text-[11px] font-bold text-slate-700">Aquesta activitat compta a:</p>
+      <p className="text-xs font-bold text-slate-700">Aquesta activitat compta a:</p>
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-slate-800 truncate">{label(mainArea)} <span className="font-medium text-slate-500">(principal)</span></span>
@@ -105,7 +105,7 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
           <button
             type="button"
             onClick={() => removeArea(i)}
-            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0"
+            className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0"
             aria-label={`Treure ${label(code)}`}
             title="Treure aquesta àrea"
           >
@@ -116,11 +116,11 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
 
       <div className="flex items-center justify-between gap-2 pt-0.5">
         {available.length > 0 ? (
-          <button type="button" onClick={addArea} className="flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-sky-900">
+          <button type="button" onClick={addArea} className="flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-900">
             <Plus size={12} /> Afegir àrea
           </button>
         ) : <span />}
-        <span className="text-[11px] text-slate-500 text-right">
+        <span className="text-xs text-slate-500 text-right">
           La nota compta sencera a cada àrea amb el seu pes. A la mitjana global, només una vegada.
         </span>
       </div>

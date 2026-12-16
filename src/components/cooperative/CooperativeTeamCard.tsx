@@ -184,7 +184,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
           {/* Member Count & Delete Team */}
           <div className="flex items-center space-x-1.5 shrink-0">
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${palette.badge}`}
+              className={`px-2 py-0.5 rounded-full text-xs font-bold border ${palette.badge}`}
             >
               {team.members.length} {team.members.length === 1 ? 'alumne' : 'alumnes'}
             </span>
@@ -240,7 +240,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                       >
                         {student.name} {student.firstSurname}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">
+                      <div className="text-xs text-slate-500 truncate">
                         {student.secondSurname || ''}
                       </div>
                     </div>
@@ -252,7 +252,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                       <select
                         value={member.role || ''}
                         onChange={e => onChangeRole(team.id, student.id, e.target.value as CooperativeRole)}
-                        className="text-[11px] font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl px-2 py-1 outline-none cursor-pointer max-w-[125px] truncate transition"
+                        className="text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl px-2 py-1 outline-none cursor-pointer max-w-[125px] truncate transition"
                         title={roleOpt ? `${roleOpt.label}: ${roleOpt.description}` : 'Assignar rol cooperatiu'}
                       >
                         <option value="">Sense rol</option>
@@ -278,7 +278,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                     {selectedActivity && !isPresentationMode && (
                       <div className="text-right min-w-[45px]">
                         {gradeVal?.type === 'NUMERIC' && (
-                          <span className="text-xs font-bold font-mono text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded-lg border border-blue-200">
+                          <span className="text-xs font-bold tabular-nums text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded-lg border border-blue-200">
                             {gradeVal.score}
                           </span>
                         )}
@@ -291,7 +291,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                           );
                         })()}
                         {!gradeVal && (
-                          <span className="text-[11px] text-slate-400 font-mono">-</span>
+                          <span className="text-xs text-slate-500 tabular-nums">-</span>
                         )}
                       </div>
                     )}
@@ -305,7 +305,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                             const dest = e.target.value === 'UNASSIGN' ? null : e.target.value;
                             onMoveStudent(student.id, team.id, dest);
                           }}
-                          className="w-5 h-5 opacity-40 hover:opacity-100 text-[11px] font-bold bg-transparent text-slate-500 cursor-pointer outline-none"
+                          className="w-5 h-5 opacity-40 hover:opacity-100 text-xs font-bold bg-transparent text-slate-500 cursor-pointer outline-none"
                           title="Moure alumne a un altre equip"
                         >
                           <option value="" disabled>⇄</option>
@@ -333,7 +333,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
         <div className="mt-4 pt-3 border-t border-slate-200/80">
           <div className="flex items-center justify-between gap-2">
             <div className="truncate text-xs">
-              <span className="text-[11px] text-slate-500 font-medium">Avaluar grup: </span>
+              <span className="text-xs text-slate-500 font-medium">Avaluar grup: </span>
               <strong className="text-slate-800 font-bold truncate">
                 {selectedActivity.title}
               </strong>
@@ -354,7 +354,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
               {isGradingPopoverOpen && (
                 <div className="absolute right-0 bottom-full mb-2 z-30 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 text-xs animate-fadeIn font-sans">
                   <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-100">
-                    <span className="font-bold text-slate-800 text-[11px]">
+                    <span className="font-bold text-slate-800 text-xs">
                       Nota per a {team.name}
                     </span>
                     <button
@@ -403,7 +403,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                           {isSavingGrade ? '...' : 'Desar'}
                         </button>
                       </div>
-                      <p className="text-[11px] text-slate-500 italic">
+                      <p className="text-xs text-slate-500 italic">
                         La nota s'assignarà als {team.members.length} membres de l'equip.
                       </p>
                     </div>
@@ -414,7 +414,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
           </div>
 
           {gradeSuccessMessage && (
-            <div className="mt-1.5 text-[11px] text-emerald-700 font-bold flex items-center space-x-1 animate-fadeIn">
+            <div className="mt-1.5 text-xs text-emerald-700 font-bold flex items-center space-x-1 animate-fadeIn">
               <Check className="w-3.5 h-3.5 text-emerald-600" />
               <span>Nota d'equip assignada a tots els membres!</span>
             </div>

@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { formatNota } from '../../services/calculations/format';
+import { formatNota, formatDateCa } from '../../services/calculations/format';
 
 /**
  * src/components/grading/GradingGrid.tsx
@@ -7,7 +7,7 @@ import { formatNota } from '../../services/calculations/format';
  */
 
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { Plus, Hash, Tag, Award, FileText, Edit, Users, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload } from '../icons/Icons';
+import { Plus, Hash, Tag, Award, FileText, Users, User, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
 import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
@@ -159,7 +159,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const rowHeight = isCompact ? 44 : 56;
   const columnWidth = isCompact ? 104 : 132;
   // Al mòbil la columna de noms no pot menjar-se la pantalla: màxim un 42 % de l'amplada.
-  const gridTemplateColumns = `min(240px, 42vw) repeat(${filteredActivities.length}, ${columnWidth}px)${areaColumns.map(() => ` ${AREA_COL_WIDTH}px`).join('')} 130px 50px`;
+  const gridTemplateColumns = `min(240px, 36vw) repeat(${filteredActivities.length}, ${columnWidth}px)${areaColumns.map(() => ` ${AREA_COL_WIDTH}px`).join('')} 130px 50px`;
   /** Posició fixa (des de la dreta) de la columna de cada àrea: davant de la conjunta (130) i del «+» (50). */
   const areaColumnRight = (index: number) => 50 + 130 + AREA_COL_WIDTH * (areaColumns.length - 1 - index);
 
@@ -769,19 +769,19 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         >
           <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
           <span className="text-xs font-black text-slate-900 truncate">{group.name}</span>
-          <span className="text-[11px] text-slate-500 truncate">
+          <span className="text-xs text-slate-500 truncate">
             · {({ ALL: 'Tots els trimestres', T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' } as Record<string, string>)[selectedTerm]}
             {' · '}
             {selectedSubjects.length === 0 ? 'Totes les àrees' : selectedSubjects.map(a => getSubjectInfo(a as any).shortLabel).join(' + ')}
             {searchQuery ? ` · «${searchQuery}»` : ''}
             {' · '}{filteredActivities.length} activitats
           </span>
-          <span className="ml-auto text-[11px] font-semibold text-sky-700 shrink-0">Mostrar filtres</span>
+          <span className="ml-auto text-xs font-semibold text-sky-700 shrink-0">Mostrar filtres</span>
         </button>
       )}
 
-      {/* Executive Class Analytics KPI Bar */}
-      {!topCollapsed && <ClassKpiBar
+      {/* Resum de la classe: només on hi ha notes (no al Diari, l'Assistència ni el Plànol) */}
+      {!topCollapsed && (viewMode === 'GRID' || viewMode === 'SUBJECTS') && <ClassKpiBar
         students={students}
         filteredActivities={filteredActivities}
         withLevels={showsQualitativeLevels(group)}
@@ -793,9 +793,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       />}
 
       {/* Term & Subject Filters Bar with Student Search */}
-      <div className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs ${topCollapsed ? 'hidden' : ''}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-2xs ${topCollapsed ? 'hidden' : ''}`}>
         {/* Left: Term Tabs, Subject Selector and Student Search */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${viewMode === 'OBSERVATIONS' || viewMode === 'ATTENDANCE' ? 'hidden' : ''}`}>
           {/* Term Tabs */}
           <div className="flex items-center space-x-1 bg-slate-100/90 p-1 rounded-xl">
             <button
@@ -845,8 +845,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           </div>
 
           {/* Subject Filter Dropdown */}
-          <div className="flex items-center space-x-1.5">
-            <span className="text-[11px] font-bold text-slate-500 pl-1">Matèria:</span>
+          <div className="flex items-center">
             <AreaFilter group={group} value={selectedSubjects} onChange={setSelectedSubjects} onManage={onManageSubjects} />
           </div>
 
@@ -858,8 +857,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               id="student-search-input"
-              placeholder="Cercar alumne (Alt+F)"
-              className="text-xs pl-7 pr-6 py-1.5 bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white text-slate-800 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 outline-none w-36 sm:w-44 transition shadow-2xs font-medium placeholder:text-slate-500"
+              placeholder="Cercar alumne"
+              aria-label="Cercar alumne (Alt+F)"
+              title="Cercar alumne (drecera: Alt+F)"
+              className="text-xs pl-7 pr-6 py-1.5 bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white text-slate-800 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/40 outline-none w-36 sm:w-40 transition shadow-2xs font-medium placeholder:text-slate-500"
             />
             {searchQuery && (
               <button
@@ -879,22 +880,24 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           <button
             type="button"
             onClick={handleExportGrid}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition shrink-0 cursor-pointer"
+            className={`${(viewMode === 'GRID' || viewMode === 'SUBJECTS') ? 'hidden sm:flex' : 'hidden'} items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition shrink-0 cursor-pointer`}
             title="Exportar la graella que es veu (trimestre i àrees triats) a un fitxer per a Excel, LibreOffice o Google Fulls"
+            aria-label="Exportar a Excel"
             data-testid="export-grid"
           >
             <FileSpreadsheet className="w-4 h-4 text-sky-700" />
-            <span className="hidden sm:inline">Exportar</span>
+            <span className="hidden 2xl:inline">Exportar</span>
           </button>
           <button
             type="button"
             onClick={() => { handleSetViewMode('SUBJECTS'); setGestibRequested(true); }}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition shrink-0 cursor-pointer"
+            className={`${(viewMode === 'GRID' || viewMode === 'SUBJECTS') ? 'flex' : 'hidden'} items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition shrink-0 cursor-pointer`}
             title="Passar les notes de cada àrea al GestIB, alumne per alumne i en el seu ordre, amb una marca de «fet»"
+            aria-label="Passar al GestIB"
             data-testid="open-gestib-transfer"
           >
             <Upload className="w-4 h-4 text-sky-700" />
-            <span className="hidden sm:inline">Passar al GestIB</span>
+            <span className="hidden xl:inline">Passar al GestIB</span>
           </button>
           <ViewModeMenu value={viewMode} onChange={handleSetViewMode} />
 
@@ -1038,7 +1041,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 {/* Sticky Student Header */}
                 <th className="p-3 text-left font-bold sticky left-0 z-40 bg-slate-50 border-r border-slate-200 ">
                   <div className="flex items-center justify-between text-slate-600">
-                    <span className="uppercase tracking-wider text-[11px] font-bold">Alumnat ({students.length})</span>
+                    <span className="uppercase tracking-wider text-xs font-bold">Alumnat ({students.length})</span>
                   </div>
                 </th>
 
@@ -1103,34 +1106,31 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                         {/* Token Reference Code Badge [A1] and Type Tag */}
                         <div className="flex items-center space-x-1">
                           {getEvaluationTypeIcon(activity.evaluationType)}
-                          <span className={`px-1.5 py-0.2 rounded font-mono font-bold text-[11px] ${
+                          <span className={`px-1.5 py-0.5 rounded tabular-nums font-bold text-xs ${
                             isCalculated ? 'bg-cyan-200 text-cyan-950 border border-cyan-300' : 'bg-sky-100 text-sky-800 border border-sky-200'
                           }`}>
                             {code}
                           </span>
                           {isCalculated && (
-                            <span className="px-1 py-0.2 bg-cyan-600 text-white rounded font-mono font-bold text-[11px]">
+                            <span className="px-1 py-0.5 bg-cyan-600 text-white rounded tabular-nums font-bold text-xs">
                               fx
                             </span>
                           )}
-                          <span className="text-[11px] text-slate-500 font-bold ml-1">
+                          <span className="text-xs text-slate-600 font-medium ml-1 truncate">
                             {activityAreas(activity).map(code => getSubjectInfo(code as any).shortLabel).join(' + ')}
                           </span>
                         </div>
 
-                        <div className="flex items-center space-x-1 max-w-full">
-                          {/* Títol abreujat si n'hi ha; el complet, en passar-hi el ratolí */}
-                          <span className="font-bold text-slate-900 truncate" title={activity.title}>
-                            {activity.shortTitle?.trim() || activity.title}
-                          </span>
-                          <Edit className="w-3 h-3 text-slate-500 group-hover:text-sky-600 transition shrink-0" />
-                        </div>
+                        {/* Títol en dues línies (abans es tallava a «Control Fracci…»); el complet, en passar-hi el ratolí */}
+                        <span className="font-semibold text-slate-900 text-xs leading-snug line-clamp-2 break-words max-w-full" title={activity.title}>
+                          {activity.shortTitle?.trim() || activity.title}
+                        </span>
 
-                        <div className="flex items-center space-x-1 text-[11px] text-slate-600 font-medium">
-                          <span className="px-1.5 py-0.2 bg-slate-200/80 rounded font-bold text-slate-600">
-                            {activity.term} · x{activity.weight ?? 1}
+                        <div className="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap tabular-nums">
+                          <span className="px-1.5 py-0.5 bg-slate-200/80 rounded font-semibold text-slate-700 leading-none">
+                            {activity.term} · x{formatNota(activity.weight ?? 1, 2)}
                           </span>
-                          <span className="truncate">{activity.date}</span>
+                          <span title={formatDateCa(activity.date)}>{formatDateCa(activity.date, true)}</span>
                         </div>
                       </div>
                     </th>
@@ -1146,10 +1146,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     title={`Nota de ${getSubjectInfo(area as any).label}: les seves activitats, amb el pes que hi tenen`}
                   >
                     <div className="flex flex-col items-center space-y-0.5">
-                      <span className="uppercase tracking-wider text-[11px] font-black text-navy-900 truncate max-w-full">
+                      <span className="uppercase tracking-wider text-xs font-black text-navy-900 truncate max-w-full">
                         {getSubjectInfo(area as any).shortLabel}
                       </span>
-                      <span className="text-[11px] font-semibold text-sky-700">nota àrea</span>
+                      <span className="text-xs font-semibold text-sky-700">nota àrea</span>
                     </div>
                   </th>
                 ))}
@@ -1166,10 +1166,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   }
                 >
                   <div className="flex flex-col items-center space-y-0.5">
-                    <span className="uppercase tracking-wider text-[11px] font-black text-navy-900">
+                    <span className="uppercase tracking-wider text-xs font-black text-navy-900">
                       {selectedSubjects.length === 0 ? 'Mitjana global' : selectedSubjects.length === 1 ? 'Nota final' : 'Mitjana àrees'}
                     </span>
-                    <span className="text-[11px] font-semibold text-sky-800 bg-sky-200/70 px-1.5 py-0.2 rounded-full truncate max-w-full">
+                    <span className="text-xs font-semibold text-sky-800 bg-sky-200/70 px-1.5 py-0.5 rounded-full truncate max-w-full">
                       {selectedSubjects.length === 1
                         ? getSubjectInfo(selectedSubject as any).shortLabel
                         : selectedSubjects.length >= 2
@@ -1214,44 +1214,43 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     {/* Sticky Student Name & Avatar Cell (Item 3) */}
                     <td
                       onClick={() => setInspectedStudent(student)}
-                      className={`p-2.5 sticky left-0 z-20 border-r border-slate-200 font-medium cursor-pointer transition-colors ${
+                      className={`px-2 py-1 sticky left-0 z-20 border-r border-slate-200 font-medium cursor-pointer transition-colors ${
                         isRowHovered ? 'bg-sky-50/90 text-sky-950 shadow-xs' : 'bg-white text-slate-800 hover:bg-slate-50'
                       }`}
                       title="Obrir la fitxa de l'alumne"
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-2.5 truncate">
-                          <span className="text-[11px] text-slate-500 w-4 font-mono select-none font-semibold">{sIdx + 1}.</span>
-                          <StudentAvatar student={student} size="md" />
-                          <div className="truncate min-w-0">
-                            <div className="font-extrabold text-sm text-slate-900 truncate leading-tight group-hover:text-sky-800 transition" title={nameOf(student)}>
-                              {nameOf(student)}
-                            </div>
-                            {student.gestibId && (
-                              <div className="text-[11px] text-slate-500 font-mono mt-0.5 font-normal tracking-wide">
-                                {student.gestibId}
-                              </div>
-                            )}
+                      <div className="flex items-center justify-between gap-1 h-full">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs text-slate-500 w-5 shrink-0 text-right tabular-nums select-none">{sIdx + 1}</span>
+                          <span className="hidden sm:block shrink-0"><StudentAvatar student={student} size="md" /></span>
+                          {/* Nom sencer en dues línies (abans «Alcover Pon…»); el codi GestIB, en passar-hi el ratolí */}
+                          <div
+                            className="min-w-0 font-semibold text-sm text-slate-900 leading-tight line-clamp-2 break-words group-hover:text-sky-800 transition"
+                            title={student.gestibId ? `${nameOf(student)} · ${student.gestibId}` : nameOf(student)}
+                          >
+                            {nameOf(student)}
                           </div>
                         </div>
 
-                        {/* Individual Student Actions: Inspector & Report (al mòbil, tocar el nom ja obre la fitxa) */}
-                        <div className="hidden sm:flex items-center space-x-1" onClick={e => e.stopPropagation()}>
+                        {/* Fitxa i butlletí (al mòbil i la tauleta, tocar el nom ja obre la fitxa) */}
+                        <div className="hidden lg:flex items-center shrink-0" onClick={e => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => setInspectedStudent(student)}
-                            className="p-1 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
+                            className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
                             title="Fitxa i observacions de l'alumne"
+                            aria-label={`Fitxa de ${nameOf(student)}`}
                           >
-                            <Edit className="w-3.5 h-3.5" />
+                            <User className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setReportModalStudentId(student.id)}
-                            className="p-1 text-slate-400 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
-                            title="Generar butlletí individual en PDF d'aquest alumne/a"
+                            className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"
+                            title="Butlletí d'aquest alumne"
+                            aria-label={`Butlletí de ${nameOf(student)}`}
                           >
-                            <FileText className="w-3.5 h-3.5" />
+                            <FileText className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
@@ -1304,7 +1303,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                               )}
                             </div>
                           ) : (
-                            <span className="text-slate-400 text-xs">-</span>
+                            <span className="text-slate-500 text-xs">-</span>
                           )}
                         </td>
                       );
@@ -1327,13 +1326,13 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             {formatNota(finalGrade.score, 2)}
                           </span>
                           {finalGrade.levelCode && (
-                            <span className={`px-1.5 py-0.2 rounded text-[11px] font-bold border ${finalGrade.color}`}>
+                            <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${finalGrade.color}`}>
                               {finalGrade.levelCode}
                             </span>
                           )}
                         </button>
                       ) : (
-                        <span className="text-slate-400 text-xs font-mono">-</span>
+                        <span className="text-slate-500 text-xs tabular-nums">-</span>
                       )}
                     </td>
 
@@ -1346,7 +1345,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             {/* Table Footer: Column Averages (Sticky Bottom) */}
             <tfoot className="sticky bottom-0 z-30">
               <tr className="bg-slate-50/95 backdrop-blur-md border-t-2 border-slate-200 text-slate-700 font-bold grid shadow-xs" style={{ gridTemplateColumns }}>
-                <td className="p-2.5 sticky left-0 z-40 bg-slate-50 border-r border-slate-200 text-right pr-4 uppercase tracking-wider text-[11px]">
+                <td className="p-2.5 sticky left-0 z-40 bg-slate-50 border-r border-slate-200 text-right pr-4 uppercase tracking-wider text-xs">
                   Mitjana de classe
                 </td>
                 {filteredActivities.map(activity => {
@@ -1358,7 +1357,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           {avg}
                         </span>
                       ) : (
-                        <span className="text-slate-400">-</span>
+                        <span className="text-slate-500">-</span>
                       )}
                     </td>
                   );

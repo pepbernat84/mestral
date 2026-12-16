@@ -22,7 +22,7 @@ interface NumericCellProps {
   onCloseEdit?: () => void;
   /** Retorna false si no hi ha cel·la de destí (el Tab natiu continua). */
   onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => boolean | void;
-  /** Avís al docent quan el valor no és vàlid (fora de rang, no numèric). */
+  /** (Ja no es fa servir: l'error surt sota la casella.) Es manté per compatibilitat. */
   onInvalid?: (message: string) => void;
 }
 
@@ -38,7 +38,6 @@ export const NumericCell: React.FC<NumericCellProps> = ({
   onStartEdit,
   onCloseEdit,
   onNavigate,
-  onInvalid,
 }) => {
   const [localIsEditing, setLocalIsEditing] = useState(false);
   const isEditing = controlledIsEditing !== undefined ? controlledIsEditing : localIsEditing;
@@ -100,7 +99,6 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         ? `«${trimmed}» no és un nombre (o escriu NP per a no presentat, EX per a exempt).`
         : `La nota ha d'estar entre 0 i ${maxScore}.`;
       setInvalidMessage(message);
-      onInvalid?.(message);
       inputRef.current?.focus();
       inputRef.current?.select();
       return false;
@@ -179,7 +177,13 @@ export const NumericCell: React.FC<NumericCellProps> = ({
   };
 
   if (isEditing) {
+    // Mentre s'escriu: un valor que no pot ser una nota es marca (sense missatge encara)
+    const typed = inputValue.trim();
+    const typedNumber = parseFloat(typed.replace(',', '.'));
+    const looksWrong = typed !== '' && !/^(n|np?|e|ex|ex[a-z]*)$/i.test(typed) && (isNaN(typedNumber) || typedNumber < 0 || typedNumber > maxScore);
+    const errorId = `nota-error-${studentName}-${activityTitle}`.replace(/\s+/g, '-');
     return (
+      <div className="relative w-full h-full">
       <input
         ref={inputRef}
         type="text"
@@ -190,14 +194,29 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         aria-label={`Nota numèrica per a ${studentName} a l'activitat ${activityTitle}`}
-        aria-invalid={invalidMessage ? true : undefined}
+        aria-invalid={invalidMessage || looksWrong ? true : undefined}
+        aria-describedby={invalidMessage ? errorId : undefined}
         title={invalidMessage ?? `Nota numèrica per a ${studentName} a l'activitat ${activityTitle} (NP = no presentat, EX = exempt · Enter = Següent alumne, Fletxes = Moure's)`}
         className={`w-full h-full text-center text-sm font-extrabold tabular-nums rounded-lg outline-none p-0 touch-manipulation shadow-xs border-2 ring-2 ${
           invalidMessage
             ? 'bg-rose-50 text-rose-900 border-rose-500 ring-rose-500/30'
+            : looksWrong
+            ? 'bg-amber-50 text-amber-950 border-amber-500 ring-amber-500/30'
             : 'bg-sky-50 text-sky-950 border-sky-500 ring-sky-500/30'
         }`}
       />
+      {/* L'error, al costat de la casella (abans era un avís a l'altra punta de la pantalla) */}
+      {invalidMessage && (
+        <div
+          id={errorId}
+          role="alert"
+          data-testid="grade-error"
+          className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-50 w-max max-w-[15rem] px-2.5 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-medium leading-snug shadow-lg text-left whitespace-normal"
+        >
+          {invalidMessage}
+        </div>
+      )}
+      </div>
     );
   }
 
@@ -236,7 +255,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     >
       {mark ? (
         <span
-          className={`px-1.5 py-0.5 rounded text-[11px] font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+          className={`px-1.5 py-0.5 rounded text-xs font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
           title={markHint(mark)}
         >
           {markLabel(mark)}
@@ -254,7 +273,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
           )}
         </span>
       ) : (
-        <span className="text-slate-400 text-xs group-hover:text-slate-500 font-mono">-</span>
+        <span className="text-slate-500 text-xs group-hover:text-slate-500 tabular-nums">-</span>
       )}
 
       {/* Save indicator feedback (Item 5) */}

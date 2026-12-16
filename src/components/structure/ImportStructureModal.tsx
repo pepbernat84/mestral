@@ -199,7 +199,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
               <p className="text-xs text-slate-500 truncate">Activitats i ajustos que t'ha compartit un company. Sense alumnes ni notes.</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} disabled={!!busy} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
+          <button type="button" onClick={onClose} disabled={!!busy} className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
             <X size={18} />
           </button>
         </div>
@@ -215,7 +215,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
               >
                 <Upload size={22} className="text-sky-600" />
                 <span className="text-sm font-bold">Des d'un fitxer</span>
-                <span className="text-[11px] text-slate-500">Estructura_….json</span>
+                <span className="text-xs text-slate-500">Estructura_….json</span>
               </button>
               <button
                 type="button"
@@ -226,7 +226,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
               >
                 <Cloud size={22} className="text-sky-600" />
                 <span className="text-sm font-bold">Des de Google Drive</span>
-                <span className="text-[11px] text-slate-500">{canUseDrive ? 'Te l\'han compartit per correu' : 'Cal iniciar sessió'}</span>
+                <span className="text-xs text-slate-500">{canUseDrive ? 'Te l\'han compartit per correu' : 'Cal iniciar sessió'}</span>
               </button>
               {busy === 'read' && <p className="sm:col-span-2 text-xs text-slate-500">Llegint…</p>}
             </div>

@@ -146,6 +146,21 @@ try {
     expect(stored === 'EXEMPT,NP' && warned === 1 && noWarn === 0, `desat: ${stored}, avís fila 6: ${warned}, avís fila 7: ${noWarn}`);
   });
 
+  await step('una nota fora de rang (85 sobre 10) es diu al costat de la casella', async () => {
+    const cell = page.locator('tbody tr').nth(6).locator('td').nth(1);
+    await cell.locator('[role=button]').first().click();
+    const input = page.locator('input[aria-label^="Nota numèrica"]').first();
+    await input.fill('85');
+    await page.keyboard.press('Enter');
+    const error = page.getByTestId('grade-error');
+    await error.waitFor({ timeout: 3_000 });
+    const [eb, cb] = [await error.boundingBox(), await cell.boundingBox()];
+    const near = eb && cb && Math.abs(eb.y - (cb.y + cb.height)) < 40 && Math.abs((eb.x + eb.width / 2) - (cb.x + cb.width / 2)) < 60;
+    const text = await error.innerText();
+    await page.keyboard.press('Escape');
+    expect(near && /entre 0 i 10/.test(text), `missatge «${text}» a ${JSON.stringify(eb)}, casella a ${JSON.stringify(cb)}`);
+  });
+
   await step('«AE» i Enter de seguida no posa nota a l\'alumne següent', async () => {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
     await cell(4).focus();
@@ -183,7 +198,7 @@ try {
     await page.setViewportSize({ width: 390, height: 844 });
     try {
       await page.getByTitle('Obrir menú de navegació').click();
-      const drawer = page.locator('div.fixed.inset-0.z-50.md\\:hidden');
+      const drawer = page.locator('div.fixed.inset-0.z-50.lg\\:hidden');
       await drawer.waitFor({ timeout: 5_000 });
       await drawer.getByRole('button', { name: /Banc de Rúbriques/ }).click();
       await until(async () => (await drawer.count()) === 0);

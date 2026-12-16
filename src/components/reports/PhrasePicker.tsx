@@ -36,7 +36,7 @@ export const PhrasePicker: React.FC<PhrasePickerProps> = ({ phrases, context, fi
       type="button"
       onClick={() => onPick(fillPhrase(p.text, firstName))}
       title="Afegir aquesta frase a l'observació"
-      className={`text-left text-[11px] leading-snug px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${
+      className={`text-left text-xs leading-snug px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${
         highlighted
           ? 'bg-sky-50 border-sky-200 text-sky-950 hover:bg-sky-100'
           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -58,12 +58,12 @@ export const PhrasePicker: React.FC<PhrasePickerProps> = ({ phrases, context, fi
           type="button"
           onClick={() => setOpen(o => !o)}
           aria-expanded={open}
-          className="text-[11px] font-semibold text-sky-700 hover:text-sky-900 cursor-pointer"
+          className="text-xs font-semibold text-sky-700 hover:text-sky-900 cursor-pointer"
         >
           {open ? '▾ Amagar frases' : `▸ Frases${suggested.length > 0 ? ` (${suggested.length} suggerides)` : ''}`}
         </button>
         {open && (
-          <button type="button" onClick={onManage} className="text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer">
+          <button type="button" onClick={onManage} className="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer">
             Gestionar les frases
           </button>
         )}
@@ -72,7 +72,7 @@ export const PhrasePicker: React.FC<PhrasePickerProps> = ({ phrases, context, fi
       {open && (
         <div className="mt-2 p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3 max-h-80 overflow-y-auto">
           {phrases.length === 0 ? (
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Encara no tens cap frase al banc.{' '}
               <button type="button" onClick={onManage} className="font-semibold text-sky-700 underline cursor-pointer">
                 Crea'n o afegeix les d'exemple
@@ -87,7 +87,7 @@ export const PhrasePicker: React.FC<PhrasePickerProps> = ({ phrases, context, fi
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Cercar una frase…"
                 aria-label="Cercar una frase"
-                className="w-full px-2.5 py-1.5 text-[11px] bg-white border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
               {!query && suggested.length > 0 && (
                 <div className="space-y-1.5">
@@ -101,7 +101,7 @@ export const PhrasePicker: React.FC<PhrasePickerProps> = ({ phrases, context, fi
                   <div className="flex flex-col gap-1.5">{list.map(p => chip(p))}</div>
                 </div>
               ))}
-              {groups.length === 0 && <p className="text-[11px] text-slate-500">Cap frase no conté «{query}».</p>}
+              {groups.length === 0 && <p className="text-xs text-slate-500">Cap frase no conté «{query}».</p>}
             </>
           )}
         </div>
