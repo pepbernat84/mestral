@@ -4,7 +4,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 ## Al Mac mini / Google (no cal codi)
 
-- [ ] **Fer públic el repositori de GitHub** (Settings → General → Danger Zone → Change visibility).
+- [x] **Fet públic el repositori de GitHub** (16-12-2026; les comprovacions automàtiques tornen a funcionar, gratuïtes) (Settings → General → Danger Zone → Change visibility).
       Mestral és AGPL-3.0 des de la v1.34.1 i els enllaços «Codi font» de l'app, de /info i de les
       condicions hi porten. Revisat (desembre de 2026): a l'historial no hi ha secrets ni dades
       d'alumnes; hi surt el correu personal de l'autor (ja era públic a la web) i la clau de navegador
