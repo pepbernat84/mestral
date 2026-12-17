@@ -76,7 +76,7 @@ export const CloudConsentDialog: React.FC<{
           type="button"
           disabled={isBusy}
           onClick={onConfirm}
-          className="px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 rounded-lg shadow-sm transition cursor-pointer"
+          className="btn btn-primary btn-sm"
         >
           Activar la còpia a Drive
         </button>

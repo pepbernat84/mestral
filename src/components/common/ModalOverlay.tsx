@@ -70,7 +70,7 @@ export const ModalOverlay: React.FC<ModalOverlayProps> = ({
     // un ordinador lent) premia una tecla just en veure el diàleg, anava al botó
     // de darrere i es perdia (la prova de fum fallava a vegades al CI per això).
     // Només controls visibles: un <input type=file> amagat «s'enduia» el focus,
-    // que es quedava fora del diàleg i l'Esc ja no el tancava (Banc de Rúbriques).
+    // que es quedava fora del diàleg i l'Esc ja no el tancava (Banc de rúbriques).
     const firstVisible = () =>
       Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).find(el => el.offsetParent !== null) ?? null;
     const focusInside = () => {

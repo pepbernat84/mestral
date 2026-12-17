@@ -10,7 +10,8 @@
 
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { AlertTriangle, RefreshCw, CheckCircle, X } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { AlertTriangle, RefreshCw, CheckCircle } from '../icons/Icons';
 import { nativeDb } from '../../db/native-db';
 import { Grade } from '../../types/models';
 import { restoredEntity } from '../../services/gdrive/conflict-restore';
@@ -97,23 +98,8 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200 text-slate-800">
         {/* Capçalera */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between bg-amber-50">
-          <div className="flex items-start space-x-3">
-            <div className="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Canvis sobreescrits per la sincronització</h3>
-              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed max-w-md">
-                Aquestes dades s'havien editat als dos llocs alhora. S'ha conservat l'edició
-                més recent, però aquí tens la versió descartada per si la vols recuperar.
-              </p>
-            </div>
-          </div>
-          <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-600 cursor-pointer shrink-0">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Canvis sobreescrits per la sincronització" subtitle="Aquestes dades s'havien editat als dos llocs alhora. S'ha conservat l'edició
+                més recent, però aquí tens la versió descartada per si la vols recuperar." icon={AlertTriangle} onClose={onClose} />
 
         {/* Llista */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs">
@@ -174,7 +160,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
                     type="button"
                     disabled={busyId === entry.id}
                     onClick={() => handleRestore(entry)}
-                    className="px-3 py-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                   >
                     {busyId === entry.id
                       ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -203,7 +189,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition cursor-pointer"
+              className="btn btn-secondary"
             >
               Tancar
             </button>

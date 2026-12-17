@@ -746,7 +746,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         primaryAction={
           onOpenGestibImport
             ? {
-                label: "Importar Alumnat des de GestIB",
+                label: "Importar l'alumnat des de GestIB",
                 onClick: onOpenGestibImport,
                 icon: <FileSpreadsheet className="w-4 h-4" />,
               }
@@ -768,7 +768,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           aria-expanded={false}
         >
           <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
-          <span className="text-xs font-black text-slate-900 truncate">{group.name}</span>
+          <span className="text-xs font-bold text-slate-900 truncate">{group.name}</span>
           <span className="text-xs text-slate-500 truncate">
             · {({ ALL: 'Tots els trimestres', T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' } as Record<string, string>)[selectedTerm]}
             {' · '}
@@ -991,14 +991,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
               : "Pots canviar el trimestre o matèria seleccionats a dalt, o crear una nova activitat d'avaluació."
           }
           primaryAction={{
-            label: "Crear Activitat Nova",
+            label: "Crear una activitat nova",
             onClick: onAddActivity,
             icon: <Plus className="w-4 h-4" />,
           }}
           secondaryAction={
             selectedTerm !== 'ALL' || selectedSubjects.length > 0
               ? {
-                  label: "Restablir Filtres",
+                  label: "Restablir els filtres",
                   onClick: () => {
                     setSelectedTerm('ALL');
                     setSelectedSubjects([]);
@@ -1146,7 +1146,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     title={`Nota de ${getSubjectInfo(area as any).label}: les seves activitats, amb el pes que hi tenen`}
                   >
                     <div className="flex flex-col items-center space-y-0.5">
-                      <span className="uppercase tracking-wider text-xs font-black text-navy-900 truncate max-w-full">
+                      <span className="uppercase tracking-wider text-xs font-bold text-navy-900 truncate max-w-full">
                         {getSubjectInfo(area as any).shortLabel}
                       </span>
                       <span className="text-xs font-semibold text-sky-700">nota àrea</span>
@@ -1166,7 +1166,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   }
                 >
                   <div className="flex flex-col items-center space-y-0.5">
-                    <span className="uppercase tracking-wider text-xs font-black text-navy-900">
+                    <span className="uppercase tracking-wider text-xs font-bold text-navy-900">
                       {selectedSubjects.length === 0 ? 'Mitjana global' : selectedSubjects.length === 1 ? 'Nota final' : 'Mitjana àrees'}
                     </span>
                     <span className="text-xs font-semibold text-sky-800 bg-sky-200/70 px-1.5 py-0.5 rounded-full truncate max-w-full">
@@ -1322,7 +1322,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           title={[explanation, 'Fes clic per veure d\'on surt la nota.'].filter(Boolean).join('\n\n')}
                           data-testid={explanation ? 'final-breakdown' : undefined}
                         >
-                          <span className="font-black text-sm text-navy-900 tabular-nums">
+                          <span className="font-bold text-sm text-navy-900 tabular-nums">
                             {formatNota(finalGrade.score, 2)}
                           </span>
                           {finalGrade.levelCode && (
@@ -1377,7 +1377,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     </td>
                   );
                 })}
-                <td className={`p-2 ${avgColor.solidCellHover} border-l-2 ${avgColor.border} text-center text-xs font-black text-navy-900 tabular-nums sm:sticky right-[50px] z-30`}>
+                <td className={`p-2 ${avgColor.solidCellHover} border-l-2 ${avgColor.border} text-center text-xs font-bold text-navy-900 tabular-nums sm:sticky right-[50px] z-30`}>
                   {(() => {
                     let totalFinalSum = 0;
                     let count = 0;

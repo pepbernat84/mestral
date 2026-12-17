@@ -7,7 +7,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { showNotice, requestConfirm } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus, CheckSquare } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus, CheckSquare } from '../icons/Icons';
 import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { RubricBuilder } from '../rubrics/RubricBuilder';
@@ -217,20 +218,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl">
-              <Edit className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 id="edit-activity-title" className="text-base font-bold text-slate-800">Editar Activitat d'Avaluació</h3>
-              <p className="text-xs text-slate-500 font-medium">Modifica matèria, títol, tipus de nota, pesos, rúbrica o fórmules</p>
-            </div>
-          </div>
-          <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition cursor-pointer p-1 rounded-lg focus-visible:ring-2 focus-visible:ring-sky-500">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Editar l'activitat d'avaluació" subtitle="Modifica matèria, títol, tipus de nota, pesos, rúbrica o fórmules" icon={Edit} titleId="edit-activity-title" onClose={onClose} />
 
         {/* Form Body */}
         <form onSubmit={handleSave} className="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
@@ -250,7 +238,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="activity-subject" className="block font-bold text-slate-700 mb-1">Àrea / Matèria</label>
+              <label htmlFor="activity-subject" className="block font-bold text-slate-700 mb-1">Àrea o matèria</label>
               <select
                 id="activity-subject"
                 value={subject}
@@ -351,7 +339,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
 
           {/* Type of Evaluation Switcher */}
           <div>
-            <label className="block font-bold text-slate-700 mb-1.5">Tipus d'Avaluació</label>
+            <label className="block font-bold text-slate-700 mb-1.5">Tipus d'avaluació</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
               <button
                 type="button"
@@ -450,7 +438,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Hash className="w-4 h-4 text-blue-600" />
-                  <span className="font-bold text-xs text-blue-950">Avaluació Numèrica</span>
+                  <span className="font-bold text-xs text-blue-950">Avaluació numèrica</span>
                 </div>
                 <div className="flex items-center space-x-1.5">
                   <label className="text-xs font-bold text-slate-600">Puntuació màxima:</label>
@@ -536,7 +524,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                       type="button"
                       disabled={qualitativeLevels.length <= 1}
                       onClick={() => setQualitativeLevels(qualitativeLevels.filter((_, i) => i !== idx))}
-                      className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-20"
+                      className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-50"
                       title="Eliminar categoria"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -553,7 +541,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                     ...qualitativeLevels,
                     {
                       code: nextCode,
-                      label: 'Nou Nivell',
+                      label: 'Nou nivell',
                       shortLabel: nextCode,
                       color: 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100',
                       numericalEquivalent: 5.0,
@@ -601,17 +589,17 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                className="btn btn-secondary"
               >
                 Cancel·lar
               </button>
               <button
                 type="submit"
                 disabled={isSaving || !title.trim()}
-                className="px-5 py-2 text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition cursor-pointer"
+                className="btn btn-primary"
               >
                 <Check className="w-4 h-4" />
-                <span>Desar Canvis</span>
+                <span>Desar els canvis</span>
               </button>
             </div>
           </div>

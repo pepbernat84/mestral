@@ -6,7 +6,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Plus, Hash, Tag, Award, Calculator, Trash2, CheckSquare } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Plus, Hash, Tag, Award, Calculator, Trash2, CheckSquare } from '../icons/Icons';
 import { EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, Activity, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
 import { createActivity } from '../../db/operations';
 import { ActivityCategorySelect } from './ActivityCategorySelect';
@@ -178,24 +179,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
         className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl">
-              <Plus className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 id="modal-title" className="text-lg font-bold text-slate-800">Nova Activitat d'Avaluació</h3>
-              <p className="text-sm text-slate-500 font-medium">Afegeix una nova columna al quadern de la classe</p>
-            </div>
-          </div>
-          <button 
-            onClick={onClose} 
-            aria-label="Tancar"
-            className="text-slate-500 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-sky-500 rounded-lg p-1"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Nova activitat d'avaluació" subtitle="Afegeix una nova columna al quadern de la classe" icon={Plus} titleId="modal-title" onClose={onClose} />
 
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -213,7 +197,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Àrea / Matèria</label>
+              <label className="block font-bold text-slate-700 mb-1">Àrea o matèria</label>
               <select
                 value={subject}
                 onChange={e => {
@@ -316,7 +300,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1.5">Tipus d'Avaluació</label>
+            <label className="block font-bold text-slate-700 mb-1.5">Tipus d'avaluació</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
               <button
                 type="button"
@@ -415,7 +399,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Hash className="w-4 h-4 text-blue-600" />
-                  <span className="font-bold text-xs text-blue-950">Avaluació Numèrica</span>
+                  <span className="font-bold text-xs text-blue-950">Avaluació numèrica</span>
                 </div>
                 <div className="flex items-center space-x-1.5">
                   <label className="text-xs font-bold text-slate-600">Puntuació màxima:</label>
@@ -502,7 +486,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                       type="button"
                       disabled={qualitativeLevels.length <= 1}
                       onClick={() => setQualitativeLevels(qualitativeLevels.filter((_, i) => i !== idx))}
-                      className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-20"
+                      className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-50"
                       title="Eliminar categoria"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -519,7 +503,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                     ...qualitativeLevels,
                     {
                       code: nextCode,
-                      label: 'Nou Nivell',
+                      label: 'Nou nivell',
                       shortLabel: nextCode,
                       color: 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100',
                       numericalEquivalent: 5.0,
@@ -558,17 +542,17 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+              className="btn btn-secondary"
             >
               Cancel·lar
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !title.trim()}
-              className="px-5 py-2 text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition cursor-pointer"
+              className="btn btn-primary"
             >
               <Plus className="w-4 h-4" />
-              <span>Crear Activitat</span>
+              <span>Crear l'activitat</span>
             </button>
           </div>
         </form>

@@ -6,7 +6,8 @@
 import React, { useState } from 'react';
 import { showNotice } from '../../common/ConfirmDialog';
 import { ModalOverlay } from '../../common/ModalOverlay';
-import { X, Award, Check, Trash2 } from '../../icons/Icons';
+import { ModalHeader } from '../../common/ModalHeader';
+import { Award, Check, Trash2 } from '../../icons/Icons';
 import { GradeValue, RubricGradeValue, RubricCriterionConfig, RubricCriterionScore } from '../../../types/models';
 import { GradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 import { formatNota } from '../../../services/calculations/format';
@@ -153,24 +154,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-sky-100 text-sky-800 rounded-lg">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 id="rubric-modal-title" className="text-lg font-bold text-slate-800">{activityTitle}</h3>
-              <p className="text-xs text-slate-500">Alumne/a: <span className="font-semibold text-slate-800">{studentName}</span></p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Tancar"
-            className="p-1 text-slate-500 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-sky-600 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title={<>{activityTitle}</>} subtitle={<>Alumne/a: <span className="font-semibold text-slate-800">{studentName}</span></>} icon={Award} titleId="rubric-modal-title" onClose={onClose} />
 
         {/* Criteria Matrix */}
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
@@ -291,7 +275,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
             )}
             <button
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 rounded-lg hover:bg-slate-200/50 transition cursor-pointer"
+              className="btn btn-secondary"
             >
               Cancel·lar
             </button>
@@ -306,7 +290,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               title={isFullyEvaluated ? "Desar valoració de la rúbrica" : `Queden ${pendingCount} criteris per seleccionar`}
             >
               <Check className="w-4 h-4" />
-              <span>Desar Valoració</span>
+              <span>Desar la valoració</span>
             </button>
           </div>
         </div>

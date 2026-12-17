@@ -28,7 +28,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
+        className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
       >
         {/* Header with Mestral branding */}
@@ -48,7 +48,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
             </div>
           </div>
 
-          <h3 className="text-xl font-black tracking-tight text-white">
+          <h3 className="text-xl font-bold tracking-tight text-white">
             Instal·lar Mestral al dispositiu
           </h3>
           <p className="text-xs text-sky-200/90 mt-1 max-w-sm mx-auto font-medium">
@@ -69,7 +69,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
               <div className="space-y-3">
                 {/* Step 1 */}
                 <div className="flex items-start gap-3.5 p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
-                  <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-black text-sm shrink-0 border border-sky-200">
+                  <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm shrink-0 border border-sky-200">
                     1
                   </div>
                   <div className="flex-1 text-xs">
@@ -87,7 +87,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 
                 {/* Step 2 */}
                 <div className="flex items-start gap-3.5 p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
-                  <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-black text-sm shrink-0 border border-sky-200">
+                  <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm shrink-0 border border-sky-200">
                     2
                   </div>
                   <div className="flex-1 text-xs">
@@ -105,7 +105,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 
                 {/* Step 3 */}
                 <div className="flex items-start gap-3.5 p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
-                  <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-black text-sm shrink-0 border border-sky-200">
+                  <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm shrink-0 border border-sky-200">
                     3
                   </div>
                   <div className="flex-1 text-xs">

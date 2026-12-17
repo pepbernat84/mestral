@@ -9,7 +9,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { Cloud, RefreshCw, X, Users, Check } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Cloud, RefreshCw, Users, Check } from '../icons/Icons';
 import { DriveClassCandidate, findImportableDriveClasses, importDriveClass, readDriveClassFromFile } from '../../services/gdrive/drive-discovery';
 import { pickSharedFiles } from '../../services/gdrive/picker';
 import { explainSyncError } from '../../services/gdrive/sync-errors';
@@ -123,23 +124,8 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
 
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden text-slate-800">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-sky-100 text-sky-700 shrink-0">
-              <Cloud className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Classes al teu Google Drive</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Classes desades al Drive (teves o compartides) que encara no són en aquest dispositiu.
-              </p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Tancar" className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden text-slate-800">
+        <ModalHeader title="Classes al teu Google Drive" subtitle="Classes desades al Drive (teves o compartides) que encara no són en aquest dispositiu." icon={Cloud} onClose={onClose} />
 
         <div className="px-6 py-4 max-h-[55vh] overflow-y-auto">
           {isLoading ? (
@@ -204,14 +190,14 @@ export const DriveClassesModal: React.FC<DriveClassesModalProps> = ({ isOpen, on
             <RefreshCw className="w-3.5 h-3.5" /> Tornar a consultar
           </button>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">
+            <button type="button" onClick={onClose} className="btn btn-secondary btn-sm">
               Tancar
             </button>
             <button
               type="button"
               onClick={handleImport}
               disabled={isImporting || isLoading || selected.size === 0}
-              className="px-4 py-2 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg shadow-sm transition disabled:opacity-50 flex items-center gap-1.5"
+              className="btn btn-primary btn-sm"
             >
               {isImporting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               Importar {selected.size > 0 ? `${selected.size} ${selected.size === 1 ? 'classe' : 'classes'}` : ''}

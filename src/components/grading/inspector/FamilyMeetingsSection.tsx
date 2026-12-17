@@ -83,7 +83,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
           <Users size={14} className="text-sky-700" />
           <span>Entrevistes amb la família</span>
           {meetings.length > 0 && <span className="text-slate-500 font-semibold">({meetings.length})</span>}
@@ -157,7 +157,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
             <button
               type="submit"
               disabled={isSaving || !draft.summary.trim()}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:opacity-50 rounded-lg transition"
+              className="btn btn-primary btn-sm"
             >
               <Check size={12} /> Desar
             </button>

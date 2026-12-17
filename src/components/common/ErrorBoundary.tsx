@@ -39,9 +39,9 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, Erro
 
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-800 font-sans">
-        <div className="max-w-lg w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-5">
+        <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-xl p-8 space-y-5">
           <div>
-            <h1 className="text-xl font-black text-slate-900">Mestral ha trobat un error</h1>
+            <h1 className="text-xl font-bold text-slate-900">Mestral ha trobat un error</h1>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
               S'ha produït un error inesperat en mostrar aquesta pantalla.{' '}
               <strong>Les teves notes i dades de l'alumnat no s'han perdut</strong>: continuen
@@ -60,7 +60,7 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, Erro
             <button
               type="button"
               onClick={this.handleReload}
-              className="px-5 py-2.5 text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-sm transition cursor-pointer"
+              className="btn btn-primary"
             >
               Recarregar Mestral
             </button>

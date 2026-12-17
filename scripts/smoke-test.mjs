@@ -108,7 +108,7 @@ try {
 
   await step('mode local i classe de demostració', async () => {
     await page.getByText('Continuar en mode local / fora de línia').click();
-    await page.getByRole('button', { name: /Carregar Classe Demo/ }).click();
+    await page.getByRole('button', { name: /Carregar la classe de demostració/ }).click();
     await page.locator('tbody tr').first().waitFor({ timeout: 15_000 });
     const rows = await page.locator('tbody tr').count();
     expect(rows >= 5, `la graella només té ${rows} files`);
@@ -230,7 +230,7 @@ try {
       await page.getByTitle('Obrir menú de navegació').click();
       const drawer = page.locator('div.fixed.inset-0.z-50.lg\\:hidden');
       await drawer.waitFor({ timeout: 5_000 });
-      await drawer.getByRole('button', { name: /Banc de Rúbriques/ }).click();
+      await drawer.getByRole('button', { name: /Banc de rúbriques/ }).click();
       await until(async () => (await drawer.count()) === 0);
       await page.keyboard.press('Escape'); // tanca el Banc
       await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
@@ -245,7 +245,7 @@ try {
   await step('nota per categories a Matemàtiques (exàmens 60 %, treballs 30 %, actitud 10 %)', async () => {
     const openSettings = async () => {
       await page.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
-      await page.getByRole('button', { name: 'Desar Canvis' }).waitFor();
+      await page.getByRole('button', { name: 'Desar els canvis' }).waitFor();
     };
     await openSettings();
     await page.getByRole('tab', { name: /Matemàtiques/ }).click();
@@ -255,8 +255,8 @@ try {
     const [cf, pr] = [await chosen('Categoria de Control Fraccions'), await chosen('Categoria de Problemes')];
     expect(cf === 'Exàmens' && pr === 'Treballs', `Control Fraccions → ${cf}, Problemes → ${pr}`);
     await page.getByTestId('category-proposal').waitFor({ timeout: 3_000 });
-    await page.getByRole('button', { name: 'Desar Canvis' }).click();
-    await page.getByRole('button', { name: 'Desar Canvis' }).waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    await page.getByRole('button', { name: 'Desar els canvis' }).waitFor({ state: 'hidden' });
     // Alcover: Matemàtiques = (8,5·60 + 9·30) / 90 = 8,67 (actitud encara sense notes) · Català (sense categories) = 9,5
     // Mitjana global = mitjana de les àrees = 9,08 (abans, la mitjana de les activitats: 9)
     const final = page.locator('tbody tr').nth(0).locator('[data-testid="final-breakdown"]');
@@ -278,24 +278,24 @@ try {
     await page.getByRole('tab', { name: /Matemàtiques/ }).click();
     await page.getByRole('button', { name: /No fer servir categories a Matemàtiques/ }).click(); // el botó desapareix
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Desar Canvis' }).waitFor({ state: 'hidden', timeout: 3_000 });
+    await page.getByRole('button', { name: 'Desar els canvis' }).waitFor({ state: 'hidden', timeout: 3_000 });
     // Es tornen a treure, perquè els passos següents comptin com sempre
     await openSettings();
     await page.getByRole('tab', { name: /Matemàtiques/ }).click();
     await page.getByRole('button', { name: /No fer servir categories a Matemàtiques/ }).click();
-    await page.getByRole('button', { name: 'Desar Canvis' }).click();
-    await page.getByRole('button', { name: 'Desar Canvis' }).waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    await page.getByRole('button', { name: 'Desar els canvis' }).waitFor({ state: 'hidden' });
     await until(async () => (await page.locator('[data-testid="final-breakdown"]').count()) === 0);
   });
 
   await step('la puntuació màxima no passa a l\'activitat següent', async () => {
-    await page.getByText('Nova Activitat', { exact: true }).click();
+    await page.getByText('Nova activitat', { exact: true }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').fill('Projecte sobre 20');
     const max = page.locator('input[type=number][max="100"]');
     await max.fill('20');
-    await page.getByRole('button', { name: 'Crear Activitat' }).click();
+    await page.getByRole('button', { name: "Crear l'activitat" }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden' });
-    await page.getByText('Nova Activitat', { exact: true }).click();
+    await page.getByText('Nova activitat', { exact: true }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').waitFor();
     let value = '';
     for (let i = 0; i < 20 && value !== '10'; i++) { await page.waitForTimeout(100); value = await max.inputValue(); }
@@ -305,11 +305,11 @@ try {
   });
 
   await step('el pes d\'una activitat accepta dos decimals (0,25)', async () => {
-    await page.getByText('Nova Activitat', { exact: true }).click();
+    await page.getByText('Nova activitat', { exact: true }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').fill('Prova de pes');
     const weight = page.locator('label', { hasText: 'Pes (quant compta a la nota final)' }).locator('xpath=following-sibling::div//input');
     await weight.fill('0.25');
-    await page.getByRole('button', { name: 'Crear Activitat' }).click();
+    await page.getByRole('button', { name: "Crear l'activitat" }).click();
     // Si el navegador no accepta el valor, el formulari no s'envia i la finestra es queda oberta
     const closed = await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden', timeout: 4000 }).then(() => true, () => false);
     if (!closed) await page.getByRole('button', { name: 'Cancel·lar' }).last().click();
@@ -365,7 +365,7 @@ try {
     expect(moved, 'Retorn no ha passat a l\'alumne següent');
   });
 
-  for (const view of ["Plànol d'Aula", "Diari d'aula", 'Assistència', 'Butlletins', 'Graella de Notes']) {
+  for (const view of ["Plànol d'aula", "Diari d'aula", 'Assistència', 'Butlletins', 'Graella de notes']) {
     await step(`vista «${view}»`, async () => {
       await page.locator('aside').getByRole('button', { name: new RegExp(view) }).first().click();
       await page.waitForTimeout(600);
@@ -413,7 +413,7 @@ try {
       await page.reload();
       await page.waitForTimeout(1500);
       const text = await page.locator('body').innerText();
-      expect(!text.includes('error code') && text.includes('Graella de Notes'), `s'ha vist: ${text.slice(0, 80)}`);
+      expect(!text.includes('error code') && text.includes('Graella de notes'), `s'ha vist: ${text.slice(0, 80)}`);
     } finally {
       down.close();
     }

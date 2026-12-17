@@ -8,7 +8,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Clipboard, AlertTriangle } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Clipboard, AlertTriangle } from '../icons/Icons';
 import { Activity, Group } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { generateUUID } from '../../db/operations';
@@ -166,20 +167,7 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
   return (
     <ModalOverlay onClose={isSaving ? undefined : onClose}>
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between border-b border-slate-100 p-5 pb-3">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl shrink-0">
-              <Clipboard className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-800">Copiar activitats a una altra classe</h3>
-              <p className="text-xs text-slate-500 truncate">Des de {sourceGroup.name}. Les notes i l'assistència no es copien.</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} disabled={isSaving} className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
-            <X size={18} />
-          </button>
-        </div>
+        <ModalHeader title="Copiar activitats a una altra classe" subtitle={<>Des de {sourceGroup.name}. Les notes i l'assistència no es copien.</>} icon={Clipboard} onClose={onClose} closeDisabled={isSaving} />
 
         <div className="p-5 space-y-4 overflow-y-auto">
           <label className="block">
@@ -260,14 +248,14 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
         </div>
 
         <div className="flex justify-end gap-2 border-t border-slate-100 p-4">
-          <button type="button" onClick={onClose} disabled={isSaving} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <button type="button" onClick={onClose} disabled={isSaving} className="btn btn-secondary">
             Cancel·lar
           </button>
           <button
             type="button"
             onClick={handleConfirm}
             disabled={count === 0 || isSaving}
-            className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="btn btn-primary"
           >
             {isSaving ? 'Copiant…' : count === 1 ? 'Copiar 1 activitat' : `Copiar ${count} activitats`}
           </button>

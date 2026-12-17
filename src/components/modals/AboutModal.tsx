@@ -6,7 +6,8 @@
 
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, BookOpen, Award, Sparkles, Shield, Cloud, MestralLogo, Download, Heart } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { BookOpen, Award, Sparkles, Shield, Cloud, Download, Heart } from '../icons/Icons';
 import { APP_VERSION, DONATION_URL } from '../../version';
 
 interface AboutModalProps {
@@ -22,31 +23,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
 
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full h-[88vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-900 via-sky-950 to-cyan-950 text-white">
-          <div className="flex items-center space-x-3.5">
-            <MestralLogo size={44} className="drop-shadow-md" />
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-lg font-black tracking-tight text-white">Mestral</h3>
-                <span className="px-2 py-0.5 rounded-full text-xs font-black bg-sky-500/30 text-sky-300 border border-sky-400/30">
-                  v{APP_VERSION}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Quadern Docent · Plataforma Local-First d'Avaluació
-              </p>
-            </div>
-          </div>
-
-          <button aria-label="Tancar"
-            onClick={onClose}
-            className="p-2 text-slate-500 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Mestral" subtitle="Quadern Docent · Plataforma Local-First d'Avaluació" onClose={onClose} />
 
         {/* Subheader: Author Credit Badge */}
         <div className="px-6 py-2.5 bg-sky-50/80 border-b border-sky-100 flex items-center justify-between text-xs">
@@ -100,7 +79,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           {activeTab === 'INFO' && (
             <div className="space-y-5">
               <div>
-                <h4 className="text-base font-black text-slate-900 mb-2">Què és Mestral?</h4>
+                <h4 className="text-base font-bold text-slate-900 mb-2">Què és Mestral?</h4>
                 <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
                   <strong>Mestral</strong> és una eina d'avaluació i gestió d'aula dissenyada específicament per a mestres d'Educació Primària i Secundària. Està adaptada al model d'avaluació competencial i als fluxos de treball habituals de la comunitat docent de les Illes Balears (GestIB).
                 </p>
@@ -175,7 +154,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           {/* TAB 2: IMPORTACIÓ GESTIB */}
           {activeTab === 'GESTIB' && (
             <div className="space-y-4">
-              <h4 className="text-base font-black text-slate-900">Com importar alumnes des de GestIB</h4>
+              <h4 className="text-base font-bold text-slate-900">Com importar alumnes des de GestIB</h4>
               <p className="text-slate-600">
                 Pots carregar la llista de la teva classe en qüestió de segons sense haver d'escriure els noms un per un:
               </p>
@@ -217,7 +196,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           {/* TAB 3: AVALUACIÓ I PONDERACIÓ */}
           {activeTab === 'AVALUACIO' && (
             <div className="space-y-4">
-              <h4 className="text-base font-black text-slate-900">Graella d'Avaluació & Ponderació</h4>
+              <h4 className="text-base font-bold text-slate-900">Graella d'Avaluació & Ponderació</h4>
 
               <div className="space-y-3">
                 <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
@@ -256,7 +235,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           {/* TAB 4: BANC DE RÚBRIQUES */}
           {activeTab === 'RUBRIQUES' && (
             <div className="space-y-4">
-              <h4 className="text-base font-black text-slate-900">Banc & Repositori de Rúbriques</h4>
+              <h4 className="text-base font-bold text-slate-900">Banc & Repositori de Rúbriques</h4>
               <p className="text-slate-600">
                 El repositori integrat et permet avaluar per competències sense haver de redactar descriptors des de zero cada vegada:
               </p>
@@ -289,7 +268,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           {/* TAB: PLÀNOL & EQUIPS */}
           {activeTab === 'PLANOL' && (
             <div className="space-y-4">
-              <h4 className="text-base font-black text-slate-900">Plànol d'Aula, Equips Cooperatius & Fórmules</h4>
+              <h4 className="text-base font-bold text-slate-900">Plànol d'Aula, Equips Cooperatius & Fórmules</h4>
               <p className="text-slate-600">
                 Eines avançades de gestió física d'aula, aprenentatge cooperatiu estructurat i càlculs a mida:
               </p>
@@ -322,7 +301,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           {/* TAB 5: CO-TUTORIA */}
           {activeTab === 'COTUTORIA' && (
             <div className="space-y-4">
-              <h4 className="text-base font-black text-slate-900">Co-tutories & Sincronització amb Google Drive</h4>
+              <h4 className="text-base font-bold text-slate-900">Co-tutories & Sincronització amb Google Drive</h4>
               <p className="text-slate-600">
                 Mestral facilita el treball compartit entre tutors, mestres especialistes (anglès, educació física, música) i mestres de suport (PT/AL):
               </p>
@@ -357,7 +336,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
           {/* TAB 6: PRIVADESA */}
           {activeTab === 'PRIVADESA' && (
             <div className="space-y-4">
-              <h4 className="text-base font-black text-slate-900">Privadesa, Seguretat & Compliment RGPD</h4>
+              <h4 className="text-base font-bold text-slate-900">Privadesa, Seguretat & Compliment RGPD</h4>
 
               <div className="space-y-3">
                 <div className="p-3.5 bg-sky-50 rounded-xl border border-sky-200 space-y-1">
@@ -418,7 +397,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onOpenF
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition cursor-pointer"
+              className="btn btn-secondary btn-sm"
             >
               Tancar
             </button>

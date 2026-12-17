@@ -21,10 +21,10 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students }) 
 
   return (
     <div className="space-y-4 max-w-4xl mx-auto pb-12 pt-2">
-      <div className="bg-gradient-to-r from-amber-50 to-orange-50 p-5 rounded-3xl border border-amber-200/60 shadow-sm flex items-start gap-4">
+      <div className="bg-gradient-to-r from-amber-50 to-orange-50 p-5 rounded-2xl border border-amber-200/60 shadow-sm flex items-start gap-4">
         <FileText className="w-7 h-7 mt-1 text-amber-700" />
         <div>
-          <h2 className="text-amber-900 font-bold text-lg mb-1">Diari d'Aula i Observacions</h2>
+          <h2 className="text-amber-900 font-bold text-lg mb-1">Diari d'aula i observacions</h2>
           <p className="text-amber-800 text-sm leading-relaxed">
             Escriu incidències, control de deures, notes de comportament o comentaris d'entrevistes amb famílies per a cada alumne. Es desen automàticament mentre escrius.
           </p>
@@ -33,7 +33,7 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students }) 
 
       <div className="grid gap-3">
         {students.map(s => (
-          <div key={s.id} className="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-col md:flex-row gap-4 items-start transition-shadow focus-within:shadow-md focus-within:border-amber-300">
+          <div key={s.id} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row gap-4 items-start transition-shadow focus-within:shadow-md focus-within:border-amber-300">
             <div className="flex items-center space-x-3 md:w-64 shrink-0 mt-1">
               <StudentAvatar student={s} size="lg" />
               <div>

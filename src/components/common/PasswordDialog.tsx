@@ -160,7 +160,7 @@ export const PasswordDialogHost: React.FC = () => {
           </button>
           <button
             type="submit"
-            className="px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition cursor-pointer"
+            className="btn btn-primary btn-sm"
           >
             {request.confirmLabel ?? 'Continuar'}
           </button>

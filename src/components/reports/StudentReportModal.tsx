@@ -12,8 +12,9 @@ import { ReportTerm, previousReportComment, reportCommentFor, withReportComment 
 import { printCurrentPage } from '../../services/native/platform';
 import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
+import { ModalHeader } from '../common/ModalHeader';
 import { GroupScorer } from '../../services/calculations/group-scoring';
-import { X, MestralLogo, Printer } from '../icons/Icons';
+import { MestralLogo, Printer, FileText } from '../icons/Icons';
 import { Student, Activity, Grade, Group, SubjectType, CommentPhrase, getGroupSubjects, getGroupQualitativeLevels, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
 import { StudentAvatar } from '../common/StudentAvatar';
@@ -144,30 +145,20 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
 
   return (
     <ModalOverlay onClose={onClose} className="print-report fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 print:static print:block print:p-0 print:bg-white print:backdrop-blur-none">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-5xl w-full h-[92vh] flex flex-col overflow-hidden border border-slate-200 print:block print:h-auto print:overflow-visible print:rounded-none print:border-none print:shadow-none print:max-w-none">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full h-[92vh] flex flex-col overflow-hidden border border-slate-200 print:block print:h-auto print:overflow-visible print:rounded-none print:border-none print:shadow-none print:max-w-none">
         {/* Header - Screen only */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 print:hidden">
-          <div className="flex items-center space-x-3">
-            <MestralLogo size={36} />
-            <div>
-              <h3 className="text-base font-bold text-slate-800">Butlletins per a famílies</h3>
-              <p className="text-xs text-slate-500 font-medium">Nota per àrea i observació de la tutoria. Imprimeix o desa en PDF.</p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-3">
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center space-x-1.5 cursor-pointer"
-            >
-              <Printer className="w-4 h-4" /><span>Imprimir / Desar en PDF</span>
+        <ModalHeader
+          className="print:hidden"
+          icon={FileText}
+          title="Butlletins per a famílies"
+          subtitle="Nota per àrea i observació de la tutoria. Imprimeix o desa en PDF."
+          onClose={onClose}
+          actions={
+            <button type="button" onClick={handlePrint} className="btn btn-primary btn-sm mr-1">
+              <Printer className="w-4 h-4" /><span className="hidden sm:inline">Imprimir o desar en PDF</span><span className="sm:hidden">Imprimir</span>
             </button>
-            <button aria-label="Tancar" onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
+          }
+        />
 
         {/* Filter Controls - Screen only */}
         <div className="p-4 border-b border-slate-100 bg-white grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs print:hidden">
@@ -244,7 +235,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
             return (
               <div
                 key={student.id}
-                className="report-sheet bg-white p-8 rounded-3xl border border-slate-200 shadow-sm max-w-3xl mx-auto space-y-6 print:border-none print:shadow-none print:p-6 print:rounded-none print:break-after-page print:break-inside-avoid print:max-w-none print:flex print:flex-col print:space-y-0 print:gap-5 print:min-h-[268mm] print:text-[10.5pt]"
+                className="report-sheet bg-white p-8 rounded-2xl border border-slate-200 shadow-sm max-w-3xl mx-auto space-y-6 print:border-none print:shadow-none print:p-6 print:rounded-none print:break-after-page print:break-inside-avoid print:max-w-none print:flex print:flex-col print:space-y-0 print:gap-5 print:min-h-[268mm] print:text-[10.5pt]"
                 style={{
                   pageBreakAfter: sIdx < studentsToPrint.length - 1 ? 'always' : 'auto',
                   breakInside: 'avoid',

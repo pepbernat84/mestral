@@ -56,7 +56,7 @@ export const SyncAttentionBanner: React.FC = () => {
         type="button"
         onClick={handleResume}
         disabled={busy}
-        className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-60 shrink-0"
+        className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-50 shrink-0"
       >
         {busy ? 'Un moment…' : pickFor ? PICK_CLASS_FILE_LABEL : sync.error.needsLogin ? 'Iniciar sessió i reprendre' : 'Tornar-ho a provar'}
       </button>

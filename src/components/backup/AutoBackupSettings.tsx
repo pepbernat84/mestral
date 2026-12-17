@@ -184,7 +184,7 @@ export const AutoBackupSettings: React.FC = () => {
               type="button"
               onClick={handleEnable}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+              className="btn btn-primary btn-sm inline-flex"
             >
               {support === 'FOLDER' ? <Folder className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
               {support === 'FOLDER' ? 'Triar carpeta i activar' : support === 'DOWNLOAD' ? 'Activar els avisos' : 'Activar'}

@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
 import { formatNota } from '../../services/calculations/format';
 import type { ExplainedActivity, ExplainedStatus, FinalScore, ScoreExplanation } from '../../services/calculations/group-scoring';
 
@@ -41,7 +41,7 @@ const ScoreChip: React.FC<{ score: number | null; tone: (s: number) => FinalScor
   const t = tone(score);
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className={`${big ? 'text-lg' : 'text-sm'} font-black text-navy-900 tabular-nums`}>{formatNota(score, 2)}</span>
+      <span className={`${big ? 'text-lg' : 'text-sm'} font-bold text-navy-900 tabular-nums`}>{formatNota(score, 2)}</span>
       {t.levelCode && <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${t.color}`}>{t.levelCode}</span>}
     </span>
   );
@@ -166,18 +166,7 @@ const ExplanationBody: React.FC<{ e: ScoreExplanation; tone: (s: number) => Fina
 export const FinalScoreExplanationModal: React.FC<FinalScoreExplanationModalProps> = ({ studentName, explanation, tone, areaLabel, scopeLabel, onClose }) => (
   <ModalOverlay onClose={onClose} closeOnBackdrop className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div data-testid="final-explanation" className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200 text-slate-800">
-      <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-base font-bold text-slate-900">D'on surt la nota?</h2>
-          <p className="text-xs text-slate-600 truncate">{studentName} · {scopeLabel}</p>
-        </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <ScoreChip score={explanation.score} tone={tone} big />
-          <button type="button" onClick={onClose} aria-label="Tancar" className="p-1.5 text-slate-500 hover:text-slate-700 rounded-lg cursor-pointer">
-            <X size={18} />
-          </button>
-        </div>
-      </div>
+      <ModalHeader title="D'on surt la nota?" subtitle={<>{studentName} · {scopeLabel}</>} onClose={onClose} />
       <div className="px-5 py-4 overflow-y-auto">
         <ExplanationBody e={explanation} tone={tone} areaLabel={areaLabel} />
       </div>

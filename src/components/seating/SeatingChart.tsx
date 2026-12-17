@@ -256,7 +256,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   return (
     <div className="flex flex-col space-y-4 pb-20 font-sans text-slate-800">
       {/* Top Controls & Toolbar */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         {/* Left: Template Selector & Layout Builder */}
         <div className="flex items-center space-x-2 flex-wrap gap-y-2">
           <div className="flex items-center space-x-1.5">
@@ -368,7 +368,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
       </div>
 
       {/* Classroom Canvas Card */}
-      <div className="relative bg-slate-50/80 rounded-[2.5rem] p-6 sm:p-10 shadow-inner border-4 border-slate-200 flex flex-col space-y-10 overflow-hidden min-h-[600px]">
+      <div className="relative bg-slate-50/80 rounded-2xl p-6 sm:p-10 shadow-inner border-4 border-slate-200 flex flex-col space-y-10 overflow-hidden min-h-[600px]">
         {/* Background Floor Grid */}
         <div className="absolute inset-0 opacity-[0.04] pointer-events-none" style={{ backgroundImage: 'linear-gradient(#64748b 1.5px, transparent 1.5px), linear-gradient(90deg, #64748b 1.5px, transparent 1.5px)', backgroundSize: '40px 40px' }}></div>
         
@@ -438,7 +438,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
               <div className={`absolute bg-[#4a3023] rounded-full ${isVert ? (boardPos === 'left' ? '-right-1.5 top-2 bottom-2 w-1' : '-left-1.5 top-2 bottom-2 w-1') : '-bottom-1.5 left-1 right-1 h-1'}`}></div>
               
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>
-              <span className={`font-black uppercase tracking-[0.25em] text-slate-200/90 drop-shadow-sm ${isVert ? 'text-xs [writing-mode:vertical-rl] rotate-180' : 'text-xs md:text-sm'}`}>
+              <span className={`font-bold uppercase tracking-[0.25em] text-slate-200/90 drop-shadow-sm ${isVert ? 'text-xs [writing-mode:vertical-rl] rotate-180' : 'text-xs md:text-sm'}`}>
                 Pissarra
               </span>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>
@@ -451,7 +451,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
               <div className={`absolute bg-slate-300 rounded-[2px] border border-slate-400 flex items-center justify-center ${isVert ? (deskPos === 'left' ? 'left-2 top-4 w-5 h-8 pr-0.5' : 'right-2 top-4 w-5 h-8 pl-0.5') : 'top-2 left-4 w-8 h-5 items-end pb-0.5'}`}>
                 <div className={`bg-slate-400 rounded-full ${isVert ? 'w-0.5 h-1.5' : 'w-1.5 h-0.5'}`}></div>
               </div>
-              <span className={`text-[8px] font-bold text-amber-800/40 uppercase tracking-widest text-center ${isVert ? '[writing-mode:vertical-rl] rotate-180' : 'mt-1'}`}>
+              <span className={`text-[8px] font-bold text-amber-800/40 uppercase tracking-wider text-center ${isVert ? '[writing-mode:vertical-rl] rotate-180' : 'mt-1'}`}>
                 Prof.
               </span>
             </div>
@@ -587,7 +587,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
 
       {/* Tray of Unassigned Students (if any) */}
       <div 
-        className={`transition-all duration-300 ${unassignedStudents.length > 0 ? 'bg-white rounded-3xl p-4 shadow-xs border border-amber-200/80 bg-gradient-to-r from-amber-50/50 to-white opacity-100' : 'h-0 opacity-0 overflow-hidden'}`}
+        className={`transition-all duration-300 ${unassignedStudents.length > 0 ? 'bg-white rounded-2xl p-4 shadow-xs border border-amber-200/80 bg-gradient-to-r from-amber-50/50 to-white opacity-100' : 'h-0 opacity-0 overflow-hidden'}`}
         onDragOver={(e) => {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'move';

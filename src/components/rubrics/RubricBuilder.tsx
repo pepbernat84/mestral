@@ -136,7 +136,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
             <Award className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="font-bold text-xs text-sky-950">Dissenyador de Rúbrica</h4>
+            <h4 className="font-bold text-xs text-sky-950">Dissenyador de rúbrica</h4>
             <p className="text-xs text-slate-500">{criteria.length} criteris configurats</p>
           </div>
         </div>
@@ -225,7 +225,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
           title="Afegir nou criteri"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Afegir Criteri</span>
+          <span>Afegir un criteri</span>
         </button>
       </div>
 
@@ -235,7 +235,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
-                Títol del Criteri #{activeCriterionIndex + 1}
+                Títol del criteri #{activeCriterionIndex + 1}
               </label>
               <input
                 type="text"
@@ -261,7 +261,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
           {/* Nivells d'assoliment: tantes columnes com nivells */}
           <div>
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-              Nivells d'Assoliment i Descriptors
+              Nivells d'assoliment i descriptors
             </label>
             <div
               className="grid grid-cols-1 md:[grid-template-columns:repeat(var(--levels),minmax(0,1fr))] gap-2.5"

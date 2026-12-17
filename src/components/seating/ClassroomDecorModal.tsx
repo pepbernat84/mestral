@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Check } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Check } from '../icons/Icons';
 import { SeatingChartDecorations } from '../../types/models';
 
 interface ClassroomDecorModalProps {
@@ -27,14 +28,7 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden">
         
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <h3 id="decor-modal-title" className="font-bold text-slate-800">
-            Personalitzar Aula
-          </h3>
-          <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition p-1 rounded-lg">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Personalitzar l'aula" titleId="decor-modal-title" onClose={onClose} />
 
         <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
           <p className="text-xs text-slate-500 font-medium">
@@ -87,14 +81,14 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
               className="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
             >
               <option value="none">Sense porta</option>
-              <option value="left-top">Paret Esquerra (A prop de dalt)</option>
-              <option value="left-bottom">Paret Esquerra (Al fons)</option>
-              <option value="right-top">Paret Dreta (A prop de dalt)</option>
-              <option value="right-bottom">Paret Dreta (Al fons)</option>
-              <option value="bottom-left">Paret Inferior (Esquerra)</option>
-              <option value="bottom-right">Paret Inferior (Dreta)</option>
-              <option value="top-left">Paret Superior (Esquerra)</option>
-              <option value="top-right">Paret Superior (Dreta)</option>
+              <option value="left-top">Paret esquerra (A prop de dalt)</option>
+              <option value="left-bottom">Paret esquerra (Al fons)</option>
+              <option value="right-top">Paret dreta (A prop de dalt)</option>
+              <option value="right-bottom">Paret dreta (Al fons)</option>
+              <option value="bottom-left">Paret inferior (Esquerra)</option>
+              <option value="bottom-right">Paret inferior (Dreta)</option>
+              <option value="top-left">Paret superior (Esquerra)</option>
+              <option value="top-right">Paret superior (Dreta)</option>
             </select>
           </div>
 
@@ -108,10 +102,10 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
               className="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
             >
               <option value="none">Sense finestres</option>
-              <option value="left">Paret Esquerra</option>
-              <option value="right">Paret Dreta</option>
-              <option value="bottom">Paret Inferior</option>
-              <option value="top">Paret Superior</option>
+              <option value="left">Paret esquerra</option>
+              <option value="right">Paret dreta</option>
+              <option value="bottom">Paret inferior</option>
+              <option value="top">Paret superior</option>
             </select>
           </div>
         </div>
@@ -125,7 +119,7 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
             className="flex items-center justify-center space-x-1.5 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl text-xs shadow-xs transition cursor-pointer"
           >
             <Check className="w-4 h-4" />
-            <span>Desar Canvis</span>
+            <span>Desar els canvis</span>
           </button>
         </div>
       </div>

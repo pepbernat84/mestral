@@ -128,7 +128,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <div className="flex items-center space-x-3">
           <MestralLogo size={36} withBg />
           <div>
-            <span className="font-black tracking-tight text-white text-lg">Mestral</span>
+            <span className="font-bold tracking-tight text-white text-lg">Mestral</span>
             <span className="text-xs text-sky-300 ml-2 font-semibold bg-sky-900/60 px-2 py-0.5 rounded-full border border-sky-700/50">
               Quadern Docent
             </span>
@@ -150,7 +150,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
       {/* Center Auth Card */}
       <div className="w-full max-w-md mx-auto my-auto py-8">
-        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl text-slate-800 border border-slate-100 relative overflow-hidden">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl text-slate-800 border border-slate-100 relative overflow-hidden">
           {/* Decorative accent top line */}
           <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-cyan-500 to-sky-600"></div>
 
@@ -158,9 +158,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <div className="mb-3 p-1 rounded-2xl ring-4 ring-sky-100 bg-white shadow-xs">
               <MestralLogo size={56} withBg />
             </div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Accés Docent</h1>
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Accés docent</h1>
             <p className="text-xs text-slate-500 mt-1 max-w-xs">
-              Quadern d'Avaluació Escolar. Inicia sessió amb el teu compte per gestionar les teves aules.
+              Quadern d'avaluació escolar. Inicia sessió amb el teu compte per gestionar les teves aules.
             </p>
           </div>
 
@@ -283,7 +283,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {isConfigOpen && (
             <form onSubmit={handleSaveClientId} className="mt-5 pt-4 border-t border-slate-200 text-left animate-fadeIn">
               <div className="text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                <span>Configurar Google OAuth Client ID</span>
+                <span>Configurar el Client ID de Google</span>
                 {isConfigured && (
                   <span className="text-xs text-emerald-600 font-semibold flex items-center space-x-1">
                     <CheckCircle className="w-3 h-3" />
@@ -313,7 +313,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   type="submit"
                   className="px-3 py-1.5 text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg shadow-xs transition"
                 >
-                  Desar Client ID
+                  Desar el Client ID
                 </button>
               </div>
             </form>

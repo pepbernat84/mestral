@@ -6,7 +6,8 @@
 import React, { useState, useEffect } from 'react';
 import { requestConfirm } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, RefreshCw } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Users, UserPlus, Trash2, CheckCircle2, AlertCircle, RefreshCw } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleDriveClient, DrivePermission } from '../../services/gdrive/client';
 import { SyncEngine } from '../../services/gdrive/synchronizer';
@@ -135,20 +136,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-800">Co-tutoria & Compartir Classe</h3>
-              <p className="text-xs text-slate-500 font-medium">{group.name} ({group.academicYear})</p>
-            </div>
-          </div>
-          <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-600 cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Co-tutoria i compartir la classe" subtitle={<>{group.name} ({group.academicYear})</>} icon={Users} onClose={onClose} />
 
         {/* Content */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
@@ -180,14 +168,14 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
                 className="px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white font-bold text-slate-700 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
               >
                 <option value="writer">Editor/a (Co-tutor)</option>
-                <option value="reader">Només Lectura</option>
+                <option value="reader">Només lectura</option>
               </select>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting || !email.trim()}
-              className="w-full py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold rounded-xl shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer"
+              className="btn btn-primary w-full justify-center"
             >
               {isSubmitting ? (
                 <>
@@ -286,7 +274,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-200/80 hover:bg-slate-300 rounded-xl transition"
+            className="btn btn-secondary btn-sm"
           >
             Tancar
           </button>

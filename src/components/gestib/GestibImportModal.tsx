@@ -5,7 +5,8 @@
 
 import React, { useState, useRef } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2, UserPlus, RefreshCw, X, Clipboard } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2, UserPlus, RefreshCw, Clipboard } from '../icons/Icons';
 import { parseGestibTextContent, MAX_IMPORT_BYTES } from '../../services/gestib/native-parser';
 import { upsertGestibStudents } from '../../db/operations';
 import { Student } from '../../types/models';
@@ -114,23 +115,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
     <ModalOverlay onClose={handleClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl">
-              <FileSpreadsheet className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-slate-800">Importar Alumnes des de GestIB</h3>
-              <p className="text-xs text-slate-500">Classe: <span className="font-semibold text-slate-700">{groupName}</span></p>
-            </div>
-          </div>
-          <button aria-label="Tancar"
-            onClick={handleClose}
-            className="p-1 text-slate-500 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Importar l'alumnat del GestIB" subtitle={<>Classe: <span className="font-semibold text-slate-700">{groupName}</span></>} icon={FileSpreadsheet} onClose={handleClose} />
 
         {/* Tab Selection */}
         {parsedList.length === 0 && (
@@ -200,7 +185,7 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
                     type="button"
                     onClick={handleParsePastedText}
                     disabled={!pasteText.trim()}
-                    className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold disabled:opacity-50 transition cursor-pointer shadow-xs"
+                    className="btn btn-primary btn-sm"
                   >
                     Processar Text
                   </button>
@@ -283,14 +268,14 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
         <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end space-x-3">
           <button
             onClick={handleClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 rounded-lg hover:bg-slate-200/50 transition"
+            className="btn btn-secondary"
           >
             Cancel·lar
           </button>
           <button
             disabled={parsedList.length === 0 || isProcessing}
             onClick={handleConfirmImport}
-            className="px-5 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-xs transition flex items-center space-x-2 cursor-pointer"
+            className="btn btn-primary"
           >
             {isProcessing ? (
               <span>Processant...</span>

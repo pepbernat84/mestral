@@ -269,7 +269,7 @@ const AppInner: React.FC = () => {
   useEffect(() => {
     const handleDbError = (e: Event) => {
       const msg = (e as CustomEvent).detail?.message ?? 'Error desconegut a la base de dades.';
-      toastError('Error de Base de Dades Local', msg);
+      toastError("Error de la base de dades local", msg);
     };
     window.addEventListener('mestral-db-error', handleDbError);
     return () => {
@@ -663,7 +663,7 @@ const AppInner: React.FC = () => {
               <button
                 type="button"
                 onClick={pwa.handleInstallClick}
-                className="px-3 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-500 active:scale-95 text-white rounded-lg transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="btn btn-primary btn-sm"
                 title="Instal·lar Mestral al dispositiu"
               >
                 <Smartphone size={14} />
@@ -688,28 +688,28 @@ const AppInner: React.FC = () => {
             // IndexedDB encara no ha respost: ni benvinguda (semblaria buida) ni graella.
             <div className="flex items-center justify-center h-full text-xs text-slate-500">Carregant el quadern...</div>
           ) : groups.length === 0 ? (
-            <div className="max-w-xl mx-auto mt-16 bg-white rounded-3xl p-8 border border-slate-200 shadow-xl text-center space-y-6 relative overflow-hidden">
+            <div className="max-w-xl mx-auto mt-16 bg-white rounded-2xl p-8 border border-slate-200 shadow-xl text-center space-y-6 relative overflow-hidden">
               {/* Decorative accent top line */}
               <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-cyan-500 to-sky-600" />
               <div className="flex justify-center">
-                <div className="p-2 rounded-3xl ring-8 ring-sky-50/80 bg-white shadow-xs">
+                <div className="p-2 rounded-2xl ring-8 ring-sky-50/80 bg-white shadow-xs">
                   <MestralLogo size={72} className="drop-shadow-sm" />
                 </div>
               </div>
               <div className="space-y-2">
-                <h2 className="text-2xl font-black text-slate-800">Benvingut/da a Mestral</h2>
+                <h2 className="text-2xl font-bold text-slate-800">Benvingut/da a Mestral</h2>
                 <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
-                  La teva eina d'avaluació docent. Sincronitza fàcilment amb Google Drive del teu compte corporatiu, gestiona co-tutories, genera butlletins per a famílies i utilitza el <strong>Banc de Rúbriques</strong>.
+                  La teva eina d'avaluació docent. Sincronitza fàcilment amb Google Drive del teu compte corporatiu, gestiona co-tutories, genera butlletins per a famílies i utilitza el <strong>Banc de rúbriques</strong>.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 <button
                   onClick={handleSeedDemoData}
-                  className="w-full sm:w-auto px-6 py-3 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer"
+                  className="btn btn-primary btn-sm w-full sm:w-auto justify-center"
                 >
                   <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>Carregar Classe Demo (6è Primària A)</span>
+                  <span>Carregar la classe de demostració (6è Primària A)</span>
                 </button>
 
                 <button
@@ -736,7 +736,7 @@ const AppInner: React.FC = () => {
                   className="w-full sm:w-auto px-5 py-3 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-300 rounded-xl transition flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4 text-sky-700" />
-                  <span>Guia i Tutorials</span>
+                  <span>Guia i tutorials</span>
                 </button>
               </div>
               <p className="text-xs text-slate-500">

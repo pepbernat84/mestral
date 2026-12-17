@@ -286,7 +286,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         onKeyDown={handleKeyDown}
         aria-label={`Avaluar ${studentName} a l'activitat ${activityTitle} (Qualitatiu)`}
         title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Escriu el codi (AE, AN, AS, NA), NP, o prem 1-4`}
-        className={`w-full h-full flex items-center justify-center cursor-pointer focus:ring-2 focus:ring-emerald-500 focus:outline-none rounded-lg transition-all duration-200 px-1 touch-manipulation relative select-none ${
+        className={`w-full h-full flex items-center justify-center cursor-pointer focus:ring-2 focus:ring-sky-500 focus:outline-none rounded-lg transition-all duration-200 px-1 touch-manipulation relative select-none ${
           isSaving
             ? 'bg-emerald-50/90 ring-2 ring-emerald-400/80 shadow-2xs'
             : 'hover:bg-slate-100/80'
@@ -294,7 +294,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
       >
         {mark ? (
           <span
-            className={`px-1.5 py-0.5 rounded text-xs font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+            className={`px-1.5 py-0.5 rounded text-xs font-bold border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
             title={markHint(mark)}
           >
             {markLabel(mark)}
@@ -370,7 +370,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
                 title={markHint(m)}
                 className={`w-full px-2.5 py-1.5 text-xs text-left font-medium flex items-center justify-between hover:bg-slate-50 rounded-lg transition cursor-pointer ${mark === m ? 'bg-sky-50/70 font-bold' : ''}`}
               >
-                <span className={`px-1.5 py-0.5 rounded text-xs font-black border ${m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(m)}</span>
+                <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(m)}</span>
                 <span className="text-slate-600 text-xs ml-2">{m === 'NP' ? 'No presentat (compta 0)' : 'No compta a la mitjana'}</span>
               </button>
             ))}

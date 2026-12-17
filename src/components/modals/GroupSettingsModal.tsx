@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
+import { ModalHeader } from '../common/ModalHeader';
 import { Group, SubjectOption, Activity, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
-import { X, Check, Plus, Trash2, MestralLogo, Eye, EyeOff } from '../icons/Icons';
+import { Check, Plus, Trash2, Eye, EyeOff } from '../icons/Icons';
 import { showNotice, requestConfirm } from '../common/ConfirmDialog';
 import { isInArea } from '../../services/calculations/activity-areas';
 import { v4 as uuidv4 } from 'uuid';
@@ -215,7 +216,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
     const nextCode = `N${qualitativeLevels.length + 1}`;
     const newLvl: QualitativeLevelOption = {
       code: nextCode,
-      label: 'Nou Nivell',
+      label: 'Nou nivell',
       shortLabel: nextCode,
       color: 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100',
       numericalEquivalent: 5.0,
@@ -246,7 +247,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const addSubject = () => {
     const newSub: SubjectOption = {
       code: `CUSTOM_${uuidv4().substring(0,6).toUpperCase()}`,
-      label: 'Nova Matèria',
+      label: 'Nova matèria',
       shortLabel: 'Nova',
       icon: 'folder',
       color: 'bg-slate-50 text-slate-800 border-slate-200'
@@ -288,18 +289,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-          <div className="flex items-center space-x-3">
-            <MestralLogo size={32} />
-            <div>
-              <h2 className="text-lg font-bold text-slate-800">Ajustos de la classe</h2>
-              <p className="text-xs text-slate-500">{group.name} ({group.academicYear})</p>
-            </div>
-          </div>
-          <button aria-label="Tancar" onClick={onClose} className="p-2 text-slate-500 hover:text-slate-600 rounded-full hover:bg-slate-50 transition">
-            <X size={20} />
-          </button>
-        </div>
+        <ModalHeader title="Ajustos de la classe" subtitle={<>{group.name} ({group.academicYear})</>} onClose={onClose} />
 
         {/* Content (Scrollable) */}
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
@@ -328,7 +318,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Curs Acadèmic</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Curs acadèmic</label>
               <input
                 type="text"
                 value={academicYear}
@@ -425,7 +415,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Informes i Butlletins</h3>
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Informes i butlletins</h3>
             <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
@@ -439,7 +429,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
               </span>
             </label>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Nom del Centre (CEIP / CC)</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Nom del centre (CEIP / CC)</label>
               <input
                 type="text"
                 value={schoolName}
@@ -463,7 +453,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           <div className="space-y-4 scroll-mt-4" ref={subjectsRef}>
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Matèries i Àrees</h3>
+                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Matèries i àrees</h3>
                 <p className="text-xs text-slate-500 mt-0.5 normal-case">
                   Canvia'n el nom, afegeix-ne o amaga les que no fas en aquesta classe (l'ull). Amagar-ne una no esborra cap nota.
                 </p>
@@ -515,12 +505,12 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
             </div>
           </div>
 
-          {/* Barems d'Avaluació i Categories Qualitatives */}
+          {/* Barems d'Avaluació i categories qualitatives */}
           <div className="space-y-4 pt-4 border-t border-slate-100">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                  Barems d'Avaluació & Categories Qualitatives
+                  Barems d'avaluació i categories qualitatives
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-0.5">
                   Personalitza el nom de cada categoria i la puntuació numèrica a la que correspon (per a mitjanes i per a classificar notes numèriques).
@@ -553,7 +543,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 <div className="col-span-2">Codi</div>
                 <div className="col-span-5">Nom de la Categoria</div>
                 <div className="col-span-2 text-center" title="Puntuació que computa en mitjanes quan s'usa aquesta categoria">Pt. Càlcul</div>
-                <div className="col-span-2 text-center" title="Puntuació numèrica mínima (0-10) a partir de la qual s'assoleix aquest nivell">Llindar Mínim (≥)</div>
+                <div className="col-span-2 text-center" title="Puntuació numèrica mínima (0-10) a partir de la qual s'assoleix aquest nivell">Llindar mínim (≥)</div>
                 <div className="col-span-1 text-right">Accions</div>
               </div>
 
@@ -576,7 +566,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
                   {/* Nom complet */}
                   <div className="w-full sm:col-span-5">
-                    <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Nom Categoria:</label>
+                    <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Nom de la categoria:</label>
                     <input
                       type="text"
                       value={lvl.label}
@@ -627,7 +617,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                       type="button"
                       onClick={() => removeQualitativeLevel(idx)}
                       disabled={qualitativeLevels.length <= 1}
-                      className="p-1.5 text-slate-500 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="p-1.5 text-slate-500 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                       title="Eliminar aquesta categoria"
                     >
                       <Trash2 size={16} />
@@ -653,17 +643,17 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           </button>
           <button
             onClick={onClose}
-            className="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200/50 rounded-xl transition"
+            className="btn btn-secondary"
           >
             Cancel·lar
           </button>
           <button
             onClick={handleSave}
             disabled={!name.trim()}
-            className="flex items-center space-x-2 px-5 py-2.5 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-xs transition cursor-pointer"
+            className="btn btn-primary"
           >
             <Check size={18} />
-            <span>Desar Canvis</span>
+            <span>Desar els canvis</span>
           </button>
         </div>
       </div>

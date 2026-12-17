@@ -167,7 +167,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
               className="flex-1 flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 transition cursor-pointer border border-slate-200/70 text-xs font-bold touch-manipulation"
             >
               {gradeMark(gradeValue) && (
-                <span className={gradeMark(gradeValue) === 'NP' ? 'text-rose-700 font-black' : 'text-slate-600 font-black'}>
+                <span className={gradeMark(gradeValue) === 'NP' ? 'text-rose-700 font-bold' : 'text-slate-600 font-bold'}>
                   {markLabel(gradeMark(gradeValue)!)}
                 </span>
               )}
@@ -177,7 +177,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                 </span>
               )}
               {gradeValue?.type === 'QUALITATIVE' && !gradeMark(gradeValue) && (
-                <span className="text-emerald-800 font-black">
+                <span className="text-emerald-800 font-bold">
                   {gradeValue.level}
                 </span>
               )}
@@ -203,7 +203,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
           <div className="w-full flex items-center justify-between text-xs">
             <span className="text-xs text-slate-500 font-medium">Nota Final:</span>
             {finalScore ? (
-              <span className={`px-1.5 py-0.5 rounded tabular-nums font-black text-xs border ${finalScore.color}`}>
+              <span className={`px-1.5 py-0.5 rounded tabular-nums font-bold text-xs border ${finalScore.color}`}>
                 {formatNota(finalScore.score, 2)}{finalScore.levelCode ? ` ${finalScore.levelCode}` : ''}
               </span>
             ) : (
@@ -242,7 +242,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
                     });
                     setIsGradingMenuOpen(false);
                   }}
-                  className={`py-1.5 px-2 rounded-lg font-black text-xs border transition cursor-pointer ${lvl.color} hover:opacity-90 active:scale-95 touch-manipulation`}
+                  className={`py-1.5 px-2 rounded-lg font-bold text-xs border transition cursor-pointer ${lvl.color} hover:opacity-90 active:scale-95 touch-manipulation`}
                 >
                   {lvl.shortLabel} ({lvl.code})
                 </button>
@@ -288,7 +288,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
               />
               <button
                 type="submit"
-                className="w-full py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-lg shadow-xs transition cursor-pointer"
+                className="btn btn-primary btn-sm w-full"
               >
                 Desar Nota
               </button>

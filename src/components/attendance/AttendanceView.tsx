@@ -57,7 +57,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto pb-12 pt-2">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-sky-50 p-5 rounded-3xl border border-sky-200/70 shadow-sm gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-sky-50 p-5 rounded-2xl border border-sky-200/70 shadow-sm gap-4">
         <div className="flex items-start gap-4">
           <Calendar className="w-7 h-7 mt-1 text-sky-700" />
           <div>
@@ -69,18 +69,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         </div>
         <button
           onClick={handleCreateToday}
-          className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-6 rounded-2xl shadow-md transition shrink-0 cursor-pointer"
+          className="btn btn-primary shrink-0"
         >
           + Passar Llista Avui
         </button>
       </div>
 
       {attendanceActivities.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-3xl border border-slate-200 shadow-sm">
+        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 shadow-sm">
           <p className="text-slate-500 font-medium">Encara no hi ha cap registre d'assistència.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto relative z-0">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto relative z-0">
           <table className="w-full text-left border-collapse min-w-max">
             <thead>
               <tr>

@@ -74,7 +74,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
       {
         id: `set_default_${group.id}`,
         groupId: group.id,
-        title: 'Equips Cooperatius de Classe',
+        title: 'Equips cooperatius de la classe',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         teams: [],
@@ -304,7 +304,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
   // 11. Create New Set
   const handleCreateNewSet = (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = newSetTitle.trim() || `Projecte Cooperatiu ${cooperativeSets.length + 1}`;
+    const clean = newSetTitle.trim() || `Projecte cooperatiu ${cooperativeSets.length + 1}`;
     const newSet: CooperativeGroupSet = {
       id: `set_${Date.now()}`,
       groupId: group.id,
@@ -344,7 +344,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-2 sm:p-4 animate-fadeIn font-sans text-slate-800">
       <div
-        className={`bg-white rounded-3xl shadow-2xl w-full flex flex-col overflow-hidden border border-slate-200 transition-all ${
+        className={`bg-white rounded-2xl shadow-2xl w-full flex flex-col overflow-hidden border border-slate-200 transition-all ${
           isPresentationMode
             ? 'fixed inset-0 rounded-none max-w-none max-h-none h-screen p-4 sm:p-8 pt-[max(1rem,env(safe-area-inset-top,0px))] bg-slate-900 text-white overflow-y-auto'
             : 'max-w-6xl max-h-[94vh] h-full'
@@ -362,8 +362,8 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h2 className="font-black text-lg tracking-tight">
-                  {isPresentationMode ? activeSet.title : 'Grups de Treball Cooperatiu'}
+                <h2 className="font-bold text-lg tracking-tight">
+                  {isPresentationMode ? activeSet.title : 'Grups de treball cooperatiu'}
                 </h2>
                 {!isPresentationMode && (
                   <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
@@ -373,7 +373,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               </div>
               <p className={`text-xs ${isPresentationMode ? 'text-slate-500' : 'text-slate-500'}`}>
                 {isPresentationMode
-                  ? 'Mode Pissarra Digital per a la classe'
+                  ? 'Mode pissarra digital per a la classe'
                   : 'Generador pedagògic intel·ligent, rols cooperatius i avaluació d\'equip'}
               </p>
             </div>
@@ -390,11 +390,11 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                   ? 'bg-slate-800 text-white hover:bg-slate-700 border border-slate-700'
                   : 'bg-sky-50 text-sky-900 hover:bg-sky-100 border border-sky-200'
               }`}
-              title="Commutar mode de projecció per a la Pissarra Digital"
+              title="Commutar mode de projecció per a la Pissarra digital"
             >
               <Monitor className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">
-                {isPresentationMode ? 'Sortir de Pissarra' : 'Pissarra Digital'}
+                {isPresentationMode ? 'Sortir de la pissarra' : 'Pissarra digital'}
               </span>
             </button>
 
@@ -419,7 +419,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
           <div className="px-6 py-3.5 bg-white border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
             {/* Left: Set Selector */}
             <div className="flex items-center space-x-2 flex-wrap gap-y-2">
-              <span className="font-bold text-slate-600">Projecte / Conjunt:</span>
+              <span className="font-bold text-slate-600">Projecte o conjunt:</span>
               <select
                 value={activeSetId}
                 onChange={e => setActiveSetId(e.target.value)}
@@ -473,7 +473,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                   title="Assignar aquests equips a la disposició física del Plànol de l'Aula"
                 >
                   <Armchair className="w-3.5 h-3.5" />
-                  <span>Al Plànol d'Aula</span>
+                  <span>Al plànol d'aula</span>
                 </button>
               )}
             </div>
@@ -501,7 +501,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                   max="12"
                   value={targetValue}
                   onChange={e => setTargetValue(Math.max(2, parseInt(e.target.value) || 2))}
-                  className="w-12 text-center font-black bg-slate-100 rounded-lg py-1 border border-slate-200 outline-none"
+                  className="w-12 text-center font-bold bg-slate-100 rounded-lg py-1 border border-slate-200 outline-none"
                 />
               </div>
 
@@ -525,7 +525,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                 type="button"
                 data-testid="generate-coop-teams-btn"
                 onClick={handleGenerate}
-                className="flex items-center space-x-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold shadow-xs transition cursor-pointer active:scale-95"
+                className="btn btn-primary"
                 title="Generar nous equips segons el criteri seleccionat"
               >
                 <span>Generar equips</span>
@@ -573,7 +573,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                 <Users className="w-8 h-8" />
               </div>
               <div className="space-y-1 max-w-md">
-                <h3 className="font-black text-slate-800 text-lg">
+                <h3 className="font-bold text-slate-800 text-lg">
                   Encara no s'han creat equips per a aquest projecte
                 </h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -583,7 +583,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               <button
                 type="button"
                 onClick={handleGenerate}
-                className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer"
+                className="btn btn-primary btn-sm"
               >
                 Generar equips ara
               </button>
@@ -614,7 +614,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddTeam}
-                    className="min-h-[160px] rounded-3xl border-2 border-dashed border-slate-300 hover:border-sky-400 bg-slate-50/50 hover:bg-sky-50/30 transition p-6 flex flex-col items-center justify-center text-center group cursor-pointer"
+                    className="min-h-[160px] rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-400 bg-slate-50/50 hover:bg-sky-50/30 transition p-6 flex flex-col items-center justify-center text-center group cursor-pointer"
                   >
                     <div className="w-10 h-10 rounded-2xl bg-white border border-slate-200 group-hover:border-sky-300 flex items-center justify-center text-slate-500 group-hover:text-sky-600 mb-2 shadow-2xs transition">
                       <Plus className="w-5 h-5" />
@@ -631,9 +631,9 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
 
               {/* Unassigned Students Tray (Only if any student remains unassigned) */}
               {unassignedStudents.length > 0 && !isPresentationMode && (
-                <div className="mt-8 p-4 bg-amber-50/70 border border-amber-200 rounded-3xl">
+                <div className="mt-8 p-4 bg-amber-50/70 border border-amber-200 rounded-2xl">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="font-black text-xs text-amber-900 flex items-center space-x-1.5">
+                    <span className="font-bold text-xs text-amber-900 flex items-center space-x-1.5">
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>Alumnes pendents d'assignar ({unassignedStudents.length})</span>
                     </span>
@@ -682,9 +682,9 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-xs transition cursor-pointer"
+              className="btn btn-primary"
             >
-              Fet / Tancar
+              Fet
             </button>
           </div>
         )}
@@ -695,9 +695,9 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
         <ModalOverlay onClose={() => setIsNewSetModalOpen(false)} className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-4">
           <form
             onSubmit={handleCreateNewSet}
-            className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 max-w-md w-full space-y-4"
+            className="bg-white rounded-2xl p-6 shadow-2xl border border-slate-200 max-w-md w-full space-y-4"
           >
-            <h3 className="font-black text-slate-900 text-base">Crear Nou Projecte d'Equips</h3>
+            <h3 className="font-bold text-slate-900 text-base">Crear un projecte d'equips nou</h3>
             <p className="text-xs text-slate-500 leading-relaxed">
               Pots tenir diversos conjunts d'equips segons la matèria o projecte (ex: Medi, Llengua, Tallers).
             </p>
@@ -719,9 +719,9 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-xs"
+                className="btn btn-primary btn-sm"
               >
-                Crear Projecte
+                Crear el projecte
               </button>
             </div>
           </form>

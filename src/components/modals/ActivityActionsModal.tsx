@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 import type { BulkGradeMode } from '../../services/grades/bulk-grade';
 
@@ -101,17 +102,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
       <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden flex flex-col">
         
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <div>
-            <h3 id="action-modal-title" className="font-bold text-slate-800 flex items-center space-x-2">
-              <span className="truncate max-w-[200px]" title={activity.title}>{activity.title}</span>
-            </h3>
-            <p className="text-xs text-slate-500 font-medium">Opcions de la columna</p>
-          </div>
-          <button onClick={onClose} aria-label="Tancar" className="text-slate-500 hover:text-slate-600 transition p-1 rounded-lg">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title={<><span className="truncate max-w-[200px]" title={activity.title}>{activity.title}</span></>} subtitle="Opcions de la columna" titleId="action-modal-title" onClose={onClose} />
 
         {/* Body */}
         <div className="p-5 overflow-y-auto max-h-[80vh]">
@@ -138,7 +129,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                         type="button"
                         disabled={emptyCount === 0}
                         onClick={() => quickLevel(lvl)}
-                        className={`flex-1 min-w-[4.5rem] px-2 py-2 rounded-lg border text-xs font-bold transition cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${lvl.color}`}
+                        className={`flex-1 min-w-[4.5rem] px-2 py-2 rounded-lg border text-xs font-bold transition cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${lvl.color}`}
                         title={`${lvl.label} a tots els que no tenen nota`}
                       >
                         {lvl.shortLabel}
@@ -190,7 +181,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                       type="button"
                       disabled={columnIndex <= 0}
                       onClick={() => onMoveColumn(-1)}
-                      className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <ChevronLeft size={14} /> A l'esquerra
                     </button>
@@ -198,7 +189,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                       type="button"
                       disabled={columnIndex >= columnCount - 1}
                       onClick={() => onMoveColumn(1)}
-                      className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       A la dreta <ChevronRight size={14} />
                     </button>
@@ -261,7 +252,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                         onClick={() => setSelectedQualitative(lvl.code)}
                         className={`p-2 rounded-xl border text-center transition cursor-pointer active:scale-95 ${
                           selectedQualitative === lvl.code
-                            ? `${lvl.color} ring-2 ring-sky-500/40 font-black`
+                            ? `${lvl.color} ring-2 ring-sky-500/40 font-bold`
                             : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                         }`}
                       >

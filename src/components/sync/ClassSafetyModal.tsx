@@ -10,9 +10,10 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
+import { ModalHeader } from '../common/ModalHeader';
 import { requestConfirm } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
-import { AlertTriangle, CheckCircle, Clipboard, Cloud, RefreshCw, Save, Shield, X } from '../icons/Icons';
+import { AlertTriangle, CheckCircle, Clipboard, Cloud, RefreshCw, Save, Shield } from '../icons/Icons';
 import {
   ClassSyncDiagnostics, collectClassSyncDiagnostics, diagnosticsText, diagnosticsWarnings,
 } from '../../services/gdrive/sync-diagnostics';
@@ -195,18 +196,7 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]" data-testid="class-safety">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-3">
-            <Shield className="w-6 h-6 text-sky-600" />
-            <div>
-              <h2 className="text-lg font-bold text-slate-800">Seguretat i sincronització</h2>
-              <p className="text-xs text-slate-500">{groupName}</p>
-            </div>
-          </div>
-          <button aria-label="Tancar" onClick={onClose} className="p-2 text-slate-500 hover:text-slate-600 rounded-full hover:bg-slate-50 transition">
-            <X size={20} />
-          </button>
-        </div>
+        <ModalHeader title="Seguretat i sincronització" subtitle={<>{groupName}</>} icon={Shield} onClose={onClose} />
 
         <div className="p-6 overflow-y-auto flex-1 space-y-6 text-sm text-slate-700">
           {/* ---------------- Sincronització ---------------- */}

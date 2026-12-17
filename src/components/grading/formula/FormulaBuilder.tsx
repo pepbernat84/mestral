@@ -137,7 +137,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
             <Calculator className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="font-bold text-slate-800 text-sm">Editor de Fórmula de Càlcul</h4>
+            <h4 className="font-bold text-slate-800 text-sm">Editor de la fórmula</h4>
             <p className="text-xs text-slate-500">Defineix càlculs a partir de les activitats existents</p>
           </div>
         </div>
@@ -162,7 +162,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
       {/* Main Formula Text Input */}
       <div>
         <label className="block font-bold text-slate-700 mb-1">
-          Expressió / Fórmula matèria *
+          Expressió o fórmula matèria *
         </label>
         <div className="relative">
           <input
@@ -302,7 +302,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
             {previewResult && (
               <div className="flex items-center space-x-1.5 font-mono text-xs">
                 <span className="text-slate-500 font-bold">Resultat:</span>
-                <span className="px-2 py-0.5 bg-blue-600 text-white font-extrabold rounded-md text-sm">
+                <span className="px-2 py-0.5 bg-blue-600 text-white font-bold rounded-md text-sm">
                   {previewResult.value !== null ? formatNota(previewResult.value, decimalPlaces) : '-'}
                 </span>
               </div>

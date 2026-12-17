@@ -8,7 +8,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Check } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Check, ChevronLeft, ChevronRight } from '../icons/Icons';
 import { Activity, Group, Student, SubjectOption, showsQualitativeLevels } from '../../types/models';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { formatNota } from '../../services/calculations/format';
@@ -102,18 +103,8 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-sm">
       <div ref={panelRef} tabIndex={-1} onKeyDown={onKey} className="outline-none bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] flex flex-col border border-slate-200">
         {/* Capçalera */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-bold text-slate-800">Passar les notes al GestIB · {termLabel}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Al GestIB, obre l'avaluació de <strong>{group.name}</strong> i la matèria <strong>{subject?.label ?? '—'}</strong>.
-              Aquí tens l'alumnat en el mateix ordre (per llinatges). Posa la nota i prem <kbd className="px-1 border rounded bg-slate-50">Retorn</kbd> per marcar-la com a feta.
-            </p>
-          </div>
-          <button aria-label="Tancar" onClick={onClose} className="p-2 text-slate-500 hover:text-slate-700 rounded-full hover:bg-slate-50 shrink-0">
-            <X size={18} />
-          </button>
-        </div>
+        <ModalHeader title={<>Passar les notes al GestIB · {termLabel}</>} subtitle={<>Al GestIB, obre l'avaluació de <strong>{group.name}</strong> i la matèria <strong>{subject?.label ?? '—'}</strong>.
+              Aquí tens l'alumnat en el mateix ordre (per llinatges). Posa la nota i prem <kbd className="px-1 border rounded bg-slate-50">Retorn</kbd> per marcar-la com a feta.</>} onClose={onClose} />
 
         <div className="flex-1 min-h-0 flex flex-col md:flex-row">
           {/* Àrees */}
@@ -171,12 +162,12 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
                     <div className="flex flex-col items-center gap-1">
                       {withLevels && final.levelCode ? (
                         <>
-                          <span className={`text-4xl sm:text-5xl font-black px-6 py-2 rounded-2xl border-2 ${final.color}`}>{final.levelCode}</span>
+                          <span className={`text-4xl sm:text-5xl font-bold px-6 py-2 rounded-2xl border-2 ${final.color}`}>{final.levelCode}</span>
                           <span className="text-sm text-slate-600">{final.levelLabel} · {formatNota(final.score, 2)}</span>
                         </>
                       ) : (
                         <>
-                          <span className="text-5xl font-black text-slate-900 tabular-nums">{roundForGestib(final.score)}</span>
+                          <span className="text-5xl font-bold text-slate-900 tabular-nums">{roundForGestib(final.score)}</span>
                           <span className="text-sm text-slate-600">Mitjana {formatNota(final.score, 2)} (arrodonida a l'enter)</span>
                         </>
                       )}
@@ -189,23 +180,23 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
 
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
                     <button type="button" onClick={() => setIndex(i => Math.max(0, i - 1))} disabled={index === 0}
-                      className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 disabled:opacity-40">
-                      ◀ Anterior
+                      className="btn btn-secondary">
+                      <ChevronLeft size={16} aria-hidden="true" /> Anterior
                     </button>
                     {student && done.has(student.id) ? (
                       <button type="button" onClick={() => setStudentDone(student.id, false)}
-                        className="px-4 py-2.5 text-sm font-semibold text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-xl hover:bg-emerald-100">
-                        ✓ Fet (desfer)
+                        className="btn bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100">
+                        <Check size={16} aria-hidden="true" /> Fet (desfer)
                       </button>
                     ) : (
                       <button type="button" onClick={markAndNext} data-autofocus
-                        className="flex items-center gap-1.5 px-5 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700">
+                        className="btn btn-primary">
                         <Check size={16} /> Fet, el següent
                       </button>
                     )}
                     <button type="button" onClick={() => setIndex(i => Math.min(ordered.length - 1, i + 1))} disabled={index >= ordered.length - 1}
-                      className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 disabled:opacity-40">
-                      Següent ▶
+                      className="btn btn-secondary">
+                      Següent <ChevronRight size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>

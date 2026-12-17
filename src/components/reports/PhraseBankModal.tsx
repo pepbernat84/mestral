@@ -9,9 +9,10 @@
 import React, { useMemo, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { ModalOverlay } from '../common/ModalOverlay';
+import { ModalHeader } from '../common/ModalHeader';
 import { requestConfirm } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
-import { X, Plus, Trash2, Edit } from '../icons/Icons';
+import { Plus, Trash2, Edit } from '../icons/Icons';
 import { CommentPhrase, SubjectOption } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { EXAMPLE_PHRASES, PHRASE_LEVELS, groupPhrasesByCategory } from '../../services/reports/comment-phrases';
@@ -73,17 +74,7 @@ export const PhraseBankModal: React.FC<PhraseBankModalProps> = ({ isOpen, onClos
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 id="phrase-bank-title" className="text-lg font-bold text-slate-800">Frases per als comentaris</h3>
-            <p className="text-xs text-slate-500">
-              Escriu <code className="bg-slate-100 px-1 rounded">{'{nom}'}</code> on vulguis el nom de l'alumne. Si lligues una frase a una àrea o a un nivell, se suggerirà als alumnes que hi encaixin.
-            </p>
-          </div>
-          <button aria-label="Tancar" onClick={onClose} className="p-2 text-slate-500 hover:text-slate-700 rounded-full hover:bg-slate-50">
-            <X size={18} />
-          </button>
-        </div>
+        <ModalHeader title="Frases per als comentaris" subtitle={<>Escriu <code className="bg-slate-100 px-1 rounded">{'{nom}'}</code> on vulguis el nom de l'alumne. Si lligues una frase a una àrea o a un nivell, se suggerirà als alumnes que hi encaixin.</>} titleId="phrase-bank-title" onClose={onClose} />
 
         <div className="p-6 overflow-y-auto space-y-4">
           {draft ? (
@@ -132,7 +123,7 @@ export const PhraseBankModal: React.FC<PhraseBankModalProps> = ({ isOpen, onClos
                   type="button"
                   onClick={save}
                   disabled={!draft.text.trim()}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-xl"
+                  className="btn btn-primary"
                 >
                   Desar la frase
                 </button>

@@ -53,9 +53,9 @@ export const PickerBridgePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="max-w-sm w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-6 space-y-4 text-center">
+      <div className="max-w-sm w-full bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-4 text-center">
         <MestralLogo size={44} className="mx-auto" />
-        <h1 className="text-lg font-black text-slate-900">{title}</h1>
+        <h1 className="text-lg font-bold text-slate-900">{title}</h1>
         <p className="text-xs text-slate-600 leading-relaxed">
           S'obrirà Google Drive perquè triïs els fitxers que t'han compartit. Després tornaràs a l'app.
           {hint && <> Fes servir el compte <strong>{hint}</strong>.</>}
@@ -71,7 +71,7 @@ export const PickerBridgePage: React.FC = () => {
               type="button"
               onClick={handlePick}
               disabled={status === 'busy'}
-              className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold disabled:opacity-60"
+              className="btn btn-primary w-full"
             >
               {status === 'busy' ? 'Obrint Google Drive…' : 'Obrir Google Drive'}
             </button>

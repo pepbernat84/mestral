@@ -1,6 +1,6 @@
 /**
  * src/components/help/InstructionsPage.tsx
- * Pàgina d'Instruccions de Funcionament, Tutorials Interactius, Cerca en Temps Real,
+ * Pàgina d'Instruccions de funcionament, Tutorials Interactius, Cerca en Temps Real,
  * Autoria (Josep Bernat Sánchez Moner), Declaració de Privadesa RGPD i Descàrrega del Manual Oficial en PDF/HTML.
  */
 
@@ -151,7 +151,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
                 <strong>Consell per provar:</strong> Si voleu explorar una classe completa amb notes, rúbriques
-                i alumnes abans de començar la vostra, feu clic a <strong>"Carregar Classe Demo (6è A)"</strong>{' '}
+                i alumnes abans de començar la vostra, feu clic a <strong>"Carregar la classe de demostració (6è A)"</strong>{' '}
                 a la pantalla inicial.
               </span>
             </div>
@@ -195,7 +195,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs">
                     1
                   </span>
-                  <span>Mètode Recomanat: Copiar i Enganxar des de GestIB</span>
+                  <span>Mètode recomanat: Copiar i Enganxar des de GestIB</span>
                 </div>
                 <ol className="list-decimal list-inside space-y-1.5 text-slate-600 text-xs pl-6">
                   <li>Entrau a <strong>GestIB</strong> amb el vostre usuari docent corporatiu.</li>
@@ -227,7 +227,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs">
                     2
                   </span>
-                  <span>Mètode Alternatiu: Pujar arxiu CSV exportat</span>
+                  <span>Mètode alternatiu: Pujar arxiu CSV exportat</span>
                 </div>
                 <p className="text-slate-600 text-xs leading-relaxed pl-6">
                   Si teniu l'arxiu descarregat des de GestIB en format CSV o TSV, simplement arrossegueu-lo
@@ -240,7 +240,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="font-bold text-slate-900 text-xs">Fotos de l'alumnat des del GestIB</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
                   Al GestIB, obriu el llistat de <strong>fotos de l'alumnat</strong> del grup, imprimiu-lo i triau
-                  <strong> «Desar com a PDF»</strong>. A Mestral, a <strong>Gestió d'Alumnat → «Fotos GestIB»</strong>, triau
+                  <strong> «Desar com a PDF»</strong>. A Mestral, a <strong>Gestió de l'alumnat → «Fotos GestIB»</strong>, triau
                   aquest PDF: Mestral proposa l'alumne de cada foto (pel número d'expedient o pel nom) i les validau
                   una a una («És correcte» o Intro, un altre alumne, o «No desar»). Només es desen les validades. El PDF es llegeix en aquest dispositiu i les fotos no es pugen mai al Google Drive.
                 </p>
@@ -586,7 +586,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Compartir rúbriques entre mestres de cicle:</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  Des del botó <strong>"Banc de Rúbriques"</strong> de la barra superior, podeu exportar qualsevol
+                  Des del botó <strong>"Banc de rúbriques"</strong> de la barra superior, podeu exportar qualsevol
                   rúbrica a fitxer <code>.json</code> per enviar-la per correu a altres companys d'escola. Ells
                   només l'hauran d'importar al seu Mestral.
                 </p>
@@ -595,7 +595,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-900 text-xs">Importar una rúbrica de Word, LibreOffice o el GestIB:</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  Al <strong>"Banc de Rúbriques"</strong>, el botó <strong>"Importar"</strong> llegeix rúbriques fetes
+                  Al <strong>"Banc de rúbriques"</strong>, el botó <strong>"Importar"</strong> llegeix rúbriques fetes
                   en una taula de Word (<code>.docx</code>; de Google Docs, «Baixa → Microsoft Word»), de LibreOffice
                   (<code>.odt</code>) o exportades del GestIB (<code>.xls</code>). La taula ha de tenir una fila per
                   criteri, amb el nom a la primera columna i un descriptor per nivell a les següents. Si a dalt hi ha
@@ -615,7 +615,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         badge: 'Nou · Gestió d’Aula',
         badgeColor: 'bg-sky-100 text-sky-900 border-sky-200',
         icon: LayoutDashboard,
-        title: "6. Plànol d'Aula i Disposició de Taules (Seating Chart)",
+        title: "6. Plànol d'aula i Disposició de Taules (Seating Chart)",
         subtitle: 'Organització de taules (files, parelles, illes de 4, U), notes visuals i impressió per a substituts.',
         keywords: [
           'plànol',
@@ -637,7 +637,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         renderContent: () => (
           <div className="space-y-4 text-xs text-slate-700">
             <p className="leading-relaxed">
-              El <strong>Plànol d'Aula</strong> us permet reflectir la distribució física real de les taules a la
+              El <strong>Plànol d'aula</strong> us permet reflectir la distribució física real de les taules a la
               vostra classe, canviar alumnes de lloc fàcilment i qualificar directament mentre camineu per l'aula:
             </p>
 
@@ -645,7 +645,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs block">1. Canviar a la Vista Plànol</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  Feu clic a <strong>"🪑 Plànol d'Aula"</strong> al menú lateral o seleccioneu la vista Plànol al
+                  Feu clic a <strong>"🪑 Plànol d'aula"</strong> al menú lateral o seleccioneu la vista Plànol al
                   panell superior de la graella. Veureu les taules amb els noms i fotos dels nins i nines.
                 </p>
               </div>
@@ -755,7 +755,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </div>
 
                 <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 space-y-1">
-                  <span className="font-bold text-sky-950 text-xs">Aplicar al Plànol d'Aula:</span>
+                  <span className="font-bold text-sky-950 text-xs">Aplicar al Plànol d'aula:</span>
                   <p className="text-sky-900 text-xs leading-relaxed">
                     Amb el botó <strong>"Aplicar al Plànol"</strong>, els equips creats es traslladen
                     automàticament a les illes de 4 taules del plànol d'aula sense haver de refer la feina.
@@ -1039,7 +1039,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <li>Escriviu el correu corporatiu Google del company/a (ex: <code>mestre2@educaib.eu</code>).</li>
                   <li>
                     Trieu si voleu que tingui permís d'<strong>Editor</strong> (pot afegir i canviar notes) o{' '}
-                    <strong>Només Lectura</strong>.
+                    <strong>Només lectura</strong>.
                   </li>
                   <li>Premeu <strong>"Compartir"</strong>.</li>
                 </ol>
@@ -1241,7 +1241,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs flex items-center space-x-1.5">
                   <Upload className="w-4 h-4 text-sky-700" />
-                  <span>Restaurar Còpia en un altre ordinador</span>
+                  <span>Restaurar una còpia en un altre ordinador</span>
                 </span>
                 <p className="text-slate-600 text-xs leading-relaxed">
                   Si canvieu d'ordinador a casa o a l'escola, només heu de fer clic a la icona de <strong>Pujar</strong>{' '}
@@ -1367,18 +1367,18 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
   return (
     <div className="space-y-8 animate-in fade-in duration-300 pb-16">
       {/* Capçalera Destacada */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-gradient-to-r from-slate-900 via-sky-950 to-cyan-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-sky-800/40">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-gradient-to-r from-slate-900 via-sky-950 to-cyan-950 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-sky-800/40">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
 
         <div className="flex items-start sm:items-center space-x-4 relative z-10 max-w-2xl">
           <MestralLogo size={62} className="shrink-0 drop-shadow-md hidden sm:block" />
           <div className="space-y-2">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-black bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
               <BookOpen className="w-3.5 h-3.5" />
               <span>GUIA DOCENT I MANUAL D'ÚS</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Instruccions i Tutorials de Mestral
             </h1>
 
@@ -1421,7 +1421,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             onClick={onBackToGrading}
             className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-white text-slate-900 font-bold text-xs hover:bg-sky-50 hover:text-sky-900 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
           >
-            <span>← Graella de Notes</span>
+            <span>← Graella de notes</span>
           </button>
         </div>
       </div>
@@ -1429,7 +1429,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
       {/* Targetes d'Autoria i Privadesa RGPD */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Targeta d'Autoria */}
-        <div className="bg-white rounded-3xl p-6 border border-sky-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-6 border border-sky-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center space-x-3">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-500 flex items-center justify-center text-white shadow-md">
@@ -1439,7 +1439,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-xs font-bold text-sky-700 uppercase tracking-wider block">
                   Autoria i Desenvolupament
                 </span>
-                <h2 className="text-base sm:text-lg font-black text-slate-900">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   Josep Bernat Sánchez Moner
                 </h2>
               </div>
@@ -1459,7 +1459,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         </div>
 
         {/* Targeta de Privadesa RGPD */}
-        <div className="bg-white rounded-3xl p-6 border border-sky-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-6 border border-sky-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center space-x-3">
               <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-sky-800 flex items-center justify-center shadow-xs">
@@ -1469,7 +1469,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-xs font-bold text-sky-800 uppercase tracking-wider block">
                   Privadesa, Seguretat i RGPD
                 </span>
-                <h2 className="text-base sm:text-lg font-black text-slate-900">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   Dades al vostre dispositiu i al vostre Drive
                 </h2>
               </div>
@@ -1494,7 +1494,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
       </div>
 
       {/* Selector de Categories i Barra de Cerca Interactiva */}
-      <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
         {/* Barra superior de cerca i accions de desplegament */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-96">
@@ -1587,7 +1587,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
       {/* Llistat de Tutorials Desplegables */}
       <div className="space-y-4">
         {filteredTutorials.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
+          <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-xl">
               🔍
             </div>
@@ -1616,14 +1616,14 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             return (
               <div
                 key={tutorial.id}
-                className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:border-slate-300"
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:border-slate-300"
               >
                 <button
                   onClick={() => toggleSection(tutorial.id)}
                   className="w-full p-5 sm:p-6 flex items-center justify-between text-left hover:bg-slate-50/80 transition cursor-pointer"
                 >
                   <div className="flex items-center space-x-3.5 min-w-0 pr-2">
-                    <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center font-black shrink-0 shadow-2xs">
+                    <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center font-bold shrink-0 shadow-2xs">
                       <IconComponent className="w-5 h-5 text-slate-700" />
                     </div>
                     <div className="min-w-0">
@@ -1634,7 +1634,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                           {tutorial.badge}
                         </span>
                       </div>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 truncate mt-1">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate mt-1">
                         {tutorial.title}
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
@@ -1662,16 +1662,16 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
       </div>
 
       {/* SECCIÓ DETALLADA DE CONFORMITAT RGPD I PRIVADESA ALS COMPTES CORPORATIUS */}
-      <div className="bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white border border-sky-500/20 shadow-xl space-y-5">
+      <div className="bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 rounded-2xl p-6 sm:p-8 text-white border border-sky-500/20 shadow-xl space-y-5">
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-black uppercase tracking-widest text-sky-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
               PROTECCIÓ DE DADES
             </span>
-            <h3 className="text-lg font-black text-white tracking-tight">
+            <h3 className="text-lg font-bold text-white tracking-tight">
               Com tracta Mestral les dades de l'alumnat
             </h3>
           </div>
@@ -1729,7 +1729,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
           onClick={onBackToGrading}
           className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer"
         >
-          <span>← Tornar a la Graella de Notes</span>
+          <span>← Tornar a la Graella de notes</span>
         </button>
       </div>
     </div>

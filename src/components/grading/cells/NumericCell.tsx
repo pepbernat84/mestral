@@ -197,7 +197,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         aria-invalid={invalidMessage || looksWrong ? true : undefined}
         aria-describedby={invalidMessage ? errorId : undefined}
         title={invalidMessage ?? `Nota numèrica per a ${studentName} a l'activitat ${activityTitle} (NP = no presentat, EX = exempt · Enter = Següent alumne, Fletxes = Moure's)`}
-        className={`w-full h-full text-center text-sm font-extrabold tabular-nums rounded-lg outline-none p-0 touch-manipulation shadow-xs border-2 ring-2 ${
+        className={`w-full h-full text-center text-sm font-bold tabular-nums rounded-lg outline-none p-0 touch-manipulation shadow-xs border-2 ring-2 ${
           invalidMessage
             ? 'bg-rose-50 text-rose-900 border-rose-500 ring-rose-500/30'
             : looksWrong
@@ -255,7 +255,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
     >
       {mark ? (
         <span
-          className={`px-1.5 py-0.5 rounded text-xs font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+          className={`px-1.5 py-0.5 rounded text-xs font-bold border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
           title={markHint(mark)}
         >
           {markLabel(mark)}
@@ -263,7 +263,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
       ) : score !== undefined ? (
         <span
           className={`font-bold text-sm tabular-nums tracking-tight ${
-            isPassing ? 'text-slate-800' : 'text-rose-600 font-black'
+            isPassing ? 'text-slate-800' : 'text-rose-600 font-bold'
           }`}
         >
           {score.toLocaleString('ca-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}

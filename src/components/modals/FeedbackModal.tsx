@@ -8,7 +8,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Lightbulb } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Lightbulb } from '../icons/Icons';
 import { APP_VERSION } from '../../version';
 import { buildFeedbackMessage, FEEDBACK_ADDRESS } from '../../services/feedback/feedback-message';
 import { isNativeApp, openExternal } from '../../services/native/platform';
@@ -56,23 +57,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, w
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" data-testid="feedback-modal"
         className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 text-slate-800">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-100 shrink-0">
-              <Lightbulb className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 id="feedback-title" className="text-base font-bold text-slate-900">Digues-nos què et falta</h3>
-              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                Mestral no mesura què fas servir: no envia res pel seu compte. Per saber què millorar,
-                el millor és que ens ho expliquis tu.
-              </p>
-            </div>
-          </div>
-          <button aria-label="Tancar" onClick={onClose} className="text-slate-500 hover:text-slate-700 cursor-pointer shrink-0">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Digues-nos què et falta" subtitle="Mestral no mesura què fas servir: no envia res pel seu compte. Per saber què millorar,
+                el millor és que ens ho expliquis tu." icon={Lightbulb} titleId="feedback-title" onClose={onClose} />
 
         <div className="px-5 py-4 space-y-3 text-sm">
           <p className="text-slate-600 text-[13px] leading-relaxed">

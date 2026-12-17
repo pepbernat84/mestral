@@ -603,7 +603,7 @@ const setGrade = async (page, row, value) => {
   }
 
   // ===== Banc de rúbriques: A en desa una =====
-  await a.getByTitle("Banc de Rúbriques i Criteris d'Avaluació").click(); await sleep(400);
+  await a.getByTitle("Banc de rúbriques i criteris d'avaluació").click(); await sleep(400);
   await a.locator('input[aria-label^="Importar rúbrica"]').setInputFiles('tests/fixtures/rubrica-expressio-escrita.docx');
   await a.getByRole('button', { name: 'Afegir al meu banc' }).click();
   let bankUp = false; for (let i = 0; i < 40 && !bankUp; i++) { await sleep(250); bankUp = [...drive.files.values()].some(f => f.name === 'Mestral_Banc_Rubriques.json' && f.content.includes("expressió escrita")); }
@@ -625,7 +625,7 @@ const setGrade = async (page, row, value) => {
   const pcC = await computer(browser, 'C');
   const c = await pcC.open();
   const createsBefore = drive.log.filter(x => x === 'CREATE').length;
-  await c.getByText('Carregar Classe Demo').click();
+  await c.getByText('Carregar la classe de demostració').click();
   await c.getByText('Només en local').click();
   await c.getByText('Activar la còpia a Drive').click();
   expect('en un Mestral buit, la classe nova es puja a Drive', await waitPhase(c, ['IDLE'], 15000) && drive.log.filter(x => x === 'CREATE').length > createsBefore, await badge(c));
@@ -636,7 +636,7 @@ const setGrade = async (page, row, value) => {
   let inC = false; for (let i = 0; i < 40 && !inC; i++) { await sleep(250); inC = (await bankTemplates(c)).some(t => t.title === "Rúbrica d'expressió escrita" && !t.isDeleted); }
   expect('a l\'altre ordinador, el banc té la rúbrica', inC);
   // C l'esborra del banc → també s'esborra a A
-  await c.getByTitle("Banc de Rúbriques i Criteris d'Avaluació").click(); await sleep(400);
+  await c.getByTitle("Banc de rúbriques i criteris d'avaluació").click(); await sleep(400);
   await c.getByText("Rúbrica d'expressió escrita").first().click(); await sleep(200);
   await c.getByTitle('Eliminar plantilla').click();
   await c.getByRole('button', { name: 'Eliminar', exact: true }).last().click(); await sleep(1500);

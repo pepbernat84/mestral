@@ -9,7 +9,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
-import { X, Upload, Cloud, FolderPlus, AlertTriangle } from '../icons/Icons';
+import { ModalHeader } from '../common/ModalHeader';
+import { Upload, Cloud, FolderPlus, AlertTriangle } from '../icons/Icons';
 import { Activity, Group, getStoredAppSettings } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { generateUUID } from '../../db/operations';
@@ -189,20 +190,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
     <ModalOverlay onClose={busy ? undefined : onClose}>
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 flex flex-col max-h-[90vh]">
         <input ref={fileInput} type="file" accept=".json,application/json" onChange={handleFile} className="hidden" />
-        <div className="flex items-center justify-between border-b border-slate-100 p-5 pb-3">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl shrink-0">
-              <FolderPlus className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-800">Importar l'estructura d'una classe</h3>
-              <p className="text-xs text-slate-500 truncate">Activitats i ajustos que t'ha compartit un company. Sense alumnes ni notes.</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} disabled={!!busy} className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tancar">
-            <X size={18} />
-          </button>
-        </div>
+        <ModalHeader title="Importar l'estructura d'una classe" subtitle="Activitats i ajustos que t'ha compartit un company. Sense alumnes ni notes." icon={FolderPlus} onClose={onClose} closeDisabled={!!busy} />
 
         <div className="p-5 space-y-4 overflow-y-auto">
           {!structure ? (
@@ -329,7 +317,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
         </div>
 
         <div className="flex justify-end gap-2 border-t border-slate-100 p-4">
-          <button type="button" onClick={onClose} disabled={!!busy} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <button type="button" onClick={onClose} disabled={!!busy} className="btn btn-secondary">
             Cancel·lar
           </button>
           {structure && (
@@ -337,7 +325,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
               type="button"
               onClick={handleConfirm}
               disabled={!canConfirm}
-              className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="btn btn-primary"
             >
               {busy === 'save' ? 'Important…' : mode === 'NEW' ? 'Crear la classe' : 'Afegir les activitats'}
             </button>

@@ -88,14 +88,14 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   return (
     <div className="flex flex-col space-y-4 pb-28">
       {/* 1. Top Navigation & Quick Switcher Card */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-xs border border-slate-200/80">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80">
         {/* Previous / Counter / Next Controls */}
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
           <button
             type="button"
             onClick={handlePrev}
             disabled={currentIndex === 0}
-            className="flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
+            className="flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
             title="Alumne anterior"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
@@ -123,7 +123,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             type="button"
             onClick={handleNext}
             disabled={currentIndex === students.length - 1}
-            className="flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-sky-50 text-sky-800 hover:bg-sky-100 active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer touch-manipulation border border-sky-200 shadow-2xs"
+            className="flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-sky-50 text-sky-800 hover:bg-sky-100 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer touch-manipulation border border-sky-200 shadow-2xs"
             title="Alumne següent"
           >
             <span className="hidden sm:inline">Següent</span>
@@ -138,7 +138,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
           <div className="flex items-center space-x-3">
             <StudentAvatar student={currentStudent} size="md" />
             <div>
-              <div className="font-black text-base text-slate-900 leading-tight">
+              <div className="font-bold text-base text-slate-900 leading-tight">
                 {nameOf(currentStudent)}
               </div>
               <div className="text-xs text-slate-500 tabular-nums mt-0.5 flex items-center space-x-2 font-medium">
@@ -154,12 +154,12 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
               <div className="flex items-center space-x-2 px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-2xs">
                 <div className="text-right">
                   <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Nota Final</div>
-                  <div className="text-base font-black text-slate-900 tabular-nums leading-none">
+                  <div className="text-base font-bold text-slate-900 tabular-nums leading-none">
                     {formatNota(finalScore.score, 2)}
                   </div>
                 </div>
                 {finalScore.levelCode && (
-                  <span className={`px-2 py-0.5 rounded-lg text-xs font-black border ${finalScore.color}`}>
+                  <span className={`px-2 py-0.5 rounded-lg text-xs font-bold border ${finalScore.color}`}>
                     {finalScore.levelCode}
                   </span>
                 )}
@@ -362,7 +362,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                               }}
                               className={`flex-1 min-w-[56px] py-2 px-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center space-y-0.5 border transition cursor-pointer active:scale-95 touch-manipulation ${
                                 isSelected
-                                  ? `${lvl.color} ring-2 ring-sky-500/40 font-black shadow-xs`
+                                  ? `${lvl.color} ring-2 ring-sky-500/40 font-bold shadow-xs`
                                   : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
                               }`}
                             >
@@ -379,7 +379,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                             onClick={() => onSaveGrade(currentStudent.id, activity.id, currentMark === m ? null : markValue(m))}
                             title={markHint(m)}
                             aria-pressed={currentMark === m}
-                            className={`min-w-[56px] py-2 px-2.5 rounded-xl font-black text-xs border transition cursor-pointer active:scale-95 touch-manipulation ${
+                            className={`min-w-[56px] py-2 px-2.5 rounded-xl font-bold text-xs border transition cursor-pointer active:scale-95 touch-manipulation ${
                               currentMark === m
                                 ? (m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-300 ring-2 ring-sky-500/40' : 'bg-slate-200 text-slate-700 border-slate-400 ring-2 ring-sky-500/40')
                                 : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
@@ -418,7 +418,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                             {calc.breakdown || activity.config?.calculatedConfig?.formula || 'Fórmula automàtica'}
                           </div>
                         </div>
-                        <div className="font-black tabular-nums text-sm text-cyan-950 pl-2 shrink-0">
+                        <div className="font-bold tabular-nums text-sm text-cyan-950 pl-2 shrink-0">
                           {calc.score !== null ? formatNota(calc.score, activity.config?.calculatedConfig?.decimalPlaces ?? 2) : '-'}
                         </div>
                       </div>
@@ -434,9 +434,9 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                     >
                       <div className="flex items-center space-x-2">
                         <Award className="w-4 h-4 text-sky-700" />
-                        <span>Avaluar per Rúbrica</span>
+                        <span>Avaluar amb rúbrica</span>
                       </div>
-                      <div className="tabular-nums font-black text-sm text-sky-950">
+                      <div className="tabular-nums font-bold text-sm text-sky-950">
                         {gradeVal?.type === 'RUBRIC' ? `${formatNota(gradeVal.totalScore, 2)} pts` : 'Pendent'}
                       </div>
                     </button>
@@ -455,7 +455,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             type="button"
             onClick={handlePrev}
             disabled={currentIndex === 0}
-            className="flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 rounded-xl font-bold text-xs text-slate-800 flex items-center justify-center space-x-1.5 transition touch-manipulation"
+            className="flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-50 rounded-xl font-bold text-xs text-slate-800 flex items-center justify-center space-x-1.5 transition touch-manipulation"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
               <polyline points="15 18 9 12 15 6"></polyline>
@@ -466,7 +466,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
           <button
             type="button"
             onClick={onSwitchToGrid}
-            className="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 transition touch-manipulation shadow-xs"
+            className="btn btn-primary btn-sm justify-center"
             title="Tornar a la vista de graella d'Excel"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
@@ -483,7 +483,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             type="button"
             onClick={handleNext}
             disabled={currentIndex === students.length - 1}
-            className="flex-1 py-2.5 px-3 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 disabled:opacity-30 text-white rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 transition touch-manipulation shadow-xs"
+            className="btn btn-primary btn-sm flex-1 justify-center"
           >
             <span>Següent</span>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">

@@ -201,7 +201,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
         >
           {mark ? (
             <span
-              className={`px-1.5 py-0.5 rounded text-xs font-black border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+              className={`px-1.5 py-0.5 rounded text-xs font-bold border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
               title={markHint(mark)}
             >
               {markLabel(mark)}
@@ -211,7 +211,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
               className="inline-flex items-baseline gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 tabular-nums"
               title={`${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} sobre 10 · ${value.percentage} % · ${value.totalScore}/${value.maxTotalScore} punts`}
             >
-              <span className={`text-sm font-black ${(value.maxTotalScore > 0 ? value.totalScore / value.maxTotalScore : value.percentage / 100) < 0.5 ? 'text-rose-700' : ''}`}>
+              <span className={`text-sm font-bold ${(value.maxTotalScore > 0 ? value.totalScore / value.maxTotalScore : value.percentage / 100) < 0.5 ? 'text-rose-700' : ''}`}>
                 {formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)}
               </span>
               <span className="text-[10px] font-semibold text-sky-700">{value.percentage}%</span>
@@ -245,14 +245,14 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           <div className="relative w-full h-full flex items-center justify-center p-1 cursor-help" title={calcTitle}>
             {calcMissing && (
               <span
-                className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black leading-[14px]"
+                className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-bold leading-[14px]"
                 aria-label={`Falta la nota de ${calcMissing}`}
                 data-testid="calc-missing"
               >!</span>
             )}
             {score !== null ? (
               <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 tabular-nums shadow-2xs">
-                <span className="font-black text-xs tabular-nums">
+                <span className="font-bold text-xs tabular-nums">
                   {formatNota(score, activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
                 </span>
                 {levelBadge && (

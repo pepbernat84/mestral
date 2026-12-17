@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
+import { ModalHeader } from '../common/ModalHeader';
 import { ClassroomTemplate } from '../../types/models';
 import {
   getCustomClassroomTemplates,
@@ -12,7 +13,7 @@ import {
   deleteCustomClassroomTemplate,
   generatePresetDesks,
 } from '../../services/seating/seating-templates';
-import { X, Check, Trash2, FolderPlus, Armchair } from '../icons/Icons';
+import { Check, Trash2, FolderPlus, Armchair } from '../icons/Icons';
 import { EmptyState } from '../common/EmptyState';
 
 interface CustomTemplateModalProps {
@@ -110,26 +111,9 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
 
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fadeIn font-sans text-slate-800">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 bg-sky-50 text-sky-700 rounded-xl">
-              <FolderPlus className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-black text-lg text-slate-900">Editor de la Disposició de l'Aula</h2>
-              <p className="text-xs text-slate-500">Dissenya i desa la teva plantilla de taules a mida</p>
-            </div>
-          </div>
-          <button aria-label="Tancar"
-            type="button"
-            onClick={onClose}
-            className="p-2 text-slate-500 hover:text-slate-700 rounded-xl hover:bg-slate-200/50 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Editor de la disposició de l'aula" subtitle="Dissenya i desa la teva plantilla de taules a mida" icon={FolderPlus} onClose={onClose} />
 
         {/* Tab Switcher */}
         <div className="flex items-center px-6 pt-3 border-b border-slate-100 space-x-4 bg-white text-xs font-bold">
@@ -242,9 +226,9 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
 
               {/* Classroom Layout Canvas */}
               <div className="space-y-2">
-                <div className="w-full py-1.5 bg-slate-800 text-slate-200 text-xs font-bold uppercase tracking-widest text-center rounded-xl shadow-xs flex items-center justify-center space-x-2 select-none">
+                <div className="w-full py-1.5 bg-slate-800 text-slate-200 text-xs font-bold uppercase tracking-wider text-center rounded-xl shadow-xs flex items-center justify-center space-x-2 select-none">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                  <span>Pissarra Digital / Taula del Mestre</span>
+                  <span>Pissarra digital / Taula del Mestre</span>
                 </div>
 
                 <div
@@ -308,7 +292,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveAndApply}
-                    className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer flex items-center space-x-1.5"
+                    className="btn btn-primary btn-sm"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Desar i Aplicar</span>
@@ -378,14 +362,14 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-slate-600 hover:text-slate-800 font-semibold rounded-xl hover:bg-slate-200/60 transition cursor-pointer"
+              className="btn btn-secondary"
             >
               Cancel·lar
             </button>
             <button
               type="button"
               onClick={handleApplyWithoutSaving}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-xs transition cursor-pointer"
+              className="btn btn-primary"
             >
               Aplicar a aquesta classe
             </button>

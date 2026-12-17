@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { requestConfirm } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
+import { ModalHeader } from '../common/ModalHeader';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
-import { X, Check, Plus, Trash2, Edit, Users, Camera } from '../icons/Icons';
+import { Check, Plus, Trash2, Edit, Users, Camera } from '../icons/Icons';
 import { GestibPhotoImportModal } from '../gestib/GestibPhotoImportModal';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -118,24 +119,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
       <div
         className="bg-white rounded-2xl shadow-xl w-full max-w-3xl flex flex-col max-h-[90vh]"
       >
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-sky-100 text-sky-700 rounded-xl">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 id="modal-title" className="text-xl font-bold text-slate-800">Gestió d'Alumnat</h2>
-              <p className="text-sm text-slate-500 font-medium">Llista i fitxa dels teus alumnes</p>
-            </div>
-          </div>
-          <button 
-            onClick={onClose} 
-            aria-label="Tancar"
-            className="p-2 text-slate-500 hover:text-slate-600 rounded-full hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-500 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <ModalHeader title="Gestió de l'alumnat" subtitle="Llista i fitxa dels teus alumnes" icon={Users} titleId="modal-title" onClose={onClose} />
 
         {/* Content */}
         <div className="flex-1 overflow-hidden flex">
@@ -159,7 +143,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                 className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition cursor-pointer shadow-2xs"
               >
                 <Plus size={14} />
-                <span>Nou Alumne</span>
+                <span>Nou alumne</span>
               </button>
               </div>
             </div>
@@ -195,7 +179,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
               <>
                 <div className="p-6 flex-1 overflow-y-auto space-y-5">
                   <h3 className="text-lg font-bold text-slate-800 border-b border-slate-100 pb-2 mb-4">
-                    {editingStudent.createdAt === editingStudent.updatedAt && !editingStudent.fullName ? 'Nou Alumne' : 'Editar Alumne'}
+                    {editingStudent.createdAt === editingStudent.updatedAt && !editingStudent.fullName ? 'Nou alumne' : "Editar l'alumne"}
                   </h3>
                   
                   <div>
@@ -249,10 +233,10 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                   <button
                     onClick={handleSaveStudent}
                     disabled={!name.trim() || !firstSurname.trim()}
-                    className="flex items-center space-x-2 px-4 py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-xs transition cursor-pointer"
+                    className="btn btn-primary"
                   >
                     <Check size={16} />
-                    <span>Desar Alumne</span>
+                    <span>Desar l'alumne</span>
                   </button>
                 </div>
               </>
@@ -262,7 +246,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                   <Edit size={32} />
                 </div>
                 <h3 className="text-slate-700 font-semibold mb-2">Cap alumne seleccionat</h3>
-                <p className="text-slate-500 text-sm">Selecciona un alumne de la llista per editar-lo, o fes clic a "Nou Alumne" per afegir-ne un.</p>
+                <p className="text-slate-500 text-sm">Selecciona un alumne de la llista per editar-lo, o fes clic a "Nou alumne" per afegir-ne un.</p>
               </div>
             )}
           </div>

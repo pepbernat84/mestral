@@ -35,7 +35,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={`relative overflow-hidden flex flex-col items-center justify-center p-8 sm:p-12 bg-white/95 rounded-3xl border border-slate-200/90 text-center shadow-xs ${className}`}
+      className={`relative overflow-hidden flex flex-col items-center justify-center p-8 sm:p-12 bg-white/95 rounded-2xl border border-slate-200/90 text-center shadow-xs ${className}`}
     >
       {/* Subtle decorative background gradient */}
       <div className="absolute -top-24 -right-24 w-48 h-48 bg-sky-100/50 rounded-full blur-3xl pointer-events-none" />
@@ -60,7 +60,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </span>
       )}
 
-      <h3 className="text-base sm:text-lg font-black text-slate-800 tracking-tight max-w-md">
+      <h3 className="text-base sm:text-lg font-bold text-slate-800 tracking-tight max-w-md">
         {title}
       </h3>
 
@@ -75,7 +75,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={primaryAction.onClick}
-              className="flex items-center space-x-2 px-5 py-2.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer touch-manipulation active:scale-95"
+              className="btn btn-primary btn-sm"
             >
               {primaryAction.icon || <Plus className="w-4 h-4" />}
               <span>{primaryAction.label}</span>

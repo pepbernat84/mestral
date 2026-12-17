@@ -100,7 +100,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
   return (
     <div
       data-testid="cooperative-team-card"
-      className={`rounded-3xl border-2 transition-all flex flex-col justify-between overflow-hidden shadow-xs hover:shadow-md ${
+      className={`rounded-2xl border-2 transition-all flex flex-col justify-between overflow-hidden shadow-xs hover:shadow-md ${
         palette.border
       } ${palette.bgLight} ${isPresentationMode ? 'p-5 scale-105' : 'p-4'}`}
     >
@@ -146,7 +146,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                   value={teamName}
                   onChange={e => setTeamName(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSaveName()}
-                  className="px-2 py-1 text-xs font-black rounded-lg border border-sky-500 bg-white text-slate-800 outline-none w-full"
+                  className="px-2 py-1 text-xs font-bold rounded-lg border border-sky-500 bg-white text-slate-800 outline-none w-full"
                   autoFocus
                 />
                 <button
@@ -160,7 +160,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
             ) : (
               <div className="flex items-center space-x-1.5 min-w-0 flex-1">
                 <h3
-                  className={`font-black tracking-tight truncate ${
+                  className={`font-bold tracking-tight truncate ${
                     isPresentationMode ? 'text-lg text-slate-900' : 'text-sm text-slate-800'
                   }`}
                   title={team.name}
@@ -285,7 +285,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                         {gradeVal?.type === 'QUALITATIVE' && (() => {
                           const lvl = DEFAULT_QUALITATIVE_LEVELS.find(l => l.code === gradeVal.level);
                           return (
-                            <span className={`text-xs font-black px-1.5 py-0.5 rounded-lg border ${lvl?.color || 'bg-slate-50 text-slate-800 border-slate-200'}`}>
+                            <span className={`text-xs font-bold px-1.5 py-0.5 rounded-lg border ${lvl?.color || 'bg-slate-50 text-slate-800 border-slate-200'}`}>
                               {gradeVal.level}
                             </span>
                           );
@@ -374,7 +374,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                           type="button"
                           onClick={() => handleApplyQualitativeGrade(lvl.code)}
                           disabled={isSavingGrade}
-                          className={`py-2 px-1 rounded-xl text-xs font-black border transition cursor-pointer text-center ${lvl.color}`}
+                          className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer text-center ${lvl.color}`}
                         >
                           {lvl.shortLabel}
                         </button>
@@ -398,7 +398,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                           type="button"
                           onClick={handleApplyNumericGrade}
                           disabled={isSavingGrade}
-                          className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-xs transition cursor-pointer"
+                          className="btn btn-primary"
                         >
                           {isSavingGrade ? '...' : 'Desar'}
                         </button>
