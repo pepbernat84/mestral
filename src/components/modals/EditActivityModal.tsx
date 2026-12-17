@@ -575,7 +575,8 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
           )}
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+          {/* Sempre visible: abans, en pantalles de 768 px d'alçada, el botó de crear quedava tallat */}
+          <div className="flex items-center justify-between sticky -bottom-6 -mx-6 px-6 py-4 bg-white border-t border-slate-200 z-10">
             <button
               type="button"
               onClick={handleDelete}

@@ -208,8 +208,8 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) =>
       aria-label="Notificacions"
       aria-live="polite"
       // A baix: a dalt tapaven la capçalera i, al mòbil, el nom de la classe (revisió visual)
-      className="fixed inset-x-3 sm:inset-x-auto sm:right-4 z-[9999] flex flex-col items-stretch sm:items-end space-y-2 pointer-events-none"
-      style={{ bottom: 'max(0.75rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem))' }}
+      // Al mòbil, per sobre de la barra Anterior / Graella / Següent de la fitxa de l'alumne
+      className="fixed inset-x-3 sm:inset-x-auto sm:right-4 z-[9999] flex flex-col items-stretch sm:items-end space-y-2 pointer-events-none bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] sm:bottom-4"
     >
       {toasts.map(t => (
         <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />

@@ -1112,7 +1112,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                             {code}
                           </span>
                           {isCalculated && (
-                            <span className="px-1 py-0.5 bg-cyan-600 text-white rounded tabular-nums font-bold text-xs">
+                            <span className="px-1 py-0.5 bg-cyan-100 text-cyan-900 border border-cyan-200 rounded font-semibold text-xs" title="Nota combinada (calculada amb una fórmula)">
                               fx
                             </span>
                           )}

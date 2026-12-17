@@ -1453,7 +1453,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 font-medium">
-            <span>✨ Eina docent autònoma i sense ànim de lucre</span>
+            <span> Eina docent autònoma i sense ànim de lucre</span>
             <span className="text-sky-700 font-bold">Avaluació Competencial Integral</span>
           </div>
         </div>
@@ -1538,20 +1538,20 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         {/* Pestanyes de categories filtrables */}
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-bold scrollbar-thin">
           {[
-            { id: 'ALL', label: 'Tots els Tutorials (14)' },
-            { id: 'INICI', label: '🚀 1. Classes' },
-            { id: 'GESTIB', label: '📥 2. GestIB' },
-            { id: 'AVALUACIO', label: '📐 3. Avaluació' },
-            { id: 'TECLAT', label: '⚡ 4. Teclat' },
-            { id: 'RUBRIQUES', label: '🏆 5. Rúbriques' },
-            { id: 'PLANOL', label: '🪑 6. Plànol Aula' },
-            { id: 'COOPERATIU', label: '👥 7. Cooperatiu' },
-            { id: 'FORMULES', label: '🧮 8. Fórmules' },
+            { id: 'ALL', label: 'Tots els tutorials (14)' },
+            { id: 'INICI', label: '1. Classes' },
+            { id: 'GESTIB', label: '2. GestIB' },
+            { id: 'AVALUACIO', label: '3. Avaluació' },
+            { id: 'TECLAT', label: '4. Teclat' },
+            { id: 'RUBRIQUES', label: '5. Rúbriques' },
+            { id: 'PLANOL', label: "6. Plànol d'aula" },
+            { id: 'COOPERATIU', label: '7. Cooperatiu' },
+            { id: 'FORMULES', label: '8. Fórmules' },
             { id: 'INSPECTOR', label: '9. Fitxa/Mòbil' },
-            { id: 'INFORMES', label: '📄 10. Butlletins' },
-            { id: 'COTUTORIA', label: '🤝 11. Co-tutoria' },
-            { id: 'SEGURETAT', label: '💾 12. Núvol & Backups' },
-            { id: 'FAQ', label: '❓ 13. FAQ' },
+            { id: 'INFORMES', label: '10. Butlletins' },
+            { id: 'COTUTORIA', label: '11. Co-tutoria' },
+            { id: 'SEGURETAT', label: '12. Núvol i còpies' },
+            { id: 'FAQ', label: '13. FAQ' },
           ].map(tab => (
             <button
               key={tab.id}

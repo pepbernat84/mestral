@@ -775,7 +775,6 @@ const AppInner: React.FC = () => {
                       className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition shadow-2xs"
                       title="Recarregar la classe de demostració 6è A (no afecta les teves altres classes)"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-slate-500" />
                       <span>Restaurar la classe de demostració</span>
                     </button>
                   )}

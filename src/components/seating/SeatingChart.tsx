@@ -433,15 +433,11 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
           const deskPos = seatingConfig.decorations?.teacherDeskPosition || 'top';
 
           const renderBoard = (isVert: boolean) => (
-            <div className={`${isVert ? 'h-full min-h-[250px] w-12 py-6 px-1.5 flex-col space-y-4' : 'w-full min-w-[250px] max-w-lg py-3 px-6 space-x-4'} bg-[#2a363b] text-slate-100 rounded-lg shadow-xl text-center flex items-center justify-center select-none border-[6px] border-[#5c4033] relative shrink-0`}>
-              {/* Chalk tray */}
-              <div className={`absolute bg-[#4a3023] rounded-full ${isVert ? (boardPos === 'left' ? '-right-1.5 top-2 bottom-2 w-1' : '-left-1.5 top-2 bottom-2 w-1') : '-bottom-1.5 left-1 right-1 h-1'}`}></div>
-              
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>
-              <span className={`font-bold uppercase tracking-[0.25em] text-slate-200/90 drop-shadow-sm ${isVert ? 'text-xs [writing-mode:vertical-rl] rotate-180' : 'text-xs md:text-sm'}`}>
+            // Pissarra sòbria (abans de fusta, amb llums verds intermitents: semblava una joguina)
+            <div className={`${isVert ? 'h-full min-h-[250px] w-10 py-6 px-1' : 'w-full min-w-[250px] max-w-lg py-2.5 px-6'} bg-slate-800 text-slate-100 rounded-md text-center flex items-center justify-center select-none relative shrink-0`}>
+              <span className={`font-medium text-slate-200 ${isVert ? 'text-xs [writing-mode:vertical-rl] rotate-180' : 'text-xs'}`}>
                 Pissarra
               </span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)] shrink-0"></span>
             </div>
           );
 

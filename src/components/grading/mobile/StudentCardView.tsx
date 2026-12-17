@@ -87,15 +87,17 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
 
   return (
     <div className="flex flex-col space-y-4 pb-28">
-      {/* 1. Top Navigation & Quick Switcher Card */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80">
+      {/* 1. Alumne i nota final. Al mòbil queda fix a dalt en desplaçar-se: abans, baixant per
+          les activitats, es perdia de vista de qui eren les notes (revisió visual). */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 sticky top-0 z-20 sm:static">
         {/* Previous / Counter / Next Controls */}
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
           <button
             type="button"
             onClick={handlePrev}
             disabled={currentIndex === 0}
-            className="flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
+            aria-label="Alumne anterior"
+            className="hidden sm:flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
             title="Alumne anterior"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
@@ -105,7 +107,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
           </button>
 
           {/* Direct Student Selector Dropdown */}
-          <div className="flex-1 max-w-xs text-center">
+          <div className="flex-1 sm:max-w-xs text-center">
             <select
               value={currentIndex}
               onChange={e => setCurrentIndex(Number(e.target.value))}
@@ -123,7 +125,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             type="button"
             onClick={handleNext}
             disabled={currentIndex === students.length - 1}
-            className="flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-sky-50 text-sky-800 hover:bg-sky-100 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer touch-manipulation border border-sky-200 shadow-2xs"
+            aria-label="Alumne següent"
+            className="hidden sm:flex items-center space-x-1 px-3 py-2 text-xs font-bold rounded-xl bg-sky-50 text-sky-800 hover:bg-sky-100 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer touch-manipulation border border-sky-200 shadow-2xs"
             title="Alumne següent"
           >
             <span className="hidden sm:inline">Següent</span>
@@ -136,14 +139,15 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
         {/* Current Student Profile & Final Grade Banner */}
         <div className="pt-3 flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center space-x-3">
-            <StudentAvatar student={currentStudent} size="md" />
-            <div>
+            <span className="hidden sm:block"><StudentAvatar student={currentStudent} size="md" /></span>
+            {/* Al mòbil el nom ja és al selector de dalt: la targeta fixa ocupa menys */}
+            <div className="hidden sm:block">
               <div className="font-bold text-base text-slate-900 leading-tight">
                 {nameOf(currentStudent)}
               </div>
               <div className="text-xs text-slate-500 tabular-nums mt-0.5 flex items-center space-x-2 font-medium">
                 <span>#{currentIndex + 1} de {students.length}</span>
-                {currentStudent.gestibId && <span>· GestIB: {currentStudent.gestibId}</span>}
+                {currentStudent.gestibId && <span className="hidden sm:inline">· GestIB: {currentStudent.gestibId}</span>}
               </div>
             </div>
           </div>
@@ -153,7 +157,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             {finalScore ? (
               <div className="flex items-center space-x-2 px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-2xs">
                 <div className="text-right">
-                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Nota Final</div>
+                  <div className="text-xs font-medium text-slate-600">Nota final</div>
                   <div className="text-base font-bold text-slate-900 tabular-nums leading-none">
                     {formatNota(finalScore.score, 2)}
                   </div>
@@ -174,8 +178,9 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenReport(currentStudent.id)}
-              className="p-2 text-slate-600 hover:text-sky-700 hover:bg-sky-50 rounded-xl border border-slate-200 transition cursor-pointer"
-              title="Generar butlletí d'avaluació en PDF"
+              className="icon-btn border border-slate-200"
+              title="Butlletí d'aquest alumne"
+              aria-label="Butlletí d'aquest alumne"
             >
               <FileText className="w-4 h-4" />
             </button>
@@ -210,7 +215,9 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
           </div>
         )}
 
-        {/* Evolució de qualificacions (mini gràfic de barres, escala 0-10 normalitzada) */}
+      </div>
+
+      {/* Evolució de qualificacions (mini gràfic de barres, escala 0-10 normalitzada) */}
         {(() => {
           const scoreData = activities
             .filter(a => a.evaluationType !== 'CALCULATED' && a.evaluationType !== 'ATTENDANCE' && !a.isDeleted)
@@ -224,10 +231,10 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
           if (scoreData.length < 2) return null;
 
           return (
-            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col h-32 relative">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col h-40 relative">
               <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-sky-600" />
-                Evolució de qualificacions
+                Notes per activitat
               </h4>
               <div className="flex-1 flex items-end justify-between gap-1 sm:gap-2 relative">
                 <div className="absolute inset-0 pointer-events-none opacity-30">
@@ -238,7 +245,9 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                   const height = Math.max(5, (d.score / 10) * 100);
                   const isPass = d.score >= 5;
                   return (
-                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1 group relative z-10" title={`${d.title}: ${formatNota(d.score, 1)}`}>
+                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-0.5 group relative z-10" title={`${d.title}: ${formatNota(d.score, 2)}`}>
+                      {/* El valor a sobre: sense, les barres semblaven iguals i no deien res */}
+                      <div className={`text-xs font-semibold tabular-nums ${isPass ? 'text-slate-700' : 'text-rose-700'}`}>{formatNota(d.score, 1)}</div>
                       <div
                         className={`w-full max-w-[40px] rounded-t-sm transition-all duration-300 ${isPass ? 'bg-sky-500' : 'bg-rose-400'}`}
                         style={{ height: `${Math.min(height, 100)}%` }}
@@ -251,7 +260,6 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             </div>
           );
         })()}
-      </div>
 
       {/* 2. Vertical Activity Grade Cards List */}
       <div className="space-y-3">

@@ -14,7 +14,7 @@ import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { GroupScorer } from '../../services/calculations/group-scoring';
-import { MestralLogo, Printer, FileText } from '../icons/Icons';
+import { MestralLogo, Printer, FileText, ChevronDown } from '../icons/Icons';
 import { Student, Activity, Grade, Group, SubjectType, CommentPhrase, getGroupSubjects, getGroupQualitativeLevels, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
 import { StudentAvatar } from '../common/StudentAvatar';
@@ -63,6 +63,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
     return list.filter(p => !p.isDeleted);
   }, []) ?? [];
   const [isPhraseBankOpen, setIsPhraseBankOpen] = useState(false);
+  /** Al mòbil, les opcions del butlletí plegades (abans de qualsevol `return`: ordre dels hooks). */
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const commentRefs = useRef<Record<string, AutosaveTextareaHandle | null>>({});
 
   const saveReportComment = async (studentId: string, term: ReportTerm, text: string) => {
@@ -161,7 +163,17 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
         />
 
         {/* Filter Controls - Screen only */}
-        <div className="p-4 border-b border-slate-100 bg-white grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs print:hidden">
+        {/* Al mòbil, les opcions plegades: abans ocupaven mitja pantalla i la vista prèvia quedava en una franja */}
+        <button
+          type="button"
+          onClick={() => setOptionsOpen(v => !v)}
+          aria-expanded={optionsOpen}
+          className="sm:hidden flex items-center justify-between w-full px-4 h-11 border-b border-slate-100 bg-white text-sm font-medium text-slate-800 print:hidden"
+        >
+          <span>Opcions del butlletí</span>
+          <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${optionsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+        <div className={`${optionsOpen ? 'grid' : 'hidden'} sm:grid p-4 border-b border-slate-100 bg-white grid-cols-1 sm:grid-cols-4 gap-3 text-xs print:hidden`}>
           <div>
             <label className="block font-bold text-slate-700 mb-1">Destinatari</label>
             <select
@@ -191,7 +203,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Filtrar per Matèria</label>
+            <label className="block font-bold text-slate-700 mb-1">Matèria</label>
             <select
               value={selectedSubject}
               onChange={e => setSelectedSubject(e.target.value)}

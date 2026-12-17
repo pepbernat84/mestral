@@ -245,14 +245,15 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           <div className="relative w-full h-full flex items-center justify-center p-1 cursor-help" title={calcTitle}>
             {calcMissing && (
               <span
-                className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-bold leading-[14px]"
+                className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-400 text-amber-950 text-[10px] font-bold leading-[16px]"
                 aria-label={`Falta la nota de ${calcMissing}`}
+                title={`Falta la nota de ${calcMissing}: la nota combinada es calcula sense`}
                 data-testid="calc-missing"
               >!</span>
             )}
             {score !== null ? (
-              <div className="flex items-center space-x-1.5 px-2 py-0.5 bg-cyan-50/90 border border-cyan-200 rounded-lg text-cyan-950 tabular-nums shadow-2xs">
-                <span className="font-bold text-xs tabular-nums">
+              <div className="flex items-center gap-1.5 text-cyan-900 tabular-nums">
+                <span className="font-semibold text-sm tabular-nums">
                   {formatNota(score, activity.config?.calculatedConfig?.decimalPlaces ?? 2)}
                 </span>
                 {levelBadge && (
