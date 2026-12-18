@@ -25,6 +25,8 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] **Desplegada la 1.41.0** (18-12-2026; comprovat: `sw.js` diu `mestral-v90`). Per a les properes: `cd ~/Projectes/mestral && git pull && docker compose up -d --build`
       (i, si el `git pull` llista el `Caddyfile`, `docker compose up -d --force-recreate caddy`).
       Abans, mira que a GitHub → Actions «Proves» estigui en verd (✓) per a l'últim commit de `main`.
+- [x] **Desplegament automàtic nocturn** activat (18-12-2026): cada nit a les 3:15 el Mac mini publica la branca `desplegable`
+      (l'últim commit de `main` que ha passat les proves de GitHub). Registre: `~/Library/Logs/mestral-auto-deploy.log`.
 - [x] **Google Cloud → Branding i Audience**: fet el 20-09-2026; l'app és *In production*,
       qualsevol compte de Google hi pot entrar.
 - [ ] **Provar** l'inici de sessió amb Google des de `mestral.online` i la sincronització amb
@@ -247,7 +249,7 @@ amb docents reals.
 - [ ] Canviador de classe ràpid des de la barra de dalt i amb la barra plegada (darreres classes a dalt).
 - [ ] Mode «una activitat × tots els alumnes»: llista vertical amb botons grossos, un toc per alumne.
 - [ ] Passar llista a pantalla completa (toc = falta, toc llarg = retard) i sense llistes duplicades del mateix dia.
-- [ ] Nom de l'alumne sempre visible a la «Fitxa alumne» al mòbil; desplegable AE/AN/AS/NA que no surti de la pantalla.
+- [x] Nom de l'alumne sempre visible a la «Fitxa alumne» al mòbil; desplegable AE/AN/AS/NA que no surti de la pantalla. (fet a la v1.41.0: el nom i la nota queden fixos a dalt)
 - [ ] Recordar la darrera vista; copiar una activitat a diverses classes alhora; activitats Sí/No amb pes 0.
 
 **Centre**
