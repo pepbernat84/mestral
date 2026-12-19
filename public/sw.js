@@ -16,7 +16,7 @@
  * descartin la memòria cau anterior.
  */
 
-const CACHE_NAME = 'mestral-v90';
+const CACHE_NAME = 'mestral-v91';
 
 const APP_SHELL = [
   './',

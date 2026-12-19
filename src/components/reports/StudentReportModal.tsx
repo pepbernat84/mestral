@@ -3,6 +3,7 @@
  * Printable Student Evaluation Report Cards for Families (Individual or Whole Class in PDF)
  */
 
+import { isValidLogo } from '../../services/reports/school-logo';
 import React, { useRef, useState } from 'react';
 import { AutosaveTextarea, AutosaveTextareaHandle } from '../common/AutosaveTextarea';
 import { PhrasePicker } from './PhrasePicker';
@@ -257,7 +258,10 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                 {/* Capçalera del centre */}
                 <div className="flex items-center justify-between border-b-2 border-slate-900 pb-4">
                   <div className="flex items-center space-x-3.5">
-                    <MestralLogo size={36} />
+                    {/* El logotip del centre, si en té (Ajustos de la classe); si no, el de Mestral */}
+                    {isValidLogo(group.schoolLogo)
+                      ? <img src={group.schoolLogo} alt={group.schoolName ? `Logotip de ${group.schoolName}` : 'Logotip del centre'} data-testid="report-school-logo" className="h-12 w-auto max-w-[10rem] object-contain print:h-[16mm] print:max-w-[45mm]" />
+                      : <MestralLogo size={36} />}
                     <div className="space-y-0.5">
                       <h2 className="text-base font-bold text-slate-900 tracking-tight">
                         {group.reportHeader || 'Butlletí de notes'}

@@ -393,6 +393,11 @@ export interface Group extends BaseEntity {
   syncEnabled?: boolean;
   schoolName?: string;
   reportHeader?: string;
+  /**
+   * Logotip del centre per al butlletí: imatge petita (PNG/JPEG) en text, que
+   * viatja amb la classe (Drive, co-tutor, còpies). Vegeu services/reports/school-logo.ts.
+   */
+  schoolLogo?: string;
   customSubjects?: SubjectOption[];
   /**
    * Matèries amagades en aquesta classe (codis). No s'ofereixen en crear

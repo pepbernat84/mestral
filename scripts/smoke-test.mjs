@@ -321,6 +321,31 @@ try {
     expect(closed && saved === 0.25, `finestra tancada: ${closed}, pes desat: ${saved}`);
   });
 
+  await step('el logotip del centre surt al butlletí', async () => {
+    // Una imatge feta al moment (un requadre de 900×300): s'ha de reduir i desar com a PNG
+    const png = Buffer.from((await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 900; c.height = 300;
+      const x = c.getContext('2d'); x.fillStyle = '#0369a1'; x.fillRect(0, 0, 900, 300); x.fillStyle = '#fff'; x.fillRect(100, 100, 700, 100);
+      return c.toDataURL('image/png');
+    })).split(',')[1], 'base64');
+    await page.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
+    await page.getByLabel('Triar el logotip del centre').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+    await page.getByTestId('school-logo-setting').locator('img').waitFor({ timeout: 5_000 });
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    await page.getByRole('button', { name: 'Desar els canvis' }).waitFor({ state: 'hidden' });
+    await page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
+    const logo = page.getByTestId('report-school-logo').first();
+    await logo.waitFor({ timeout: 5_000 });
+    const info = await logo.evaluate(img => ({ src: img.getAttribute('src').slice(0, 22), w: img.naturalWidth, h: img.naturalHeight }));
+    await page.keyboard.press('Escape');
+    // Es treu, perquè la resta de passos vegin el butlletí de sempre
+    await page.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
+    await page.getByRole('button', { name: "Treure'l" }).click();
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    await page.getByRole('button', { name: 'Desar els canvis' }).waitFor({ state: 'hidden' });
+    expect(info.src === 'data:image/png;base64,' && info.w === 600 && info.h === 200, `logotip: ${JSON.stringify(info)}`);
+  });
+
   await step('imprimir els butlletins de tota la classe treu una pàgina per alumne', async () => {
     await page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
     await page.getByText('Butlletí de notes', { exact: true }).first().waitFor();

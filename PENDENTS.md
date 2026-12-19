@@ -215,7 +215,7 @@ amb docents reals.
 - [x] Recorregut guiat per passar les notes al GestIB: alumne per alumne, en l'ordre del GestIB,
       nivell ben gros i marca de «fet» que es recorda (v1.26.0, Vista → Per àrea).
 - [ ] Exportació «per al GestIB» (GEST-ID + nivell) quan se sàpiga si el GestIB pot importar.
-- [ ] Butlletí configurable pel centre: logo del centre, text «el butlletí oficial és el del
+- [x] Butlletí configurable pel centre: logo del centre, text «el butlletí oficial és el del (logotip fet a la v1.42.0; la resta del text, pendent)
       GestIB», escala IN/SU/BÉ/NT/EX amb nota entera a ESO.
 
 **Nota final defensable (secundària)**

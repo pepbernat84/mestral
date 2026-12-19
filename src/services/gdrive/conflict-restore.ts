@@ -70,7 +70,7 @@ const LABELS: Record<string, string> = {
   subject: 'Matèria', subjects: 'Matèries', subjectWeights: 'Pes per matèria', evaluationType: 'Tipus d\'avaluació',
   config: 'Configuració de l\'avaluació', color: 'Color', position: 'Ordre', code: 'Codi',
   value: 'Nota', feedback: 'Comentari', isDeleted: 'Esborrat',
-  academicYear: 'Curs', schoolName: 'Centre', reportHeader: 'Capçalera del butlletí', seatingChart: 'Plànol de l\'aula',
+  academicYear: 'Curs', schoolName: 'Centre', reportHeader: 'Capçalera del butlletí', schoolLogo: 'Logotip del centre', seatingChart: 'Plànol de l\'aula',
   cooperativeSets: 'Equips cooperatius', customSubjects: 'Matèries pròpies', hiddenSubjects: 'Matèries amagades',
   customQualitativeLevels: 'Nivells qualitatius', stage: 'Etapa', gradingMode: 'Tipus de qualificació',
   studentNameFormat: 'Format dels noms', studentSortBy: 'Ordre de l\'alumnat',

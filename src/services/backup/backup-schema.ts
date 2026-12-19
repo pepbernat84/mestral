@@ -119,6 +119,10 @@ export const groupSchema = baseEntitySchema.extend({
   gradingMode:  z.enum(['QUALITATIVE', 'NUMERIC']).optional(),
   schoolName:   z.string().max(TEXT_S).optional(),
   reportHeader: z.string().max(TEXT_M).optional(),
+  // Logotip del centre (imatge petita en text, ja reduïda en desar-la). Sense
+  // comprovar-ne el format aquí: un logotip estrany no ha de fer rebutjar tota la
+  // còpia; es comprova en mostrar-lo (isValidLogo, school-logo.ts).
+  schoolLogo:   z.string().max(400_000).optional(),
   customSubjects: z.array(z.any()).optional(),
   hiddenSubjects: z.array(z.string().max(TEXT_S)).max(1000).optional(),
   customQualitativeLevels: z.array(z.any()).optional(),

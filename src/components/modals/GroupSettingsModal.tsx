@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { prepareSchoolLogo, isValidLogo, LogoError } from '../../services/reports/school-logo';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { Group, SubjectOption, Activity, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage, showsGlobalAverageInReport } from '../../types/models';
@@ -30,6 +31,9 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const [academicYear, setAcademicYear] = useState('');
   const [schoolName, setSchoolName] = useState('');
   const [reportHeader, setReportHeader] = useState('');
+  const [schoolLogo, setSchoolLogo] = useState<string | undefined>(undefined);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
   const [stage, setStage] = useState<EducationStage>('EP');
   const [gradingMode, setGradingMode] = useState<GradingMode>('QUALITATIVE');
   
@@ -59,6 +63,8 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       setAcademicYear(group.academicYear);
       setSchoolName(group.schoolName || '');
       setReportHeader(group.reportHeader || '');
+      setSchoolLogo(isValidLogo(group.schoolLogo) ? group.schoolLogo : undefined);
+      setLogoError(null);
       setStage(group.stage ?? 'EP');
       setGradingMode(group.gradingMode ?? defaultGradingModeForStage(group.stage));
 
@@ -168,6 +174,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         gradingMode,
         schoolName: schoolName.trim() || undefined,
         reportHeader: reportHeader.trim() || undefined,
+        schoolLogo: schoolLogo || undefined,
         customSubjects: customSubjects.length > 0 ? customSubjects : undefined,
         hiddenSubjects: hidden.filter(code => subjects.some(s => s.code === code)).length > 0
           ? hidden.filter(code => subjects.some(s => s.code === code))
@@ -437,6 +444,45 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 placeholder="Ex: CEIP Pompeu Fabra"
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
               />
+            </div>
+            <div>
+              <span className="block text-sm font-semibold text-slate-700 mb-1">Logotip del centre</span>
+              <div className="flex flex-wrap items-center gap-3" data-testid="school-logo-setting">
+                <div className="flex items-center justify-center w-40 h-16 rounded-lg border border-dashed border-slate-300 bg-slate-50 overflow-hidden">
+                  {schoolLogo
+                    ? <img src={schoolLogo} alt="Logotip del centre" className="max-w-full max-h-full object-contain" />
+                    : <span className="text-xs text-slate-500">Sense logotip</span>}
+                </div>
+                <label className={`btn btn-secondary btn-sm ${logoBusy ? 'opacity-50 pointer-events-none' : ''}`}>
+                  {schoolLogo ? 'Canviar' : 'Triar una imatge'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                    className="sr-only"
+                    aria-label="Triar el logotip del centre"
+                    onChange={async e => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setLogoBusy(true);
+                      setLogoError(null);
+                      try {
+                        setSchoolLogo(await prepareSchoolLogo(file));
+                      } catch (err) {
+                        setLogoError(err instanceof LogoError ? err.message : 'No s\'ha pogut llegir la imatge.');
+                      } finally {
+                        setLogoBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+                {schoolLogo && (
+                  <button type="button" onClick={() => setSchoolLogo(undefined)} className="btn btn-ghost btn-sm">Treure'l</button>
+                )}
+              </div>
+              {logoError
+                ? <p role="alert" className="mt-1 text-xs text-rose-700">{logoError}</p>
+                : <p className="mt-1 text-xs text-slate-500">Surt a dalt de cada butlletí en lloc del de Mestral. Es redueix sol i es comparteix amb els co-tutors de la classe.</p>}
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">Capçalera personalitzada</label>
