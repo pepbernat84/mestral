@@ -243,7 +243,7 @@ amb docents reals.
 - [ ] Una observació curta a qualsevol nota (p. ex. «ha fet la prova amb més temps»), no només a rúbriques.
 - [x] Recompte de faltes i retards a la fitxa i al butlletí. (v1.43.0: fitxa, fitxa del mòbil, columna «Total» a l'assistència i butlletí)
 - [x] Gràfic d'evolució de les notes a la fitxa de l'alumne. (v1.41.0: amb el valor de cada barra)
-- [ ] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes).
+- [x] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes). (v1.44.0: marca a la graella, «N alumnes necessiten atenció» amb la llista, fitxa i mòbil)
 
 **Mòbil i tauleta (especialistes)**
 - [ ] Canviador de classe ràpid des de la barra de dalt i amb la barra plegada (darreres classes a dalt).

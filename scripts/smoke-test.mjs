@@ -321,6 +321,21 @@ try {
     expect(closed && saved === 0.25, `finestra tancada: ${closed}, pes desat: ${saved}`);
   });
 
+  await step('avisos d\'alumnes en risc: marca, recompte, llista i fitxa', async () => {
+    // A la demo, en Bernat (fila 2) té 4,5 a Mates i NA a Català
+    const flag = page.locator('tbody tr').nth(1).getByTestId('risk-flag');
+    await flag.waitFor({ timeout: 5_000 });
+    const why = await flag.getAttribute('aria-label');
+    await page.getByTestId('risk-count').click();
+    const list = page.getByTestId('risk-list');
+    await list.waitFor({ timeout: 5_000 });
+    const listText = await list.innerText();
+    await list.getByRole('button', { name: /Bernat/ }).click();
+    const fitxa = await page.getByTestId('inspector-risks').innerText();
+    await page.keyboard.press('Escape');
+    expect(/Mates: 4/.test(why) && /Bernat/.test(listText) && /Necessita atenció/.test(fitxa), `marca: ${why} · fitxa: ${fitxa}`);
+  });
+
   await step('el logotip del centre surt al butlletí', async () => {
     // Una imatge feta al moment (un requadre de 900×300): s'ha de reduir i desar com a PNG
     const png = Buffer.from((await page.evaluate(() => {

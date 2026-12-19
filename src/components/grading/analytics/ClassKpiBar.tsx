@@ -19,6 +19,7 @@
 import React, { useMemo } from 'react';
 import { Student, Activity } from '../../../types/models';
 import { formatNota } from '../../../services/calculations/format';
+import { AlertTriangle } from '../../icons/Icons';
 
 export interface ClassKpiBarProps {
   students: Student[];
@@ -27,6 +28,9 @@ export interface ClassKpiBarProps {
   getActivityAverage: (activity: Activity) => number | null;
   /** false en grups numèrics: es mostra «aprovats» en lloc de la distribució AE/AN/AS/NA */
   withLevels?: boolean;
+  /** Alumnes amb algun avís (student-risk.ts) i què fer en clicar-hi. */
+  riskCount?: number;
+  onShowRisks?: () => void;
   className?: string;
 }
 
@@ -43,6 +47,8 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
   getStudentScore,
   getActivityAverage,
   withLevels = true,
+  riskCount = 0,
+  onShowRisks,
   className = '',
 }) => {
   const stats = useMemo(() => {
@@ -101,7 +107,7 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
       </div>
 
       {/* Assoliment: barra i recompte en una línia */}
-      <div className="hidden sm:flex items-center gap-3 min-w-0 flex-1 basis-64">
+      <div className="hidden sm:flex items-center gap-3 min-w-[18rem] flex-1">
         <span className="text-xs text-slate-600 shrink-0">{withLevels ? 'Assoliment' : 'Aprovats'}</span>
         <div className="h-2 flex-1 min-w-16 max-w-72 bg-slate-100 rounded-full overflow-hidden flex" role="img" aria-label={withLevels ? `Distribució: ${LEVELS.map(l => `${l.code} ${stats.counts[l.code]}`).join(', ')}` : `${stats.passed} de ${stats.graded} aproven`}>
           {stats.graded > 0 && !withLevels && (
@@ -125,8 +131,22 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
         )}
       </div>
 
+      {/* Alumnes que necessiten atenció: l'únic d'aquesta franja que es pot clicar */}
+      {riskCount > 0 && onShowRisks && (
+        <button
+          type="button"
+          onClick={onShowRisks}
+          data-testid="risk-count"
+          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 shrink-0"
+          title="Alumnes amb alguna àrea per sota de 5 o amb moltes faltes o retards"
+        >
+          <AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden="true" />
+          {riskCount === 1 ? '1 alumne necessita atenció' : `${riskCount} alumnes necessiten atenció`}
+        </button>
+      )}
+
       {/* Comptadors: menys importants, a la dreta (amagats al mòbil) */}
-      <span className="hidden md:flex items-center gap-x-2 text-xs text-slate-600 ml-auto">
+      <span className="hidden 2xl:flex items-center gap-x-2 text-xs text-slate-600 ml-auto">
         <span>avaluats <strong className="font-semibold text-slate-800 tabular-nums">{stats.graded} de {students.length}</strong></span>
         <span className="text-slate-300" aria-hidden="true">·</span>
         <span><strong className="font-semibold text-slate-800 tabular-nums">{filteredActivities.length}</strong> activitats</span>

@@ -5,6 +5,7 @@
  * subject breakdown, recent activity scores, and live autosaving pedagogical notes.
  */
 
+import type { RiskReason } from '../../../services/students/student-risk';
 import { attendanceSummary } from '../../../services/attendance/attendance-summary';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formatNota, formatDateCa } from '../../../services/calculations/format';
@@ -12,7 +13,7 @@ import { ModalOverlay } from '../../common/ModalOverlay';
 import { ModalHeader } from '../../common/ModalHeader';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
-import { FileText, Check, Award, BookOpen, Edit } from '../../icons/Icons';
+import { FileText, Check, Award, BookOpen, Edit, AlertTriangle } from '../../icons/Icons';
 import { nativeDb } from '../../../db/native-db';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
@@ -29,6 +30,8 @@ export interface StudentInspectorDrawerProps {
   getStudentScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string; color: string } | null;
   getNormalizedScore: (val: any, activity?: Activity) => number | null;
   onOpenReport?: (studentId: string) => void;
+  /** Avisos de l'alumne (student-risk.ts), calculats a la graella. */
+  risks?: RiskReason[];
   /** El càlcul de la graella: columnes calculades, categories i llindars del grup. */
   scorer?: GroupScorer;
 }
@@ -54,6 +57,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   getStudentScore,
   getNormalizedScore,
   onOpenReport,
+  risks,
   scorer,
 }) => {
   // L'assistència té la seva vista: no és una activitat avaluable.
@@ -257,6 +261,19 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
 
         {/* Scrollable Content Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
+          {/* Avís: per què necessita atenció */}
+          {risks && risks.length > 0 && (
+            <div role="note" data-testid="inspector-risks" className="flex items-start gap-2.5 p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-950">
+              <AlertTriangle className="w-4 h-4 mt-0.5 text-amber-600 shrink-0" aria-hidden="true" />
+              <div className="text-sm">
+                <p className="font-semibold">Necessita atenció</p>
+                <ul className="mt-0.5 text-xs space-y-0.5">
+                  {risks.map((r, i) => <li key={i}>{r.text}</li>)}
+                </ul>
+              </div>
+            </div>
+          )}
+
           {/* Secció 1: Rendiment per Matèries / Àrees */}
           <div>
             <div className="flex items-center justify-between mb-3">

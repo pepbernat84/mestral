@@ -25,6 +25,8 @@ import { useStudentNaming } from '../../common/StudentNaming';
 import type { CategoryBreakdown } from '../../../services/calculations/grade-categories';
 import { GradeMark, gradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 interface StudentCardViewProps {
+  /** Avís de l'alumne en text (student-risk.ts); null si no en té. */
+  riskOf?: (studentId: string) => string | null;
   /** Recompte de faltes i retards de l'alumne en text (vegeu attendance-summary.ts); null si no hi ha llistes. */
   attendanceOf?: (studentId: string) => string | null;
   students: Student[];
@@ -47,6 +49,7 @@ interface StudentCardViewProps {
 }
 
 export const StudentCardView: React.FC<StudentCardViewProps> = ({
+  riskOf,
   attendanceOf,
   students,
   activities,
@@ -189,6 +192,13 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Avís: necessita atenció */}
+        {riskOf && riskOf(currentStudent.id) && (
+          <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2" data-testid="card-risks">
+            <span className="font-semibold">Necessita atenció:</span> {riskOf(currentStudent.id)}
+          </p>
+        )}
 
         {/* Assistència de l'alumne: faltes i retards */}
         {attendanceOf && attendanceOf(currentStudent.id) && (

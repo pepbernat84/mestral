@@ -1,4 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { studentRisks, describeRisks, RiskReason } from '../../services/students/student-risk';
+import { RiskListModal } from './analytics/RiskListModal';
 import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
 import { formatNota, formatDateCa } from '../../services/calculations/format';
 
@@ -7,8 +9,8 @@ import { formatNota, formatDateCa } from '../../services/calculations/format';
  * Master Spreadsheet with Subject Filtering, Term Filtering, Competencial Weighting, Printable Report Cards, and Custom Calculated Columns
  */
 
-import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { Plus, Hash, Tag, Award, FileText, Users, User, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload } from '../icons/Icons';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useDeferredValue } from 'react';
+import { Plus, Hash, Tag, Award, FileText, Users, User, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload, AlertTriangle } from '../icons/Icons';
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
 import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
@@ -599,6 +601,32 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     [group, activities, grades, optimisticGrades] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  /**
+   * Alumnes en risc (student-risk.ts): alguna àrea per sota de 5 en el trimestre
+   * que es mira, o massa faltes o retards. Totes les àrees, encara que el filtre
+   * en mostri només una: l'avís és de l'alumne, no de la vista.
+   */
+  // Amb poca prioritat (useDeferredValue): es refà a cada nota i, en una classe
+  // gran, no ha de fer esperar el teclat; l'avís s'actualitza un moment després.
+  const deferredScorer = useDeferredValue(scorer);
+  const riskByStudent = useMemo(() => {
+    const scorer = deferredScorer;
+    const termActs = activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE' && (selectedTerm === 'ALL' || a.term === selectedTerm));
+    const areas = scorer.areasOf(termActs);
+    const map = new Map<string, RiskReason[]>();
+    for (const st of students) {
+      const areaScores = areas.map(area => ({
+        area,
+        label: getGroupSubjects(group).find(x => x.code === area)?.shortLabel ?? area,
+        score: scorer.areaScore(st.id, termActs, area)?.score ?? null,
+      }));
+      const reasons = studentRisks(areaScores, attendanceSummary(st.id, activities, resolveGradeValue, selectedTerm));
+      if (reasons.length) map.set(st.id, reasons);
+    }
+    return map;
+  }, [deferredScorer, students, activities, selectedTerm, group]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [isRiskListOpen, setIsRiskListOpen] = useState(false);
+
   // Accions de les cel·les: un objecte que no canvia mai (perquè les cel·les
   // memoritzades no es tornin a pintar), que crida la versió actual de cada funció.
   const cellActionsRef = useRef<GradeCellActions | null>(null);
@@ -787,6 +815,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         filteredActivities={filteredActivities}
         withLevels={showsQualitativeLevels(group)}
         getStudentScore={calculateStudentFinalScore}
+        riskCount={riskByStudent.size}
+        onShowRisks={() => setIsRiskListOpen(true)}
         getActivityAverage={act => {
           const avg = computeColumnAverage(act);
           return avg !== null ? parseFloat(avg) : null;
@@ -962,6 +992,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         <AttendanceView students={students} activities={activities} group={group} resolveGradeValue={resolveGradeValue} />
       ) : viewMode === 'CARDS' ? (
         <StudentCardView
+          riskOf={studentId => { const r = riskByStudent.get(studentId); return r ? describeRisks(r) : null; }}
           attendanceOf={studentId => {
             const sum = attendanceSummary(studentId, activities, resolveGradeValue, selectedTerm);
             return sum.days > 0 ? describeAttendance(sum) : null;
@@ -1235,6 +1266,17 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           >
                             {nameOf(student)}
                           </div>
+                          {riskByStudent.has(student.id) && (
+                            <span
+                              className="shrink-0 text-amber-600"
+                              title={`Necessita atenció: ${describeRisks(riskByStudent.get(student.id)!)}`}
+                              aria-label={`Necessita atenció: ${describeRisks(riskByStudent.get(student.id)!)}`}
+                              role="img"
+                              data-testid="risk-flag"
+                            >
+                              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                            </span>
+                          )}
                         </div>
 
                         {/* Fitxa i butlletí (al mòbil i la tauleta, tocar el nom ja obre la fitxa) */}
@@ -1475,6 +1517,17 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           />
         )}
 
+        {isRiskListOpen && (
+          <RiskListModal
+            students={students.filter(st => riskByStudent.has(st.id))}
+            risksOf={id => riskByStudent.get(id) ?? []}
+            nameOf={nameOf}
+            scopeLabel={selectedTerm === 'ALL' ? 'Tot el curs' : ({ T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' } as Record<string, string>)[selectedTerm]}
+            onOpenStudent={st => { setIsRiskListOpen(false); setInspectedStudent(st); }}
+            onClose={() => setIsRiskListOpen(false)}
+          />
+        )}
+
         {explainStudentId && (() => {
           const st = students.find(x => x.id === explainStudentId);
           if (!st) return null;
@@ -1506,6 +1559,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           getStudentScore={calculateStudentFinalScore}
           getNormalizedScore={getNormalizedScore}
           scorer={scorer}
+          risks={inspectedStudent ? riskByStudent.get(inspectedStudent.id) : undefined}
           onOpenReport={(studentId) => setReportModalStudentId(studentId)}
         />
     </div>
