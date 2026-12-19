@@ -4,6 +4,7 @@ import { StudentAvatar } from '../common/StudentAvatar';
 import { Calendar, Check } from '../icons/Icons';
 import { EmptyState } from '../common/EmptyState';
 import { formatDateCa } from '../../services/calculations/format';
+import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
 import { createActivity, saveGrade } from '../../db/operations';
 import { useToast } from '../common/Toast';
 
@@ -42,6 +43,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     { status: 'LATE', short: 'R', label: 'Retard', on: 'bg-amber-400 text-amber-950 shadow-sm' },
     { status: 'EXCUSED', short: 'J', label: 'Justificada', on: 'bg-sky-600 text-white shadow-sm' },
   ];
+  /** Recompte de faltes i retards de cada alumne (totes les llistes). */
+  const summaryOf = (studentId: string) => attendanceSummary(studentId, activities, resolveGradeValue);
   const statusOf = (studentId: string, activityId: string) =>
     ((resolveGradeValue(studentId, activityId) as AttendanceGradeValue | undefined)?.status) || 'PRESENT';
 
@@ -124,7 +127,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               const status = statusOf(student.id, mobileList.id);
               return (
                 <li key={student.id} className="p-3 space-y-2">
-                  <div className="font-semibold text-slate-900 text-sm">{nameOf(student)}</div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-semibold text-slate-900 text-sm">{nameOf(student)}</span>
+                    <span className="text-xs text-slate-600 text-right">{describeAttendance(summaryOf(student.id))}</span>
+                  </div>
                   <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={`Assistència de ${nameOf(student)}`}>
                     {STATUSES.map(st => (
                       <button
@@ -148,7 +154,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           <table className="w-full text-left border-collapse min-w-max">
             <thead>
               <tr>
-                <th className="p-4 bg-slate-50 border-b border-slate-200 font-bold text-slate-700 rounded-tl-3xl min-w-[200px] sticky left-0 z-20 shadow-[1px_0_0_0_#e2e8f0]">Alumne</th>
+                <th className="p-4 bg-slate-50 border-b border-slate-200 font-bold text-slate-700 rounded-tl-2xl min-w-[200px] sticky left-0 z-20 shadow-[1px_0_0_0_#e2e8f0]">Alumne</th>
+                <th className="p-4 bg-slate-50 border-b border-slate-200 font-semibold text-slate-700 whitespace-nowrap" title="Faltes (justificades incloses) i retards de totes les llistes">Total</th>
                 {attendanceActivities.map(act => (
                   <th key={act.id} className="p-4 bg-slate-50 border-b border-slate-200 text-center font-semibold text-slate-700 whitespace-nowrap" title={act.title}>
                     {formatDateCa(act.date) || act.title}
@@ -166,6 +173,19 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                         <div className="font-bold text-slate-800 text-sm leading-tight">{nameOf(student)}</div>
                       </div>
                     </div>
+                  </td>
+                  <td className="p-3 text-xs text-slate-700 whitespace-nowrap" data-testid="attendance-total">
+                    {(() => {
+                      const sum = summaryOf(student.id);
+                      return (
+                        <span className="tabular-nums" title={describeAttendance(sum)}>
+                          <span className={sum.absences > 0 ? 'font-semibold text-rose-700' : ''}>F {sum.absences}</span>
+                          {sum.excused > 0 && <span className="text-slate-500"> ({sum.excused} J)</span>}
+                          <span className="text-slate-300 mx-1.5" aria-hidden="true">·</span>
+                          <span className={sum.lates > 0 ? 'font-semibold text-amber-700' : ''}>R {sum.lates}</span>
+                        </span>
+                      );
+                    })()}
                   </td>
                   {attendanceActivities.map(act => {
                     const grade = resolveGradeValue(student.id, act.id) as AttendanceGradeValue | undefined;

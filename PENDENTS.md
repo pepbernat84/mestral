@@ -241,7 +241,7 @@ amb docents reals.
 **Seguiment de l'alumne**
 - [ ] Observacions amb data, autor i etiqueta, en ordre cronològic (no un sol quadre).
 - [ ] Una observació curta a qualsevol nota (p. ex. «ha fet la prova amb més temps»), no només a rúbriques.
-- [ ] Recompte de faltes i retards a la fitxa i al butlletí.
+- [x] Recompte de faltes i retards a la fitxa i al butlletí. (v1.43.0: fitxa, fitxa del mòbil, columna «Total» a l'assistència i butlletí)
 - [x] Gràfic d'evolució de les notes a la fitxa de l'alumne. (v1.41.0: amb el valor de cada barra)
 - [ ] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes).
 

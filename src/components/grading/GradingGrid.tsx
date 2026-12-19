@@ -1,4 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
 import { formatNota, formatDateCa } from '../../services/calculations/format';
 
 /**
@@ -961,6 +962,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         <AttendanceView students={students} activities={activities} group={group} resolveGradeValue={resolveGradeValue} />
       ) : viewMode === 'CARDS' ? (
         <StudentCardView
+          attendanceOf={studentId => {
+            const sum = attendanceSummary(studentId, activities, resolveGradeValue, selectedTerm);
+            return sum.days > 0 ? describeAttendance(sum) : null;
+          }}
           students={students}
           activities={filteredActivities}
           group={group}

@@ -346,6 +346,33 @@ try {
     expect(info.src === 'data:image/png;base64,' && info.w === 600 && info.h === 200, `logotip: ${JSON.stringify(info)}`);
   });
 
+  await step('les faltes i els retards es compten a l\'assistència, la fitxa i el butlletí', async () => {
+    const view = async name => {
+      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+      await page.getByRole('menuitemradio', { name: new RegExp(name) }).first().click();
+    };
+    await view('Assistència');
+    await page.getByRole('button', { name: 'Passar llista avui' }).first().click();
+    await page.getByTestId('attendance-today-done').waitFor({ timeout: 5_000 });
+    // Alumne 1: falta; alumne 2: retard (taula d'escriptori)
+    const row = r => page.locator('table tbody tr').nth(r);
+    await row(0).getByRole('button', { name: /^Falta:/ }).click();
+    await row(1).getByRole('button', { name: /^Retard:/ }).click();
+    await until(async () => (await row(0).getByTestId('attendance-total').innerText()).includes('F 1'));
+    await until(async () => (await row(1).getByTestId('attendance-total').innerText()).includes('R 1'));
+    const totals = [await row(0).getByTestId('attendance-total').innerText(), await row(1).getByTestId('attendance-total').innerText()];
+    await view('^Graella');
+    await page.locator('tbody tr').nth(0).locator('td').first().click(); // fitxa de l'alumne 1
+    const inspector = (await page.getByTestId('inspector-attendance').innerText()).replace(/\s+/g, ' ');
+    await page.keyboard.press('Escape');
+    await page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
+    const report = await page.getByTestId('report-attendance').first().innerText();
+    await page.keyboard.press('Escape');
+    await page.getByText('Butlletí de notes', { exact: true }).first().waitFor({ state: 'hidden' });
+    expect(/F 1/.test(totals[0]) && /R 1/.test(totals[1]) && /1 falta/.test(inspector) && /1 falta/.test(report),
+      `totals: ${totals.join(' | ')} · fitxa: ${inspector} · butlletí: ${report}`);
+  });
+
   await step('imprimir els butlletins de tota la classe treu una pàgina per alumne', async () => {
     await page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
     await page.getByText('Butlletí de notes', { exact: true }).first().waitFor();

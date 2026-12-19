@@ -3,6 +3,7 @@
  * Printable Student Evaluation Report Cards for Families (Individual or Whole Class in PDF)
  */
 
+import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
 import { isValidLogo } from '../../services/reports/school-logo';
 import React, { useRef, useState } from 'react';
 import { AutosaveTextarea, AutosaveTextareaHandle } from '../common/AutosaveTextarea';
@@ -55,6 +56,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   // Les observacions de les rúbriques poden ser notes internes del docent:
   // només surten al butlletí si es demana expressament.
   const [includeFeedback, setIncludeFeedback] = useState(false);
+  /** Recompte de faltes i retards del trimestre (només surt si s'ha passat llista). */
+  const [includeAttendance, setIncludeAttendance] = useState(true);
   // Es desa mentre s'escriu i en tancar (AutosaveTextarea): abans, tancar amb Esc
   // perdia l'observació. Es llegeix l'alumne de la base de dades en el moment de
   // desar per no trepitjar cap altre camp que hagi canviat mentrestant.
@@ -236,6 +239,10 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                 I les observacions de les rúbriques
               </label>
             )}
+            <label className="mt-1 flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" checked={includeAttendance} onChange={e => setIncludeAttendance(e.target.checked)} />
+              Incloure l'assistència (faltes i retards)
+            </label>
           </div>
         </div>
 
@@ -330,6 +337,19 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                     </table>
                   </div>
                 </div>
+
+                {/* Assistència del període: només si s'ha passat llista */}
+                {includeAttendance && (() => {
+                  const sum = attendanceSummary(student.id, activities, (sid, aid) => gradeMap.get(`${sid}_${aid}`)?.value, selectedTerm);
+                  if (sum.days === 0) return null;
+                  return (
+                    <div className="text-xs print:text-[10pt] text-slate-800" data-testid="report-attendance">
+                      <span className="font-semibold uppercase tracking-wider text-slate-800">Assistència</span>
+                      <span className="ml-2">{describeAttendance(sum)}</span>
+                      <span className="text-slate-500"> · {sum.days} {sum.days === 1 ? 'dia registrat' : 'dies registrats'}</span>
+                    </div>
+                  );
+                })()}
 
                 {/* Detall d'activitats (opcional) */}
                 {includeDetail && (

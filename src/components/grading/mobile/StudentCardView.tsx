@@ -25,6 +25,8 @@ import { useStudentNaming } from '../../common/StudentNaming';
 import type { CategoryBreakdown } from '../../../services/calculations/grade-categories';
 import { GradeMark, gradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 interface StudentCardViewProps {
+  /** Recompte de faltes i retards de l'alumne en text (vegeu attendance-summary.ts); null si no hi ha llistes. */
+  attendanceOf?: (studentId: string) => string | null;
   students: Student[];
   activities: Activity[];
   group: Group;
@@ -45,6 +47,7 @@ interface StudentCardViewProps {
 }
 
 export const StudentCardView: React.FC<StudentCardViewProps> = ({
+  attendanceOf,
   students,
   activities,
   group,
@@ -186,6 +189,13 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Assistència de l'alumne: faltes i retards */}
+        {attendanceOf && attendanceOf(currentStudent.id) && (
+          <p className="text-xs text-slate-600 pt-1" data-testid="card-attendance">
+            <span className="font-medium text-slate-700">Assistència:</span> {attendanceOf(currentStudent.id)}
+          </p>
+        )}
 
         {/* Amb categories, la «Mitjana global» és la mitjana de les àrees */}
         {perArea && perArea.length > 0 && (

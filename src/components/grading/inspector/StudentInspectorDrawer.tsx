@@ -5,8 +5,9 @@
  * subject breakdown, recent activity scores, and live autosaving pedagogical notes.
  */
 
+import { attendanceSummary } from '../../../services/attendance/attendance-summary';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { formatNota } from '../../../services/calculations/format';
+import { formatNota, formatDateCa } from '../../../services/calculations/format';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { ModalHeader } from '../../common/ModalHeader';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
@@ -306,6 +307,27 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               </div>
             )}
           </div>
+
+          {/* Assistència: recompte del curs (abans es passava llista però no se'n treia res) */}
+          {(() => {
+            const sum = attendanceSummary(student.id, activities, (_s, aid) => studentGradeMap.get(aid)?.value);
+            if (sum.days === 0) return null;
+            const dates = (list: string[]) => list.map(d => formatDateCa(d, true)).join(', ');
+            return (
+              <div data-testid="inspector-attendance">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Assistència</h4>
+                <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1">
+                  <div className="flex items-center gap-4 text-sm">
+                    <span><strong className={`tabular-nums ${sum.absences ? 'text-rose-700' : 'text-slate-900'}`}>{sum.absences}</strong> {sum.absences === 1 ? 'falta' : 'faltes'}{sum.excused > 0 && <span className="text-slate-600"> ({sum.excused} {sum.excused === 1 ? 'justificada' : 'justificades'})</span>}</span>
+                    <span><strong className={`tabular-nums ${sum.lates ? 'text-amber-700' : 'text-slate-900'}`}>{sum.lates}</strong> {sum.lates === 1 ? 'retard' : 'retards'}</span>
+                    <span className="ml-auto text-xs text-slate-600">de {sum.days} {sum.days === 1 ? 'dia' : 'dies'}</span>
+                  </div>
+                  {sum.absenceDates.length > 0 && <p className="text-xs text-slate-600">Faltes: {dates(sum.absenceDates)}</p>}
+                  {sum.lateDates.length > 0 && <p className="text-xs text-slate-600">Retards: {dates(sum.lateDates)}</p>}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Secció 2: Darreres Qualificacions */}
           <div>
