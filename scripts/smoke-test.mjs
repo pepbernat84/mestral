@@ -692,6 +692,9 @@ try {
       await roll.waitFor({ timeout: 5_000 });
       // Numèrica (A3, Problemes): la primera fila buida, nota i Enter → passa a la següent
       await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A3 · Problemes' });
+      // Abans de llegir el comptador, que la llista ja sigui la d'A3 (en una màquina
+      // lenta, «abans» podia ser encara el de l'activitat anterior)
+      await until(async () => (await roll.getAttribute('data-activity')) === 'Problemes');
       const count = async () => parseInt((await roll.innerText()).match(/(\d+) de \d+\s*amb nota/)[1], 10);
       const before = await count();
       const inputs = roll.getByRole('textbox', { name: /^Nota de / });
@@ -704,6 +707,7 @@ try {
       const counted = await until(async () => (await count()) === before + 1);
       // Qualitativa (A2): un nivell amb un toc
       await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A2 · Expressió Escrita' });
+      await until(async () => (await roll.getAttribute('data-activity')) === 'Expressió Escrita');
       const row = roll.getByTestId('activity-roll-row').nth(empty);
       await row.getByRole('button', { name: 'AN', exact: true }).click();
       const pressed = await until(async () => (await row.getByRole('button', { name: 'AN', exact: true }).getAttribute('aria-pressed')) === 'true');

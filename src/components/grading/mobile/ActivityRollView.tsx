@@ -81,7 +81,7 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
   const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
 
   return (
-    <div className="space-y-3 pb-24" data-testid="activity-roll">
+    <div className="space-y-3 pb-24" data-testid="activity-roll" data-activity={activity.title}>
       {/* Activitat triada: fixa a dalt al mòbil */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3 sm:p-4 space-y-2 sticky top-0 z-20 sm:static">
         <label className="block">
