@@ -445,6 +445,17 @@ export function showsGlobalAverageInReport(group: Pick<Group, 'showGlobalAverage
 }
 
 
+/** Suport educatiu d'un alumne (dada sensible: no surt al butlletí). */
+export interface StudentSupport {
+  /** NEE, DEA, TDAH, AC, IT, CP… */
+  profiles?: string[];
+  /** Àrees amb adaptació curricular significativa. */
+  acsAreas?: string[];
+  /** Àrees amb pla individualitzat. */
+  piAreas?: string[];
+  note?: string;
+}
+
 export type ObservationTag = 'POSITIVE' | 'WORK' | 'LEARNING' | 'BEHAVIOUR' | 'WELLBEING' | 'OTHER';
 
 /** Una observació del diari d'aula (ús intern del docent). */
@@ -494,6 +505,8 @@ export interface Student extends BaseEntity {
   reportComments?: Partial<Record<'T1' | 'T2' | 'T3' | 'ALL', string>>;
   /** Registre d'entrevistes amb la família (ús intern del tutor/a) */
   familyMeetings?: FamilyMeeting[];
+  /** Alumnat NESE: perfil i àrees amb ACS o PI (vegeu services/students/student-support.ts). */
+  support?: StudentSupport;
 }
 
 /**

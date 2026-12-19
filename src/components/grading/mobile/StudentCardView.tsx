@@ -20,6 +20,7 @@ import { EmptyState } from '../../common/EmptyState';
 import { NumericCell } from '../cells/NumericCell';
 import { FileText, Award, Calculator, Check, TrendingUp, PenLine } from '../../icons/Icons';
 import { appliesTo } from '../../../services/activities/activity-students';
+import { SupportBadge } from '../../students/SupportBadge';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 import { useStudentNaming } from '../../common/StudentNaming';
@@ -162,6 +163,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                 {currentStudent.gestibId && <span className="hidden sm:inline">· GestIB: {currentStudent.gestibId}</span>}
               </div>
             </div>
+            <SupportBadge student={currentStudent} areaLabel={code => getSubjectInfo(code as SubjectType).label} />
           </div>
 
           <div className="flex items-center space-x-2 ml-auto">

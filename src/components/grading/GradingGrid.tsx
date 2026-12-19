@@ -18,6 +18,8 @@ import { RubricModal } from './cells/RubricModal';
 import { GradeNoteDialog } from './GradeNoteDialog';
 import { ActivityStudentsModal, FailingOption } from './ActivityStudentsModal';
 import { appliesTo, describePartial, normalizeStudentIds, studentsFor } from '../../services/activities/activity-students';
+import { hasAcs, hasPi, isNese } from '../../services/students/student-support';
+import { SupportBadge } from '../students/SupportBadge';
 import { EditActivityModal } from '../modals/EditActivityModal';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { StudentReportModal } from '../reports/StudentReportModal';
@@ -98,6 +100,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const areaColumns = selectedSubjects.length >= 2 ? selectedSubjects : [];
   const AREA_COL_WIDTH = 96;
   const [searchQuery, setSearchQuery] = useState<string>('');
+  /** Filtre «Només NESE». */
+  const [onlyNese, setOnlyNese] = useState(false);
   const [inspectedStudent, setInspectedStudent] = useState<Student | null>(null);
   /**
    * Ressaltat de la columna sota el ratolí: una regla CSS que es reescriu, i no
@@ -185,16 +189,18 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const [optimisticGrades, setOptimisticGrades] = useState<Map<string, GradeValue | null>>(new Map());
 
   // Filter students by search query (name or GestIB ID)
+  const neseCount = useMemo(() => students.filter(isNese).length, [students]);
   const filteredStudents = useMemo(() => {
-    if (!searchQuery.trim()) return students;
+    const base = onlyNese ? students.filter(isNese) : students;
+    if (!searchQuery.trim()) return base;
     const q = searchQuery.toLowerCase().trim();
     // Es busca pel nom tal com surt (format de la classe) i com a «Llinatges, Nom»
-    return students.filter(s =>
+    return base.filter(s =>
       s.fullName.toLowerCase().includes(q) ||
       nameOf(s).toLowerCase().includes(q) ||
       (s.gestibId && s.gestibId.toLowerCase().includes(q))
     );
-  }, [students, searchQuery, nameOf]);
+  }, [students, searchQuery, nameOf, onlyNese]);
 
   const parentRef = React.useRef<HTMLDivElement>(null);
 
@@ -377,22 +383,32 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     const others = activities.filter(a => !a.isDeleted && a.id !== target.id && a.term === target.term && a.evaluationType !== 'ATTENDANCE');
     const options: FailingOption[] = [];
     for (const area of activityAreas(target)) {
-      const failing = new Map<string, number>();
+      const failing = new Map<string, number | null>();
       for (const st of students) {
         const sc = scorer.areaScore(st.id, others, area)?.score;
         if (sc !== undefined && sc < 5) failing.set(st.id, sc);
       }
-      options.push({ key: `area:${area}`, label: `${getSubjectInfo(area as SubjectType).label} (nota de l'àrea, ${termLabel})`, failing });
+      options.push({ key: `area:${area}`, label: `Suspesos a ${getSubjectInfo(area as SubjectType).label} (nota de l'àrea, ${termLabel})`, failing });
     }
+    // Alumnat NESE: proves adaptades
+    for (const area of activityAreas(target)) {
+      const label = getSubjectInfo(area as SubjectType).label;
+      const acs = students.filter(st => hasAcs(st, area));
+      const pi = students.filter(st => hasPi(st, area));
+      if (acs.length) options.push({ key: `acs:${area}`, label: `Amb ACS a ${label}`, failing: new Map(acs.map(st => [st.id, null])) });
+      if (pi.length) options.push({ key: `pi:${area}`, label: `Amb PI a ${label}`, failing: new Map(pi.map(st => [st.id, null])) });
+    }
+    const nese = students.filter(isNese);
+    if (nese.length) options.push({ key: 'nese', label: 'Tot l\'alumnat NESE', failing: new Map(nese.map(st => [st.id, null])) });
     for (const a of others) {
       if (a.evaluationType === 'CALCULATED' && !a.isAreaGrade) continue;
       if (!activityAreas(a).some(x => activityAreas(target).includes(x))) continue;
-      const failing = new Map<string, number>();
+      const failing = new Map<string, number | null>();
       for (const st of students) {
         const sc = scorer.normalizedScore(st.id, a);
         if (sc !== null && sc < 5) failing.set(st.id, sc);
       }
-      options.push({ key: a.id, label: `${activityCodeMap.get(a.id) ?? ''} · ${a.title}`, failing });
+      options.push({ key: a.id, label: `Suspesos a ${activityCodeMap.get(a.id) ?? ''} · ${a.title}`, failing });
     }
     return options;
   };
@@ -866,6 +882,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             {' · '}
             {selectedSubjects.length === 0 ? 'Totes les àrees' : selectedSubjects.map(a => getSubjectInfo(a as any).shortLabel).join(' + ')}
             {searchQuery ? ` · «${searchQuery}»` : ''}
+            {onlyNese ? ' · només NESE' : ''}
             {' · '}{filteredActivities.length} activitats
           </span>
           <span className="ml-auto text-xs font-semibold text-sky-700 shrink-0">Mostrar filtres</span>
@@ -967,6 +984,20 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
               </button>
             )}
           </div>
+
+          {/* Només l'alumnat NESE (si n'hi ha) */}
+          {(neseCount > 0 || onlyNese) && (
+            <button
+              type="button"
+              aria-pressed={onlyNese}
+              onClick={() => setOnlyNese(v => !v)}
+              data-testid="nese-filter"
+              title="Mostrar només l'alumnat amb suport educatiu (NESE, ACS, PI)"
+              className={`text-xs font-semibold px-2.5 py-1.5 rounded-xl border transition ${onlyNese ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-50'}`}
+            >
+              Només NESE ({neseCount})
+            </button>
+          )}
         </div>
 
         {/* Dreta: vista (desplegable) i plegar. Equips i Butlletins ja són a la barra lateral. */}
@@ -1128,10 +1159,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           icon={<Search className="w-8 h-8" />}
           badgeText="Sense coincidències"
           title="No s'ha trobat cap alumne"
-          description={`Cap alumne de la classe coincideix amb la cerca «${searchQuery}». Comprova que el nom estigui ben escrit.`}
+          description={searchQuery ? `Cap alumne${onlyNese ? ' NESE' : ''} de la classe coincideix amb la cerca «${searchQuery}». Comprova que el nom estigui ben escrit.` : 'Cap alumne de la classe té marcat suport educatiu (NESE, ACS o PI).'}
           primaryAction={{
-            label: "Netejar cerca",
-            onClick: () => setSearchQuery(''),
+            label: searchQuery ? "Netejar cerca" : "Mostrar tota la classe",
+            onClick: () => { setSearchQuery(''); setOnlyNese(false); },
             icon: <X className="w-4 h-4" />,
           }}
         />
@@ -1359,11 +1390,15 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           <span className="text-xs text-slate-500 w-5 shrink-0 text-right tabular-nums select-none">{sIdx + 1}</span>
                           <span className="hidden sm:block shrink-0"><StudentAvatar student={student} size="md" /></span>
                           {/* Nom sencer en dues línies (abans «Alcover Pon…»); el codi GestIB, en passar-hi el ratolí */}
-                          <div
-                            className="min-w-0 font-semibold text-sm text-slate-900 leading-tight line-clamp-2 break-words group-hover:text-sky-800 transition"
-                            title={student.gestibId ? `${nameOf(student)} · ${student.gestibId}` : nameOf(student)}
-                          >
-                            {nameOf(student)}
+                          <div className="min-w-0">
+                            <div
+                              className={`font-semibold text-sm text-slate-900 leading-tight ${isNese(student) ? 'line-clamp-1' : 'line-clamp-2'} break-words group-hover:text-sky-800 transition`}
+                              title={student.gestibId ? `${nameOf(student)} · ${student.gestibId}` : nameOf(student)}
+                            >
+                              {nameOf(student)}
+                            </div>
+                            {/* Sota el nom: al costat l'escanyava («Ber n…») */}
+                            <SupportBadge student={student} areaLabel={code => getSubjectInfo(code as SubjectType).label} className="mt-0.5" />
                           </div>
                           {riskByStudent.has(student.id) && (
                             <span

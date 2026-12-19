@@ -20,6 +20,8 @@ import type { GroupScorer } from '../../../services/calculations/group-scoring';
 
 import { useStudentNaming } from '../../common/StudentNaming';
 import { StudentObservationsPanel } from '../../observations/StudentObservations';
+import { SupportBadge } from '../../students/SupportBadge';
+import { StudentSupportSection } from '../../students/StudentSupportSection';
 import { appliesTo } from '../../../services/activities/activity-students';
 export interface StudentInspectorDrawerProps {
   isOpen: boolean;
@@ -197,6 +199,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                   {nameOf(student)}
                 </h3>
                 <div className="flex items-center gap-2 mt-1">
+                  <SupportBadge student={student} areaLabel={code => getGroupSubjects(group).find(s => s.code === code)?.label ?? code} />
                   {student.gestibId && (
                     <span className="text-xs tabular-nums text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-semibold border border-slate-200">
                       {student.gestibId}
@@ -387,6 +390,8 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
           <StudentObservationsPanel student={student} userEmail={userEmail} />
 
           {/* Secció 4: Entrevistes amb la família */}
+          <StudentSupportSection student={student} areas={getGroupSubjects(group)} />
+
           <FamilyMeetingsSection student={student} />
         </div>
 

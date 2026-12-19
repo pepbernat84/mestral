@@ -65,7 +65,7 @@ export function restoredEntity(entityType: ConflictEntityType, current: Item | u
 const LABELS: Record<string, string> = {
   name: 'Nom', firstSurname: 'Primer llinatge', secondSurname: 'Segon llinatge', fullName: 'Nom complet',
   notes: 'Diari', reportComment: 'Observació del butlletí', reportComments: 'Observacions del butlletí',
-  familyMeetings: 'Reunions amb la família', observations: 'Observacions del diari d\'aula', email: 'Correu', gestibId: 'Codi GestIB',
+  familyMeetings: 'Reunions amb la família', observations: 'Observacions del diari d\'aula', support: 'Suport educatiu (NESE)', email: 'Correu', gestibId: 'Codi GestIB',
   title: 'Títol', shortTitle: 'Títol curt', description: 'Descripció', date: 'Data', term: 'Trimestre', weight: 'Pes',
   subject: 'Matèria', subjects: 'Matèries', subjectWeights: 'Pes per matèria', evaluationType: 'Tipus d\'avaluació',
   config: 'Configuració de l\'avaluació', color: 'Color', position: 'Ordre', code: 'Codi',

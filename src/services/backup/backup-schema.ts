@@ -168,6 +168,12 @@ export const studentSchema = baseEntitySchema.extend({
     T3:  z.string().max(TEXT_L).optional(),
     ALL: z.string().max(TEXT_L).optional(),
   }).optional(),
+  support: z.looseObject({
+    profiles: z.array(z.string().max(TEXT_S)).max(50).optional(),
+    acsAreas: z.array(z.string().max(TEXT_S)).max(100).optional(),
+    piAreas:  z.array(z.string().max(TEXT_S)).max(100).optional(),
+    note:     z.string().max(TEXT_M).optional(),
+  }).optional(),
   observations: z.array(z.looseObject({
     id:        uuidLike,
     date:      isoDateString,

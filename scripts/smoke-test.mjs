@@ -608,7 +608,7 @@ try {
     await page.getByRole('button', { name: /Qui la fa/ }).click();
     const modal = page.getByTestId('activity-students');
     await modal.waitFor({ timeout: 5_000 });
-    const hasShortcut = (await modal.getByLabel('Suspesos a').count()) === 1;
+    const hasShortcut = (await modal.getByLabel('Drecera').count()) === 1;
     await modal.getByRole('button', { name: 'Cap', exact: true }).click();
     const chips = modal.getByRole('group', { name: 'Alumnes que la fan' }).getByRole('button');
     await chips.nth(1).click();
@@ -670,6 +670,37 @@ try {
       });
       await reload();
     }
+  });
+
+  await step('alumnat NESE: ACS a la fitxa, marca, filtre i drecera a «Qui la fa»', async () => {
+    const openFitxa = async () => {
+      await page.locator('tbody tr').nth(0).locator('td').first().click();
+      await page.getByTestId('inspector-attendance').or(page.getByTestId('student-observations')).first().waitFor({ timeout: 5_000 });
+    };
+    const toggleSupport = async () => {
+      await openFitxa();
+      if (await page.getByTestId('support-open').count()) await page.getByTestId('support-open').click();
+      const section = page.getByTestId('student-support');
+      await section.getByRole('button', { name: 'NEE', exact: true }).click();
+      await section.getByRole('button', { name: 'ACS a Matemàtiques' }).click();
+      await page.waitForTimeout(300);
+      await page.keyboard.press('Escape');
+    };
+    await toggleSupport();
+    const badge = await until(async () => (await page.locator('tbody tr').nth(0).getByTestId('support-badge').count()) === 1);
+    await page.getByTestId('nese-filter').click();
+    const filtered = await until(async () => (await page.locator('tbody tr').count()) === 1);
+    await page.getByTestId('nese-filter').click();
+    await until(async () => (await page.locator('tbody tr').count()) >= 5);
+    // «Qui la fa» d'A1 (Mates): drecera «Amb ACS a Matemàtiques»
+    await page.locator('thead th[draggable]').first().click();
+    await page.getByRole('button', { name: /Qui la fa/ }).click();
+    const modal = page.getByTestId('activity-students');
+    const options = await modal.getByLabel('Drecera').locator('option').allInnerTexts();
+    await modal.getByRole('button', { name: 'Cancel·lar' }).click();
+    await toggleSupport(); // treure-ho
+    const gone = await until(async () => (await page.getByTestId('support-badge').count()) === 0);
+    expect(badge && filtered && options.some(o => /Amb ACS a Matemàtiques \(1\)/.test(o)) && gone, `marca: ${badge} · filtre: ${filtered} · dreceres: ${options.join(' | ')} · treta: ${gone}`);
   });
 
   await step('guia', async () => {

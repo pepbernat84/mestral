@@ -23,6 +23,8 @@ import {
   LegacyNotes, ObservationComposer, ObservationItem, confirmDeleteObservation, updateStudentObservations,
 } from './StudentObservations';
 import { useToast } from '../common/Toast';
+import { SupportBadge } from '../students/SupportBadge';
+import { isNese } from '../../services/students/student-support';
 
 interface ObservationsViewProps {
   students: Student[];
@@ -85,9 +87,16 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students, us
             <span className="text-xs font-semibold text-slate-700">
               {selected.size === 0 ? 'Tria per a qui és' : `${selected.size} ${selected.size === 1 ? 'alumne triat' : 'alumnes triats'}`}
             </span>
-            {selected.size > 0 && (
-              <button type="button" onClick={() => setSelected(new Set())} className="text-xs font-semibold text-sky-700 hover:underline">Treure'ls</button>
-            )}
+            <span className="flex gap-3">
+              {students.some(isNese) && (
+                <button type="button" onClick={() => setSelected(new Set(students.filter(isNese).map(s => s.id)))} className="text-xs font-semibold text-violet-700 hover:underline">
+                  Alumnat NESE
+                </button>
+              )}
+              {selected.size > 0 && (
+                <button type="button" onClick={() => setSelected(new Set())} className="text-xs font-semibold text-sky-700 hover:underline">Treure'ls</button>
+              )}
+            </span>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Alumnes de l'observació">
             {students.map(s => {
@@ -102,6 +111,7 @@ export const ObservationsView: React.FC<ObservationsViewProps> = ({ students, us
                 >
                   <StudentAvatar student={s} size="xs" />
                   {nameOf(s)}
+                  <SupportBadge student={s} />
                 </button>
               );
             })}

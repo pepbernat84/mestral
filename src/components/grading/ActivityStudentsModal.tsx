@@ -3,7 +3,7 @@
  *
  * «Qui fa aquesta activitat»: tota la classe o només alguns alumnes (una
  * recuperació, una prova adaptada). Dreceres per triar els que han suspès
- * l'àrea o una activitat concreta.
+ * l'àrea o una activitat concreta, o l'alumnat amb ACS o PI a l'àrea (NESE).
  */
 
 import React, { useMemo, useState } from 'react';
@@ -18,15 +18,15 @@ import { appliesTo } from '../../services/activities/activity-students';
 export interface FailingOption {
   key: string;
   label: string;
-  /** Alumne → nota (només els que tenen menys de 5). */
-  failing: Map<string, number>;
+  /** Alumnes que tria la drecera, amb la nota (els suspesos) o sense (ACS, PI…). */
+  failing: Map<string, number | null>;
 }
 
 interface ActivityStudentsModalProps {
   activity: Activity;
   students: Student[];
   nameOf: (s: Student) => string;
-  /** Dreceres «els que han suspès…» (àrea i activitats), ja calculades. */
+  /** Dreceres (suspesos a l'àrea o a una activitat, ACS, PI…), ja calculades. */
   failingOptions: FailingOption[];
   onSave: (selected: string[]) => Promise<void> | void;
   onClose: () => void;
@@ -58,7 +58,7 @@ export const ActivityStudentsModal: React.FC<ActivityStudentsModalProps> = ({
     }
   };
 
-  const scoreOf = useMemo(() => option?.failing ?? new Map<string, number>(), [option]);
+  const scoreOf = useMemo(() => option?.failing ?? new Map<string, number | null>(), [option]);
 
   return (
     <ModalOverlay onClose={busy ? undefined : onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
@@ -75,11 +75,11 @@ export const ActivityStudentsModal: React.FC<ActivityStudentsModalProps> = ({
           {failingOptions.length > 0 && (
             <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/60 space-y-2">
               <label className="block text-xs font-semibold text-slate-700">
-                Només els que han suspès
+                Triar ràpidament
                 <select
                   value={optionKey}
                   onChange={e => setOptionKey(e.target.value)}
-                  aria-label="Suspesos a"
+                  aria-label="Drecera"
                   className="mt-1 w-full h-9 px-2 rounded-lg border border-slate-300 bg-white text-sm font-normal"
                 >
                   {failingOptions.map(o => <option key={o.key} value={o.key}>{o.label} ({o.failing.size})</option>)}
@@ -91,7 +91,7 @@ export const ActivityStudentsModal: React.FC<ActivityStudentsModalProps> = ({
                 onClick={() => option && setSelected(new Set(option.failing.keys()))}
                 className="btn btn-sm btn-secondary"
               >
-                {option && option.failing.size === 0 ? 'No ha suspès ningú' : `Triar-los (${option?.failing.size ?? 0})`}
+                {option && option.failing.size === 0 ? 'No n\'hi ha cap' : `Triar-los (${option?.failing.size ?? 0})`}
               </button>
             </div>
           )}
@@ -114,7 +114,7 @@ export const ActivityStudentsModal: React.FC<ActivityStudentsModalProps> = ({
                   >
                     <StudentAvatar student={s} size="xs" />
                     {nameOf(s)}
-                    {sc !== undefined && <span className={`tabular-nums ${on ? 'text-white/90' : 'text-rose-700'}`}>{formatNota(sc, 2)}</span>}
+                    {sc !== undefined && sc !== null && <span className={`tabular-nums ${on ? 'text-white/90' : 'text-rose-700'}`}>{formatNota(sc, 2)}</span>}
                   </button>
                 );
               })}

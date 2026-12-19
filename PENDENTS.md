@@ -233,7 +233,7 @@ amb docents reals.
       columna, la d'un equip i els punts dels nivells qualitatius).
 
 **Avaluació adaptada (NESE/NEE)**
-- [ ] Marcar l'alumne amb NESE/NEE i ACS/PI per àrees (icona a la graella).
+- [x] Marcar l'alumne amb NESE/NEE i ACS/PI per àrees (icona a la graella). Fet a la v1.55.0 (fitxa, graella, mòbil, diari, filtre «Només NESE» i dreceres a «Qui la fa»).
 - [x] Activitats només per a alguns alumnes (sense columnes buides per a la resta). Fet a la v1.51.0.
 - [x] Exempt d'una activitat (fora de la mitjana) i «(ACS)» a l'àrea del butlletí. (Exempt fet a la v1.32.0; falta «(ACS)» al butlletí)
 - [ ] Objectius del PI a la fitxa, amb estat per trimestre.
