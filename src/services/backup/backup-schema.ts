@@ -232,6 +232,7 @@ export const activitySchema = baseEntitySchema.extend({
   // no anclam el final per no rebutjar el fitxer sencer per aquest detall.
   date:           z.string().regex(/^\d{4}-\d{2}-\d{2}/),
   term:           termSchema,
+  isAreaGrade:    z.boolean().optional(),
   weight:         num(),
   evaluationType: evalTypeSchema,
   config:         activityConfigSchema,

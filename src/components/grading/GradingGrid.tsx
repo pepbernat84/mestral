@@ -748,7 +748,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
    * només quan es mira una sola àrea que en té.
    */
   const finalBreakdown = (studentId: string) =>
-    selectedSubjects.length === 1 ? scorer.categoryBreakdown(studentId, filteredActivities, selectedSubjects[0]) : null;
+    selectedSubjects.length === 1 && !scorer.areaGradeFor(studentId, filteredActivities, selectedSubjects[0])
+      ? scorer.categoryBreakdown(studentId, filteredActivities, selectedSubjects[0])
+      : null;
   const classCategories = useMemo(() => activeCategories(group), [group]);
   /** Alumne de qui s'explica la nota final (panell «D'on surt la nota?»). */
   const [explainStudentId, setExplainStudentId] = useState<string | null>(null);
@@ -757,12 +759,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const handleGestibHandled = useCallback(() => setGestibRequested(false), []);
   /** Nota de cada àrea que es veu (la «Mitjana global» d'una classe amb categories n'és la mitjana). */
   const areaScoresOf = (studentId: string) => {
-    if (classCategories.length === 0 || selectedSubjects.length === 1) return null;
+    if (!scorer.usesAreaMean(filteredActivities) || selectedSubjects.length === 1) return null;
     const areas = selectedSubjects.length > 1 ? selectedSubjects : scorer.areasOf(filteredActivities);
     return areas.map(area => ({ area, label: getSubjectInfo(area as SubjectType).label, score: scorer.areaScore(studentId, filteredActivities, area)?.score ?? null }));
   };
   /** Text del títol de la nota final: d'on surt. */
   const finalExplanation = (studentId: string): string | undefined => {
+    if (selectedSubjects.length === 1) {
+      const override = scorer.areaGradeFor(studentId, filteredActivities, selectedSubjects[0]);
+      if (override) return `Nota de l'àrea: ${activityCodeMap.get(override.activity.id) ?? ''} · ${override.activity.title}`;
+    }
     const breakdown = finalBreakdown(studentId);
     if (breakdown) return describeBreakdown(breakdown, n => formatNota(n, 2));
     const areas = areaScoresOf(studentId);
@@ -1202,6 +1208,15 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           </span>
                           <span title={formatDateCa(activity.date)}>{formatDateCa(activity.date, true)}</span>
                         </div>
+                        {isCalculated && activity.isAreaGrade && (
+                          <span
+                            data-testid="area-grade-badge"
+                            className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-semibold leading-none"
+                            title="Aquesta fórmula és la nota de l'àrea: substitueix la mitjana a «Per àrea», al butlletí i a la nota final"
+                          >
+                            Nota de l'àrea
+                          </span>
+                        )}
                       </div>
                     </th>
                   );

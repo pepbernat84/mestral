@@ -515,6 +515,14 @@ export interface Activity extends BaseEntity {
   description?: string;
   date: string; // YYYY-MM-DD
   term: 'T1' | 'T2' | 'T3'; // Trimestre
+  /**
+   * Només columnes calculades: aquesta fórmula ÉS la nota de la seva àrea (p. ex.
+   * MAX(examen; recuperació)) i substitueix la mitjana a «Per àrea», al butlletí
+   * i a la nota final (GroupScorer.areaGradeFor). Al primer nivell de l'activitat
+   * i no a calculatedConfig: les versions anteriors conserven els camps
+   * desconeguts d'aquí però esborraven els de la configuració de la fórmula.
+   */
+  isAreaGrade?: boolean;
   weight: number; // Pes ponderat o percentatge (default: 1 o 20, 30, etc.)
   evaluationType: EvaluationType;
   config?: ActivityConfig;

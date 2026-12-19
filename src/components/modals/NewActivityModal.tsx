@@ -19,6 +19,7 @@ import { offerSaveRubricToBank } from '../rubrics/offer-save-to-bank';
 import { blankRubric } from '../../services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
 import { YesNoConfigPanel } from './YesNoConfigPanel';
+import { AreaGradeToggle } from '../grading/formula/AreaGradeToggle';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 
@@ -60,6 +61,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
   );
   const [formula, setFormula] = useState('');
   const [decimalPlaces, setDecimalPlaces] = useState<number>(2);
+  const [isAreaGrade, setIsAreaGrade] = useState(false);
   const [rubricCriteria, setRubricCriteria] = useState<RubricCriterionConfig[]>(
     blankRubric()
   );
@@ -85,6 +87,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
       // es comptava sobre 20 sense que el docent ho veiés
       setMaxScore(10);
       setDecimalPlaces(2);
+      setIsAreaGrade(false);
       setDate(new Date().toISOString().split('T')[0]);
       setTerm(defaultTerm ?? termForDate(new Date()));
     }
@@ -149,6 +152,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
           return Object.keys(kept).length > 0 ? kept : undefined;
         })(),
         evaluationType,
+        isAreaGrade: evaluationType === 'CALCULATED' && isAreaGrade ? true : undefined,
         config: {
           numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
           qualitativeConfig: evaluationType === 'QUALITATIVE' ? { allowedLevels: qualitativeLevels } : undefined,
@@ -536,6 +540,9 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
               onDecimalPlacesChange={setDecimalPlaces}
               availableActivities={availableTokens}
             />
+          )}
+          {evaluationType === 'CALCULATED' && (
+            <AreaGradeToggle checked={isAreaGrade} onChange={setIsAreaGrade} />
           )}
 
           {/* Sempre visible: abans, en pantalles de 768 px d'alçada, el botó de crear quedava tallat */}

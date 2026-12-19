@@ -219,8 +219,8 @@ amb docents reals.
       GestIB», escala IN/SU/BÉ/NT/EX amb nota entera a ESO.
 
 **Nota final defensable (secundària)**
-- [ ] Marcar una fórmula com a **nota de l'àrea** (que vagi a «Per àrea» i al butlletí), per a les
-      recuperacions (`MAX(examen, recuperació)`).
+- [x] Marcar una fórmula com a **nota de l'àrea** (que vagi a «Per àrea» i al butlletí), per a les
+      recuperacions (`MAX(examen, recuperació)`). Fet a la v1.50.0.
 - [x] NP (= 0) i «Exempt» a les cel·les, i avís quan a una fórmula li falta una nota. Fet a la v1.32.0
       (es guarden amb tipus de nota que ja existien: les versions anteriors continuen llegint el fitxer).
 - [x] Categories amb percentatge (exàmens 70 %, treball 15 %…) i desglossament de la nota final. Fet a

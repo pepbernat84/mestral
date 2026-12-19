@@ -556,6 +556,27 @@ try {
     }
   });
 
+  await step('una nota combinada com a nota de l\'àrea', async () => {
+    const setFlag = async on => {
+      await page.locator('thead th[draggable]').nth(3).click(); // A4 · Mitjana de Mates (calculada)
+      await page.getByRole('button', { name: /Editar configuració/ }).click();
+      const toggle = page.getByTestId('area-grade-toggle').locator('input');
+      await toggle.waitFor({ timeout: 5_000 });
+      if ((await toggle.isChecked()) !== on) await toggle.click();
+      await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    };
+    await setFlag(true);
+    const badge = await until(async () => (await page.getByTestId('area-grade-badge').count()) === 1);
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+      return all.filter(a => a.isAreaGrade).map(a => a.title).join();
+    });
+    await setFlag(false);
+    const gone = await until(async () => (await page.getByTestId('area-grade-badge').count()) === 0);
+    expect(badge && /Mitjana de Mates/.test(stored) && gone, `marca: ${badge} · desada: ${stored} · treta: ${gone}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

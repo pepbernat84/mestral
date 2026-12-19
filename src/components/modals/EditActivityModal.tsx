@@ -17,6 +17,7 @@ import { offerSaveRubricToBank } from '../rubrics/offer-save-to-bank';
 import { blankRubric, isRubricInBank } from '../../services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
 import { YesNoConfigPanel } from './YesNoConfigPanel';
+import { AreaGradeToggle } from '../grading/formula/AreaGradeToggle';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 import { ActivityCategorySelect } from './ActivityCategorySelect';
@@ -63,6 +64,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   );
   const [formula, setFormula] = useState(activity.config?.calculatedConfig?.formula || '');
   const [decimalPlaces, setDecimalPlaces] = useState<number>(activity.config?.calculatedConfig?.decimalPlaces ?? 2);
+  const [isAreaGrade, setIsAreaGrade] = useState<boolean>(!!activity.isAreaGrade);
   const [rubricCriteria, setRubricCriteria] = useState<RubricCriterionConfig[]>(
     activity.config?.rubricConfig?.criteria && activity.config.rubricConfig.criteria.length > 0
       ? activity.config.rubricConfig.criteria
@@ -91,6 +93,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       setMaxScore(activity.config?.numericConfig?.maxScore || 10);
       setFormula(activity.config?.calculatedConfig?.formula || '');
       setDecimalPlaces(activity.config?.calculatedConfig?.decimalPlaces ?? 2);
+      setIsAreaGrade(!!activity.isAreaGrade);
       setRubricCriteria(
         activity.config?.rubricConfig?.criteria && activity.config.rubricConfig.criteria.length > 0
           ? activity.config.rubricConfig.criteria
@@ -157,6 +160,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
           return Object.keys(kept).length > 0 ? kept : undefined;
         })(),
         evaluationType,
+        isAreaGrade: evaluationType === 'CALCULATED' && isAreaGrade ? true : undefined,
         config: {
           ...activity.config,
           numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
@@ -572,6 +576,9 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               onDecimalPlacesChange={setDecimalPlaces}
               availableActivities={availableTokens}
             />
+          )}
+          {evaluationType === 'CALCULATED' && (
+            <AreaGradeToggle checked={isAreaGrade} onChange={setIsAreaGrade} />
           )}
 
           {/* Footer Actions */}

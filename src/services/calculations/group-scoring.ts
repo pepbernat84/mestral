@@ -72,6 +72,8 @@ export interface ExplainedCategory {
 /** D'on surt una nota final, tal com la calcula la graella. */
 export type ScoreExplanation =
   | { kind: 'weighted'; score: number | null; area?: string; activities: ExplainedActivity[] }
+  /** L'àrea té una nota combinada marcada com a «nota de l'àrea» i aquesta en dona. */
+  | { kind: 'formula'; score: number; area: string; activity: Activity; code: string; formula: string; breakdown?: string }
   | { kind: 'categories'; score: number | null; area: string; categories: ExplainedCategory[]; uncategorized: ExplainedActivity[] }
   | { kind: 'areas'; score: number | null; areas: { area: string; score: number | null; detail: ScoreExplanation }[] };
 
@@ -202,11 +204,15 @@ export class GroupScorer {
    */
   finalScore(studentId: string, activities: Activity[] = this.activities, area?: string): FinalScore | null {
     if (area) {
+      // Una nota combinada marcada com a nota de l'àrea mana (si ja en dona)
+      const override = this.areaGradeFor(studentId, activities, area);
+      if (override) return this.toFinalScore(override.score);
       // Una àrea amb categories: per categories (grade-categories.ts)
       const breakdown = this.categoryBreakdown(studentId, activities, area);
       if (breakdown) return breakdown.score !== null ? this.toFinalScore(breakdown.score) : null;
-    } else if (this.categories.length > 0) {
-      // Nota global d'una classe amb categories: la mitjana de les notes de cada àrea
+    } else if (this.usesAreaMean(activities)) {
+      // Nota global d'una classe amb categories o amb notes d'àrea per fórmula:
+      // la mitjana de les notes de cada àrea
       return this.combinedAreasScore(studentId, activities, this.areasOf(activities));
     }
     let totalWeight = 0;
@@ -226,6 +232,37 @@ export class GroupScorer {
     if (gradedCount === 0 || totalWeight === 0) return null;
 
     return this.toFinalScore(weightedSum / totalWeight);
+  }
+
+  /**
+   * Columna calculada marcada com a nota de l'àrea, entre les indicades (si n'hi
+   * ha més d'una, la de data més recent: p. ex. la de la recuperació).
+   */
+  areaGradeColumn(activities: Activity[], area: string): Activity | undefined {
+    let found: Activity | undefined;
+    for (const a of activities) {
+      if (a.isDeleted || a.evaluationType !== 'CALCULATED' || !a.isAreaGrade || !isInArea(a, area)) continue;
+      if (!found || a.date > found.date || (a.date === found.date && (this.codeById.get(a.id) ?? '') > (this.codeById.get(found.id) ?? ''))) found = a;
+    }
+    return found;
+  }
+
+  /** La nota de l'àrea per fórmula, si l'àrea en té i la fórmula ja en dona; si no, null (es fa la mitjana). */
+  areaGradeFor(studentId: string, activities: Activity[], area: string): { activity: Activity; score: number; result: CalculationResult } | null {
+    const activity = this.areaGradeColumn(activities, area);
+    if (!activity) return null;
+    const result = this.evaluateCalculated(studentId, activity);
+    return result.score === null ? null : { activity, score: result.score, result };
+  }
+
+  /** Alguna activitat de la llista és la nota d'una àrea per fórmula. */
+  hasAreaGrades(activities: Activity[]): boolean {
+    return activities.some(a => !a.isDeleted && a.evaluationType === 'CALCULATED' && !!a.isAreaGrade);
+  }
+
+  /** La nota global és la mitjana de les notes de cada àrea (categories o notes d'àrea per fórmula). */
+  usesAreaMean(activities: Activity[] = this.activities): boolean {
+    return this.categories.length > 0 || this.hasAreaGrades(activities);
   }
 
   /** La classe calcula la nota final per categories amb percentatge. */
@@ -277,7 +314,7 @@ export class GroupScorer {
    */
   explain(studentId: string, activities: Activity[], areas: string[] = []): ScoreExplanation {
     if (areas.length === 1) return this.explainArea(studentId, activities.filter(a => isInArea(a, areas[0])), areas[0]);
-    if (areas.length > 1 || this.categories.length > 0) {
+    if (areas.length > 1 || this.usesAreaMean(activities)) {
       const list = areas.length > 1 ? areas : this.areasOf(activities);
       const parts = list.map(area => {
         const detail = this.explainArea(studentId, activities.filter(a => isInArea(a, area)), area);
@@ -291,6 +328,18 @@ export class GroupScorer {
   }
 
   private explainArea(studentId: string, activities: Activity[], area: string): ScoreExplanation {
+    const override = this.areaGradeFor(studentId, activities, area);
+    if (override) {
+      return {
+        kind: 'formula',
+        area,
+        score: override.score,
+        activity: override.activity,
+        code: this.codeById.get(override.activity.id) ?? '',
+        formula: override.activity.config?.calculatedConfig?.formula ?? '',
+        ...(override.result.breakdown ? { breakdown: override.result.breakdown } : {}),
+      };
+    }
     const rows = this.explainActivities(studentId, activities, area);
     const categories = categoriesForArea(this.categories, area);
     if (categories.length === 0) {

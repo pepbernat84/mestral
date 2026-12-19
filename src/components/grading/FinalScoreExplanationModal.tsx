@@ -139,6 +139,20 @@ const ExplanationBody: React.FC<{ e: ScoreExplanation; tone: (s: number) => Fina
       </div>
     );
   }
+  if (e.kind === 'formula') {
+    return (
+      <div className="space-y-2" data-testid="explanation-area-formula">
+        <p className="text-xs text-slate-600">
+          La nota {nested ? 'd\'aquesta àrea' : `de ${areaLabel(e.area)}`} és la de la nota combinada <strong className="text-slate-800">{e.code} · {e.activity.title}</strong>, marcada com a nota de l'àrea: no es fa la mitjana de les activitats.
+        </p>
+        <div className="rounded-xl border border-slate-200 p-2.5 text-xs space-y-1">
+          <div><span className="text-slate-500">Fórmula:</span> <span className="font-semibold text-slate-800">{e.formula.replace(/(\d)\.(\d)/g, '$1,$2')}</span></div>
+          {e.breakdown && <div className="text-slate-600">{e.breakdown}</div>}
+          <div className="flex items-center gap-2"><span className="text-slate-500">Resultat:</span> <ScoreChip score={e.score} tone={tone} /></div>
+        </div>
+      </div>
+    );
+  }
   const scored = e.areas.filter(a => a.score !== null);
   return (
     <div className="space-y-3">
