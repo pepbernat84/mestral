@@ -254,7 +254,7 @@ const AppInner: React.FC = () => {
   const [isCooperativeModalOpen, setIsCooperativeModalOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
-  const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS'>('GRID');
+  const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY'>('GRID');
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleRestoreFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {

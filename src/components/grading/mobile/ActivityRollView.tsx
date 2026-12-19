@@ -1,0 +1,220 @@
+/**
+ * src/components/grading/mobile/ActivityRollView.tsx
+ *
+ * «Per activitat»: es tria una activitat i es posa la nota a tota la classe en
+ * una llista vertical, amb botons grossos. Pensada per al mòbil (abans calia
+ * anar alumne per alumne a la fitxa o fer servir una graella massa estreta),
+ * però també serveix a l'ordinador.
+ *
+ *  - Numèrica: un camp per alumne; Enter (o «Següent» al teclat del mòbil) desa
+ *    i passa al següent. Accepta NP i EX.
+ *  - Qualitativa / Sí-No: un botó per nivell, i NP / Exempt. Tocar el nivell que
+ *    ja té l'esborra.
+ *  - Rúbrica: un botó que obre la rúbrica de l'alumne.
+ */
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { Activity, GradeValue, Group, QualitativeLevelOption, Student } from '../../../types/models';
+import { useStudentNaming } from '../../common/StudentNaming';
+import { formatNota } from '../../../services/calculations/format';
+import { gradeMark, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
+import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
+import { Check } from '../../icons/Icons';
+
+interface ActivityRollViewProps {
+  group: Group;
+  students: Student[];
+  /** Activitats que es poden avaluar a la vista (les del filtre, sense calculades ni assistència). */
+  activities: Activity[];
+  activityCode: (activityId: string) => string;
+  resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
+  onSaveGrade: (studentId: string, activityId: string, value: GradeValue | null) => void;
+  onOpenRubric: (student: Student, activity: Activity) => void;
+  levelsFor: (activity: Activity) => QualitativeLevelOption[];
+  savingKeys: Set<string>;
+}
+
+const storageKey = (groupId: string) => `mestral_activity_view_${groupId}`;
+
+export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
+  group, students, activities, activityCode, resolveGradeValue, onSaveGrade, onOpenRubric, levelsFor, savingKeys,
+}) => {
+  const { display: nameOf } = useStudentNaming();
+  const usable = useMemo(
+    () => activities.filter(a => !a.isDeleted && a.evaluationType !== 'CALCULATED' && a.evaluationType !== 'ATTENDANCE'),
+    [activities]
+  );
+  // L'activitat triada es recorda per classe; si no, la darrera (la més nova)
+  const [activityId, setActivityId] = useState<string | null>(() => {
+    try { return localStorage.getItem(storageKey(group.id)); } catch { return null; }
+  });
+  const activity = usable.find(a => a.id === activityId) ?? usable[usable.length - 1];
+  useEffect(() => {
+    if (!activity) return;
+    try { localStorage.setItem(storageKey(group.id), activity.id); } catch { /* només aquesta sessió */ }
+  }, [activity, group.id]);
+
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+
+  if (!activity) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-600">
+        No hi ha cap activitat per avaluar amb aquests filtres. Crea'n una o canvia el trimestre o l'àrea.
+      </div>
+    );
+  }
+
+  const graded = students.filter(s => {
+    const v = resolveGradeValue(s.id, activity.id);
+    return v !== null && v !== undefined;
+  }).length;
+  const scores = students.map(s => normalizeGradeScore(resolveGradeValue(s.id, activity.id), activity)).filter((x): x is number => x !== null);
+  const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+
+  return (
+    <div className="space-y-3 pb-24" data-testid="activity-roll">
+      {/* Activitat triada: fixa a dalt al mòbil */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3 sm:p-4 space-y-2 sticky top-0 z-20 sm:static">
+        <label className="block">
+          <span className="sr-only">Activitat</span>
+          <select
+            value={activity.id}
+            onChange={e => setActivityId(e.target.value)}
+            aria-label="Activitat que s'avalua"
+            className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900"
+          >
+            {[...usable].reverse().map(a => (
+              <option key={a.id} value={a.id}>{activityCode(a.id)} · {a.title}</option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-center justify-between text-xs text-slate-600">
+          <span><strong className="font-semibold text-slate-800 tabular-nums">{graded} de {students.length}</strong> amb nota</span>
+          {average !== null && <span>Mitjana <strong className="font-semibold text-slate-800 tabular-nums">{formatNota(average, 2)}</strong></span>}
+        </div>
+        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+          <div className="h-full bg-sky-500 transition-all" style={{ width: `${students.length ? (graded / students.length) * 100 : 0}%` }} />
+        </div>
+      </div>
+
+      <ul className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+        {students.map((student, i) => {
+          const value = resolveGradeValue(student.id, activity.id);
+          const mark = gradeMark(value);
+          const saving = savingKeys.has(`${student.id}_${activity.id}`);
+          return (
+            <li key={student.id} className="p-3 space-y-2" data-testid="activity-roll-row">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-sm text-slate-900">
+                  <span className="text-slate-500 font-normal tabular-nums mr-1.5">{i + 1}</span>{nameOf(student)}
+                </span>
+                {saving && <Check className="w-4 h-4 text-emerald-600" aria-label="Desat" />}
+              </div>
+
+              {activity.evaluationType === 'NUMERIC' && (
+                <NumericRow
+                  value={value}
+                  maxScore={activity.config?.numericConfig?.maxScore || 10}
+                  label={`Nota de ${nameOf(student)}`}
+                  inputRef={el => { inputs.current[i] = el; }}
+                  onSave={v => onSaveGrade(student.id, activity.id, v)}
+                  onNext={() => inputs.current[i + 1]?.focus()}
+                />
+              )}
+
+              {activity.evaluationType === 'QUALITATIVE' && (
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Nivell de ${nameOf(student)}`}>
+                  {levelsFor(activity).map(lvl => {
+                    const on = !mark && value?.type === 'QUALITATIVE' && value.level === lvl.code;
+                    return (
+                      <button
+                        key={lvl.code}
+                        type="button"
+                        aria-pressed={on}
+                        title={lvl.label}
+                        onClick={() => onSaveGrade(student.id, activity.id, on ? null : { type: 'QUALITATIVE', level: lvl.code, label: lvl.label })}
+                        className={`min-w-[3.25rem] h-11 px-3 rounded-lg border text-sm font-semibold transition ${on ? `${lvl.color} ring-2 ring-sky-500/40` : 'bg-slate-50 border-slate-200 text-slate-700'}`}
+                      >
+                        {lvl.shortLabel || lvl.code}
+                      </button>
+                    );
+                  })}
+                  {(['NP', 'EXEMPT'] as const).map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mark === m}
+                      onClick={() => onSaveGrade(student.id, activity.id, mark === m ? null : markValue(m))}
+                      className={`h-11 px-3 rounded-lg border text-xs font-semibold ${mark === m ? 'bg-slate-700 text-white border-slate-700' : 'bg-white border-slate-200 text-slate-600'}`}
+                    >
+                      {markLabel(m)}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {activity.evaluationType === 'RUBRIC' && (
+                <button type="button" onClick={() => onOpenRubric(student, activity)} className="btn btn-secondary w-full justify-between">
+                  <span>{mark ? markLabel(mark) : value?.type === 'RUBRIC' ? `${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} · ${Math.round(value.percentage)} %` : 'Avaluar amb la rúbrica'}</span>
+                  <span className="text-sky-700 text-xs">{value ? 'Canviar' : 'Obrir'}</span>
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+/** Camp de nota numèrica d'una fila: desa en sortir o amb Enter (i passa al següent). */
+const NumericRow: React.FC<{
+  value: GradeValue | null | undefined;
+  maxScore: number;
+  label: string;
+  inputRef: (el: HTMLInputElement | null) => void;
+  onSave: (v: GradeValue | null) => void;
+  onNext: () => void;
+}> = ({ value, maxScore, label, inputRef, onSave, onNext }) => {
+  const mark = gradeMark(value);
+  const initial = mark ? (mark === 'NP' ? 'NP' : 'EX') : value?.type === 'NUMERIC' ? String(value.score).replace('.', ',') : '';
+  const [text, setText] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { setText(initial); }, [initial]);
+
+  const commit = (): boolean => {
+    const t = text.trim();
+    if (t === initial.trim()) return true;
+    if (t === '') { onSave(null); setError(null); return true; }
+    const m = parseMarkInput(t);
+    if (m) { onSave(markValue(m)); setError(null); return true; }
+    const n = parseFloat(t.replace(',', '.'));
+    if (isNaN(n) || n < 0 || n > maxScore) { setError(`Ha d'estar entre 0 i ${maxScore} (o NP, EX).`); return false; }
+    onSave({ type: 'NUMERIC', score: Math.round(n * 100) / 100, maxScore });
+    setError(null);
+    return true;
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <input
+          ref={inputRef}
+          type="text"
+          inputMode="decimal"
+          enterKeyHint="next"
+          value={text}
+          onChange={e => { setText(e.target.value); if (error) setError(null); }}
+          onBlur={() => { if (!commit()) setText(initial); }}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (commit()) onNext(); } }}
+          aria-label={label}
+          aria-invalid={error ? true : undefined}
+          placeholder="—"
+          className={`w-24 h-11 px-3 rounded-lg border text-lg font-semibold text-center tabular-nums ${error ? 'border-rose-500 bg-rose-50' : 'border-slate-300'}`}
+        />
+        <span className="text-xs text-slate-600">sobre {maxScore} · NP o EX</span>
+      </div>
+      {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
+    </div>
+  );
+};

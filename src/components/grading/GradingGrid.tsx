@@ -1,4 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { ActivityRollView } from './mobile/ActivityRollView';
 import { studentRisks, describeRisks, resolveRiskRules, RiskReason } from '../../services/students/student-risk';
 import { RiskListModal } from './analytics/RiskListModal';
 import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
@@ -61,8 +62,8 @@ interface GradingGridProps {
   /** La part de dalt (capçalera, indicadors i filtres) està plegada per deixar més espai a la graella. */
   topCollapsed?: boolean;
   onToggleTop?: () => void;
-  externalViewMode?: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS';
-  onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS') => void;
+  externalViewMode?: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY';
+  onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY') => void;
 }
 
 export const GradingGrid: React.FC<GradingGridProps> = ({
@@ -116,7 +117,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [actionActivity, setActionActivity] = useState<Activity | null>(null);
   const [reportModalStudentId, setReportModalStudentId] = useState<string | null | undefined>(undefined);
-  const [viewMode, setViewMode] = useState<'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS'>(externalViewMode || 'GRID');
+  const [viewMode, setViewMode] = useState<'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY'>(externalViewMode || 'GRID');
 
   useEffect(() => {
     if (externalViewMode && externalViewMode !== viewMode) {
@@ -124,7 +125,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     }
   }, [externalViewMode]);
 
-  const handleSetViewMode = (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS') => {
+  const handleSetViewMode = (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY') => {
     setViewMode(mode);
     onViewModeChange?.(mode);
   };
@@ -292,7 +293,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         document.getElementById('student-search-input')?.focus();
       } else if (key === 'm') {
         e.preventDefault();
-        const order: Array<typeof viewMode> = ['GRID', 'SUBJECTS', 'CARDS', 'SEATING', 'OBSERVATIONS', 'ATTENDANCE'];
+        const order: Array<typeof viewMode> = ['GRID', 'SUBJECTS', 'CARDS', 'ACTIVITY', 'SEATING', 'OBSERVATIONS', 'ATTENDANCE'];
         handleSetViewMode(order[(order.indexOf(viewMode) + 1) % order.length]);
       }
     };
@@ -993,6 +994,18 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         <ObservationsView students={students} />
       ) : viewMode === 'ATTENDANCE' ? (
         <AttendanceView students={students} activities={activities} group={group} resolveGradeValue={resolveGradeValue} />
+      ) : viewMode === 'ACTIVITY' ? (
+        <ActivityRollView
+          group={group}
+          students={filteredStudents}
+          activities={filteredActivities}
+          activityCode={id => activityCodeMap.get(id) || ''}
+          resolveGradeValue={resolveGradeValue}
+          onSaveGrade={(studentId, activityId, value) => { handleSaveGrade(studentId, activityId, value); }}
+          onOpenRubric={(student, activity) => cellActions.openRubric(student, activity)}
+          levelsFor={a => allowedLevelsByActivity.get(a.id) ?? groupLevels}
+          savingKeys={savingKeys}
+        />
       ) : viewMode === 'CARDS' ? (
         <StudentCardView
           riskOf={studentId => { const r = riskByStudent.get(studentId); return r ? describeRisks(r) : null; }}

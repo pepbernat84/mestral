@@ -470,6 +470,42 @@ try {
 
   // La web caiguda (Cloudflare torna 530 quan el Mac mini no respon): qui ja
   // havia obert Mestral l'ha de poder continuar fent servir des de la còpia desada.
+  await step('mòbil: «Per activitat» posa la nota a tota la classe', async () => {
+    // El pas anterior deixa la Guia oberta: primer, tornar a la graella
+    const back = page.getByRole('button', { name: /Graella de notes/ }).first();
+    if (await back.isVisible().catch(() => false)) await back.click();
+    await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().waitFor({ timeout: 5_000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+      await page.getByRole('menuitemradio', { name: /Per activitat/ }).first().click();
+      const roll = page.getByTestId('activity-roll');
+      await roll.waitFor({ timeout: 5_000 });
+      // Numèrica (A3, Problemes): la primera fila buida, nota i Enter → passa a la següent
+      await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A3 · Problemes' });
+      const count = async () => parseInt((await roll.innerText()).match(/(\d+) de \d+\s*amb nota/)[1], 10);
+      const before = await count();
+      const inputs = roll.getByRole('textbox', { name: /^Nota de / });
+      const n = await inputs.count();
+      let empty = -1;
+      for (let i = 0; i < n; i++) if ((await inputs.nth(i).inputValue()) === '') { empty = i; break; }
+      await inputs.nth(empty).fill('7,5');
+      await page.keyboard.press('Enter');
+      const moved = await until(async () => inputs.nth(empty + 1).evaluate(el => el === document.activeElement));
+      const counted = await until(async () => (await count()) === before + 1);
+      // Qualitativa (A2): un nivell amb un toc
+      await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A2 · Expressió Escrita' });
+      const row = roll.getByTestId('activity-roll-row').nth(empty);
+      await row.getByRole('button', { name: 'AN', exact: true }).click();
+      const pressed = await until(async () => (await row.getByRole('button', { name: 'AN', exact: true }).getAttribute('aria-pressed')) === 'true');
+      expect(moved && counted && pressed, `passa al següent: ${moved} · comptador +1: ${counted} · AN marcat: ${pressed}`);
+    } finally {
+      await page.setViewportSize({ width: 1300, height: 900 });
+      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+      await page.getByRole('menuitemradio', { name: /^Graella/ }).first().click();
+    }
+  });
+
   await step('sense connexió es diu, i en tornar també', async () => {
     await page.context().setOffline(true);
     try {

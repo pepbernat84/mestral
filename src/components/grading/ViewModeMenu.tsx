@@ -7,13 +7,14 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Grid, Users, Armchair, FileText, Calendar, BarChart2, Check, ChevronDown } from '../icons/Icons';
+import { Grid, Users, Armchair, FileText, Calendar, BarChart2, Check, ChevronDown, CheckSquare } from '../icons/Icons';
 
-export type GridViewMode = 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS';
+export type GridViewMode = 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY';
 
 const VIEWS: { mode: GridViewMode; label: string; hint: string; Icon: React.FC<any> }[] = [
   { mode: 'GRID', label: 'Graella', hint: 'Totes les notes de la classe', Icon: Grid },
   { mode: 'CARDS', label: 'Fitxa alumne', hint: "Un alumne cada vegada, ideal al mòbil", Icon: Users },
+  { mode: 'ACTIVITY', label: 'Per activitat', hint: 'Una activitat per a tota la classe, ideal al mòbil', Icon: CheckSquare },
   { mode: 'SEATING', label: "Plànol d'aula", hint: 'Distribució de les taules', Icon: Armchair },
   { mode: 'OBSERVATIONS', label: "Diari d'aula", hint: 'Observacions del dia a dia', Icon: FileText },
   { mode: 'ATTENDANCE', label: 'Assistència', hint: 'Passar llista', Icon: Calendar },
