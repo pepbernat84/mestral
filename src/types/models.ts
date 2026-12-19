@@ -445,6 +445,21 @@ export function showsGlobalAverageInReport(group: Pick<Group, 'showGlobalAverage
 }
 
 
+export type ObservationTag = 'POSITIVE' | 'WORK' | 'LEARNING' | 'BEHAVIOUR' | 'WELLBEING' | 'OTHER';
+
+/** Una observació del diari d'aula (ús intern del docent). */
+export interface StudentObservation {
+  id: string;
+  date: string; // YYYY-MM-DD
+  tag: ObservationTag;
+  text: string;
+  /** Correu de qui l'ha escrita (co-tutories). */
+  author?: string;
+  createdAt: string;
+  updatedAt?: string;
+  isDeleted?: boolean;
+}
+
 /** Entrevista o contacte amb la família d'un alumne (registre del tutor/a). */
 export interface FamilyMeeting {
   id: string;
@@ -469,8 +484,10 @@ export interface Student extends BaseEntity {
   fullName: string; // "García Pons, Marc"
   avatarUrl?: string; // Data URI / Base64 compressed image
   email?: string;
-  /** Diari d'aula (ús intern del docent) */
+  /** Diari d'aula antic: un sol quadre de text (ús intern). Les versions anteriors només coneixen aquest. */
   notes?: string;
+  /** Registre d'observacions amb data i etiqueta (vegeu services/students/observations.ts). */
+  observations?: StudentObservation[];
   /** Observació personal que surt al butlletí (versió antiga, un sol camp; ara compta com la del 1r trimestre) */
   reportComment?: string;
   /** Observació del butlletí per trimestre (vegeu services/reports/report-comments.ts) */

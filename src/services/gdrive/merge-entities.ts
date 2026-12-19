@@ -91,7 +91,7 @@ const isIdList = (v: unknown): v is Array<Record<string, unknown> & { id: string
  * donaria dades incoherents; allà guanya sencera la versió més recent.
  */
 export const COLLECTION_FIELDS: Record<string, ReadonlySet<string>> = {
-  student: new Set(['reportComments', 'familyMeetings']),
+  student: new Set(['reportComments', 'familyMeetings', 'observations']),
   group: new Set(['cooperativeSets']),
 };
 

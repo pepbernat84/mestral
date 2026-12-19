@@ -484,6 +484,31 @@ try {
     expect(flagged && stored.includes('Ha fet la prova amb més temps') && gone, `indicador: ${flagged} · desada: ${JSON.stringify(stored)} · treta: ${gone}`);
   });
 
+  await step('diari d\'aula: una observació amb data i etiqueta per a dos alumnes', async () => {
+    await page.locator('aside').getByRole('button', { name: /Diari d'aula/ }).first().click();
+    const diary = page.getByTestId('observations-view');
+    await diary.waitFor({ timeout: 5_000 });
+    const chips = diary.getByRole('group', { name: "Alumnes de l'observació" }).getByRole('button');
+    await chips.nth(0).click();
+    await chips.nth(2).click();
+    await diary.getByRole('radio', { name: 'Feina i deures' }).click();
+    await diary.getByLabel("Text de l'observació").fill('No ha portat els deures de mates');
+    await diary.getByRole('button', { name: 'Desar a 2 alumnes' }).click();
+    const feed = diary.getByTestId('observations-feed');
+    const two = await until(async () => (await feed.getByTestId('observation-item').count().catch(() => 0)) === 2);
+    await diary.getByLabel('Filtrar per etiqueta').selectOption({ label: 'Comportament' });
+    const filtered = await until(async () => (await diary.getByTestId('observation-item').count()) === 0);
+    await diary.getByLabel('Filtrar per etiqueta').selectOption({ label: 'Totes les etiquetes' });
+    // A la fitxa de l'alumne 1 també hi és
+    await page.locator('aside').getByRole('button', { name: /Graella de notes/ }).first().click();
+    await page.locator('tbody tr').nth(0).locator('td').first().click();
+    const panel = page.getByTestId('student-observations');
+    await panel.waitFor({ timeout: 5_000 });
+    const inFitxa = (await panel.innerText()).includes('No ha portat els deures de mates');
+    await page.keyboard.press('Escape');
+    expect(two && filtered && inFitxa, `2 al diari: ${two} · filtre: ${filtered} · a la fitxa: ${inFitxa}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

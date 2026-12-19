@@ -7,19 +7,19 @@
 
 import type { RiskReason } from '../../../services/students/student-risk';
 import { attendanceSummary } from '../../../services/attendance/attendance-summary';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { formatNota, formatDateCa } from '../../../services/calculations/format';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { ModalHeader } from '../../common/ModalHeader';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
-import { FileText, Check, Award, BookOpen, Edit, AlertTriangle, PenLine } from '../../icons/Icons';
-import { nativeDb } from '../../../db/native-db';
+import { FileText, Award, BookOpen, AlertTriangle, PenLine } from '../../icons/Icons';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
 import type { GroupScorer } from '../../../services/calculations/group-scoring';
 
 import { useStudentNaming } from '../../common/StudentNaming';
+import { StudentObservationsPanel } from '../../observations/StudentObservations';
 export interface StudentInspectorDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -34,6 +34,8 @@ export interface StudentInspectorDrawerProps {
   risks?: RiskReason[];
   /** El càlcul de la graella: columnes calculades, categories i llindars del grup. */
   scorer?: GroupScorer;
+  /** Correu del docent (autor de les observacions). */
+  userEmail?: string;
 }
 
 /** Color de la barra d'una àrea segons el nivell (el mateix que la graella). */
@@ -59,6 +61,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   onOpenReport,
   risks,
   scorer,
+  userEmail,
 }) => {
   // L'assistència té la seva vista: no és una activitat avaluable.
   const gradable = useMemo(
@@ -68,19 +71,6 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   const scoreOf = (act: Activity): number | null =>
     scorer && student ? scorer.normalizedScore(student.id, act) : getNormalizedScore(studentGradeMap.get(act.id)?.value, act);
   const { display: nameOf } = useStudentNaming();
-  const [notes, setNotes] = useState<string>('');
-  const [isSavingNotes, setIsSavingNotes] = useState<boolean>(false);
-  const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
-  const saveTimeoutRef = useRef<any>(null);
-
-  // Sync notes with current student
-  useEffect(() => {
-    if (student) {
-      setNotes(student.notes || '');
-      setSaveSuccess(false);
-    }
-  }, [student?.id, student?.notes]);
-
   // Handle escape key to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -92,36 +82,6 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Autosave notes to IndexedDB with debounce
-  const handleNotesChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const newNotes = e.target.value;
-    setNotes(newNotes);
-    setIsSavingNotes(true);
-    setSaveSuccess(false);
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(async () => {
-      if (!student) return;
-      try {
-        // L'alumne de la base de dades, no el d'aquest moment: no trepitjar altres camps
-        const current = await nativeDb.get<typeof student>('students', student.id);
-        await nativeDb.put('students', {
-          ...(current ?? student),
-          notes: newNotes,
-          updatedAt: new Date().toISOString(),
-        });
-        setIsSavingNotes(false);
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 2500);
-      } catch (err) {
-        console.error('Error autosaving student notes:', err);
-        setIsSavingNotes(false);
-      }
-    }, 600);
-  };
 
   // Build grade map for quick lookup
   const studentGradeMap = useMemo(() => {
@@ -422,42 +382,8 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
             </div>
           </div>
 
-          {/* Secció 3: Observacions pedagògiques & Acompanyament */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                <Edit size={14} className="text-amber-600" />
-                <span>Observacions pedagògiques</span>
-              </h4>
-              <div className="flex items-center gap-1 text-xs font-semibold">
-                {isSavingNotes && (
-                  <span className="text-sky-600 flex items-center gap-1 animate-pulse">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-500" /> Desant...
-                  </span>
-                )}
-                {saveSuccess && (
-                  <span className="text-emerald-600 flex items-center gap-1">
-                    <Check size={12} /> Desat
-                  </span>
-                )}
-                {!isSavingNotes && !saveSuccess && (
-                  <span className="text-slate-600">Autoguardat actiu</span>
-                )}
-              </div>
-            </div>
-
-            <textarea
-              aria-label="Observacions pedagògiques"
-              value={notes}
-              onChange={handleNotesChange}
-              placeholder="Afegeix notes de seguiment, observacions d'acompanyament tutorial, adaptacions o comentaris per a la junta d'avaluació..."
-              rows={4}
-              className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition resize-none placeholder:text-slate-600 leading-relaxed shadow-2xs"
-            />
-            <p className="mt-1 text-xs text-slate-600 italic">
-              Ús intern del docent: no surten al butlletí. L'observació per a la família s'escriu al butlletí mateix.
-            </p>
-          </div>
+          {/* Secció 3: Observacions amb data i etiqueta */}
+          <StudentObservationsPanel student={student} userEmail={userEmail} />
 
           {/* Secció 4: Entrevistes amb la família */}
           <FamilyMeetingsSection student={student} />

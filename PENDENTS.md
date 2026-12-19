@@ -239,7 +239,7 @@ amb docents reals.
 - [ ] Objectius del PI a la fitxa, amb estat per trimestre.
 
 **Seguiment de l'alumne**
-- [ ] Observacions amb data, autor i etiqueta, en ordre cronològic (no un sol quadre).
+- [x] Observacions amb data, autor i etiqueta, en ordre cronològic (no un sol quadre). (v1.48.0)
 - [x] Una observació curta a qualsevol nota (p. ex. «ha fet la prova amb més temps»), no només a rúbriques. (v1.47.0)
 - [x] Recompte de faltes i retards a la fitxa i al butlletí. (v1.43.0: fitxa, fitxa del mòbil, columna «Total» a l'assistència i butlletí)
 - [x] Gràfic d'evolució de les notes a la fitxa de l'alumne. (v1.41.0: amb el valor de cada barra)

@@ -168,6 +168,13 @@ export const studentSchema = baseEntitySchema.extend({
     T3:  z.string().max(TEXT_L).optional(),
     ALL: z.string().max(TEXT_L).optional(),
   }).optional(),
+  observations: z.array(z.looseObject({
+    id:        uuidLike,
+    date:      isoDateString,
+    tag:       z.string().max(TEXT_S).optional(),
+    text:      z.string().max(TEXT_L),
+    author:    z.string().max(TEXT_S).optional(),
+  })).max(20_000).optional(),
   familyMeetings: z.array(z.looseObject({
     id:         uuidLike,
     date:       isoDateString,

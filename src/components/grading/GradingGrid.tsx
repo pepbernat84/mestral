@@ -1002,7 +1002,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           allStudents={students}
         />
       ) : viewMode === 'OBSERVATIONS' ? (
-        <ObservationsView students={students} />
+        <ObservationsView students={students} userEmail={userEmail} />
       ) : viewMode === 'ATTENDANCE' ? (
         <AttendanceView students={students} activities={activities} group={group} resolveGradeValue={resolveGradeValue} />
       ) : viewMode === 'ACTIVITY' ? (
@@ -1602,6 +1602,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           getNormalizedScore={getNormalizedScore}
           scorer={scorer}
           risks={inspectedStudent ? riskByStudent.get(inspectedStudent.id) : undefined}
+          userEmail={userEmail}
           onOpenReport={(studentId) => setReportModalStudentId(studentId)}
         />
     </div>
