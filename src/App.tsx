@@ -42,7 +42,9 @@ import { StudentReportModal } from './components/reports/StudentReportModal';
 import { InstructionsPage } from './components/help/InstructionsPage';
 import { CooperativeGroupsModal } from './components/cooperative/CooperativeGroupsModal';
 import { GradeValue, CooperativeGroupSet, CooperativeTeam } from './types/models';
-import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphone, Cloud } from './components/icons/Icons';
+import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphone, Cloud, ChevronDown } from './components/icons/Icons';
+import { ClassSwitcher } from './components/layout/ClassSwitcher';
+import { readRecent, touchRecent, writeRecent } from './services/groups/recent-groups';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 import { PasswordDialogHost } from './components/common/PasswordDialog';
@@ -61,6 +63,9 @@ import { isCloudSyncEnabled } from './services/gdrive/sync-policy';
 // ==========================================
 /** Última classe oberta en aquest navegador (per tornar-hi en obrir l'app). */
 const LAST_GROUP_KEY = 'mestral_last_group';
+/** Darrera vista (Graella, Per activitat, Assistència…): en tornar a obrir, la mateixa. */
+const LAST_VIEW_KEY = 'mestral_last_view';
+const VIEWS = ['GRID', 'SEATING', 'CARDS', 'OBSERVATIONS', 'ATTENDANCE', 'SUBJECTS', 'ACTIVITY'] as const;
 
 /**
  * «Continuar en mode local» es recorda en aquest dispositiu. Abans anava a
@@ -256,7 +261,17 @@ const AppInner: React.FC = () => {
   const [isCooperativeModalOpen, setIsCooperativeModalOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
-  const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY'>('GRID');
+  const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY'>(() => {
+    try {
+      const saved = localStorage.getItem(LAST_VIEW_KEY);
+      return (VIEWS as readonly string[]).includes(saved ?? '') ? (saved as typeof VIEWS[number]) : 'GRID';
+    } catch { return 'GRID'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(LAST_VIEW_KEY, activeSection); } catch { /* només aquesta sessió */ }
+  }, [activeSection]);
+  /** Classes obertes darrerament (les primeres del canviador de classe). */
+  const [recentGroupIds, setRecentGroupIds] = useState<string[]>(() => readRecent());
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleRestoreFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -447,6 +462,11 @@ const AppInner: React.FC = () => {
   useEffect(() => {
     if (!selectedGroupId) return;
     try { localStorage.setItem(LAST_GROUP_KEY, selectedGroupId); } catch { /* sense emmagatzematge: només aquesta sessió */ }
+    setRecentGroupIds(prev => {
+      const next = touchRecent(prev, selectedGroupId);
+      writeRecent(next);
+      return next;
+    });
   }, [selectedGroupId]);
 
   const studentsRaw = useNativeLiveQuery(async () => {
@@ -608,6 +628,7 @@ const AppInner: React.FC = () => {
           onSectionChange={setActiveSection}
           onViewChange={setCurrentView}
           onSelectGroup={setSelectedGroupId}
+          recentGroupIds={recentGroupIds}
           onOpenNewGroup={() => setIsNewGroupModalOpen(true)}
           onOpenNewActivity={() => setIsNewActivityModalOpen(true)}
           onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
@@ -672,9 +693,26 @@ const AppInner: React.FC = () => {
                 <span>Instal·lar</span>
               </button>
             )}
-            <span className="text-xs font-semibold text-sky-300 truncate max-w-[120px]">
-              {currentGroup ? currentGroup.name : 'Quadern Docent'}
-            </span>
+            {currentGroup ? (
+              <ClassSwitcher
+                groups={groups}
+                currentGroupId={selectedGroupId}
+                recent={recentGroupIds}
+                onSelect={setSelectedGroupId}
+                onCreate={() => setIsNewGroupModalOpen(true)}
+                tone="dark"
+                testId="class-switcher-mobile"
+                triggerClassName="flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-semibold text-sky-200 bg-slate-800/60 hover:bg-slate-800 max-w-[150px]"
+                renderTrigger={({ current }) => (
+                  <>
+                    <span className="truncate">{current?.name}</span>
+                    <ChevronDown size={14} className="shrink-0" />
+                  </>
+                )}
+              />
+            ) : (
+              <span className="text-xs font-semibold text-sky-300">Quadern Docent</span>
+            )}
           </div>
         </div>
 
@@ -759,8 +797,22 @@ const AppInner: React.FC = () => {
               <div className={`flex items-center justify-between gap-3 ${isTopCollapsed ? 'hidden' : ''}`}>
                 {/* Una sola línia: el logotip ja és a la barra lateral (i al mòbil, a la barra de dalt) */}
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
-                  <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
-                    {currentGroup?.name}
+                  <h1 className="text-xl font-semibold text-slate-900 tracking-tight flex items-baseline">
+                    <ClassSwitcher
+                      groups={groups}
+                      currentGroupId={selectedGroupId}
+                      recent={recentGroupIds}
+                      onSelect={setSelectedGroupId}
+                      onCreate={() => setIsNewGroupModalOpen(true)}
+                      testId="class-switcher-title"
+                      triggerClassName="inline-flex items-center gap-1 -mx-1.5 px-1.5 rounded-lg hover:bg-slate-200/60"
+                      renderTrigger={({ open, current }) => (
+                        <>
+                          {current?.name}
+                          <ChevronDown size={18} className={`text-slate-500 self-center transition-transform ${open ? 'rotate-180' : ''}`} />
+                        </>
+                      )}
+                    />
                     {currentGroup?.description && (
                       <span className="ml-2 text-sm font-normal text-slate-600">· {currentGroup.description}</span>
                     )}

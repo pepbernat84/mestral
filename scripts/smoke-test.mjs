@@ -600,6 +600,52 @@ try {
     expect(hasShortcut && shown && closed && back, `drecera: ${hasShortcut} · marca: ${shown} · 5 tancades: ${closed} · tornada: ${back}`);
   });
 
+  await step('canviador de classe: des del títol, recents a dalt, i al mòbil', async () => {
+    const idb = fn => page.evaluate(fn);
+    await idb(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const now = new Date().toISOString();
+      const tx = db.transaction('groups', 'readwrite');
+      for (const [id, name] of [['smoke-sw-5b', '5è B'], ['smoke-sw-6b', '6è B']]) tx.objectStore('groups').put({ id, name, academicYear: '2026-2027', createdAt: now, updatedAt: now, isDeleted: false });
+      await new Promise(res => { tx.oncomplete = res; });
+    });
+    const reload = async () => { await page.reload(); await page.locator('tbody tr').first().waitFor({ timeout: 15_000 }); };
+    await reload();
+    const demoName = (await page.getByTestId('class-switcher-title').innerText()).trim();
+    try {
+      await page.getByTestId('class-switcher-title').click();
+      const menu = page.getByTestId('class-switcher-menu');
+      await menu.getByRole('menuitemradio', { name: /5è B/ }).click();
+      const switched = await until(async () => (await page.getByTestId('class-switcher-title').innerText()).includes('5è B'));
+      // La classe d'abans, la primera de les «Darreres» (amb el teclat)
+      await page.getByTestId('class-switcher-title').click();
+      const items = await menu.getByRole('menuitemradio').allInnerTexts();
+      const recentFirst = items[0].includes('5è B') && items[1].includes(demoName.split('\n')[0]);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      const back = await until(async () => (await page.locator('tbody tr').count()) >= 5);
+      // Al mòbil, des de la barra de dalt
+      await page.setViewportSize({ width: 390, height: 844 });
+      let mobile = false;
+      try {
+        await page.getByTestId('class-switcher-mobile').click();
+        mobile = (await menu.getByRole('menuitemradio').count()) === 3;
+        await page.keyboard.press('Escape');
+      } finally {
+        await page.setViewportSize({ width: 1300, height: 900 });
+      }
+      expect(switched && recentFirst && back && mobile, `canvi: ${switched} · recents: ${recentFirst} (${items.join(' | ')}) · tornada: ${back} · mòbil: ${mobile}`);
+    } finally {
+      await idb(async () => {
+        const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+        const tx = db.transaction('groups', 'readwrite');
+        for (const id of ['smoke-sw-5b', 'smoke-sw-6b']) tx.objectStore('groups').delete(id);
+        await new Promise(res => { tx.oncomplete = res; });
+      });
+      await reload();
+    }
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

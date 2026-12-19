@@ -246,11 +246,12 @@ amb docents reals.
 - [x] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes). (v1.44.0: marca a la graella, «N alumnes necessiten atenció» amb la llista, fitxa i mòbil)
 
 **Mòbil i tauleta (especialistes)**
-- [ ] Canviador de classe ràpid des de la barra de dalt i amb la barra plegada (darreres classes a dalt).
+- [x] Canviador de classe ràpid des de la barra de dalt i amb la barra plegada (darreres classes a dalt). Fet a la v1.52.0.
 - [x] Mode «una activitat × tots els alumnes»: llista vertical amb botons grossos, un toc per alumne. (v1.46.0: vista «Per activitat»)
 - [ ] Passar llista a pantalla completa (toc = falta, toc llarg = retard) i sense llistes duplicades del mateix dia.
 - [x] Nom de l'alumne sempre visible a la «Fitxa alumne» al mòbil; desplegable AE/AN/AS/NA que no surti de la pantalla. (fet a la v1.41.0: el nom i la nota queden fixos a dalt)
-- [ ] Recordar la darrera vista; activitats Sí/No amb pes 0.
+- [x] Recordar la darrera vista (v1.52.0).
+- [ ] Activitats Sí/No amb pes 0.
 - [x] Copiar una activitat a diverses classes alhora (v1.49.0).
 
 **Centre**

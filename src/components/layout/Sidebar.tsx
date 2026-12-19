@@ -4,7 +4,7 @@
  * Implements Proposta 2: Executive Dashboard & Workspace Switcher.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import {
   MestralLogo,
   Grid,
@@ -35,6 +35,7 @@ import { Group } from '../../types/models';
 import { GoogleUserInfo } from '../../services/gdrive/auth';
 import { SyncStatusBadge } from '../sync/SyncStatusBadge';
 import { PwaInstallButton } from '../pwa/PwaInstallButton';
+import { ClassSwitcher, classInitials } from './ClassSwitcher';
 
 export interface SidebarProps {
   groups: Group[];
@@ -44,6 +45,8 @@ export interface SidebarProps {
   onSectionChange?: (section: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY') => void;
   onViewChange: (view: 'GRADING' | 'INSTRUCTIONS') => void;
   onSelectGroup: (id: string) => void;
+  /** Classes obertes darrerament (primer al canviador). */
+  recentGroupIds?: string[];
   onOpenNewGroup: () => void;
   onOpenNewActivity: () => void;
   onOpenGestibImport: () => void;
@@ -86,6 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSectionChange,
   onViewChange,
   onSelectGroup,
+  recentGroupIds = [],
   onOpenNewGroup,
   onOpenNewActivity,
   onOpenGestibImport,
@@ -115,7 +119,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobileOpen,
   onCloseMobile,
 }) => {
-  const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
   const currentGroup = groups.find(g => g.id === selectedGroupId);
 
   const sidebarContent = (
@@ -166,90 +169,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* 2. Group Switcher Dropdown */}
-        {!isCollapsed && (
-          <div className="relative mt-4">
-            <button
-              type="button"
-              onClick={() => setIsGroupDropdownOpen(!isGroupDropdownOpen)}
-              className="w-full flex items-center justify-between p-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-left border border-slate-700/60 transition cursor-pointer shadow-xs"
-            >
-              <div className="min-w-0 pr-1">
-                <div className="text-xs uppercase font-bold tracking-wider text-sky-400">
-                  Classe activa
-                </div>
-                <div className="text-xs font-bold text-white truncate">
-                  {currentGroup ? currentGroup.name : 'Selecciona classe...'}
-                </div>
-                {currentGroup?.academicYear && (
-                  <div className="text-xs text-slate-400">
-                    Curs {currentGroup.academicYear}
+        {/* 2. Canviador de classe (també amb la barra plegada) */}
+        {groups.length > 0 && (
+          <div className={isCollapsed ? 'mt-4 flex justify-center' : 'mt-4'}>
+            <ClassSwitcher
+              groups={groups}
+              currentGroupId={selectedGroupId}
+              recent={recentGroupIds}
+              onSelect={id => { onSelectGroup(id); onCloseMobile(); }}
+              onCreate={() => { onOpenNewGroup(); onCloseMobile(); }}
+              tone="dark"
+              testId="class-switcher-sidebar"
+              triggerClassName={isCollapsed
+                ? 'w-11 h-11 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 text-xs font-bold text-white'
+                : 'w-full flex items-center justify-between p-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-left border border-slate-700/60 transition cursor-pointer shadow-xs'}
+              renderTrigger={({ open, current }) => isCollapsed ? (
+                <span>{current ? classInitials(current.name) : '?'}</span>
+              ) : (
+                <>
+                  <div className="min-w-0 pr-1">
+                    <div className="text-xs uppercase font-bold tracking-wider text-sky-400">Classe activa</div>
+                    <div className="text-xs font-bold text-white truncate">{current ? current.name : 'Selecciona classe...'}</div>
+                    {current?.academicYear && <div className="text-xs text-slate-400">Curs {current.academicYear}</div>}
                   </div>
-                )}
-              </div>
-              <ChevronDown
-                size={14}
-                className={`text-slate-400 transition-transform shrink-0 ${
-                  isGroupDropdownOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-
-            {/* Dropdown Menu */}
-            {isGroupDropdownOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setIsGroupDropdownOpen(false)}
-                />
-                <div className="absolute top-full left-0 right-0 mt-1.5 z-50 bg-slate-850 rounded-xl shadow-2xl border border-slate-700 py-1.5 animate-in fade-in slide-in-from-top-2 duration-150 bg-[#132c4a]">
-                  <div className="px-3 py-1 text-xs font-bold uppercase text-slate-400 border-b border-slate-700/60">
-                    Les teves classes
-                  </div>
-                  <div className="max-h-52 overflow-y-auto py-1">
-                    {groups.map(g => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectGroup(g.id);
-                          setIsGroupDropdownOpen(false);
-                          onCloseMobile();
-                        }}
-                        className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between hover:bg-slate-700/60 transition cursor-pointer ${
-                          selectedGroupId === g.id
-                            ? 'text-sky-300 bg-sky-950/50'
-                            : 'text-slate-200'
-                        }`}
-                      >
-                        <span className="truncate">
-                          {g.name}{' '}
-                          <span className="text-slate-400 text-xs">({g.academicYear})</span>
-                        </span>
-                        {selectedGroupId === g.id && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="border-t border-slate-700/60 p-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onOpenNewGroup();
-                        setIsGroupDropdownOpen(false);
-                        onCloseMobile();
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs font-bold text-sky-400 hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus size={14} />
-                      <span>Crear una classe nova…</span>
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+                  <ChevronDown size={14} className={`text-slate-400 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} />
+                </>
+              )}
+            />
           </div>
         )}
       </div>
