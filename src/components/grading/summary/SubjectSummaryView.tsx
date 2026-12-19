@@ -21,6 +21,9 @@ import { activityAreas } from '../../../services/calculations/activity-areas';
 
 import { useStudentNaming } from '../../common/StudentNaming';
 import { GestibTransferModal } from '../../gestib/GestibTransferModal';
+import { SendAreaGradesModal } from '../../area-grades/SendAreaGradesModal';
+import { ReceiveAreaGradesModal } from '../../area-grades/ReceiveAreaGradesModal';
+import type { TermKey } from '../../../services/area-grades/area-grades-file';
 interface SubjectSummaryViewProps {
   group: Group;
   students: Student[];
@@ -35,9 +38,13 @@ interface SubjectSummaryViewProps {
   /** S'ha demanat obrir «Passar al GestIB» (botó de la graella): s'obre i es diu que ja està. */
   transferRequested?: boolean;
   onTransferRequestHandled?: () => void;
+  /** Correu de la sessió de Google (per enviar i rebre per Drive). */
+  currentUserEmail?: string;
 }
 
-export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents, transferRequested, onTransferRequestHandled }) => {
+export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents, transferRequested, onTransferRequestHandled, currentUserEmail }) => {
+  const [isSendOpen, setIsSendOpen] = useState(false);
+  const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const { display: nameOf } = useStudentNaming();
   const [copied, setCopied] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
@@ -50,11 +57,13 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
 
   // Només les matèries que tenen alguna activitat avaluable en aquest filtre.
   const subjects = useMemo(() => {
-    const present = new Set(
-      activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE').flatMap(a => activityAreas(a))
-    );
+    const present = new Set([
+      ...activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE').flatMap(a => activityAreas(a)),
+      // i les que ha enviat un especialista
+      ...scorer.receivedAreas(),
+    ]);
     return getGroupSubjects(group).filter(s => present.has(s.code));
-  }, [activities, group]);
+  }, [activities, group, scorer]);
 
   const rows = useMemo(
     () =>
@@ -121,9 +130,29 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
           <h2 className="text-sm font-semibold text-slate-800">Nota final per àrea · {termLabel}</h2>
           <p className="text-xs text-slate-500">
             Mitjana ponderada de les activitats de cada matèria. És la nota que va al GestIB.
+            {scorer.receivedAreas().length > 0 && <> Les marcades amb <span className="text-violet-700 font-semibold">●</span> les ha enviat un especialista.</>}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          <button
+            type="button"
+            onClick={() => setIsSendOpen(true)}
+            disabled={subjects.length === 0}
+            data-testid="send-area-grades-open"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition disabled:opacity-50"
+            title="Especialistes: enviar la nota de les teves àrees al tutor, sense obrir-li la classe"
+          >
+            <span>Enviar al tutor</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsReceiveOpen(true)}
+            data-testid="receive-area-grades-open"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition"
+            title="Tutors: posar a la classe les notes que t'ha enviat un especialista"
+          >
+            <span>Rebre notes</span>
+          </button>
           <button
             type="button"
             onClick={() => setIsTransferOpen(true)}
@@ -176,9 +205,17 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
                     {nameOf(r.student)}
                   </span>
                 </th>
-                {r.bySubject.map((v, i) => (
-                  <td key={subjects[i].code} className="px-3 py-2 text-center">{cell(v)}</td>
-                ))}
+                {r.bySubject.map((v, i) => {
+                  const rec = scorer.receivedFor(r.student.id, subjects[i].code);
+                  return (
+                    <td key={subjects[i].code} className="px-3 py-2 text-center">
+                      <span className="inline-flex items-center gap-1">
+                        {cell(v)}
+                        {rec && <span className="text-violet-700 text-[10px]" title={`Enviada per ${rec.entry.teacherName} (${rec.entry.sourceGroupName})`} aria-label={`Nota enviada per ${rec.entry.teacherName}`} data-testid="received-mark">●</span>}
+                      </span>
+                    </td>
+                  );
+                })}
                 <td className="px-3 py-2 text-center border-l border-slate-200 bg-slate-50/50">{cell(r.global)}</td>
               </tr>
             ))}
@@ -194,6 +231,21 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
           </tfoot>
         </table>
       </div>
+      {isSendOpen && (
+        <SendAreaGradesModal
+          group={group}
+          students={allStudents ?? students}
+          activities={activities}
+          subjects={subjects.filter(s => !scorer.receivedAreas().includes(s.code))}
+          scorer={scorer}
+          term={term as TermKey}
+          currentUserEmail={currentUserEmail}
+          onClose={() => setIsSendOpen(false)}
+        />
+      )}
+      {isReceiveOpen && (
+        <ReceiveAreaGradesModal group={group} students={allStudents ?? students} canUseDrive={!!currentUserEmail} onClose={() => setIsReceiveOpen(false)} />
+      )}
       <GestibTransferModal
         isOpen={isTransferOpen}
         onClose={() => setIsTransferOpen(false)}

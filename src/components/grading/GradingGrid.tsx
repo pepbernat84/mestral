@@ -663,8 +663,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   // Es manté entre pintades (desplaçar-se, passar el ratolí) i es refà quan
   // canvien les notes: així la memòria cau de les fórmules serveix de veritat.
   const scorer = useMemo(
-    () => new GroupScorer({ group, activities, resolveGradeValue }),
-    [group, activities, grades, optimisticGrades] // eslint-disable-line react-hooks/exhaustive-deps
+    () => new GroupScorer({ group, activities, resolveGradeValue, term: selectedTerm }),
+    [group, activities, grades, optimisticGrades, selectedTerm] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   /**
@@ -1079,6 +1079,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           onTransferRequestHandled={handleGestibHandled}
           term={selectedTerm}
           allStudents={students}
+          currentUserEmail={userEmail}
         />
       ) : viewMode === 'OBSERVATIONS' ? (
         <ObservationsView students={students} userEmail={userEmail} />

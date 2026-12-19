@@ -92,7 +92,7 @@ const isIdList = (v: unknown): v is Array<Record<string, unknown> & { id: string
  */
 export const COLLECTION_FIELDS: Record<string, ReadonlySet<string>> = {
   student: new Set(['reportComments', 'familyMeetings', 'observations']),
-  group: new Set(['cooperativeSets']),
+  group: new Set(['cooperativeSets', 'receivedAreaGrades']),
 };
 
 /**

@@ -256,7 +256,7 @@ amb docents reals.
 
 **Centre**
 - [ ] PIN en obrir l'app i dades xifrades a l'ordinador (portàtil perdut o compartit).
-- [ ] «Enviar les meves notes d'àrea al tutor» (especialistes → junta) sense obrir tota la classe.
+- [x] «Enviar les meves notes d'àrea al tutor» (especialistes → junta) sense obrir tota la classe. Fet a la v1.56.0 («Per àrea» → «Enviar al tutor» / «Rebre notes», per Drive o fitxer).
 - [ ] Traspàs d'una sola classe (exportar-la, o crear la de l'any següent a partir d'ella).
 - [ ] Rols de co-tutoria per àrea; barem de nivell protegit dins l'estructura compartida.
 - [ ] Pàgina per a equips directius: pla de desplegament, guió de formació, FAQ i registre de canvis.

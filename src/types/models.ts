@@ -376,7 +376,24 @@ export function showsQualitativeLevels(group?: Group): boolean {
   return (group?.gradingMode ?? defaultGradingModeForStage(group?.stage)) === 'QUALITATIVE';
 }
 
+/** Notes d'una àrea rebudes d'un especialista (vegeu services/area-grades). */
+export interface ReceivedAreaGrades {
+  /** «àrea|període»: una sola entrada per àrea i període (la nova substitueix la vella). */
+  id: string;
+  area: string;
+  areaLabel: string;
+  term: 'ALL' | 'T1' | 'T2' | 'T3';
+  teacherName: string;
+  sharedBy?: string;
+  sourceGroupName: string;
+  receivedAt: string;
+  /** Alumne (de la classe del tutor) → nota de l'àrea. */
+  grades: Record<string, { score: number; level?: string }>;
+}
+
 export interface Group extends BaseEntity {
+  /** Notes d'àrea que han enviat els especialistes. */
+  receivedAreaGrades?: ReceivedAreaGrades[];
   name: string; // e.g., "6è A"
   academicYear: string; // e.g., "2025-2026"
   description?: string;

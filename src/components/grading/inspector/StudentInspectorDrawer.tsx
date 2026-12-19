@@ -146,7 +146,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
         activityCount: subActivities.length,
         gradedCount,
       };
-    }).filter(s => s.activityCount > 0);
+    }).filter(s => s.activityCount > 0 || (!!scorer && !!student && !!scorer.receivedFor(student.id, s.subject.code)));
   }, [student, group, gradable, studentGradeMap, getNormalizedScore, scorer]);
 
   // Recent activities list

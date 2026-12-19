@@ -109,6 +109,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   const scorer = new GroupScorer({
     group,
     activities,
+    term: selectedTerm,
     resolveGradeValue: (studentId, activityId) => gradeMap.get(`${studentId}_${activityId}`)?.value,
   });
 
@@ -135,7 +136,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   /** Nota final de cada àrea amb activitats avaluables al filtre (la que va al GestIB). */
   const subjectFinals = (studentId: string) => {
     const evaluable = filteredActivities.filter(a => a.evaluationType !== 'ATTENDANCE');
-    const present = new Set(evaluable.flatMap(a => activityAreas(a)));
+    // També les àrees amb nota rebuda d'un especialista (sense activitats aquí)
+    const present = new Set([...evaluable.flatMap(a => activityAreas(a)), ...scorer.receivedAreas()]);
     return getGroupSubjects(group)
       .filter(sub => present.has(sub.code))
       .map(sub => ({ subject: sub, final: scorer.areaScore(studentId, evaluable, sub.code) }));

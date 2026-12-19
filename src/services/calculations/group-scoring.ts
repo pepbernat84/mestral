@@ -16,7 +16,8 @@
  * de cicles (A → B → A) perquè el càlcul no es penji.
  */
 
-import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
+import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, ReceivedAreaGrades, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
+import { receivedEntry } from '../area-grades/area-grades-file';
 import { activityAreas, areaWeight, baseWeight, isInArea } from './activity-areas';
 import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
@@ -74,6 +75,8 @@ export interface ExplainedCategory {
 /** D'on surt una nota final, tal com la calcula la graella. */
 export type ScoreExplanation =
   | { kind: 'weighted'; score: number | null; area?: string; activities: ExplainedActivity[] }
+  /** La nota de l'àrea l'ha enviada l'especialista (vegeu services/area-grades). */
+  | { kind: 'received'; score: number; area: string; teacherName: string; sourceGroupName: string; receivedAt: string; term: string }
   /** L'àrea té una nota combinada marcada com a «nota de l'àrea» i aquesta en dona. */
   | { kind: 'formula'; score: number; area: string; activity: Activity; code: string; formula: string; breakdown?: string }
   | { kind: 'categories'; score: number | null; area: string; categories: ExplainedCategory[]; uncategorized: ExplainedActivity[] }
@@ -95,6 +98,8 @@ export interface GroupScoringOptions {
   activities: Activity[];
   /** Valor d'una cel·la introduïda a mà (mai el d'una columna calculada). */
   resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
+  /** Període que es mira (per triar les notes rebudes dels especialistes). */
+  term?: 'ALL' | 'T1' | 'T2' | 'T3';
 }
 
 export class GroupScorer {
@@ -121,6 +126,8 @@ export class GroupScorer {
   private readonly calculatedCache = new Map<string, CalculationResult>();
   /** Cicles trobats fins ara: un resultat afectat per un cicle no es desa. */
   private cycleCount = 0;
+  private readonly received: ReceivedAreaGrades[];
+  private readonly term: 'ALL' | 'T1' | 'T2' | 'T3';
 
   constructor(options: GroupScoringOptions) {
     this.activities = options.activities.filter(a => !a.isDeleted);
@@ -135,6 +142,25 @@ export class GroupScorer {
     this.levels = getGroupQualitativeLevels(options.group);
     this.withLevels = showsQualitativeLevels(options.group);
     this.resolveGradeValue = options.resolveGradeValue;
+    this.received = options.group?.receivedAreaGrades ?? [];
+    this.term = options.term ?? 'ALL';
+  }
+
+  /** Nota de l'àrea enviada per l'especialista per a aquest alumne (al període que es mira). */
+  receivedFor(studentId: string, area: string): { score: number; entry: ReceivedAreaGrades } | null {
+    const entry = receivedEntry(this.received, area, this.term);
+    const g = entry?.grades[studentId];
+    return entry && g && Number.isFinite(g.score) ? { score: g.score, entry } : null;
+  }
+
+  /** Àrees amb notes rebudes al període que es mira. */
+  receivedAreas(): string[] {
+    return [...new Set(this.received.map(r => r.area))].filter(a => !!receivedEntry(this.received, a, this.term));
+  }
+
+  /** Àrees que tenen nota: les de les activitats i les rebudes dels especialistes. */
+  areasWithGrades(activities: Activity[]): string[] {
+    return [...new Set([...this.areasOf(activities), ...this.receivedAreas()])];
   }
 
   /** Puntuació 0-10 de qualsevol columna per a un alumne, calculada o no. */
@@ -210,6 +236,9 @@ export class GroupScorer {
    */
   finalScore(studentId: string, activities: Activity[] = this.activities, area?: string): FinalScore | null {
     if (area) {
+      // La nota de l'especialista mana (és qui fa l'àrea)
+      const fromSpecialist = this.receivedFor(studentId, area);
+      if (fromSpecialist) return this.toFinalScore(fromSpecialist.score);
       // Una nota combinada marcada com a nota de l'àrea mana (si ja en dona)
       const override = this.areaGradeFor(studentId, activities, area);
       if (override) return this.toFinalScore(override.score);
@@ -219,7 +248,7 @@ export class GroupScorer {
     } else if (this.usesAreaMean(activities)) {
       // Nota global d'una classe amb categories o amb notes d'àrea per fórmula:
       // la mitjana de les notes de cada àrea
-      return this.combinedAreasScore(studentId, activities, this.areasOf(activities));
+      return this.combinedAreasScore(studentId, activities, this.areasWithGrades(activities));
     }
     let totalWeight = 0;
     let weightedSum = 0;
@@ -268,7 +297,7 @@ export class GroupScorer {
 
   /** La nota global és la mitjana de les notes de cada àrea (categories o notes d'àrea per fórmula). */
   usesAreaMean(activities: Activity[] = this.activities): boolean {
-    return this.categories.length > 0 || this.hasAreaGrades(activities);
+    return this.categories.length > 0 || this.hasAreaGrades(activities) || this.receivedAreas().length > 0;
   }
 
   /** La classe calcula la nota final per categories amb percentatge. */
@@ -321,7 +350,7 @@ export class GroupScorer {
   explain(studentId: string, activities: Activity[], areas: string[] = []): ScoreExplanation {
     if (areas.length === 1) return this.explainArea(studentId, activities.filter(a => isInArea(a, areas[0])), areas[0]);
     if (areas.length > 1 || this.usesAreaMean(activities)) {
-      const list = areas.length > 1 ? areas : this.areasOf(activities);
+      const list = areas.length > 1 ? areas : this.areasWithGrades(activities);
       const parts = list.map(area => {
         const detail = this.explainArea(studentId, activities.filter(a => isInArea(a, area)), area);
         return { area, score: detail.score, detail };
@@ -334,6 +363,11 @@ export class GroupScorer {
   }
 
   private explainArea(studentId: string, activities: Activity[], area: string): ScoreExplanation {
+    const fromSpecialist = this.receivedFor(studentId, area);
+    if (fromSpecialist) {
+      const e = fromSpecialist.entry;
+      return { kind: 'received', area, score: fromSpecialist.score, teacherName: e.teacherName, sourceGroupName: e.sourceGroupName, receivedAt: e.receivedAt, term: e.term };
+    }
     const override = this.areaGradeFor(studentId, activities, area);
     if (override) {
       return {

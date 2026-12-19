@@ -703,6 +703,41 @@ try {
     expect(badge && filtered && options.some(o => /Amb ACS a Matemàtiques \(1\)/.test(o)) && gone, `marca: ${badge} · filtre: ${filtered} · dreceres: ${options.join(' | ')} · treta: ${gone}`);
   });
 
+  await step('notes d\'àrea: l\'especialista les envia i el tutor les rep', async () => {
+    const view = async name => {
+      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+      await page.getByRole('menuitemradio', { name: new RegExp(name) }).first().click();
+    };
+    await view('Per àrea');
+    // Enviar: les de Català, descarregant el fitxer
+    await page.getByTestId('send-area-grades-open').click();
+    const send = page.getByTestId('send-area-grades');
+    await send.waitFor({ timeout: 5_000 });
+    await send.getByRole('button', { name: /Matemàtiques/ }).click(); // només Català
+    await send.getByLabel('El teu nom').fill('Joana (prova)');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      send.getByRole('button', { name: /Descarregar el fitxer/ }).click(),
+    ]);
+    const path = await download.path();
+    // Rebre-les (a la mateixa classe: tots els alumnes s'aparellen)
+    await page.getByTestId('receive-area-grades-open').click();
+    const receive = page.getByTestId('receive-area-grades');
+    await receive.waitFor({ timeout: 5_000 });
+    await receive.getByLabel("Fitxer de notes d'àrea").setInputFiles(path);
+    const summary = await receive.getByTestId('receive-summary').innerText();
+    await receive.getByRole('button', { name: 'Desar les notes' }).click();
+    const marks = await until(async () => (await page.getByTestId('received-mark').count()) > 0);
+    // Treure-les
+    await page.getByTestId('receive-area-grades-open').click();
+    await receive.getByTestId('received-list').getByRole('button', { name: 'Treure' }).click();
+    await page.getByRole('button', { name: 'Treure', exact: true }).last().click();
+    const gone = await until(async () => (await receive.getByTestId('received-list').count()) === 0);
+    await receive.getByRole('button', { name: 'Tancar', exact: true }).last().click();
+    await view('^Graella');
+    expect(/Català|Catalana/.test(summary) && /7\s*de 7 alumnes trobats/.test(summary) && marks && gone, `resum: ${summary} · marques: ${marks} · tretes: ${gone}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

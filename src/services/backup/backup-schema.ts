@@ -125,6 +125,12 @@ export const groupSchema = baseEntitySchema.extend({
   schoolLogo:   z.string().max(400_000).optional(),
   // Llindars dels avisos de risc (valors estranys es corregeixen en llegir-los: resolveRiskRules)
   riskRules:    z.looseObject({}).optional(),
+  receivedAreaGrades: z.array(z.looseObject({
+    id:     z.string().max(200),
+    area:   z.string().max(TEXT_S),
+    term:   z.string().max(10),
+    grades: z.record(z.string().max(128), z.looseObject({ score: z.number().min(0).max(10) })),
+  })).max(500).optional(),
   customSubjects: z.array(z.any()).optional(),
   hiddenSubjects: z.array(z.string().max(TEXT_S)).max(1000).optional(),
   customQualitativeLevels: z.array(z.any()).optional(),

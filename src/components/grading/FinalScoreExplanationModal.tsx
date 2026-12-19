@@ -140,6 +140,19 @@ const ExplanationBody: React.FC<{ e: ScoreExplanation; tone: (s: number) => Fina
       </div>
     );
   }
+  if (e.kind === 'received') {
+    const when = new Date(e.receivedAt);
+    return (
+      <div className="space-y-2" data-testid="explanation-received">
+        <p className="text-xs text-slate-600">
+          La nota {nested ? 'd\'aquesta àrea' : `de ${areaLabel(e.area)}`} l'ha enviada <strong className="text-slate-800">{e.teacherName || 'l\'especialista'}</strong>
+          {' '}({e.sourceGroupName}, {({ ALL: 'tot el curs', T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' } as Record<string, string>)[e.term] ?? e.term})
+          {isNaN(when.getTime()) ? '' : `, rebuda el ${when.toLocaleDateString('ca-ES')}`}. No es fa la mitjana de les activitats d'aquesta classe.
+        </p>
+        <div className="flex items-center gap-2 text-xs"><span className="text-slate-500">Nota:</span> <ScoreChip score={e.score} tone={tone} /></div>
+      </div>
+    );
+  }
   if (e.kind === 'formula') {
     return (
       <div className="space-y-2" data-testid="explanation-area-formula">
