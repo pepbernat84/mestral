@@ -40,16 +40,73 @@ export function attendanceStatus(value: GradeValue | null | undefined): Attendan
   return value?.type === 'ATTENDANCE' && value.status ? value.status : 'PRESENT';
 }
 
+/**
+ * Id de la llista d'un dia: el mateix a tots els dispositius. Si dos
+ * dispositius passen llista el mateix dia abans de sincronitzar, creen LA
+ * MATEIXA llista (la sincronització la fusiona) i no dues.
+ */
+export function attendanceDayId(groupId: string, date: string): string {
+  return `att-${groupId}-${date.slice(0, 10)}`;
+}
+
+/** Un dia de llista: normalment una sola llista; més d'una si se n'havien duplicat (versions anteriors). */
+export interface AttendanceDay {
+  date: string;
+  /** La que es mostra i on s'escriu primer (la d'id del dia, o la més antiga). */
+  primary: Activity;
+  lists: Activity[];
+}
+
+/** Les llistes agrupades per dia, de més antic a més recent. */
+export function attendanceDays(activities: Activity[], term: TermFilter = 'ALL'): AttendanceDay[] {
+  const byDate = new Map<string, Activity[]>();
+  for (const list of attendanceLists(activities, term)) {
+    const date = (list.date || '').slice(0, 10);
+    byDate.set(date, [...(byDate.get(date) ?? []), list]);
+  }
+  return [...byDate.entries()].map(([date, lists]) => {
+    const sorted = [...lists].sort((a, b) =>
+      Number(b.id === attendanceDayId(a.groupId, date)) - Number(a.id === attendanceDayId(a.groupId, date))
+      || (a.createdAt || '').localeCompare(b.createdAt || ''));
+    return { date, primary: sorted[0], lists: sorted };
+  });
+}
+
+/** Gravetat per triar l'estat d'un dia amb llistes duplicades: la justificada corregeix la falta. */
+const SEVERITY: Record<AttendanceGradeValue['status'], number> = { PRESENT: 0, LATE: 1, ABSENT: 2, EXCUSED: 3 };
+
+/** Estat d'un alumne un dia (si hi ha llistes duplicades, el més greu). */
+export function dayStatus(
+  studentId: string,
+  day: Pick<AttendanceDay, 'lists'>,
+  resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined
+): AttendanceGradeValue['status'] {
+  let status: AttendanceGradeValue['status'] = 'PRESENT';
+  for (const list of day.lists) {
+    const st = attendanceStatus(resolveGradeValue(studentId, list.id));
+    if (SEVERITY[st] > SEVERITY[status]) status = st;
+  }
+  return status;
+}
+
+/** Toc: falta ↔ present. Toc llarg: retard ↔ present. */
+export function nextStatus(current: AttendanceGradeValue['status'], gesture: 'tap' | 'long'): AttendanceGradeValue['status'] {
+  if (gesture === 'long') return current === 'LATE' ? 'PRESENT' : 'LATE';
+  return current === 'PRESENT' ? 'ABSENT' : 'PRESENT';
+}
+
 export function attendanceSummary(
   studentId: string,
   activities: Activity[],
   resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined,
   term: TermFilter = 'ALL'
 ): AttendanceSummary {
-  const lists = attendanceLists(activities, term);
-  const out: AttendanceSummary = { days: lists.length, absences: 0, excused: 0, lates: 0, absenceDates: [], lateDates: [] };
-  for (const list of lists) {
-    const status = attendanceStatus(resolveGradeValue(studentId, list.id));
+  // Per dies: dues llistes del mateix dia (duplicades) compten com un sol dia
+  const days = attendanceDays(activities, term);
+  const out: AttendanceSummary = { days: days.length, absences: 0, excused: 0, lates: 0, absenceDates: [], lateDates: [] };
+  for (const day of days) {
+    const list = day.primary;
+    const status = dayStatus(studentId, day, resolveGradeValue);
     if (status === 'ABSENT' || status === 'EXCUSED') {
       out.absences++;
       if (status === 'EXCUSED') out.excused++;

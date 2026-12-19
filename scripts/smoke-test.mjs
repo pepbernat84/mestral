@@ -397,11 +397,22 @@ try {
     };
     await view('Assistència');
     await page.getByRole('button', { name: 'Passar llista avui' }).first().click();
+    // S'obre la pantalla completa: alumne 1, un toc (falta); alumne 2, un toc llarg (retard)
+    const roll = page.getByTestId('roll-call');
+    await roll.waitFor({ timeout: 5_000 });
+    const tile = i => roll.getByTestId('roll-tile').nth(i);
+    await tile(0).click();
+    await tile(1).hover();
+    await page.mouse.down();
+    await page.waitForTimeout(800);
+    await page.mouse.up();
+    const marked = await until(async () => (await tile(0).getAttribute('data-status')) === 'ABSENT' && (await tile(1).getAttribute('data-status')) === 'LATE');
+    const counts = await roll.getByTestId('roll-counts').innerText();
+    await roll.getByRole('button', { name: 'Fet' }).click();
+    await roll.waitFor({ state: 'detached', timeout: 5_000 });
+    expect(marked && /1 falta · 1 retard/.test(counts), `pantalla completa: ${marked} · ${counts}`);
     await page.getByTestId('attendance-today-done').waitFor({ timeout: 5_000 });
-    // Alumne 1: falta; alumne 2: retard (taula d'escriptori)
     const row = r => page.locator('table tbody tr').nth(r);
-    await row(0).getByRole('button', { name: /^Falta:/ }).click();
-    await row(1).getByRole('button', { name: /^Retard:/ }).click();
     await until(async () => (await row(0).getByTestId('attendance-total').innerText()).includes('F 1'));
     await until(async () => (await row(1).getByTestId('attendance-total').innerText()).includes('R 1'));
     const totals = [await row(0).getByTestId('attendance-total').innerText(), await row(1).getByTestId('attendance-total').innerText()];

@@ -248,7 +248,7 @@ amb docents reals.
 **Mòbil i tauleta (especialistes)**
 - [x] Canviador de classe ràpid des de la barra de dalt i amb la barra plegada (darreres classes a dalt). Fet a la v1.52.0.
 - [x] Mode «una activitat × tots els alumnes»: llista vertical amb botons grossos, un toc per alumne. (v1.46.0: vista «Per activitat»)
-- [ ] Passar llista a pantalla completa (toc = falta, toc llarg = retard) i sense llistes duplicades del mateix dia.
+- [x] Passar llista a pantalla completa (toc = falta, toc llarg = retard) i sense llistes duplicades del mateix dia. Fet a la v1.54.0.
 - [x] Nom de l'alumne sempre visible a la «Fitxa alumne» al mòbil; desplegable AE/AN/AS/NA que no surti de la pantalla. (fet a la v1.41.0: el nom i la nota queden fixos a dalt)
 - [x] Recordar la darrera vista (v1.52.0).
 - [x] Activitats Sí/No amb pes 0 per defecte (seguiment), amb l'explicació al costat del pes (v1.53.0).

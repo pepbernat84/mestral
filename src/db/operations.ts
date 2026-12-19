@@ -127,13 +127,15 @@ export async function getGroupStudents(groupId: string): Promise<Student[]> {
 
 export async function createActivity(
   groupId: string,
-  activityData: Omit<Activity, 'id' | 'createdAt' | 'updatedAt' | 'isDeleted' | 'groupId'>
+  activityData: Omit<Activity, 'id' | 'createdAt' | 'updatedAt' | 'isDeleted' | 'groupId'>,
+  /** Id fix (p. ex. la llista d'assistència d'un dia: la mateixa a tots els dispositius). */
+  fixedId?: string
 ): Promise<Activity> {
   const existing = await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId);
 
   const activity: Activity = {
     ...activityData,
-    id: generateUUID(),
+    id: fixedId ?? generateUUID(),
     groupId,
     // El codi de fórmula es fixa en néixer i ja no canvia mai més.
     code: activityData.code || nextActivityCode(existing),

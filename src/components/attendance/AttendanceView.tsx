@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { RollCallScreen } from './RollCallScreen';
 import { Student, Activity, GradeValue, Group, AttendanceGradeValue } from '../../types/models';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { Calendar, Check } from '../icons/Icons';
 import { EmptyState } from '../common/EmptyState';
 import { formatDateCa } from '../../services/calculations/format';
-import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
+import { AttendanceDay, attendanceDayId, attendanceDays, attendanceSummary, dayStatus, describeAttendance } from '../../services/attendance/attendance-summary';
 import { createActivity, saveGrade } from '../../db/operations';
-import { useToast } from '../common/Toast';
 
 import { useStudentNaming } from '../common/StudentNaming';
 interface AttendanceViewProps {
@@ -23,19 +23,21 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   resolveGradeValue,
 }) => {
   const { display: nameOf } = useStudentNaming();
-  const { success, info } = useToast();
 
-  const attendanceActivities = useMemo(() => {
-    return activities
-      .filter(a => a.evaluationType === 'ATTENDANCE')
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [activities]);
+  /**
+   * Un dia = una columna. Si un dia té dues llistes (creades a dos dispositius
+   * abans de la v1.54), es veuen com una de sola i s'escriu a totes dues.
+   */
+  const days = useMemo(() => attendanceDays(activities).reverse(), [activities]);
 
   const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const hasToday = attendanceActivities.some(a => a.date?.slice(0, 10) === localKey(new Date()));
+  const todayDay = days.find(d => d.date === localKey(new Date()));
+  const hasToday = !!todayDay;
   /** Al mòbil es veu una sola llista (la taula de dies no hi cap): per defecte, la més recent. */
-  const [mobileListId, setMobileListId] = useState<string | null>(null);
-  const mobileList = attendanceActivities.find(a => a.id === mobileListId) ?? attendanceActivities[0];
+  const [mobileDate, setMobileDate] = useState<string | null>(null);
+  const mobileDay = days.find(d => d.date === mobileDate) ?? days[0];
+  /** Pantalla completa per passar llista (d'avui). */
+  const [rollOpen, setRollOpen] = useState(false);
 
   const STATUSES: { status: AttendanceGradeValue['status']; short: string; label: string; on: string }[] = [
     { status: 'PRESENT', short: '✓', label: 'Present', on: 'bg-white text-emerald-700 border border-emerald-300 shadow-sm' },
@@ -45,16 +47,15 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   ];
   /** Recompte de faltes i retards de cada alumne (totes les llistes). */
   const summaryOf = (studentId: string) => attendanceSummary(studentId, activities, resolveGradeValue);
-  const statusOf = (studentId: string, activityId: string) =>
-    ((resolveGradeValue(studentId, activityId) as AttendanceGradeValue | undefined)?.status) || 'PRESENT';
+  const statusOf = (studentId: string, day: AttendanceDay) => dayStatus(studentId, day, resolveGradeValue);
 
   const handleCreateToday = async () => {
     const today = new Date();
     const todayStr = today.toLocaleDateString('ca-ES');
     // Data local (toISOString és UTC: de nit podia caure al dia anterior).
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    if (attendanceActivities.some(a => a.date?.slice(0, 10) === todayKey)) {
-      info('Ja tens la llista d\'avui', 'Marca-hi les faltes i els retards a la primera columna.');
+    if (days.some(d => d.date === todayKey)) {
+      setRollOpen(true);
       return;
     }
     const term: Activity['term'] = today.getMonth() >= 8 || today.getMonth() === 0 ? 'T1' : today.getMonth() <= 3 ? 'T2' : 'T3';
@@ -66,13 +67,15 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       term,
       weight: 0,
       evaluationType: 'ATTENDANCE',
-    });
-    success('Llista creada', `S'ha creat el control d'assistència per avui.`);
+    }, attendanceDayId(group.id, todayKey)); // id del dia: dos dispositius no en fan dues
+    // Sense avís: la pantalla completa ja ho diu (i un avís hi quedaria a sota)
+    setRollOpen(true);
   };
 
-  const handleSetStatus = async (studentId: string, activityId: string, status: AttendanceGradeValue['status']) => {
+  /** Desa l'estat d'un alumne un dia (a totes les llistes del dia, si n'hi ha de duplicades). */
+  const handleSetStatus = async (studentId: string, day: AttendanceDay, status: AttendanceGradeValue['status']) => {
     const val: AttendanceGradeValue = { type: 'ATTENDANCE', status };
-    await saveGrade(studentId, activityId, group.id, val);
+    for (const list of day.lists) await saveGrade(studentId, list.id, group.id, val);
   };
 
   return (
@@ -91,9 +94,12 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         </div>
         {/* Un cop passada la llista d'avui, el botó deixa de cridar l'atenció (abans semblava que encara calia fer-ho) */}
         {hasToday ? (
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 h-9 shrink-0" data-testid="attendance-today-done">
-            <Check className="w-4 h-4" aria-hidden="true" /> Llista d'avui creada
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 h-9" data-testid="attendance-today-done">
+              <Check className="w-4 h-4" aria-hidden="true" /> Llista d'avui creada
+            </span>
+            <button type="button" onClick={() => setRollOpen(true)} className="btn btn-secondary">Pantalla completa</button>
+          </div>
         ) : (
           <button onClick={handleCreateToday} className="btn btn-primary shrink-0">
             Passar llista avui
@@ -101,7 +107,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         )}
       </div>
 
-      {attendanceActivities.length === 0 ? (
+      {rollOpen && todayDay && (
+        <RollCallScreen
+          dateLabel={new Date().toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+          students={students}
+          nameOf={nameOf}
+          statusOf={id => statusOf(id, todayDay)}
+          onSet={(id, status) => { handleSetStatus(id, todayDay, status); }}
+          onClose={() => setRollOpen(false)}
+        />
+      )}
+
+      {days.length === 0 ? (
         <EmptyState
           icon={<Calendar className="w-7 h-7" />}
           title="Encara no has passat llista"
@@ -115,16 +132,16 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <span className="shrink-0">Llista del</span>
             <select
-              value={mobileList?.id}
-              onChange={e => setMobileListId(e.target.value)}
+              value={mobileDay?.date}
+              onChange={e => setMobileDate(e.target.value)}
               className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium"
             >
-              {attendanceActivities.map(a => <option key={a.id} value={a.id}>{formatDateCa(a.date) || a.title}</option>)}
+              {days.map(d => <option key={d.date} value={d.date}>{formatDateCa(d.date) || d.primary.title}</option>)}
             </select>
           </label>
           <ul className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-            {mobileList && students.map(student => {
-              const status = statusOf(student.id, mobileList.id);
+            {mobileDay && students.map(student => {
+              const status = statusOf(student.id, mobileDay);
               return (
                 <li key={student.id} className="p-3 space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
@@ -136,7 +153,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                       <button
                         key={st.status}
                         type="button"
-                        onClick={() => handleSetStatus(student.id, mobileList.id, st.status)}
+                        onClick={() => handleSetStatus(student.id, mobileDay, st.status)}
                         aria-pressed={status === st.status}
                         className={`h-11 rounded-lg text-xs font-semibold transition ${status === st.status ? st.on : 'bg-slate-100 text-slate-600'}`}
                       >
@@ -156,9 +173,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               <tr>
                 <th className="p-4 bg-slate-50 border-b border-slate-200 font-bold text-slate-700 rounded-tl-2xl min-w-[200px] sticky left-0 z-20 shadow-[1px_0_0_0_#e2e8f0]">Alumne</th>
                 <th className="p-4 bg-slate-50 border-b border-slate-200 font-semibold text-slate-700 whitespace-nowrap" title="Faltes (justificades incloses) i retards de totes les llistes">Total</th>
-                {attendanceActivities.map(act => (
-                  <th key={act.id} className="p-4 bg-slate-50 border-b border-slate-200 text-center font-semibold text-slate-700 whitespace-nowrap" title={act.title}>
-                    {formatDateCa(act.date) || act.title}
+                {days.map(day => (
+                  <th key={day.date} className="p-4 bg-slate-50 border-b border-slate-200 text-center font-semibold text-slate-700 whitespace-nowrap" title={day.primary.title}>
+                    {formatDateCa(day.date) || day.primary.title}
                   </th>
                 ))}
               </tr>
@@ -187,36 +204,34 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                       );
                     })()}
                   </td>
-                  {attendanceActivities.map(act => {
-                    const grade = resolveGradeValue(student.id, act.id) as AttendanceGradeValue | undefined;
-                    const status = grade?.status || 'PRESENT'; // default
-                    
+                  {days.map(act => {
+                    const status = statusOf(student.id, act);
                     return (
-                      <td key={act.id} className="p-2 align-middle text-center min-w-[170px] bg-white group-hover:bg-slate-50/50">
+                      <td key={act.date} className="p-2 align-middle text-center min-w-[170px] bg-white group-hover:bg-slate-50/50">
                         <div className="inline-flex bg-slate-100 rounded-xl p-1 gap-1 shadow-inner">
                           <button 
-                            onClick={() => handleSetStatus(student.id, act.id, 'PRESENT')}
+                            onClick={() => handleSetStatus(student.id, act, 'PRESENT')}
                             aria-pressed={status === 'PRESENT'}
                             aria-label={`Present: ${nameOf(student)}`}
                             className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'PRESENT' ? 'bg-white shadow-sm text-emerald-600 border border-emerald-200' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}
                             title="Present"
                           >✓</button>
                           <button 
-                            onClick={() => handleSetStatus(student.id, act.id, 'ABSENT')}
+                            onClick={() => handleSetStatus(student.id, act, 'ABSENT')}
                             aria-pressed={status === 'ABSENT'}
                             aria-label={`Falta: ${nameOf(student)}`}
                             className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'ABSENT' ? 'bg-rose-500 shadow-sm text-white' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}
                             title="Falta"
                           >F</button>
                           <button 
-                            onClick={() => handleSetStatus(student.id, act.id, 'LATE')}
+                            onClick={() => handleSetStatus(student.id, act, 'LATE')}
                             aria-pressed={status === 'LATE'}
                             aria-label={`Retard: ${nameOf(student)}`}
                             className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'LATE' ? 'bg-amber-400 shadow-sm text-amber-950' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}
                             title="Retard"
                           >R</button>
                           <button 
-                            onClick={() => handleSetStatus(student.id, act.id, 'EXCUSED')}
+                            onClick={() => handleSetStatus(student.id, act, 'EXCUSED')}
                             aria-pressed={status === 'EXCUSED'}
                             aria-label={`Justificada: ${nameOf(student)}`}
                             className={`w-10 h-8 rounded-lg flex items-center justify-center font-bold text-xs transition cursor-pointer ${status === 'EXCUSED' ? 'bg-sky-400 shadow-sm text-sky-950' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'}`}

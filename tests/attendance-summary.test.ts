@@ -30,3 +30,24 @@ const resolve = (st: string, a: string) => (marks[`${st}|${a}`] ? { type: 'ATTEN
     && describeAttendance(attendanceSummary('s', acts, resolve, 'T3')) === "Sense llistes d'assistència");
   check('llistes ordenades per data', attendanceLists([acts[4], acts[0]]).map(a => a.id).join() === 'l1,l5');
 }
+
+// Llistes duplicades del mateix dia i gestos de la pantalla completa
+{
+  const { attendanceDays, attendanceDayId, dayStatus, nextStatus } = require('../src/services/attendance/attendance-summary');
+  const dup = [
+    list('vella', '2026-11-05', 'T1', { createdAt: '2026-11-05T08:00:00Z' }),
+    list(attendanceDayId('g', '2026-11-05'), '2026-11-05', 'T1', { createdAt: '2026-11-05T09:00:00Z' }),
+    list('altra', '2026-11-06', 'T1'),
+  ];
+  const days = attendanceDays(dup);
+  check('dues llistes del mateix dia són un sol dia', days.length === 2 && days[0].lists.length === 2);
+  check('la principal és la de l\'id del dia', days[0].primary.id === 'att-g-2026-11-05');
+  const m: Record<string, string> = { 'a|vella': 'ABSENT', 'b|vella': 'ABSENT', 'b|att-g-2026-11-05': 'EXCUSED', 'c|att-g-2026-11-05': 'LATE' };
+  const r = (st: string, a: string) => (m[`${st}|${a}`] ? { type: 'ATTENDANCE', status: m[`${st}|${a}`] } : undefined) as any;
+  check('una falta a qualsevol de les dues compta', dayStatus('a', days[0], r) === 'ABSENT');
+  check('la justificada corregeix la falta', dayStatus('b', days[0], r) === 'EXCUSED');
+  check('el recompte no compta dues vegades el mateix dia', (() => { const s = attendanceSummary('a', dup, r); return s.days === 2 && s.absences === 1; })());
+  check('toc: falta i, un altre toc, present', nextStatus('PRESENT', 'tap') === 'ABSENT' && nextStatus('ABSENT', 'tap') === 'PRESENT' && nextStatus('LATE', 'tap') === 'PRESENT');
+  check('toc llarg: retard i, un altre, present', nextStatus('PRESENT', 'long') === 'LATE' && nextStatus('LATE', 'long') === 'PRESENT' && nextStatus('ABSENT', 'long') === 'LATE');
+  check('id del dia estable', attendanceDayId('g', '2026-11-05T10:00:00') === 'att-g-2026-11-05');
+}
