@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
-import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight } from '../icons/Icons';
+import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 import type { BulkGradeMode } from '../../services/grades/bulk-grade';
 
@@ -23,6 +23,8 @@ interface ActivityActionsModalProps {
   /** Les columnes tenen un ordre manual: es pot tornar a l'ordre per data. */
   hasManualOrder?: boolean;
   onResetOrder?: () => void;
+  /** Copiar aquesta activitat a altres classes (només si n'hi ha més d'una). */
+  onCopyToClasses?: (activity: Activity) => void;
 }
 
 export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
@@ -38,6 +40,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   columnCount = 0,
   onMoveColumn,
   hasManualOrder = false,
+  onCopyToClasses,
   onResetOrder,
 }) => {
   const [mode, setMode] = useState<'MENU' | 'BULK_GRADE'>('MENU');
@@ -171,6 +174,22 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                   <div className="text-xs text-slate-500">Als que no en tenen, o a tots substituint-les</div>
                 </div>
               </button>
+
+              {onCopyToClasses && (
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onCopyToClasses(activity); }}
+                  className="w-full flex items-center p-4 bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-2xs rounded-xl transition cursor-pointer space-x-3 text-left group"
+                >
+                  <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg group-hover:bg-white transition">
+                    <Clipboard className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-slate-800">Copiar a altres classes</div>
+                    <div className="text-xs text-slate-500">La mateixa activitat, sense notes, a un o més grups</div>
+                  </div>
+                </button>
+              )}
 
               {/* Moure la columna (alternativa a arrossegar: mòbil i teclat) */}
               {onMoveColumn && columnIndex >= 0 && columnCount > 1 && (

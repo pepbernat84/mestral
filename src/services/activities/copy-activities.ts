@@ -159,3 +159,50 @@ export function planActivityCopy(options: {
 
   return { toCreate: drafts, addedDependencies, linkedToExisting, subjectsToAdd };
 }
+
+export interface MultiCopyTarget {
+  group: Group;
+  activities: Activity[];
+}
+
+export interface MultiCopyPlan {
+  group: Group;
+  plan: ActivityCopyPlan;
+  /** Títols triats que no s'hi copien perquè ja hi són (mateix títol i trimestre). */
+  skipped: string[];
+}
+
+/**
+ * Copiar a diverses classes alhora (p. ex. l'especialista d'anglès que fa la
+ * mateixa prova a 5è A, 5è B i 6è A). Un pla per classe destí; amb
+ * `skipDuplicates`, a cada classe se salten les activitats que ja hi són,
+ * de manera que repetir la còpia no les duplica.
+ */
+export function planMultiClassCopy(options: {
+  sourceGroup: Group;
+  sourceActivities: Activity[];
+  selectedIds: string[];
+  targets: MultiCopyTarget[];
+  skipDuplicates: boolean;
+  now: string;
+  newId: () => string;
+}): MultiCopyPlan[] {
+  const { sourceGroup, sourceActivities, selectedIds, targets, skipDuplicates, now, newId } = options;
+  const source = copyableActivities(sourceActivities);
+  return targets.map(({ group, activities }) => {
+    const skipped: string[] = [];
+    const ids = selectedIds.filter(id => {
+      const a = source.find(x => x.id === id);
+      if (!a) return false;
+      if (skipDuplicates && isLikelyDuplicate(a, activities)) {
+        skipped.push(a.title);
+        return false;
+      }
+      return true;
+    });
+    const plan = ids.length > 0
+      ? planActivityCopy({ sourceGroup, sourceActivities, selectedIds: ids, targetGroup: group, targetActivities: activities, now, newId })
+      : { toCreate: [], addedDependencies: [], linkedToExisting: [], subjectsToAdd: [] };
+    return { group, plan, skipped };
+  });
+}

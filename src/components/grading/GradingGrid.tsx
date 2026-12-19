@@ -63,6 +63,8 @@ interface GradingGridProps {
   /** La part de dalt (capçalera, indicadors i filtres) està plegada per deixar més espai a la graella. */
   topCollapsed?: boolean;
   onToggleTop?: () => void;
+  /** Copiar una activitat a altres classes (App obre la finestra). */
+  onCopyActivity?: (activityId: string) => void;
   externalViewMode?: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY';
   onViewModeChange?: (mode: 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY') => void;
 }
@@ -78,6 +80,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   onManageSubjects,
   topCollapsed = false,
   onToggleTop,
+  onCopyActivity,
   externalViewMode,
   onViewModeChange,
 }) => {
@@ -1527,6 +1530,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           columnIndex={actionActivity ? filteredActivities.findIndex(a => a.id === actionActivity.id) : -1}
           columnCount={filteredActivities.length}
           onMoveColumn={delta => actionActivity && moveColumnBy(actionActivity.id, delta)}
+          onCopyToClasses={onCopyActivity ? act => onCopyActivity(act.id) : undefined}
           hasManualOrder={hasManualOrder(activities)}
           onResetOrder={() => { setActionActivity(null); resetColumnOrder(); }}
         />

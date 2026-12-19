@@ -509,6 +509,53 @@ try {
     expect(two && filtered && inFitxa, `2 al diari: ${two} · filtre: ${filtered} · a la fitxa: ${inFitxa}`);
   });
 
+  await step('copiar una activitat a dues classes alhora des del menú de la columna', async () => {
+    const idb = fn => page.evaluate(fn);
+    // Dues classes més (com un especialista que té diversos grups)
+    await idb(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const now = new Date().toISOString();
+      const tx = db.transaction('groups', 'readwrite');
+      for (const [id, name] of [['smoke-5b', '5è B'], ['smoke-6b', '6è B']]) {
+        tx.objectStore('groups').put({ id, name, academicYear: '2026-2027', createdAt: now, updatedAt: now, isDeleted: false });
+      }
+      await new Promise(res => { tx.oncomplete = res; });
+    });
+    // Escrites per fora de l'app: es tornen a llegir carregant la pàgina
+    const reload = async () => { await page.reload(); await page.locator('tbody tr').first().waitFor({ timeout: 15_000 }); };
+    await reload();
+    try {
+      await page.locator('thead th[draggable]').first().click();
+      await page.getByRole('button', { name: /Copiar a altres classes/ }).click();
+      const modal = page.getByTestId('copy-activities');
+      await modal.waitFor({ timeout: 5_000 });
+      const classes = modal.getByRole('group', { name: 'Classes destí' });
+      await classes.getByRole('button', { name: /5è B/ }).click();
+      await classes.getByRole('button', { name: /6è B/ }).click();
+      const go = modal.getByRole('button', { name: 'Copiar a 2 classes' });
+      await go.waitFor({ timeout: 5_000 });
+      await go.click();
+      await modal.waitFor({ state: 'detached', timeout: 5_000 });
+      const copied = await until(async () => idb(async () => {
+        const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+        const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+        const n = id => all.filter(a => a.groupId === id && !a.isDeleted).length;
+        return n('smoke-5b') === 1 && n('smoke-6b') === 1;
+      }));
+      expect(copied, 'no s\'ha copiat una activitat a cada classe');
+    } finally {
+      await idb(async () => {
+        const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+        const all = await new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result); });
+        const tx = db.transaction(['groups', 'activities'], 'readwrite');
+        for (const id of ['smoke-5b', 'smoke-6b']) tx.objectStore('groups').delete(id);
+        for (const a of all) if (a.groupId === 'smoke-5b' || a.groupId === 'smoke-6b') tx.objectStore('activities').delete(a.id);
+        await new Promise(res => { tx.oncomplete = res; });
+      });
+      await reload();
+    }
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

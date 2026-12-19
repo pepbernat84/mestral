@@ -3,7 +3,7 @@
  * Copiar activitats d'una classe a una altra (5è A → 5è B).
  */
 import { check } from './helpers';
-import { planActivityCopy, remapFormula, isLikelyDuplicate } from '../src/services/activities/copy-activities';
+import { planActivityCopy, planMultiClassCopy, remapFormula, isLikelyDuplicate } from '../src/services/activities/copy-activities';
 import { Activity, Group } from '../src/types/models';
 
 const g = (id: string, extra: Partial<Group> = {}): Group => ({ id, name: id, academicYear: '2026-2027', updatedAt: '', createdAt: '', ...extra } as Group);
@@ -86,4 +86,27 @@ check('detecta duplicats pel títol i el trimestre',
   });
   check("una activitat amb el mateix nom però d'un altre trimestre no s'enllaça",
     p3.linkedToExisting.length === 0 && p3.toCreate.some(a => a.title === 'Control fraccions'));
+}
+
+// Diverses classes alhora
+{
+  let k = 0;
+  const C = g('C');
+  const plans = planMultiClassCopy({
+    sourceGroup, sourceActivities: source, selectedIds: ['control', 'dictat'],
+    targets: [
+      { group: targetGroup, activities: [] },
+      { group: C, activities: [act('ja', 'A1', { groupId: 'C', title: 'control' })] },
+    ],
+    skipDuplicates: true, now: '2026-10-05T00:00:00Z', newId: () => `m${++k}`,
+  });
+  check('a diverses classes: un pla per classe', plans.length === 2 && plans[0].plan.toCreate.length === 2);
+  check('a la classe que ja la té, se salta i es diu', plans[1].plan.toCreate.length === 1 && plans[1].skipped.join() === 'control' && plans[1].plan.toCreate[0].groupId === 'C');
+  check('ids diferents a cada classe', new Set(plans.flatMap((p: any) => p.plan.toCreate.map((a: any) => a.id))).size === 3);
+  const all = planMultiClassCopy({
+    sourceGroup, sourceActivities: source, selectedIds: ['control'],
+    targets: [{ group: C, activities: [act('ja', 'A1', { groupId: 'C', title: 'control' })] }],
+    skipDuplicates: false, now: '2026-10-05T00:00:00Z', newId: () => `z${++k}`,
+  });
+  check('sense saltar duplicades, es copia igualment', all[0].plan.toCreate.length === 1 && all[0].skipped.length === 0);
 }

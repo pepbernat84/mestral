@@ -229,6 +229,8 @@ const AppInner: React.FC = () => {
   const [isNewActivityModalOpen, setIsNewActivityModalOpen] = useState(false);
   const [isGestibImportModalOpen, setIsGestibImportModalOpen] = useState(false);
   const [isCopyActivitiesOpen, setIsCopyActivitiesOpen] = useState(false);
+  /** Activitats marcades en obrir la còpia (des del menú d'una columna). */
+  const [copyActivityIds, setCopyActivityIds] = useState<string[] | undefined>(undefined);
   const [isShareStructureOpen, setIsShareStructureOpen] = useState(false);
   const [isImportStructureOpen, setIsImportStructureOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -609,7 +611,7 @@ const AppInner: React.FC = () => {
           onOpenNewGroup={() => setIsNewGroupModalOpen(true)}
           onOpenNewActivity={() => setIsNewActivityModalOpen(true)}
           onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
-          onOpenCopyActivities={() => setIsCopyActivitiesOpen(true)}
+          onOpenCopyActivities={() => { setCopyActivityIds(undefined); setIsCopyActivitiesOpen(true); }}
           onOpenShareStructure={() => setIsShareStructureOpen(true)}
           onOpenImportStructure={() => setIsImportStructureOpen(true)}
           onOpenRubricRepository={() => setIsRubricRepoOpen(true)}
@@ -802,6 +804,7 @@ const AppInner: React.FC = () => {
                 onManageSubjects={() => { setGroupSettingsFocus('subjects'); setIsGroupSettingsOpen(true); }}
                 topCollapsed={isTopCollapsed}
                 onToggleTop={toggleTopCollapsed}
+                onCopyActivity={groups.filter(g => !g.isDeleted).length >= 2 ? id => { setCopyActivityIds([id]); setIsCopyActivitiesOpen(true); } : undefined}
                 externalViewMode={activeSection}
                 onViewModeChange={setActiveSection}
               />
@@ -885,13 +888,17 @@ const AppInner: React.FC = () => {
             onClose={() => setIsCopyActivitiesOpen(false)}
             sourceGroup={currentGroup}
             groups={groups}
-            onCopied={(target, count) => {
+            initialActivityIds={copyActivityIds}
+            onCopied={results => {
+              const count = results.reduce((n, r) => n + r.count, 0);
+              if (count === 0) return;
+              const single = results.length === 1 ? results[0].group : null;
               toast({
                 variant: 'success',
                 title: count === 1 ? 'S\'ha copiat 1 activitat' : `S'han copiat ${count} activitats`,
-                description: `A ${target.name}.`,
+                description: single ? `A ${single.name}.` : `A ${results.map(r => r.group.name).join(', ')}.`,
                 durationMs: 10_000,
-                action: { label: `Anar a ${target.name}`, onClick: () => setSelectedGroupId(target.id) },
+                ...(single ? { action: { label: `Anar a ${single.name}`, onClick: () => setSelectedGroupId(single.id) } } : {}),
               });
             }}
           />

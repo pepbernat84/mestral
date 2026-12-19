@@ -250,7 +250,8 @@ amb docents reals.
 - [x] Mode «una activitat × tots els alumnes»: llista vertical amb botons grossos, un toc per alumne. (v1.46.0: vista «Per activitat»)
 - [ ] Passar llista a pantalla completa (toc = falta, toc llarg = retard) i sense llistes duplicades del mateix dia.
 - [x] Nom de l'alumne sempre visible a la «Fitxa alumne» al mòbil; desplegable AE/AN/AS/NA que no surti de la pantalla. (fet a la v1.41.0: el nom i la nota queden fixos a dalt)
-- [ ] Recordar la darrera vista; copiar una activitat a diverses classes alhora; activitats Sí/No amb pes 0.
+- [ ] Recordar la darrera vista; activitats Sí/No amb pes 0.
+- [x] Copiar una activitat a diverses classes alhora (v1.49.0).
 
 **Centre**
 - [ ] PIN en obrir l'app i dades xifrades a l'ordinador (portàtil perdut o compartit).

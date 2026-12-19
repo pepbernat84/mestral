@@ -441,7 +441,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
 
-            {/* Copiar activitats a una altra classe */}
+            {/* Copiar activitats a altres classes */}
             {currentGroup && onOpenCopyActivities && groups.length >= 2 && (
               <button
                 type="button"
@@ -449,7 +449,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
                   isCollapsed ? 'justify-center px-0' : ''
                 }`}
-                title="Copiar activitats d'aquesta classe a una altra"
+                title="Copiar activitats d'aquesta classe a altres classes"
               >
                 <Clipboard size={16} className="text-slate-400 shrink-0" />
                 {!isCollapsed && <span>Copiar activitats</span>}
