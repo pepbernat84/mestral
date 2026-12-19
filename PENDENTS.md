@@ -235,14 +235,14 @@ amb docents reals.
 **Avaluació adaptada (NESE/NEE)**
 - [ ] Marcar l'alumne amb NESE/NEE i ACS/PI per àrees (icona a la graella).
 - [ ] Activitats només per a alguns alumnes (sense columnes buides per a la resta).
-- [ ] Exempt d'una activitat (fora de la mitjana) i «(ACS)» a l'àrea del butlletí.
+- [x] Exempt d'una activitat (fora de la mitjana) i «(ACS)» a l'àrea del butlletí. (Exempt fet a la v1.32.0; falta «(ACS)» al butlletí)
 - [ ] Objectius del PI a la fitxa, amb estat per trimestre.
 
 **Seguiment de l'alumne**
 - [ ] Observacions amb data, autor i etiqueta, en ordre cronològic (no un sol quadre).
 - [ ] Una observació curta a qualsevol nota (p. ex. «ha fet la prova amb més temps»), no només a rúbriques.
 - [ ] Recompte de faltes i retards a la fitxa i al butlletí.
-- [ ] Gràfic d'evolució de les notes a la fitxa de l'alumne.
+- [x] Gràfic d'evolució de les notes a la fitxa de l'alumne. (v1.41.0: amb el valor de cada barra)
 - [ ] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes).
 
 **Mòbil i tauleta (especialistes)**
@@ -264,11 +264,11 @@ amb docents reals.
 - [ ] Graella amb lector de pantalla: la nota dins l'etiqueta de la cel·la, avís en desar, focus visible.
 - [ ] Menú qualitatiu amb Enter i fletxes; etiquetes lligades als camps dels formularis.
 - [ ] Mida de lletra, alt contrast i mode fosc a Ajustos; contrast dels «-» de les cel·les buides.
-- [ ] Enllaç «saltar al contingut»; botons Fitxa/Butlletí amb el nom de l'alumne.
+- [x] Enllaç «saltar al contingut»; botons Fitxa/Butlletí amb el nom de l'alumne. (botons amb el nom fets a la v1.39.0; falta l'enllaç «saltar al contingut»)
 
 **Altres**
 - [ ] Accés amb Microsoft (OneDrive): aturat fins que la Conselleria aprovi l'aplicació.
-- [ ] Noms de l'alumnat tallats a la graella a 1366 px; importar del GestIB en majúscules → format de nom.
+- [x] Noms de l'alumnat tallats a la graella a 1366 px; importar del GestIB en majúscules → format de nom. (v1.39.0: nom sencer en dues línies; el format del nom importat en majúscules continua pendent)
 
 ## A valorar més endavant (amb dades d'ús)
 
