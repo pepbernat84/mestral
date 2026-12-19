@@ -13,7 +13,7 @@ import { ModalOverlay } from '../../common/ModalOverlay';
 import { ModalHeader } from '../../common/ModalHeader';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
-import { FileText, Check, Award, BookOpen, Edit, AlertTriangle } from '../../icons/Icons';
+import { FileText, Check, Award, BookOpen, Edit, AlertTriangle, PenLine } from '../../icons/Icons';
 import { nativeDb } from '../../../db/native-db';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
@@ -201,6 +201,15 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
     });
   }, [student, gradable, studentGradeMap, getNormalizedScore, scorer]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Observacions de les notes («ha fet la prova amb més temps»…), de la més nova a la més antiga
+  const gradeNotes = useMemo(() => {
+    if (!student) return [];
+    return gradable
+      .map(activity => ({ activity, note: studentGradeMap.get(activity.id)?.feedback?.trim() ?? '' }))
+      .filter(x => x.note)
+      .sort((a, b) => b.activity.date.localeCompare(a.activity.date));
+  }, [student, gradable, studentGradeMap]);
+
   if (!isOpen || !student) return null;
 
   return (
@@ -345,6 +354,24 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               </div>
             );
           })()}
+
+          {gradeNotes.length > 0 && (
+            <div data-testid="inspector-grade-notes">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 mb-2">
+                <PenLine size={14} className="text-amber-600" />
+                <span>Observacions de les notes</span>
+              </h4>
+              <ul className="space-y-1.5">
+                {gradeNotes.map(({ activity, note }) => (
+                  <li key={activity.id} className="text-xs bg-amber-50/60 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                    <span className="font-semibold text-slate-900">{activity.title}</span>
+                    <span className="text-slate-500"> · {activity.date}</span>
+                    <p className="text-slate-800 mt-0.5">{note}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Secció 2: Darreres Qualificacions */}
           <div>

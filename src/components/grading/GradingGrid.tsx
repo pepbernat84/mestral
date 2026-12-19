@@ -15,6 +15,7 @@ import { Plus, Hash, Tag, Award, FileText, Users, User, Calculator, Search, X, F
 import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
 import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
+import { GradeNoteDialog } from './GradeNoteDialog';
 import { EditActivityModal } from '../modals/EditActivityModal';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { StudentReportModal } from '../reports/StudentReportModal';
@@ -167,6 +168,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   /** Posició fixa (des de la dreta) de la columna de cada àrea: davant de la conjunta (130) i del «+» (50). */
   const areaColumnRight = (index: number) => 50 + 130 + AREA_COL_WIDTH * (areaColumns.length - 1 - index);
 
+  const [noteTarget, setNoteTarget] = useState<{ student: Student; activity: Activity } | null>(null);
   const [activeRubricModal, setActiveRubricModal] = useState<{
     student: Student;
     activity: Activity;
@@ -356,6 +358,13 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       return changed ? next : prev;
     });
   }, [grades]);
+
+  /** Desa només l'observació d'una nota, sense tocar-ne el valor (pot no tenir-ne). */
+  const handleSaveNote = (studentId: string, activityId: string, text: string) => {
+    const current = gradeMap.get(`${studentId}_${activityId}`)?.feedback ?? '';
+    if (text === current) return;
+    handleSaveGrade(studentId, activityId, resolveGradeValue(studentId, activityId) ?? null, false, text);
+  };
 
   const handleSaveGrade = async (
     studentId: string,
@@ -653,6 +662,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         },
       });
     },
+    openNote: (student, activity) => setNoteTarget({ student, activity }),
     hover: (_studentId, activityId) => setHoveredCol(activityId),
     leaveColumn: () => setHoveredCol(null),
   };
@@ -663,6 +673,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     navigate: (...a) => cellActionsRef.current!.navigate(...a),
     invalid: (...a) => cellActionsRef.current!.invalid(...a),
     openRubric: (...a) => cellActionsRef.current!.openRubric(...a),
+    openNote: (...a) => cellActionsRef.current!.openNote(...a),
     hover: (...a) => cellActionsRef.current!.hover(...a),
     leaveColumn: () => cellActionsRef.current!.leaveColumn(),
   }), []);
@@ -1005,6 +1016,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           onOpenRubric={(student, activity) => cellActions.openRubric(student, activity)}
           levelsFor={a => allowedLevelsByActivity.get(a.id) ?? groupLevels}
           savingKeys={savingKeys}
+          noteOf={(studentId, activityId) => gradeMap.get(`${studentId}_${activityId}`)?.feedback || undefined}
+          onEditNote={(student, activity) => setNoteTarget({ student, activity })}
         />
       ) : viewMode === 'CARDS' ? (
         <StudentCardView
@@ -1025,6 +1038,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           evaluateStudentCalculation={evaluateStudentCalculation}
           activityCodeMap={activityCodeMap}
           getSubjectInfo={getSubjectInfo}
+          noteOf={(studentId, activityId) => gradeMap.get(`${studentId}_${activityId}`)?.feedback || undefined}
+          onEditNote={(student, activity) => setNoteTarget({ student, activity })}
           onOpenRubric={(student, activity) => {
             const grade = gradeMap.get(`${student.id}_${activity.id}`);
             setActiveRubricModal({ student, activity, currentGrade: grade });
@@ -1461,6 +1476,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         </div>
       </div>
       )}
+
+        {noteTarget && (
+          <GradeNoteDialog
+            studentName={nameOf(noteTarget.student)}
+            activityTitle={noteTarget.activity.title}
+            initial={gradeMap.get(`${noteTarget.student.id}_${noteTarget.activity.id}`)?.feedback ?? ''}
+            onClose={() => setNoteTarget(null)}
+            onSave={text => handleSaveNote(noteTarget.student.id, noteTarget.activity.id, text)}
+          />
+        )}
 
         {/* Rubric Evaluation Modal */}
         {activeRubricModal && (

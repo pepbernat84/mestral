@@ -11,6 +11,7 @@
  *  - Qualitativa / Sí-No: un botó per nivell, i NP / Exempt. Tocar el nivell que
  *    ja té l'esborra.
  *  - Rúbrica: un botó que obre la rúbrica de l'alumne.
+ *  - Qualsevol tipus: una observació curta de la nota («ha fet la prova amb més temps»).
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +20,7 @@ import { useStudentNaming } from '../../common/StudentNaming';
 import { formatNota } from '../../../services/calculations/format';
 import { gradeMark, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
-import { Check } from '../../icons/Icons';
+import { Check, PenLine } from '../../icons/Icons';
 
 interface ActivityRollViewProps {
   group: Group;
@@ -32,12 +33,15 @@ interface ActivityRollViewProps {
   onOpenRubric: (student: Student, activity: Activity) => void;
   levelsFor: (activity: Activity) => QualitativeLevelOption[];
   savingKeys: Set<string>;
+  /** Observació de la nota (camp `feedback`). */
+  noteOf: (studentId: string, activityId: string) => string | undefined;
+  onEditNote: (student: Student, activity: Activity) => void;
 }
 
 const storageKey = (groupId: string) => `mestral_activity_view_${groupId}`;
 
 export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
-  group, students, activities, activityCode, resolveGradeValue, onSaveGrade, onOpenRubric, levelsFor, savingKeys,
+  group, students, activities, activityCode, resolveGradeValue, onSaveGrade, onOpenRubric, levelsFor, savingKeys, noteOf, onEditNote,
 }) => {
   const { display: nameOf } = useStudentNaming();
   const usable = useMemo(
@@ -102,14 +106,33 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
           const value = resolveGradeValue(student.id, activity.id);
           const mark = gradeMark(value);
           const saving = savingKeys.has(`${student.id}_${activity.id}`);
+          const note = noteOf(student.id, activity.id);
           return (
             <li key={student.id} className="p-3 space-y-2" data-testid="activity-roll-row">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-sm text-slate-900">
                   <span className="text-slate-500 font-normal tabular-nums mr-1.5">{i + 1}</span>{nameOf(student)}
                 </span>
-                {saving && <Check className="w-4 h-4 text-emerald-600" aria-label="Desat" />}
+                <span className="flex items-center gap-1 shrink-0">
+                  {saving && <Check className="w-4 h-4 text-emerald-600" aria-label="Desat" />}
+                  {activity.evaluationType !== 'RUBRIC' && (
+                    <button
+                      type="button"
+                      onClick={() => onEditNote(student, activity)}
+                      aria-label={note ? `Canviar l'observació de ${nameOf(student)}` : `Afegir una observació a ${nameOf(student)}`}
+                      title={note ? 'Canviar l\'observació' : 'Afegir una observació'}
+                      className={`icon-btn ${note ? 'text-amber-700' : 'text-slate-500'}`}
+                    >
+                      <PenLine size={16} />
+                    </button>
+                  )}
+                </span>
               </div>
+              {note && (
+                <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2 py-1" data-testid="activity-roll-note">
+                  {note}
+                </p>
+              )}
 
               {activity.evaluationType === 'NUMERIC' && (
                 <NumericRow

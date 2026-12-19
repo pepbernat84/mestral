@@ -53,7 +53,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   // El butlletí per a famílies porta la nota per àrea; el detall d'activitats
   // (amb dates i fórmules) és opcional, per a la reunió amb la família.
   const [includeDetail, setIncludeDetail] = useState(false);
-  // Les observacions de les rúbriques poden ser notes internes del docent:
+  // Les observacions de les notes («ha copiat», «prova adaptada»…) poden ser
+  // notes internes del docent:
   // només surten al butlletí si es demana expressament.
   const [includeFeedback, setIncludeFeedback] = useState(false);
   /** Recompte de faltes i retards del trimestre (només surt si s'ha passat llista). */
@@ -233,12 +234,10 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
               <input type="checkbox" checked={includeDetail} onChange={e => setIncludeDetail(e.target.checked)} />
               Incloure el detall d'activitats
             </label>
-            {includeDetail && (
-              <label className="mt-1 ml-5 flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                <input type="checkbox" checked={includeFeedback} onChange={e => setIncludeFeedback(e.target.checked)} />
-                I les observacions de les rúbriques
-              </label>
-            )}
+            <label className="mt-1 flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" checked={includeFeedback} onChange={e => setIncludeFeedback(e.target.checked)} />
+              Incloure les observacions de les notes
+            </label>
             <label className="mt-1 flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
               <input type="checkbox" checked={includeAttendance} onChange={e => setIncludeAttendance(e.target.checked)} />
               Incloure l'assistència (faltes i retards)
@@ -411,6 +410,25 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                     </div>
                   </div>
                 )}
+
+                {/* Observacions de les notes sense el detall: una llista curta */}
+                {includeFeedback && !includeDetail && (() => {
+                  const notes = filteredActivities
+                    .filter(act => act.evaluationType !== 'ATTENDANCE')
+                    .map(act => ({ act, note: gradeMap.get(`${student.id}_${act.id}`)?.feedback?.trim() }))
+                    .filter((x): x is { act: Activity; note: string } => !!x.note);
+                  if (notes.length === 0) return null;
+                  return (
+                    <div className="space-y-1.5" data-testid="report-grade-notes">
+                      <h4 className="font-semibold text-xs text-slate-800 uppercase tracking-wider">Observacions de les activitats</h4>
+                      <ul className="text-xs print:text-[10pt] text-slate-800 space-y-1">
+                        {notes.map(({ act, note }) => (
+                          <li key={act.id}><span className="font-medium">{act.title}</span> ({formatDate(act.date)}): <span className="italic text-slate-600">{note}</span></li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })()}
 
                 {/* Observació de la tutoria: pròpia de l'alumne, editable en pantalla */}
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 print:bg-transparent print:rounded-none print:border-slate-400 print:min-h-[30mm]">

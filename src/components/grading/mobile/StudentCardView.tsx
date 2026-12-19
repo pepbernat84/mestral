@@ -18,7 +18,7 @@ import {
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { EmptyState } from '../../common/EmptyState';
 import { NumericCell } from '../cells/NumericCell';
-import { FileText, Award, Calculator, Check, TrendingUp } from '../../icons/Icons';
+import { FileText, Award, Calculator, Check, TrendingUp, PenLine } from '../../icons/Icons';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 import { useStudentNaming } from '../../common/StudentNaming';
@@ -44,6 +44,9 @@ interface StudentCardViewProps {
   activityCodeMap: Map<string, string>;
   getSubjectInfo: (subCode?: SubjectType) => SubjectOption;
   onOpenRubric: (student: Student, activity: Activity) => void;
+  /** Observació de la nota (camp `feedback`) i com editar-la. */
+  noteOf?: (studentId: string, activityId: string) => string | undefined;
+  onEditNote?: (student: Student, activity: Activity) => void;
   onOpenReport: (studentId: string) => void;
   onSwitchToGrid: () => void;
 }
@@ -64,6 +67,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   activityCodeMap,
   getSubjectInfo,
   onOpenRubric,
+  noteOf,
+  onEditNote,
   onOpenReport,
   onSwitchToGrid,
 }) => {
@@ -305,6 +310,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             const gradeVal = resolveGradeValue(currentStudent.id, activity.id);
             const saveKey = `${currentStudent.id}_${activity.id}`;
             const isSaving = savingKeys.has(saveKey);
+            const note = noteOf?.(currentStudent.id, activity.id);
+            const notable = !!onEditNote && (activity.evaluationType === 'NUMERIC' || activity.evaluationType === 'QUALITATIVE');
 
             return (
               <div
@@ -325,18 +332,34 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                     </span>
                   </div>
 
-                  {isSaving && (
-                    <div className="flex items-center space-x-1 text-emerald-600 font-bold text-xs animate-pulse">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Desat</span>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {isSaving && (
+                      <div className="flex items-center space-x-1 text-emerald-600 font-bold text-xs animate-pulse">
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Desat</span>
+                      </div>
+                    )}
+                    {notable && (
+                      <button
+                        type="button"
+                        onClick={() => onEditNote!(currentStudent, activity)}
+                        aria-label={note ? `Canviar l'observació de ${activity.title}` : `Afegir una observació a ${activity.title}`}
+                        title={note ? 'Canviar l\'observació' : 'Afegir una observació'}
+                        className={`icon-btn ${note ? 'text-amber-700' : 'text-slate-500'}`}
+                      >
+                        <PenLine size={16} />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Activity Title */}
                 <div className="font-bold text-sm text-slate-900 leading-snug">
                   {activity.title}
                 </div>
+                {note && (
+                  <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2 py-1" data-testid="card-grade-note">{note}</p>
+                )}
 
                 {/* 3. Input Controls based on Activity Type */}
                 <div className="pt-1">

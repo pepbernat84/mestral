@@ -463,6 +463,27 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await step('observació a una nota numèrica: Maj+F2, indicador «i» i treure-la', async () => {
+    const cell = page.locator('tbody tr').nth(4).locator('td').nth(1);
+    await focusOn(cell.locator('[role=button]').first());
+    await page.keyboard.press('Shift+F2');
+    const dialog = page.getByTestId('grade-note-dialog');
+    await dialog.waitFor({ timeout: 5_000 });
+    await dialog.getByRole('button', { name: 'Ha fet la prova amb més temps' }).click();
+    await dialog.getByRole('button', { name: 'Desar', exact: true }).click();
+    const flagged = await until(async () => (await cell.getByTestId('grade-note-flag').count()) === 1);
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('grades').objectStore('grades').getAll(); q.onsuccess = () => res(q.result); });
+      return all.filter(g => !g.isDeleted && g.feedback).map(g => g.feedback);
+    });
+    // Treure-la des del mateix indicador
+    await cell.getByTestId('grade-note-flag').click();
+    await dialog.getByRole('button', { name: "Treure l'observació" }).click();
+    const gone = await until(async () => (await cell.getByTestId('grade-note-flag').count()) === 0);
+    expect(flagged && stored.includes('Ha fet la prova amb més temps') && gone, `indicador: ${flagged} · desada: ${JSON.stringify(stored)} · treta: ${gone}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

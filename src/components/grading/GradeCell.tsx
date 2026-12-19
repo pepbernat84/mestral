@@ -31,6 +31,8 @@ export interface GradeCellActions {
   navigate: (studentIndex: number, activityId: string, direction: GridDirection) => boolean;
   invalid: (message: string) => void;
   openRubric: (student: Student, activity: Activity) => void;
+  /** Obre l'observació de la nota (numèriques i qualitatives). */
+  openNote: (student: Student, activity: Activity) => void;
   hover: (studentId: string, activityId: string) => void;
   leaveColumn: () => void;
 }
@@ -101,7 +103,7 @@ interface GradeCellProps {
   studentIndex: number;
   activity: Activity;
   value: GradeValue | null | undefined;
-  /** Observació de la nota (rúbriques). */
+  /** Observació de la nota (qualsevol tipus; a les rúbriques es posa des de la rúbrica). */
   feedback?: string;
   /** Columnes calculades: resultat de la fórmula. */
   calcScore?: number | null;
@@ -137,11 +139,18 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
 }) => {
   const isCalculated = activity.evaluationType === 'CALCULATED';
   const mark = gradeMark(value);
+  const notable = activity.evaluationType === 'NUMERIC' || activity.evaluationType === 'QUALITATIVE';
 
   return (
     <td
       data-col={activity.id}
       onKeyDown={e => {
+        // Maj+F2, com els comentaris del full de càlcul: observació de la nota
+        if (notable && e.key === 'F2' && e.shiftKey) {
+          e.preventDefault();
+          actions.openNote(student, activity);
+          return;
+        }
         const d = jumpDirection(e);
         if (!d) return;
         e.preventDefault();
@@ -149,7 +158,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
       }}
       onMouseEnter={() => actions.hover(student.id, activity.id)}
       onMouseLeave={actions.leaveColumn}
-      className={`p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
+      className={`group/cell p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
         isSaving
           ? 'bg-emerald-50/80 ring-2 ring-emerald-400/70 z-10'
           : isEditing
@@ -268,6 +277,29 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           </div>
         );
       })()}
+      {notable && (
+        // Observació: una «i» en un cercle al costat de la nota si n'hi ha; si no, un llapis que
+        // apareix en passar el ratolí (amb el teclat, Maj+F2).
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={e => { e.stopPropagation(); actions.openNote(student, activity); }}
+          aria-label={feedback ? `Observació: ${feedback}` : `Afegir una observació a ${studentName}`}
+          title={feedback ? `Observació: ${feedback}\n(Maj+F2 per canviar-la)` : 'Afegir una observació (Maj+F2)'}
+          data-testid={feedback ? 'grade-note-flag' : undefined}
+          className={feedback
+            ? `absolute top-1/2 -translate-y-1/2 z-10 w-5 h-5 flex items-center justify-center rounded-full ${mark === 'EXEMPT' || value == null ? 'right-1' : 'left-[calc(50%+18px)]'}`
+            : 'absolute top-0 right-0 z-10 w-4 h-4 flex items-start justify-end opacity-0 group-hover/cell:opacity-100 focus-visible:opacity-100'}
+        >
+          {feedback ? (
+            <span aria-hidden="true" className="w-4 h-4 rounded-full bg-amber-100 border border-amber-400 text-amber-800 text-[10px] font-bold leading-[14px] font-serif italic text-center hover:bg-amber-200">i</span>
+          ) : (
+            <svg aria-hidden="true" className="w-3 h-3 mt-0.5 mr-0.5 text-slate-400 hover:text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          )}
+        </button>
+      )}
     </td>
   );
 };
