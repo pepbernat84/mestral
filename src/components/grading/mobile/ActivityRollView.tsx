@@ -21,6 +21,7 @@ import { formatNota } from '../../../services/calculations/format';
 import { gradeMark, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 import { Check, PenLine } from '../../icons/Icons';
+import { describePartial, studentsFor } from '../../../services/activities/activity-students';
 
 interface ActivityRollViewProps {
   group: Group;
@@ -68,6 +69,10 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
     );
   }
 
+  // Una recuperació: només els que la fan
+  const allStudents = students;
+  students = studentsFor(activity, allStudents);
+  const partial = describePartial(activity, allStudents.map(s => s.id));
   const graded = students.filter(s => {
     const v = resolveGradeValue(s.id, activity.id);
     return v !== null && v !== undefined;
@@ -93,7 +98,7 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
           </select>
         </label>
         <div className="flex items-center justify-between text-xs text-slate-600">
-          <span><strong className="font-semibold text-slate-800 tabular-nums">{graded} de {students.length}</strong> amb nota</span>
+          <span><strong className="font-semibold text-slate-800 tabular-nums">{graded} de {students.length}</strong> amb nota{partial && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-violet-100 text-violet-900 text-xs font-semibold">{partial}</span>}</span>
           {average !== null && <span>Mitjana <strong className="font-semibold text-slate-800 tabular-nums">{formatNota(average, 2)}</strong></span>}
         </div>
         <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">

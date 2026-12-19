@@ -233,6 +233,7 @@ export const activitySchema = baseEntitySchema.extend({
   date:           z.string().regex(/^\d{4}-\d{2}-\d{2}/),
   term:           termSchema,
   isAreaGrade:    z.boolean().optional(),
+  studentIds:     z.array(uuidLike).max(5000).optional(),
   weight:         num(),
   evaluationType: evalTypeSchema,
   config:         activityConfigSchema,

@@ -31,6 +31,8 @@ export interface GradeCellActions {
   navigate: (studentIndex: number, activityId: string, direction: GridDirection) => boolean;
   invalid: (message: string) => void;
   openRubric: (student: Student, activity: Activity) => void;
+  /** Obre «Qui la fa» (activitats només per a alguns alumnes). */
+  openAssign: (activity: Activity) => void;
   /** Obre l'observació de la nota (numèriques i qualitatives). */
   openNote: (student: Student, activity: Activity) => void;
   hover: (studentId: string, activityId: string) => void;
@@ -118,6 +120,8 @@ interface GradeCellProps {
   /** Nivells del grup per al xip de les columnes calculades (null: grup numèric). */
   calcLevels: QualitativeLevelOption[] | null;
   actions: GradeCellActions;
+  /** L'alumne no fa aquesta activitat: casella tancada. */
+  notAssigned?: boolean;
 }
 
 const GradeCellImpl: React.FC<GradeCellProps> = ({
@@ -136,8 +140,29 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
   allowedLevels,
   calcLevels,
   actions,
+  notAssigned,
 }) => {
   const isCalculated = activity.evaluationType === 'CALCULATED';
+  if (notAssigned) {
+    return (
+      <td
+        data-col={activity.id}
+        data-testid="cell-not-assigned"
+        onMouseEnter={() => actions.hover(student.id, activity.id)}
+        onMouseLeave={actions.leaveColumn}
+        className="p-1 border-r border-slate-100 h-11 text-center bg-slate-50 bg-[repeating-linear-gradient(135deg,transparent,transparent_6px,rgb(226_232_240/0.7)_6px,rgb(226_232_240/0.7)_7px)]"
+      >
+        <RubricCellButton
+          isEditing={isEditing}
+          label={`${studentName} no fa l'activitat ${activity.title}. Tocar per canviar qui la fa`}
+          onOpen={() => actions.openAssign(activity)}
+          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+        >
+          <span className="text-xs text-slate-400" aria-hidden="true">No la fa</span>
+        </RubricCellButton>
+      </td>
+    );
+  }
   const mark = gradeMark(value);
   const notable = activity.evaluationType === 'NUMERIC' || activity.evaluationType === 'QUALITATIVE';
 

@@ -19,6 +19,7 @@ import { StudentAvatar } from '../../common/StudentAvatar';
 import { EmptyState } from '../../common/EmptyState';
 import { NumericCell } from '../cells/NumericCell';
 import { FileText, Award, Calculator, Check, TrendingUp, PenLine } from '../../icons/Icons';
+import { appliesTo } from '../../../services/activities/activity-students';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 import { useStudentNaming } from '../../common/StudentNaming';
@@ -304,7 +305,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             description="Tria un altre trimestre o matèria per veure i qualificar les activitats d'aquest alumne."
           />
         ) : (
-          activities.map(activity => {
+          activities.filter(activity => appliesTo(activity, currentStudent.id)).map(activity => {
             const sub = getSubjectInfo(activity.subject);
             const code = activityCodeMap.get(activity.id) || 'A?';
             const gradeVal = resolveGradeValue(currentStudent.id, activity.id);

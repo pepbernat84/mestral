@@ -129,6 +129,8 @@ export function planActivityCopy(options: {
       isDeleted: false,
       // L'ordre manual de l'origen no té sentit a la classe destí: hi van al final
       position: undefined,
+      // Els alumnes són els de l'origen: a l'altra classe la fan tots
+      studentIds: undefined,
     };
     occupied.push(draft);
     drafts.push(draft);

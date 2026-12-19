@@ -22,6 +22,7 @@ import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
 import { gradeMark } from '../grades/grade-marks';
+import { appliesTo } from '../activities/activity-students';
 import { activeCategories, categoriesForArea, CategoryBreakdown, categoryOf, combineByCategory, GradeCategory } from './grade-categories';
 
 export interface CalculationResult {
@@ -50,7 +51,8 @@ export type ExplainedStatus =
   | 'exempt'       // exempt: no compta
   | 'ungraded'     // encara sense nota: no compta
   | 'zero-weight'  // pes 0: no compta
-  | 'uncategorized'; // l'àrea fa servir categories i aquesta no en té: no compta
+  | 'uncategorized' // l'àrea fa servir categories i aquesta no en té: no compta
+  | 'not-assigned'; // l'activitat no és per a aquest alumne (p. ex. una recuperació)
 
 export interface ExplainedActivity {
   activity: Activity;
@@ -137,6 +139,7 @@ export class GroupScorer {
 
   /** Puntuació 0-10 de qualsevol columna per a un alumne, calculada o no. */
   normalizedScore(studentId: string, activity: Activity): number | null {
+    if (!appliesTo(activity, studentId)) return null;
     if (activity.evaluationType === 'CALCULATED') {
       return this.evaluateCalculated(studentId, activity).score;
     }
@@ -151,6 +154,7 @@ export class GroupScorer {
    */
   evaluateCalculated(studentId: string, activity: Activity, visiting: Set<string> = new Set()): CalculationResult {
     if (activity.evaluationType !== 'CALCULATED') return { score: null };
+    if (!appliesTo(activity, studentId)) return { score: null };
     const formula = activity.config?.calculatedConfig?.formula;
     if (!formula || !formula.trim()) return { score: null, error: 'Fórmula no definida' };
 
@@ -176,6 +180,8 @@ export class GroupScorer {
     for (const code of codes) {
       const act = this.activityByCode.get(code);
       if (!act || act.id === activity.id) continue;
+      // Una activitat que l'alumne no fa (la recuperació d'un aprovat) no hi és ni hi falta
+      if (!appliesTo(act, studentId)) { vars[code] = null; continue; }
       if (act.evaluationType === 'CALCULATED') {
         const inner = this.evaluateCalculated(studentId, act, visiting);
         vars[code] = inner.score;
@@ -380,7 +386,8 @@ export class GroupScorer {
         const mark = gradeMark(raw);
         const level = raw?.type === 'QUALITATIVE' && !mark ? String(raw.level) : undefined;
         const status: ExplainedStatus =
-          !(weight > 0) ? 'zero-weight'
+          !appliesTo(activity, studentId) ? 'not-assigned'
+          : !(weight > 0) ? 'zero-weight'
           : mark === 'EXEMPT' ? 'exempt'
           : score === null ? 'ungraded'
           : mark === 'NP' ? 'np'

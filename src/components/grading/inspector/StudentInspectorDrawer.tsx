@@ -20,6 +20,7 @@ import type { GroupScorer } from '../../../services/calculations/group-scoring';
 
 import { useStudentNaming } from '../../common/StudentNaming';
 import { StudentObservationsPanel } from '../../observations/StudentObservations';
+import { appliesTo } from '../../../services/activities/activity-students';
 export interface StudentInspectorDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -107,7 +108,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
     const subjects = getGroupSubjects(group);
 
     return subjects.map(sub => {
-      const subActivities = gradable.filter(a => isInArea(a, sub.code));
+      const subActivities = gradable.filter(a => isInArea(a, sub.code) && appliesTo(a, student.id));
       if (scorer) {
         const area = scorer.areaScore(student.id, subActivities, sub.code);
         return {
@@ -149,7 +150,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   // Recent activities list
   const recentActivities = useMemo(() => {
     if (!student) return [];
-    const sorted = [...gradable].sort((a, b) => b.date.localeCompare(a.date));
+    const sorted = gradable.filter(a => appliesTo(a, student.id)).sort((a, b) => b.date.localeCompare(a.date));
     return sorted.slice(0, 6).map(act => {
       const grade = studentGradeMap.get(act.id);
       const normScore = scoreOf(act);

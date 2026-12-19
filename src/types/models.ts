@@ -523,6 +523,11 @@ export interface Activity extends BaseEntity {
    * desconeguts d'aquí però esborraven els de la configuració de la fórmula.
    */
   isAreaGrade?: boolean;
+  /**
+   * Alumnes que fan l'activitat (una recuperació, una prova adaptada). Sense
+   * llista, tota la classe. Vegeu services/activities/activity-students.ts.
+   */
+  studentIds?: string[];
   weight: number; // Pes ponderat o percentatge (default: 1 o 20, 30, etc.)
   evaluationType: EvaluationType;
   config?: ActivityConfig;

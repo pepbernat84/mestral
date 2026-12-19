@@ -577,6 +577,29 @@ try {
     expect(badge && /Mitjana de Mates/.test(stored) && gone, `marca: ${badge} · desada: ${stored} · treta: ${gone}`);
   });
 
+  await step('una activitat només per a alguns alumnes (recuperació)', async () => {
+    await page.locator('thead th[draggable]').nth(2).click(); // A3 · Problemes
+    await page.getByRole('button', { name: /Qui la fa/ }).click();
+    const modal = page.getByTestId('activity-students');
+    await modal.waitFor({ timeout: 5_000 });
+    const hasShortcut = (await modal.getByLabel('Suspesos a').count()) === 1;
+    await modal.getByRole('button', { name: 'Cap', exact: true }).click();
+    const chips = modal.getByRole('group', { name: 'Alumnes que la fan' }).getByRole('button');
+    await chips.nth(1).click();
+    await chips.nth(3).click();
+    await modal.getByRole('button', { name: 'Desar', exact: true }).click();
+    const badge = page.getByTestId('partial-badge');
+    const shown = await until(async () => (await badge.count()) === 1 && /Només 2 alumnes/.test(await badge.innerText()));
+    const closed = (await page.getByTestId('cell-not-assigned').count()) === 5;
+    // Tornar-la a tota la classe
+    await badge.click();
+    await modal.waitFor({ timeout: 5_000 });
+    await modal.getByRole('button', { name: 'Tota la classe' }).click();
+    await modal.getByRole('button', { name: 'Desar', exact: true }).click();
+    const back = await until(async () => (await page.getByTestId('partial-badge').count()) === 0 && (await page.getByTestId('cell-not-assigned').count()) === 0);
+    expect(hasShortcut && shown && closed && back, `drecera: ${hasShortcut} · marca: ${shown} · 5 tancades: ${closed} · tornada: ${back}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

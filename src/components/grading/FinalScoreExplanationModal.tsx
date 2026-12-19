@@ -31,6 +31,7 @@ const STATUS_TEXT: Record<ExplainedStatus, string> = {
   ungraded: 'Sense nota: no compta',
   'zero-weight': 'Pes 0: no compta',
   uncategorized: 'Sense categoria: no compta',
+  'not-assigned': 'No la fa: no compta',
 };
 
 const counts = (r: ExplainedActivity) => r.status === 'counts' || r.status === 'np';

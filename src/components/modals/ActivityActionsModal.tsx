@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
-import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard } from '../icons/Icons';
+import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard, Users } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 import type { BulkGradeMode } from '../../services/grades/bulk-grade';
 
@@ -25,6 +25,10 @@ interface ActivityActionsModalProps {
   onResetOrder?: () => void;
   /** Copiar aquesta activitat a altres classes (només si n'hi ha més d'una). */
   onCopyToClasses?: (activity: Activity) => void;
+  /** «Qui la fa»: tota la classe o només alguns alumnes. */
+  onAssignStudents?: (activity: Activity) => void;
+  /** «Només 3 alumnes», o null si la fa tota la classe. */
+  partialLabel?: string | null;
 }
 
 export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
@@ -42,6 +46,8 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   hasManualOrder = false,
   onCopyToClasses,
   onResetOrder,
+  onAssignStudents,
+  partialLabel,
 }) => {
   const [mode, setMode] = useState<'MENU' | 'BULK_GRADE'>('MENU');
   
@@ -174,6 +180,22 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                   <div className="text-xs text-slate-500">Als que no en tenen, o a tots substituint-les</div>
                 </div>
               </button>
+
+              {onAssignStudents && (
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onAssignStudents(activity); }}
+                  className="w-full flex items-center p-4 bg-white border border-slate-200 hover:border-violet-300 hover:bg-violet-50 hover:shadow-2xs rounded-xl transition cursor-pointer space-x-3 text-left group"
+                >
+                  <div className="p-2 bg-violet-100 text-violet-700 rounded-lg group-hover:bg-white transition">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-slate-800">Qui la fa</div>
+                    <div className="text-xs text-slate-500">{partialLabel ? `${partialLabel}. Canviar-ho` : 'Tota la classe. Per a una recuperació o una prova adaptada, tria només alguns alumnes'}</div>
+                  </div>
+                </button>
+              )}
 
               {onCopyToClasses && (
                 <button
