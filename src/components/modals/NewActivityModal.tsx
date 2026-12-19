@@ -95,11 +95,13 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
 
   // Les columnes calculades no entren a la nota final per defecte: ja combinen
   // altres columnes, i amb pes 1 es comptaven dues vegades (la nota i les que
-  // la formen). El docent pot posar-hi pes si vol que sí que hi compti.
-  const handleTypeChange = (type: EvaluationType) => {
+  // la formen). Les Sí/No tampoc: són de seguiment («Ha fet els deures?») i un
+  // «No» de 0 enfonsava la mitjana. El docent hi pot posar pes si vol que compti.
+  const handleTypeChange = (type: EvaluationType, yesNo = false) => {
     setEvaluationType(type);
-    if (type === 'CALCULATED' && weight === 1) setWeight(0);
-    if (type !== 'CALCULATED' && weight === 0) setWeight(1);
+    const zeroByDefault = type === 'CALCULATED' || yesNo;
+    if (zeroByDefault && weight === 1) setWeight(0);
+    if (!zeroByDefault && weight === 0) setWeight(1);
   };
 
   // Tokens per a les fórmules, amb els MATEIXOS codis estables que la graella.
@@ -290,6 +292,13 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                   Pes 0: la columna es mostra però no entra a la nota final (les activitats que combina ja hi compten).
                 </p>
               )}
+              {evaluationType === 'QUALITATIVE' && isYesNo && (
+                <p className="text-xs text-slate-500 mt-1 leading-snug" data-testid="yes-no-weight-hint">
+                  {weight === 0
+                    ? 'Pes 0: és de seguiment (deures, material…) i es veu a la graella, però no compta a la nota. Posa-hi 1 si vols que compti.'
+                    : 'Compta a la nota: Sí = 10, A vegades = 5, No = 0. Amb pes 0 seria només de seguiment.'}
+                </p>
+              )}
             </div>
 
             <div>
@@ -348,7 +357,7 @@ export const NewActivityModal: React.FC<NewActivityModalProps> = ({
                 onClick={() => {
                   if (!isYesNoScale(qualitativeLevels)) setQualitativeLevels(yesNoLevels());
                   setIsYesNo(true);
-                  handleTypeChange('QUALITATIVE');
+                  handleTypeChange('QUALITATIVE', true);
                 }}
                 className={`p-3 rounded-xl border text-left flex flex-col justify-between space-y-1.5 transition ${
                   evaluationType === 'QUALITATIVE' && isYesNo

@@ -328,6 +328,13 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 />
                 <span className="text-xs text-slate-500 font-semibold shrink-0">x{weight}</span>
               </div>
+              {evaluationType === 'QUALITATIVE' && isYesNo && (
+                <p className="text-xs text-slate-500 mt-1 leading-snug" data-testid="yes-no-weight-hint">
+                  {weight === 0
+                    ? 'Pes 0: és de seguiment (deures, material…) i es veu a la graella, però no compta a la nota. Posa-hi 1 si vols que compti.'
+                    : 'Compta a la nota: Sí = 10, A vegades = 5, No = 0. Amb pes 0 seria només de seguiment.'}
+                </p>
+              )}
             </div>
 
             <div>

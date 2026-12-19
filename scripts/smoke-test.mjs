@@ -304,6 +304,21 @@ try {
     expect(value === '10', `la nova activitat surt sobre ${value}`);
   });
 
+  await step('una activitat Sí/No nova té pes 0 (seguiment) i es diu', async () => {
+    await page.getByText('Nova activitat', { exact: true }).click();
+    await page.getByPlaceholder('Ex: Control de Fraccions').waitFor();
+    const weight = page.locator('label', { hasText: 'Pes (quant compta a la nota final)' }).locator('xpath=following-sibling::div//input');
+    await page.getByRole('button', { name: /Sí \/ No/ }).click();
+    const zero = await until(async () => (await weight.inputValue()) === '0');
+    const hint = await page.getByTestId('yes-no-weight-hint').innerText().catch(() => '');
+    // Tornar a una qualitativa normal: pes 1
+    await page.getByRole('button', { name: /Qualitativa/ }).first().click();
+    const one = await until(async () => (await weight.inputValue()) === '1');
+    await page.getByRole('button', { name: 'Cancel·lar' }).last().click();
+    await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden' });
+    expect(zero && /no compta a la nota/.test(hint) && one, `pes 0: ${zero} · avís: ${hint} · torna a 1: ${one}`);
+  });
+
   await step('el pes d\'una activitat accepta dos decimals (0,25)', async () => {
     await page.getByText('Nova activitat', { exact: true }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').fill('Prova de pes');

@@ -9,7 +9,8 @@
  * antigues, que ja sabien llegir nivells propis per activitat.
  *
  * Per a les mitjanes: Sí = 10, A vegades = 5, No = 0 (el docent ho pot canviar
- * a l'activitat, o posar-hi pes 0 perquè no compti a la nota).
+ * a l'activitat). Les noves es creen amb pes 0 (seguiment, no compten a la nota);
+ * el docent hi pot posar pes si vol que comptin.
  */
 
 import { QualitativeLevelOption } from '../../types/models';

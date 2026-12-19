@@ -251,7 +251,7 @@ amb docents reals.
 - [ ] Passar llista a pantalla completa (toc = falta, toc llarg = retard) i sense llistes duplicades del mateix dia.
 - [x] Nom de l'alumne sempre visible a la «Fitxa alumne» al mòbil; desplegable AE/AN/AS/NA que no surti de la pantalla. (fet a la v1.41.0: el nom i la nota queden fixos a dalt)
 - [x] Recordar la darrera vista (v1.52.0).
-- [ ] Activitats Sí/No amb pes 0.
+- [x] Activitats Sí/No amb pes 0 per defecte (seguiment), amb l'explicació al costat del pes (v1.53.0).
 - [x] Copiar una activitat a diverses classes alhora (v1.49.0).
 
 **Centre**
