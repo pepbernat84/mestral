@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { resolveRiskRules } from '../../services/students/student-risk';
 import { prepareSchoolLogo, isValidLogo, LogoError } from '../../services/reports/school-logo';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
@@ -34,6 +35,12 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   const [schoolLogo, setSchoolLogo] = useState<string | undefined>(undefined);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [logoBusy, setLogoBusy] = useState(false);
+  /** Llindars dels avisos d'alumnes (student-risk.ts). Text als camps: un camp buit = el valor per defecte. */
+  const [riskEnabled, setRiskEnabled] = useState(true);
+  const [riskPass, setRiskPass] = useState('');
+  const [riskAbsences, setRiskAbsences] = useState('');
+  const [riskPercent, setRiskPercent] = useState('');
+  const [riskLates, setRiskLates] = useState('');
   const [stage, setStage] = useState<EducationStage>('EP');
   const [gradingMode, setGradingMode] = useState<GradingMode>('QUALITATIVE');
   
@@ -65,6 +72,14 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       setReportHeader(group.reportHeader || '');
       setSchoolLogo(isValidLogo(group.schoolLogo) ? group.schoolLogo : undefined);
       setLogoError(null);
+      {
+        const r = resolveRiskRules(group.riskRules);
+        setRiskEnabled(r.enabled);
+        setRiskPass(String(r.passScore).replace('.', ','));
+        setRiskAbsences(String(r.unexcusedAbsences));
+        setRiskPercent(String(Math.round(r.absenceRate * 100)));
+        setRiskLates(String(r.lates));
+      }
       setStage(group.stage ?? 'EP');
       setGradingMode(group.gradingMode ?? defaultGradingModeForStage(group.stage));
 
@@ -175,6 +190,10 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         schoolName: schoolName.trim() || undefined,
         reportHeader: reportHeader.trim() || undefined,
         schoolLogo: schoolLogo || undefined,
+        riskRules: (() => {
+          const n = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
+          return { enabled: riskEnabled, passScore: n(riskPass), unexcusedAbsences: n(riskAbsences), absencePercent: n(riskPercent), lates: n(riskLates) };
+        })(),
         customSubjects: customSubjects.length > 0 ? customSubjects : undefined,
         hiddenSubjects: hidden.filter(code => subjects.some(s => s.code === code)).length > 0
           ? hidden.filter(code => subjects.some(s => s.code === code))
@@ -493,6 +512,53 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                 placeholder="Ex: Butlletí de notes"
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none resize-none"
               />
+            </div>
+          </div>
+
+          <div className="space-y-3" data-testid="risk-settings">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Avisos d'alumnes</h3>
+            <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+              <input type="checkbox" checked={riskEnabled} onChange={e => setRiskEnabled(e.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" />
+              <span>
+                Avisar dels alumnes que necessiten atenció
+                <span className="block text-xs text-slate-500">Una icona a la graella i a la fitxa. Només és un avís: no canvia cap nota. Un 0 desactiva aquella regla.</span>
+              </span>
+            </label>
+            <div className="space-y-2 pl-6">
+                <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
+                  <span>Una àrea per sota de</span>
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    <input type="text" inputMode="decimal" value={riskPass} onChange={e => setRiskPass(e.target.value)} disabled={!riskEnabled}
+                      aria-label="Nota mínima per àrea" className="w-20 h-9 px-2 border border-slate-300 rounded-lg text-right tabular-nums disabled:bg-slate-100" />
+                    <span className="w-20 text-xs text-slate-600">de nota</span>
+                  </span>
+                </label>
+                <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
+                  <span>Faltes sense justificar</span>
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    <input type="text" inputMode="decimal" value={riskAbsences} onChange={e => setRiskAbsences(e.target.value)} disabled={!riskEnabled}
+                      aria-label="Faltes sense justificar" className="w-20 h-9 px-2 border border-slate-300 rounded-lg text-right tabular-nums disabled:bg-slate-100" />
+                    <span className="w-20 text-xs text-slate-600">o més</span>
+                  </span>
+                </label>
+                <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
+                  <span>Faltes (justificades o no)</span>
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    <input type="text" inputMode="decimal" value={riskPercent} onChange={e => setRiskPercent(e.target.value)} disabled={!riskEnabled}
+                      aria-label="Percentatge de faltes" className="w-20 h-9 px-2 border border-slate-300 rounded-lg text-right tabular-nums disabled:bg-slate-100" />
+                    <span className="w-20 text-xs text-slate-600">% dels dies o més</span>
+                  </span>
+                </label>
+                <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
+                  <span>Retards</span>
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    <input type="text" inputMode="decimal" value={riskLates} onChange={e => setRiskLates(e.target.value)} disabled={!riskEnabled}
+                      aria-label="Retards" className="w-20 h-9 px-2 border border-slate-300 rounded-lg text-right tabular-nums disabled:bg-slate-100" />
+                    <span className="w-20 text-xs text-slate-600">o més</span>
+                  </span>
+                </label>
+              <button type="button" onClick={() => { setRiskEnabled(true); setRiskPass('5'); setRiskAbsences('3'); setRiskPercent('20'); setRiskLates('5'); }}
+                className="text-xs font-semibold text-sky-700 hover:text-sky-900">Tornar als valors per defecte</button>
             </div>
           </div>
 

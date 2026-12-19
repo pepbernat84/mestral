@@ -123,6 +123,8 @@ export const groupSchema = baseEntitySchema.extend({
   // comprovar-ne el format aquí: un logotip estrany no ha de fer rebutjar tota la
   // còpia; es comprova en mostrar-lo (isValidLogo, school-logo.ts).
   schoolLogo:   z.string().max(400_000).optional(),
+  // Llindars dels avisos de risc (valors estranys es corregeixen en llegir-los: resolveRiskRules)
+  riskRules:    z.looseObject({}).optional(),
   customSubjects: z.array(z.any()).optional(),
   hiddenSubjects: z.array(z.string().max(TEXT_S)).max(1000).optional(),
   customQualitativeLevels: z.array(z.any()).optional(),

@@ -10,11 +10,12 @@ import { ModalOverlay } from '../../common/ModalOverlay';
 import { ModalHeader } from '../../common/ModalHeader';
 import { AlertTriangle, ChevronRight } from '../../icons/Icons';
 import type { Student } from '../../../types/models';
-import { RISK_RULES, type RiskReason } from '../../../services/students/student-risk';
+import type { RiskReason, RiskRules } from '../../../services/students/student-risk';
 
 interface RiskListModalProps {
   students: Student[];
   risksOf: (studentId: string) => RiskReason[];
+  rules: RiskRules;
   nameOf: (s: Student) => string;
   scopeLabel: string;
   onOpenStudent: (s: Student) => void;
@@ -27,7 +28,7 @@ const KIND_STYLE: Record<RiskReason['kind'], string> = {
   LATES: 'bg-amber-50 text-amber-900 border-amber-200',
 };
 
-export const RiskListModal: React.FC<RiskListModalProps> = ({ students, risksOf, nameOf, scopeLabel, onOpenStudent, onClose }) => (
+export const RiskListModal: React.FC<RiskListModalProps> = ({ students, risksOf, rules, nameOf, scopeLabel, onOpenStudent, onClose }) => (
   <ModalOverlay onClose={onClose} closeOnBackdrop className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div data-testid="risk-list" className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
       <ModalHeader
@@ -54,8 +55,12 @@ export const RiskListModal: React.FC<RiskListModalProps> = ({ students, risksOf,
         ))}
       </ul>
       <p className="px-5 py-3 border-t border-slate-200 text-xs text-slate-600 bg-slate-50">
-        Avisa d'una àrea per sota de {RISK_RULES.passScore}, de {RISK_RULES.unexcusedAbsences} o més faltes sense justificar (o un
-        {' '}{Math.round(RISK_RULES.absenceRate * 100)} % dels dies) i de {RISK_RULES.lates} o més retards. Només és un avís: no canvia cap nota.
+        {[
+          rules.passScore > 0 && `una àrea per sota de ${String(rules.passScore).replace('.', ',')}`,
+          rules.unexcusedAbsences > 0 && `${rules.unexcusedAbsences} o més faltes sense justificar`,
+          rules.absenceRate > 0 && `faltes en un ${Math.round(rules.absenceRate * 100)} % dels dies o més`,
+          rules.lates > 0 && `${rules.lates} o més retards`,
+        ].filter(Boolean).join(', ').replace(/^/, 'Avisa de: ')}. Només és un avís: no canvia cap nota. Els llindars es canvien a Ajustos de la classe.
       </p>
     </div>
   </ModalOverlay>

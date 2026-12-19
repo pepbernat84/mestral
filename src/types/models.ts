@@ -398,6 +398,18 @@ export interface Group extends BaseEntity {
    * viatja amb la classe (Drive, co-tutor, còpies). Vegeu services/reports/school-logo.ts.
    */
   schoolLogo?: string;
+  /**
+   * Llindars dels avisos d'alumnes que necessiten atenció (student-risk.ts).
+   * Si no hi són, els valors per defecte. `enabled: false` els amaga.
+   */
+  riskRules?: {
+    enabled?: boolean;
+    passScore?: number;
+    unexcusedAbsences?: number;
+    /** Percentatge (0-100) dels dies de llista. */
+    absencePercent?: number;
+    lates?: number;
+  };
   customSubjects?: SubjectOption[];
   /**
    * Matèries amagades en aquesta classe (codis). No s'ofereixen en crear

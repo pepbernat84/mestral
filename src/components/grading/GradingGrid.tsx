@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { studentRisks, describeRisks, RiskReason } from '../../services/students/student-risk';
+import { studentRisks, describeRisks, resolveRiskRules, RiskReason } from '../../services/students/student-risk';
 import { RiskListModal } from './analytics/RiskListModal';
 import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
 import { formatNota, formatDateCa } from '../../services/calculations/format';
@@ -609,8 +609,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   // Amb poca prioritat (useDeferredValue): es refà a cada nota i, en una classe
   // gran, no ha de fer esperar el teclat; l'avís s'actualitza un moment després.
   const deferredScorer = useDeferredValue(scorer);
+  /** Llindars de la classe (Ajustos de la classe → Avisos); per defecte, els de student-risk.ts. */
+  const riskRules = useMemo(() => resolveRiskRules(group.riskRules), [group.riskRules]);
   const riskByStudent = useMemo(() => {
     const scorer = deferredScorer;
+    if (!riskRules.enabled) return new Map<string, RiskReason[]>();
     const termActs = activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE' && (selectedTerm === 'ALL' || a.term === selectedTerm));
     const areas = scorer.areasOf(termActs);
     const map = new Map<string, RiskReason[]>();
@@ -620,11 +623,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         label: getGroupSubjects(group).find(x => x.code === area)?.shortLabel ?? area,
         score: scorer.areaScore(st.id, termActs, area)?.score ?? null,
       }));
-      const reasons = studentRisks(areaScores, attendanceSummary(st.id, activities, resolveGradeValue, selectedTerm));
+      const reasons = studentRisks(areaScores, attendanceSummary(st.id, activities, resolveGradeValue, selectedTerm), riskRules);
       if (reasons.length) map.set(st.id, reasons);
     }
     return map;
-  }, [deferredScorer, students, activities, selectedTerm, group]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [deferredScorer, students, activities, selectedTerm, group, riskRules]); // eslint-disable-line react-hooks/exhaustive-deps
   const [isRiskListOpen, setIsRiskListOpen] = useState(false);
 
   // Accions de les cel·les: un objecte que no canvia mai (perquè les cel·les
@@ -1521,6 +1524,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           <RiskListModal
             students={students.filter(st => riskByStudent.has(st.id))}
             risksOf={id => riskByStudent.get(id) ?? []}
+            rules={riskRules}
             nameOf={nameOf}
             scopeLabel={selectedTerm === 'ALL' ? 'Tot el curs' : ({ T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' } as Record<string, string>)[selectedTerm]}
             onOpenStudent={st => { setIsRiskListOpen(false); setInspectedStudent(st); }}

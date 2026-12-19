@@ -336,6 +336,20 @@ try {
     expect(/Mates: 4/.test(why) && /Bernat/.test(listText) && /Necessita atenció/.test(fitxa), `marca: ${why} · fitxa: ${fitxa}`);
   });
 
+  await step('els llindars dels avisos es canvien als ajustos de la classe', async () => {
+    const settings = async () => page.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
+    const save = async () => { await page.getByRole('button', { name: 'Desar els canvis' }).click(); await page.getByRole('button', { name: 'Desar els canvis' }).waitFor({ state: 'hidden' }); };
+    await settings();
+    await page.getByLabel('Nota mínima per àrea').fill('3'); // en Bernat té 4,75 i 3,5: amb 3, cap àrea per sota
+    await save();
+    const gone = await until(async () => (await page.locator('tbody tr').nth(1).getByTestId('risk-flag').count()) === 0);
+    await settings();
+    await page.getByRole('button', { name: 'Tornar als valors per defecte' }).click();
+    await save();
+    const back = await until(async () => (await page.locator('tbody tr').nth(1).getByTestId('risk-flag').count()) === 1);
+    expect(gone && back, `amb nota mínima 3 l'avís ${gone ? 'desapareix' : 'NO desapareix'}; en tornar als valors per defecte ${back ? 'torna' : 'NO torna'}`);
+  });
+
   await step('el logotip del centre surt al butlletí', async () => {
     // Una imatge feta al moment (un requadre de 900×300): s'ha de reduir i desar com a PNG
     const png = Buffer.from((await page.evaluate(() => {
