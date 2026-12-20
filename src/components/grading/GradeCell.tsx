@@ -183,7 +183,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
       }}
       onMouseEnter={() => actions.hover(student.id, activity.id)}
       onMouseLeave={actions.leaveColumn}
-      className={`group/cell p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
+      className={`p-1 border-r border-slate-100 h-11 text-center relative transition-all duration-150 ${
         isSaving
           ? 'bg-emerald-50/80 ring-2 ring-emerald-400/70 z-10'
           : isEditing
@@ -302,9 +302,11 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           </div>
         );
       })()}
-      {notable && (
-        // Observació: una «i» en un cercle al costat de la nota si n'hi ha; si no, un llapis que
-        // apareix en passar el ratolí (amb el teclat, Maj+F2).
+      {notable && (feedback || isEditing) && (
+        // Observació: una «i» en un cercle al costat de la nota si n'hi ha; si no, un llapis
+        // només a la cel·la on s'és (amb el teclat, Maj+F2). Abans el llapis era a TOTES
+        // les cel·les, amagat fins passar-hi el ratolí: ~2.000 icones i una regla :hover
+        // que alentien la graella un 30-70 % (v1.47-v1.57).
         <button
           type="button"
           tabIndex={-1}
@@ -314,7 +316,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           data-testid={feedback ? 'grade-note-flag' : undefined}
           className={feedback
             ? `absolute top-1/2 -translate-y-1/2 z-10 w-5 h-5 flex items-center justify-center rounded-full ${mark === 'EXEMPT' || value == null ? 'right-1' : 'left-[calc(50%+18px)]'}`
-            : 'absolute top-0 right-0 z-10 w-4 h-4 flex items-start justify-end opacity-0 group-hover/cell:opacity-100 focus-visible:opacity-100'}
+            : 'absolute top-0 right-0 z-10 w-4 h-4 flex items-start justify-end'}
         >
           {feedback ? (
             <span aria-hidden="true" className="w-4 h-4 rounded-full bg-amber-100 border border-amber-400 text-amber-800 text-[10px] font-bold leading-[14px] font-serif italic text-center hover:bg-amber-200">i</span>

@@ -47,7 +47,8 @@ type TutorialCategory =
   | 'INFORMES'
   | 'COTUTORIA'
   | 'SEGURETAT'
-  | 'FAQ';
+  | 'FAQ'
+  | 'NOVETATS';
 
 interface TutorialItem {
   id: string;
@@ -91,6 +92,68 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
   // Llista completa de 14 tutorials exhaustius de Mestral
   const tutorialList: TutorialItem[] = useMemo(
     () => [
+      // 0. NOVETATS (desembre 2026)
+      {
+        id: 'NOVETATS',
+        category: 'NOVETATS',
+        badge: 'Novetats · Desembre',
+        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        icon: Sparkles,
+        title: 'Novetats del desembre de 2026',
+        subtitle: 'Observacions a les notes, diari datat, recuperacions, NESE, notes dels especialistes, passar llista i estadístiques.',
+        keywords: ['novetats', 'nou', 'observació', 'diari', 'recuperació', 'nese', 'acs', 'pi', 'especialista', 'llista', 'estadístiques', 'histograma', 'copiar', 'classe'],
+        renderContent: () => (
+          <div className="space-y-3 text-xs text-slate-700">
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Observació curta a qualsevol nota</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Ha fet la prova amb més temps, ha copiat… Maj+F2 a la cel·la (o el llapis de la cel·la on sou). Surt amb una «i» al costat de la nota, a la fitxa i, si ho trieu, al butlletí.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Diari d'aula amb data i etiqueta</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Cada observació amb data, etiqueta (positiva, feina, comportament…) i autor. S'escriu per a un o diversos alumnes alhora i es filtra per alumne, etiqueta o text.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Copiar una activitat a diverses classes</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Menú de la columna → «Copiar a altres classes». No es duplica on ja hi és.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Una fórmula pot ser la nota de l'àrea</span>
+                <span className="text-slate-600 text-xs leading-relaxed">A l'editor de la nota combinada, «És la nota de l'àrea»: per a recuperacions, MAX(A1; A5).</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Activitats només per a alguns alumnes</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Menú de la columna → «Qui la fa», amb dreceres per triar els suspesos o l'alumnat amb ACS. Als altres, la casella diu «No la fa» i no compta com a nota que falta.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Canviar de classe ràpidament</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Toqueu el nom de la classe: les darreres a dalt, i cerca si en teniu moltes. Mestral recorda la darrera vista.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Activitats Sí/No de seguiment</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Es creen amb pes 0: es veuen però no compten a la nota (poseu-hi 1 si voleu que comptin).</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Passar llista a pantalla completa</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Toc: falta. Toc llarg: retard. Si passeu llista el mateix dia en dos dispositius, és la mateixa llista.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Alumnat NESE, ACS i PI</span>
+                <span className="text-slate-600 text-xs leading-relaxed">A la fitxa, «Suport educatiu»: perfil i adaptacions per àrea. Marca a la graella, filtre «Només NESE». No surt al butlletí.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Notes d'àrea de l'especialista al tutor</span>
+                <span className="text-slate-600 text-xs leading-relaxed">«Per àrea» → «Enviar al tutor» (especialista) i «Rebre notes» (tutor), per Google Drive o fitxer. Aquella nota mana a «Per àrea», al butlletí i al GestIB.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Estadístiques de cada activitat</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Toqueu la mitjana al peu d'una columna: histograma, mediana, aprovats i suspesos, i quins alumnes hi ha a cada tram.</span>
+              </li>
+            </ul>
+          </div>
+        )
+      },
+
       // 1. CREACIÓ I CONFIGURACIÓ DE GRUPS
       {
         id: 'INICI',
@@ -125,8 +188,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 block text-xs">Pas 1: Crear una classe nova</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  Feu clic al botó <strong>"+"</strong> al costat del desplegable de classes a la barra
-                  superior o al menú lateral, i trieu <strong>"Crear una classe nova…"</strong>.
+                  Toqueu el nom de la classe (al títol de la pàgina, a la barra de dalt del mòbil o al menú
+                  lateral) i trieu <strong>"Crear una classe nova…"</strong> al final de la llista.
                 </p>
               </div>
 
@@ -1538,7 +1601,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         {/* Pestanyes de categories filtrables */}
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-bold scrollbar-thin">
           {[
-            { id: 'ALL', label: 'Tots els tutorials (14)' },
+            { id: 'ALL', label: 'Tots els tutorials (15)' },
+            { id: 'NOVETATS', label: 'Novetats' },
             { id: 'INICI', label: '1. Classes' },
             { id: 'GESTIB', label: '2. GestIB' },
             { id: 'AVALUACIO', label: '3. Avaluació' },

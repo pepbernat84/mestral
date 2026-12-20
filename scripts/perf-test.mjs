@@ -19,6 +19,11 @@
  * cel·la tornava a calcular tota la graella); ~1 s d'això és el cost de la prova.
  * v1.38: 10 notes seguides ~2,6 s (abans ~4,8 s: cada nota tornava a pintar ~3.000
  * cel·les perquè les dades rellegides eren objectes nous; vegeu db/replace-equal-deep.ts).
+ * v1.58 (desembre 2026): el llapis d'observació (v1.47) era a totes les cel·les
+ * i alentia la graella un 30-70 % (ratolí 4,1 s, desplaçar 3,4 s, filtrar 0,86 s);
+ * ara només a la cel·la activa: ratolí ~3,2 s, desplaçar ~2,4 s, filtrar ~0,55 s,
+ * canviar de classe ~2,1 s (com la v1.46). Aquesta màquina varia ±20 %: compara
+ * sempre dues versions a la mateixa sessió (git worktree + npm run build).
  */
 
 import { spawn } from 'node:child_process';
@@ -125,8 +130,9 @@ const seed = async () => {
   };
 
   const pickClass = async name => {
-    await page.locator('aside').getByText(/Classe Activa/i).click();
-    await page.locator('aside').getByRole('button', { name: new RegExp(name.replace(/[()]/g, '.')) }).last().click();
+    // Canviador de classe (v1.52): el menú es pinta fora de la barra lateral
+    await page.getByTestId('class-switcher-sidebar').click();
+    await page.getByTestId('class-switcher-menu').getByRole('menuitemradio', { name: new RegExp(name.replace(/[()]/g, '.')) }).click();
     await page.getByRole('heading', { name }).first().waitFor({ timeout: 60000 });
     await page.locator('tbody tr').nth(10).waitFor({ timeout: 60000 });
   };

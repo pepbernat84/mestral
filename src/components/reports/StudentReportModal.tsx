@@ -117,7 +117,11 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
     scorer.evaluateCalculated(studentId, activity);
 
   const calculateStudentFinal = (studentId: string) => {
-    const final = scorer.finalScore(studentId, filteredActivities);
+    // Butlletí d'una sola àrea: la nota d'aquella àrea (abans hi entraven les notes
+    // rebudes d'especialistes d'altres àrees)
+    const final = selectedSubject === 'ALL'
+      ? scorer.finalScore(studentId, filteredActivities)
+      : scorer.areaScore(studentId, filteredActivities, selectedSubject);
     if (!final) return null;
     return {
       score: formatNota(final.score, 2),
@@ -137,7 +141,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   const subjectFinals = (studentId: string) => {
     const evaluable = filteredActivities.filter(a => a.evaluationType !== 'ATTENDANCE');
     // També les àrees amb nota rebuda d'un especialista (sense activitats aquí)
-    const present = new Set([...evaluable.flatMap(a => activityAreas(a)), ...scorer.receivedAreas()]);
+    const received = scorer.receivedAreas().filter(a => selectedSubject === 'ALL' || a === selectedSubject);
+    const present = new Set([...evaluable.flatMap(a => activityAreas(a)), ...received]);
     return getGroupSubjects(group)
       .filter(sub => present.has(sub.code))
       .map(sub => ({ subject: sub, final: scorer.areaScore(studentId, evaluable, sub.code) }));

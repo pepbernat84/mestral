@@ -685,7 +685,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     const scorer = deferredScorer;
     if (!riskRules.enabled) return new Map<string, RiskReason[]>();
     const termActs = activities.filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE' && (selectedTerm === 'ALL' || a.term === selectedTerm));
-    const areas = scorer.areasOf(termActs);
+    const areas = scorer.areasWithGrades(termActs); // també les notes rebudes dels especialistes
     const map = new Map<string, RiskReason[]>();
     for (const st of students) {
       const areaScores = areas.map(area => ({
@@ -819,7 +819,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   /** Nota de cada àrea que es veu (la «Mitjana global» d'una classe amb categories n'és la mitjana). */
   const areaScoresOf = (studentId: string) => {
     if (!scorer.usesAreaMean(filteredActivities) || selectedSubjects.length === 1) return null;
-    const areas = selectedSubjects.length > 1 ? selectedSubjects : scorer.areasOf(filteredActivities);
+    const areas = selectedSubjects.length > 1 ? selectedSubjects : scorer.areasWithGrades(filteredActivities);
     return areas.map(area => ({ area, label: getSubjectInfo(area as SubjectType).label, score: scorer.areaScore(studentId, filteredActivities, area)?.score ?? null }));
   };
   /** Text del títol de la nota final: d'on surt. */
