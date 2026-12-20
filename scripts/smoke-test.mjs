@@ -754,6 +754,61 @@ try {
     expect(total >= 5 && /Mediana/.test(tiles) && /Aproven/.test(pass) && /\(\d/.test(picked), `barres: ${counts.join(',')} · ${tiles.replace(/\s+/g, ' ')} · ${pass.replace(/\s+/g, ' ')} · ${picked}`);
   });
 
+  await step('bloquejar una columna: no es pot canviar ni esborrar', async () => {
+    const header = page.locator('thead th[draggable]').first(); // A1 · Control Fraccions (numèrica)
+    const cell = page.locator('tbody tr').nth(0).locator('td').nth(1);
+    const before = (await cell.innerText()).trim();
+    await header.click();
+    await page.getByTestId('toggle-locked').click();
+    await page.getByTestId('locked-badge').first().waitFor({ timeout: 5_000 });
+    // Intentar canviar la nota: avís i la nota no canvia
+    await cell.locator('button').first().click();
+    const warned = await until(async () => (await page.getByText(/està bloquejada/).count()) > 0);
+    const same = (await cell.innerText()).trim() === before;
+    // Eliminar-la no es pot
+    await header.click();
+    await page.getByRole('button', { name: /Editar configuració/ }).click();
+    const cannotDelete = await page.getByRole('button', { name: /Eliminar activitat/ }).isDisabled();
+    await page.getByRole('button', { name: 'Cancel·lar' }).last().click();
+    // Desbloquejar
+    await header.click();
+    await page.getByTestId('toggle-locked').click();
+    const unlocked = await until(async () => (await page.getByTestId('locked-badge').count()) === 0);
+    expect(warned && same && cannotDelete && unlocked, `avís: ${warned} · igual: ${same} (${before}) · no s'elimina: ${cannotDelete} · desbloquejada: ${unlocked}`);
+  });
+
+  await step('paperera: recuperar una activitat i un alumne esborrats', async () => {
+    const headers = page.locator('thead th[draggable]');
+    const n = await headers.count();
+    // Esborrar la darrera activitat
+    const last = headers.nth(n - 1);
+    const title = (await last.innerText()).split('\n').find(t => t.length > 3 && !/^A\d+$/.test(t) && !/T\d/.test(t)) ?? '';
+    await last.click();
+    await page.getByRole('button', { name: /Editar configuració/ }).click();
+    await page.getByRole('button', { name: /Eliminar activitat/ }).click();
+    await page.getByRole('button', { name: "Eliminar l'activitat" }).click();
+    await until(async () => (await headers.count()) === n - 1);
+    // Esborrar un alumne (el darrer)
+    const rows = await page.locator('tbody tr').count();
+    await page.locator('aside').getByRole('button', { name: /Gestió de l'alumnat/ }).first().click();
+    await page.getByTitle('Eliminar alumne').last().click();
+    await page.getByRole('button', { name: "Eliminar l'alumne" }).click();
+    await page.keyboard.press('Escape');
+    await until(async () => (await page.locator('tbody tr').count()) === rows - 1);
+    // Paperera: les dues coses hi són; recuperar-les
+    await page.locator('aside').getByRole('button', { name: /Paperera/ }).first().click();
+    const trash = page.getByTestId('trash');
+    await trash.waitFor({ timeout: 5_000 });
+    const listed = await trash.getByTestId('trash-item').count();
+    for (let i = 0; i < 2; i++) {
+      await trash.getByRole('button', { name: /^Recuperar / }).first().click();
+      await page.waitForTimeout(400);
+    }
+    await page.keyboard.press('Escape');
+    const back = await until(async () => (await headers.count()) === n && (await page.locator('tbody tr').count()) === rows);
+    expect(listed >= 2 && back, `a la paperera: ${listed} · recuperades (${title}): ${back}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

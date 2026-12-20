@@ -594,7 +594,9 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             <button
               type="button"
               onClick={handleDelete}
-              className="px-3.5 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-bold flex items-center space-x-1.5 transition"
+              disabled={!!activity.locked}
+              title={activity.locked ? 'La columna està bloquejada: desbloqueja-la al menú de la columna per eliminar-la' : undefined}
+              className="px-3.5 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-bold flex items-center space-x-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-4 h-4" />
               <span>Eliminar activitat</span>

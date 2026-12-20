@@ -246,6 +246,7 @@ export const activitySchema = baseEntitySchema.extend({
   term:           termSchema,
   isAreaGrade:    z.boolean().optional(),
   studentIds:     z.array(uuidLike).max(5000).optional(),
+  locked:         z.boolean().optional(),
   weight:         num(),
   evaluationType: evalTypeSchema,
   config:         activityConfigSchema,

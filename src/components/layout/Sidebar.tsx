@@ -30,6 +30,7 @@ import {
   Clipboard,
   Handshake,
   FolderPlus,
+  Trash2,
 } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleUserInfo } from '../../services/gdrive/auth';
@@ -61,6 +62,8 @@ export interface SidebarProps {
   onOpenGroupSettings: () => void;
   onOpenAppSettings?: () => void;
   onOpenStudentList: () => void;
+  /** Paperera: recuperar activitats, alumnes i classes esborrats. */
+  onOpenTrash?: () => void;
   onOpenCooperativeGroups?: () => void;
   onOpenShareModal: () => void;
   /** Classes del Drive que no són en aquest dispositiu (només amb sessió). */
@@ -101,6 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenGroupSettings,
   onOpenAppSettings,
   onOpenStudentList,
+  onOpenTrash,
   onOpenCooperativeGroups,
   onOpenShareModal,
   onOpenDriveClasses,
@@ -369,6 +373,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Users size={16} className="text-slate-400 shrink-0" />
                 {!isCollapsed && <span>Gestió de l'alumnat</span>}
+              </button>
+            )}
+
+            {/* Paperera */}
+            {onOpenTrash && (
+              <button
+                type="button"
+                onClick={onOpenTrash}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Recuperar activitats, alumnes o classes esborrats"
+              >
+                <Trash2 size={16} className="text-slate-400 shrink-0" />
+                {!isCollapsed && <span>Paperera</span>}
               </button>
             )}
 

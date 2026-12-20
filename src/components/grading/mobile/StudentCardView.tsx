@@ -359,6 +359,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                 {/* Activity Title */}
                 <div className="font-bold text-sm text-slate-900 leading-snug">
                   {activity.title}
+                  {activity.locked && <span className="ml-2 align-middle text-xs font-semibold text-slate-600 bg-slate-100 rounded px-1.5 py-0.5">Bloquejada</span>}
                 </div>
                 {note && (
                   <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2 py-1" data-testid="card-grade-note">{note}</p>

@@ -253,8 +253,8 @@ amb docents reals.
 - [ ] Adjunts (foto d'un examen, àudio, PDF) lligats a una nota, un alumne o una sessió; cal decidir com es desen i sincronitzen a Drive.
 - [ ] Correu a les famílies (butlletí o avís a un o diversos alumnes); caldrien els correus de les famílies.
 - [ ] Dictar notes amb la veu («fila 3, set i mig»).
-- [ ] Paperera per recuperar una activitat o un alumne esborrats.
-- [ ] Bloquejar una columna perquè no es canviï per error.
+- [x] Paperera per recuperar una activitat, un alumne o una classe esborrats (v1.59.0).
+- [x] Bloquejar una columna perquè no es canviï per error (v1.59.0).
 - No: IA integrada (dades a serveis externs), Classroom/Moodle/Teams, exàmens en línia (iDoceo Connect), Apple Pencil.
 
 **Mòbil i tauleta (especialistes)**

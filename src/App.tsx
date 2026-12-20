@@ -44,6 +44,7 @@ import { CooperativeGroupsModal } from './components/cooperative/CooperativeGrou
 import { GradeValue, CooperativeGroupSet, CooperativeTeam } from './types/models';
 import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphone, Cloud, ChevronDown } from './components/icons/Icons';
 import { ClassSwitcher } from './components/layout/ClassSwitcher';
+import { TrashModal } from './components/modals/TrashModal';
 import { readRecent, touchRecent, writeRecent } from './services/groups/recent-groups';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
@@ -234,6 +235,7 @@ const AppInner: React.FC = () => {
   const [isNewActivityModalOpen, setIsNewActivityModalOpen] = useState(false);
   const [isGestibImportModalOpen, setIsGestibImportModalOpen] = useState(false);
   const [isCopyActivitiesOpen, setIsCopyActivitiesOpen] = useState(false);
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
   /** Activitats marcades en obrir la còpia (des del menú d'una columna). */
   const [copyActivityIds, setCopyActivityIds] = useState<string[] | undefined>(undefined);
   const [isShareStructureOpen, setIsShareStructureOpen] = useState(false);
@@ -629,6 +631,7 @@ const AppInner: React.FC = () => {
           onViewChange={setCurrentView}
           onSelectGroup={setSelectedGroupId}
           recentGroupIds={recentGroupIds}
+          onOpenTrash={() => setIsTrashOpen(true)}
           onOpenNewGroup={() => setIsNewGroupModalOpen(true)}
           onOpenNewActivity={() => setIsNewActivityModalOpen(true)}
           onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
@@ -934,6 +937,10 @@ const AppInner: React.FC = () => {
               success('Activitat creada', 'La nova activitat d\'avaluació s\'ha afegit correctament.');
             }}
           />
+
+          {isTrashOpen && (
+            <TrashModal currentGroup={currentGroup ?? null} onClose={() => setIsTrashOpen(false)} onOpenGroup={id => { setSelectedGroupId(id); setIsTrashOpen(false); }} />
+          )}
 
           <CopyActivitiesModal
             isOpen={isCopyActivitiesOpen}

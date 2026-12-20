@@ -417,6 +417,18 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     return options;
   };
 
+  /** Avís en intentar canviar una nota d'una columna bloquejada. */
+  const warnLocked = (activity: Activity) =>
+    toast({ variant: 'info', title: `«${activity.title}» està bloquejada`, description: 'Per canviar-hi notes, desbloqueja-la al menú de la columna.', key: 'column-locked' });
+
+  /** Bloqueja o desbloqueja una columna. */
+  const toggleLocked = async (activity: Activity) => {
+    const latest = (await nativeDb.get<Activity>('activities', activity.id)) ?? activity;
+    const locked = !latest.locked;
+    await nativeDb.put('activities', { ...latest, locked: locked || undefined, updatedAt: new Date().toISOString(), ...(userEmail ? { updatedBy: userEmail } : {}) });
+    toast({ variant: 'success', title: locked ? `«${latest.title}» bloquejada` : `«${latest.title}» desbloquejada`, description: locked ? 'Les notes ja no es poden canviar per error.' : undefined, key: 'column-locked' });
+  };
+
   /** Desa només l'observació d'una nota, sense tocar-ne el valor (pot no tenir-ne). */
   const handleSaveNote = (studentId: string, activityId: string, text: string) => {
     const current = gradeMap.get(`${studentId}_${activityId}`)?.feedback ?? '';
@@ -437,6 +449,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     const previousFeedback = gradeMap.get(key)?.feedback ?? '';
     const feedbackChanged = feedback !== undefined && feedback !== previousFeedback;
     if (JSON.stringify(previousValue) === JSON.stringify(value) && !feedbackChanged) return; // res a canviar
+    // Columna bloquejada: la nota no es canvia (l'observació sí)
+    const target = activities.find(a => a.id === activityId);
+    if (target?.locked && JSON.stringify(previousValue) !== JSON.stringify(value)) {
+      warnLocked(target);
+      return;
+    }
 
     setSavingKeys(prev => new Set(prev).add(key));
     setOptimisticGrades(prev => new Map(prev).set(key, value));
@@ -597,6 +615,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   /** Posa la mateixa nota a tota la classe (des del menú de la columna). */
   const handleBulkGrade = async (activityId: string, value: GradeValue, mode: BulkGradeMode) => {
     const bulkActivity = activities.find(a => a.id === activityId);
+    if (bulkActivity?.locked) { warnLocked(bulkActivity); return; }
     const plan = planBulkGrade({
       // Només els que fan l'activitat (una recuperació no és per a tothom)
       studentIds: (bulkActivity ? studentsFor(bulkActivity, students) : students).map(s => s.id),
@@ -724,6 +743,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     },
     openNote: (student, activity) => setNoteTarget({ student, activity }),
     openAssign: activity => setAssignActivityId(activity.id),
+    lockedHint: activity => warnLocked(activity),
     hover: (_studentId, activityId) => setHoveredCol(activityId),
     leaveColumn: () => setHoveredCol(null),
   };
@@ -736,6 +756,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     openRubric: (...a) => cellActionsRef.current!.openRubric(...a),
     openNote: (...a) => cellActionsRef.current!.openNote(...a),
     openAssign: (...a) => cellActionsRef.current!.openAssign(...a),
+    lockedHint: (...a) => cellActionsRef.current!.lockedHint(...a),
     hover: (...a) => cellActionsRef.current!.hover(...a),
     leaveColumn: () => cellActionsRef.current!.leaveColumn(),
   }), []);
@@ -1267,6 +1288,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                               fx
                             </span>
                           )}
+                          {activity.locked && (
+                            <span className="text-slate-600" title="Columna bloquejada: les notes no es poden canviar" aria-label="Columna bloquejada" role="img" data-testid="locked-badge">
+                              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                            </span>
+                          )}
                           <span className="text-xs text-slate-600 font-medium ml-1 truncate">
                             {activityAreas(activity).map(code => getSubjectInfo(code as any).shortLabel).join(' + ')}
                           </span>
@@ -1468,6 +1494,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           calcLevels={calcLevels}
                           actions={cellActions}
                           notAssigned={!appliesTo(activity, student.id)}
+                          locked={!!activity.locked}
                         />
                       );
                     })}
@@ -1678,6 +1705,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           gradedCount={actionActivity ? countGraded(studentsFor(actionActivity, students).map(st => st.id), id => resolveGradeValue(id, actionActivity.id)) : 0}
           onAssignStudents={act => setAssignActivityId(act.id)}
           onShowStats={act => setStatsActivityId(act.id)}
+          onToggleLocked={act => { toggleLocked(act); }}
           partialLabel={actionActivity ? describePartial(actionActivity, students.map(s => s.id)) : null}
           columnIndex={actionActivity ? filteredActivities.findIndex(a => a.id === actionActivity.id) : -1}
           columnCount={filteredActivities.length}

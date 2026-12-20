@@ -101,6 +101,11 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
           <span><strong className="font-semibold text-slate-800 tabular-nums">{graded} de {students.length}</strong> amb nota{partial && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-violet-100 text-violet-900 text-xs font-semibold">{partial}</span>}</span>
           {average !== null && <span>Mitjana <strong className="font-semibold text-slate-800 tabular-nums">{formatNota(average, 2)}</strong></span>}
         </div>
+        {activity.locked && (
+          <p className="text-xs text-slate-700 bg-slate-100 rounded-lg px-2.5 py-1.5" data-testid="activity-roll-locked">
+            Columna bloquejada: les notes es veuen però no es poden canviar (es desbloqueja al menú de la columna, a la graella).
+          </p>
+        )}
         <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
           <div className="h-full bg-sky-500 transition-all" style={{ width: `${students.length ? (graded / students.length) * 100 : 0}%` }} />
         </div>
@@ -147,6 +152,7 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                   inputRef={el => { inputs.current[i] = el; }}
                   onSave={v => onSaveGrade(student.id, activity.id, v)}
                   onNext={() => inputs.current[i + 1]?.focus()}
+                  disabled={!!activity.locked}
                 />
               )}
 
@@ -161,6 +167,7 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                         aria-pressed={on}
                         title={lvl.label}
                         onClick={() => onSaveGrade(student.id, activity.id, on ? null : { type: 'QUALITATIVE', level: lvl.code, label: lvl.label })}
+                        disabled={!!activity.locked}
                         className={`min-w-[3.25rem] h-11 px-3 rounded-lg border text-sm font-semibold transition ${on ? `${lvl.color} ring-2 ring-sky-500/40` : 'bg-slate-50 border-slate-200 text-slate-700'}`}
                       >
                         {lvl.shortLabel || lvl.code}
@@ -173,6 +180,7 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                       type="button"
                       aria-pressed={mark === m}
                       onClick={() => onSaveGrade(student.id, activity.id, mark === m ? null : markValue(m))}
+                      disabled={!!activity.locked}
                       className={`h-11 px-3 rounded-lg border text-xs font-semibold ${mark === m ? 'bg-slate-700 text-white border-slate-700' : 'bg-white border-slate-200 text-slate-600'}`}
                     >
                       {markLabel(m)}
@@ -203,7 +211,8 @@ const NumericRow: React.FC<{
   inputRef: (el: HTMLInputElement | null) => void;
   onSave: (v: GradeValue | null) => void;
   onNext: () => void;
-}> = ({ value, maxScore, label, inputRef, onSave, onNext }) => {
+  disabled?: boolean;
+}> = ({ value, maxScore, label, inputRef, onSave, onNext, disabled }) => {
   const mark = gradeMark(value);
   const initial = mark ? (mark === 'NP' ? 'NP' : 'EX') : value?.type === 'NUMERIC' ? String(value.score).replace('.', ',') : '';
   const [text, setText] = useState(initial);
@@ -232,6 +241,7 @@ const NumericRow: React.FC<{
           inputMode="decimal"
           enterKeyHint="next"
           value={text}
+          readOnly={disabled}
           onChange={e => { setText(e.target.value); if (error) setError(null); }}
           onBlur={() => { if (!commit()) setText(initial); }}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (commit()) onNext(); } }}

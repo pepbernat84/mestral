@@ -31,6 +31,8 @@ interface ActivityActionsModalProps {
   partialLabel?: string | null;
   /** Estadístiques de la columna (distribució, mediana, aprovats). */
   onShowStats?: (activity: Activity) => void;
+  /** Bloquejar o desbloquejar la columna. */
+  onToggleLocked?: (activity: Activity) => void;
 }
 
 export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
@@ -51,6 +53,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   onAssignStudents,
   partialLabel,
   onShowStats,
+  onToggleLocked,
 }) => {
   const [mode, setMode] = useState<'MENU' | 'BULK_GRADE'>('MENU');
   
@@ -170,10 +173,10 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
 
               <button
                 type="button"
-                disabled={isCalculated || isRubric}
+                disabled={isCalculated || isRubric || !!activity.locked}
                 onClick={() => setMode('BULK_GRADE')}
                 className="w-full flex items-center p-4 bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50 hover:shadow-2xs rounded-xl transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-x-3 text-left group"
-                title={isCalculated || isRubric ? "No disponible per rúbriques o columnes calculades" : "Posar la mateixa nota a tothom"}
+                title={activity.locked ? 'La columna està bloquejada' : isCalculated || isRubric ? "No disponible per rúbriques o columnes calculades" : "Posar la mateixa nota a tothom"}
               >
                 <div className="p-2 bg-amber-100 text-amber-700 rounded-lg group-hover:bg-white transition">
                   <Zap className="w-5 h-5" />
@@ -183,6 +186,23 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                   <div className="text-xs text-slate-500">Als que no en tenen, o a tots substituint-les</div>
                 </div>
               </button>
+
+              {onToggleLocked && !isCalculated && (
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onToggleLocked(activity); }}
+                  data-testid="toggle-locked"
+                  className="w-full flex items-center p-4 bg-white border border-slate-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-2xs rounded-xl transition cursor-pointer space-x-3 text-left group"
+                >
+                  <div className="p-2 bg-slate-100 text-slate-700 rounded-lg group-hover:bg-white transition">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d={activity.locked ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'} /></svg>
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-slate-800">{activity.locked ? 'Desbloquejar la columna' : 'Bloquejar la columna'}</div>
+                    <div className="text-xs text-slate-500">{activity.locked ? 'Tornar a poder canviar-hi notes' : 'Que les notes no es puguin canviar ni esborrar per error'}</div>
+                  </div>
+                </button>
+              )}
 
               {onShowStats && (gradedCount > 0 || activity.evaluationType === 'CALCULATED') && (
                 <button

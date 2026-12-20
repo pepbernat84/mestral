@@ -131,6 +131,8 @@ export function planActivityCopy(options: {
       position: undefined,
       // Els alumnes són els de l'origen: a l'altra classe la fan tots
       studentIds: undefined,
+      // Una còpia nova és per posar-hi notes
+      locked: undefined,
     };
     occupied.push(draft);
     drafts.push(draft);

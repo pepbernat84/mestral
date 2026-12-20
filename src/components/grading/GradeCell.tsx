@@ -33,6 +33,8 @@ export interface GradeCellActions {
   openRubric: (student: Student, activity: Activity) => void;
   /** Obre «Qui la fa» (activitats només per a alguns alumnes). */
   openAssign: (activity: Activity) => void;
+  /** S'ha intentat editar una columna bloquejada. */
+  lockedHint: (activity: Activity) => void;
   /** Obre l'observació de la nota (numèriques i qualitatives). */
   openNote: (student: Student, activity: Activity) => void;
   hover: (studentId: string, activityId: string) => void;
@@ -122,6 +124,8 @@ interface GradeCellProps {
   actions: GradeCellActions;
   /** L'alumne no fa aquesta activitat: casella tancada. */
   notAssigned?: boolean;
+  /** Columna bloquejada: la nota es veu però no es pot canviar. */
+  locked?: boolean;
 }
 
 const GradeCellImpl: React.FC<GradeCellProps> = ({
@@ -141,6 +145,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
   calcLevels,
   actions,
   notAssigned,
+  locked,
 }) => {
   const isCalculated = activity.evaluationType === 'CALCULATED';
   if (notAssigned) {
@@ -188,6 +193,8 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           ? 'bg-emerald-50/80 ring-2 ring-emerald-400/70 z-10'
           : isEditing
           ? 'bg-sky-100/80 ring-2 ring-sky-500/50 z-10'
+          : locked
+          ? 'bg-slate-100/70'
           : colorClass
           ? colorClass
           : isCalculated
@@ -195,7 +202,26 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           : ''
       }`}
     >
-      {activity.evaluationType === 'NUMERIC' && (
+      {locked && (activity.evaluationType === 'NUMERIC' || activity.evaluationType === 'QUALITATIVE') && (
+        <RubricCellButton
+          isEditing={isEditing}
+          label={`${studentName}, ${activity.title}: ${mark ? markLabel(mark) : value?.type === 'NUMERIC' ? formatNota(value.score, 2) : value?.type === 'QUALITATIVE' ? String(value.level) : 'sense nota'}. Columna bloquejada`}
+          onOpen={() => actions.lockedHint(activity)}
+          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+        >
+          {mark ? (
+            <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(mark)}</span>
+          ) : value?.type === 'NUMERIC' ? (
+            <span className={`text-sm font-bold tabular-nums ${value.score / (activity.config?.numericConfig?.maxScore || 10) < 0.5 ? 'text-rose-700' : 'text-slate-800'}`}>{formatNota(value.score, 2)}</span>
+          ) : value?.type === 'QUALITATIVE' ? (
+            <span className={`px-2 py-0.5 rounded text-xs font-bold border ${allowedLevels.find(l => l.code === value.level)?.color ?? 'bg-slate-100 border-slate-300'}`}>{allowedLevels.find(l => l.code === value.level)?.shortLabel || String(value.level)}</span>
+          ) : (
+            <span className="text-slate-400">-</span>
+          )}
+        </RubricCellButton>
+      )}
+
+      {!locked && activity.evaluationType === 'NUMERIC' && (
         <NumericCell
           studentName={studentName}
           activityTitle={activity.title}
@@ -212,7 +238,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
         />
       )}
 
-      {activity.evaluationType === 'QUALITATIVE' && (
+      {!locked && activity.evaluationType === 'QUALITATIVE' && (
         <QualitativeCell
           studentName={studentName}
           activityTitle={activity.title}

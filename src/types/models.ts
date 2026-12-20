@@ -558,6 +558,8 @@ export interface Activity extends BaseEntity {
    * llista, tota la classe. Vegeu services/activities/activity-students.ts.
    */
   studentIds?: string[];
+  /** Columna bloquejada: no s'hi poden canviar notes ni esborrar-la (fins que es desbloqueja). */
+  locked?: boolean;
   weight: number; // Pes ponderat o percentatge (default: 1 o 20, 30, etc.)
   evaluationType: EvaluationType;
   config?: ActivityConfig;
