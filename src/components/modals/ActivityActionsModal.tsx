@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
-import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard, Users } from '../icons/Icons';
+import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard, Users, BarChart2 } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 import type { BulkGradeMode } from '../../services/grades/bulk-grade';
 
@@ -29,6 +29,8 @@ interface ActivityActionsModalProps {
   onAssignStudents?: (activity: Activity) => void;
   /** «Només 3 alumnes», o null si la fa tota la classe. */
   partialLabel?: string | null;
+  /** Estadístiques de la columna (distribució, mediana, aprovats). */
+  onShowStats?: (activity: Activity) => void;
 }
 
 export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
@@ -48,6 +50,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   onResetOrder,
   onAssignStudents,
   partialLabel,
+  onShowStats,
 }) => {
   const [mode, setMode] = useState<'MENU' | 'BULK_GRADE'>('MENU');
   
@@ -180,6 +183,22 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                   <div className="text-xs text-slate-500">Als que no en tenen, o a tots substituint-les</div>
                 </div>
               </button>
+
+              {onShowStats && (gradedCount > 0 || activity.evaluationType === 'CALCULATED') && (
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onShowStats(activity); }}
+                  className="w-full flex items-center p-4 bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 hover:shadow-2xs rounded-xl transition cursor-pointer space-x-3 text-left group"
+                >
+                  <div className="p-2 bg-sky-100 text-sky-700 rounded-lg group-hover:bg-white transition">
+                    <BarChart2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-slate-800">Estadístiques</div>
+                    <div className="text-xs text-slate-500">Distribució de les notes, mediana, aprovats i suspesos</div>
+                  </div>
+                </button>
+              )}
 
               {onAssignStudents && (
                 <button

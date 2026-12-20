@@ -17,6 +17,7 @@ import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
 import { GradeNoteDialog } from './GradeNoteDialog';
 import { ActivityStudentsModal, FailingOption } from './ActivityStudentsModal';
+import { ColumnStatsModal } from './analytics/ColumnStatsModal';
 import { appliesTo, describePartial, normalizeStudentIds, studentsFor } from '../../services/activities/activity-students';
 import { hasAcs, hasPi, isNese } from '../../services/students/student-support';
 import { SupportBadge } from '../students/SupportBadge';
@@ -178,6 +179,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const areaColumnRight = (index: number) => 50 + 130 + AREA_COL_WIDTH * (areaColumns.length - 1 - index);
 
   const [noteTarget, setNoteTarget] = useState<{ student: Student; activity: Activity } | null>(null);
+  /** Activitat de la qual es miren les estadístiques. */
+  const [statsActivityId, setStatsActivityId] = useState<string | null>(null);
   /** Activitat de la qual es tria qui la fa (només alguns alumnes). */
   const [assignActivityId, setAssignActivityId] = useState<string | null>(null);
   const [activeRubricModal, setActiveRubricModal] = useState<{
@@ -373,6 +376,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   }, [grades]);
 
   const studentIdList = useMemo(() => students.map(s => s.id), [students]);
+  const statsActivity = statsActivityId ? activities.find(a => a.id === statsActivityId && !a.isDeleted) ?? null : null;
   const assignActivity = assignActivityId ? activities.find(a => a.id === assignActivityId && !a.isDeleted) ?? null : null;
   /**
    * Dreceres «els que han suspès…» per a una activitat: la nota de cada àrea seva
@@ -1536,9 +1540,15 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   return (
                     <td key={activity.id} className="p-2 border-r border-slate-200 text-center tabular-nums text-xs">
                       {avg !== null ? (
-                        <span className="px-2 py-0.5 rounded bg-slate-200/70 text-slate-800 font-bold tabular-nums">
+                        <button
+                          type="button"
+                          onClick={() => setStatsActivityId(activity.id)}
+                          data-testid="column-average"
+                          title="Estadístiques de l'activitat (distribució, mediana, aprovats)"
+                          className="px-2 py-0.5 rounded bg-slate-200/70 hover:bg-sky-100 hover:text-sky-900 text-slate-800 font-bold tabular-nums"
+                        >
                           {avg}
-                        </span>
+                        </button>
                       ) : (
                         <span className="text-slate-500">-</span>
                       )}
@@ -1581,6 +1591,23 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         </div>
       </div>
       )}
+
+        {statsActivity && (
+          <ColumnStatsModal
+            activity={statsActivity}
+            code={activityCodeMap.get(statsActivity.id) ?? ''}
+            students={studentsFor(statsActivity, students)}
+            nameOf={nameOf}
+            scoreOf={id => scorer.normalizedScore(id, statsActivity)}
+            markOf={id => (statsActivity.evaluationType === 'CALCULATED' ? null : gradeMark(resolveGradeValue(id, statsActivity.id)) as 'NP' | 'EXEMPT' | null)}
+            levelOf={statsActivity.evaluationType === 'QUALITATIVE' ? (id => {
+              const v = resolveGradeValue(id, statsActivity.id);
+              return v?.type === 'QUALITATIVE' && !gradeMark(v) ? String(v.level) : null;
+            }) : undefined}
+            levels={statsActivity.evaluationType === 'QUALITATIVE' ? (allowedLevelsByActivity.get(statsActivity.id) ?? groupLevels) : undefined}
+            onClose={() => setStatsActivityId(null)}
+          />
+        )}
 
         {assignActivity && (
           <ActivityStudentsModal
@@ -1650,6 +1677,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           studentCount={actionActivity ? studentsFor(actionActivity, students).length : students.length}
           gradedCount={actionActivity ? countGraded(studentsFor(actionActivity, students).map(st => st.id), id => resolveGradeValue(id, actionActivity.id)) : 0}
           onAssignStudents={act => setAssignActivityId(act.id)}
+          onShowStats={act => setStatsActivityId(act.id)}
           partialLabel={actionActivity ? describePartial(actionActivity, students.map(s => s.id)) : null}
           columnIndex={actionActivity ? filteredActivities.findIndex(a => a.id === actionActivity.id) : -1}
           columnCount={filteredActivities.length}

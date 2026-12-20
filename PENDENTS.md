@@ -245,6 +245,18 @@ amb docents reals.
 - [x] Gràfic d'evolució de les notes a la fitxa de l'alumne. (v1.41.0: amb el valor de cada barra)
 - [x] Avisos d'alumnes en risc (no arriben al 5 en alguna àrea o moltes faltes). (v1.44.0: marca a la graella, «N alumnes necessiten atenció» amb la llista, fitxa i mòbil)
 
+**Idees d'iDoceo que no tenim (comparativa del desembre de 2026)**
+- [x] Estadístiques d'una columna: histograma, mediana, aprovats i suspesos, per nivells (v1.57.0).
+- [ ] Eines d'aula: triar un alumne a l'atzar (excloent-ne, sense repetir) i temporitzador / cronòmetre a pantalla completa.
+- [ ] Icones a les cel·les (deures no fets, material, positiu…) amb comptador per columna.
+- [ ] Planificador: horari setmanal i programació per sessió de cada classe (què es fa avui, què queda pendent).
+- [ ] Adjunts (foto d'un examen, àudio, PDF) lligats a una nota, un alumne o una sessió; cal decidir com es desen i sincronitzen a Drive.
+- [ ] Correu a les famílies (butlletí o avís a un o diversos alumnes); caldrien els correus de les famílies.
+- [ ] Dictar notes amb la veu («fila 3, set i mig»).
+- [ ] Paperera per recuperar una activitat o un alumne esborrats.
+- [ ] Bloquejar una columna perquè no es canviï per error.
+- No: IA integrada (dades a serveis externs), Classroom/Moodle/Teams, exàmens en línia (iDoceo Connect), Apple Pencil.
+
 **Mòbil i tauleta (especialistes)**
 - [x] Canviador de classe ràpid des de la barra de dalt i amb la barra plegada (darreres classes a dalt). Fet a la v1.52.0.
 - [x] Mode «una activitat × tots els alumnes»: llista vertical amb botons grossos, un toc per alumne. (v1.46.0: vista «Per activitat»)

@@ -738,6 +738,22 @@ try {
     expect(/Català|Catalana/.test(summary) && /7\s*de 7 alumnes trobats/.test(summary) && marks && gone, `resum: ${summary} · marques: ${marks} · tretes: ${gone}`);
   });
 
+  await step('estadístiques d\'una columna: histograma, mediana i aprovats', async () => {
+    await page.getByTestId('column-average').first().click(); // A1 · Control Fraccions
+    const modal = page.getByTestId('column-stats');
+    await modal.waitFor({ timeout: 5_000 });
+    const counts = await modal.getByTestId('histogram-bar').evaluateAll(els => els.map(e => Number(e.dataset.count)));
+    const total = counts.reduce((a, b) => a + b, 0);
+    const tiles = await modal.getByTestId('column-stats-tiles').innerText();
+    const pass = await modal.getByTestId('column-stats-pass').innerText();
+    // Tocar la primera barra amb alumnes diu qui hi ha
+    await modal.locator('[data-testid="histogram-bar"]:not([disabled])').first().click();
+    const picked = await modal.getByTestId('column-stats-picked').innerText();
+    await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'detached', timeout: 5_000 });
+    expect(total >= 5 && /Mediana/.test(tiles) && /Aproven/.test(pass) && /\(\d/.test(picked), `barres: ${counts.join(',')} · ${tiles.replace(/\s+/g, ' ')} · ${pass.replace(/\s+/g, ' ')} · ${picked}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });
