@@ -146,6 +146,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">«Per àrea» → «Enviar al tutor» (especialista) i «Rebre notes» (tutor), per Google Drive o fitxer. Aquella nota mana a «Per àrea», al butlletí i al GestIB.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Eines d'aula: alumne a l'atzar i temporitzador</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Eines d'aula», a pantalla completa. L'atzar no tria qui avui té falta i no repeteix fins que han sortit tots. Temporitzador amb avís en acabar, i cronòmetre.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Paperera i columnes bloquejades</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Paperera»: recupera activitats, alumnes i classes esborrats, amb les notes. Menú de la columna → «Bloquejar la columna»: les notes ja no es poden canviar ni esborrar per error.</span>
               </li>

@@ -45,6 +45,7 @@ import { GradeValue, CooperativeGroupSet, CooperativeTeam } from './types/models
 import { Sparkles, FolderPlus, FileSpreadsheet, BookOpen, MestralLogo, Smartphone, Cloud, ChevronDown } from './components/icons/Icons';
 import { ClassSwitcher } from './components/layout/ClassSwitcher';
 import { TrashModal } from './components/modals/TrashModal';
+import { ClassroomTools } from './components/classroom/ClassroomTools';
 import { readRecent, touchRecent, writeRecent } from './services/groups/recent-groups';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
@@ -236,6 +237,7 @@ const AppInner: React.FC = () => {
   const [isGestibImportModalOpen, setIsGestibImportModalOpen] = useState(false);
   const [isCopyActivitiesOpen, setIsCopyActivitiesOpen] = useState(false);
   const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const [isToolsOpen, setIsToolsOpen] = useState(false);
   /** Activitats marcades en obrir la còpia (des del menú d'una columna). */
   const [copyActivityIds, setCopyActivityIds] = useState<string[] | undefined>(undefined);
   const [isShareStructureOpen, setIsShareStructureOpen] = useState(false);
@@ -632,6 +634,7 @@ const AppInner: React.FC = () => {
           onSelectGroup={setSelectedGroupId}
           recentGroupIds={recentGroupIds}
           onOpenTrash={() => setIsTrashOpen(true)}
+          onOpenClassroomTools={() => setIsToolsOpen(true)}
           onOpenNewGroup={() => setIsNewGroupModalOpen(true)}
           onOpenNewActivity={() => setIsNewActivityModalOpen(true)}
           onOpenGestibImport={() => setIsGestibImportModalOpen(true)}
@@ -937,6 +940,16 @@ const AppInner: React.FC = () => {
               success('Activitat creada', 'La nova activitat d\'avaluació s\'ha afegit correctament.');
             }}
           />
+
+          {isToolsOpen && currentGroup && (
+            <ClassroomTools
+              groupId={currentGroup.id}
+              students={students}
+              activities={activities}
+              resolveGradeValue={(sid, aid) => grades.find(g => g.studentId === sid && g.activityId === aid && !g.isDeleted)?.value}
+              onClose={() => setIsToolsOpen(false)}
+            />
+          )}
 
           {isTrashOpen && (
             <TrashModal currentGroup={currentGroup ?? null} onClose={() => setIsTrashOpen(false)} onOpenGroup={id => { setSelectedGroupId(id); setIsTrashOpen(false); }} />

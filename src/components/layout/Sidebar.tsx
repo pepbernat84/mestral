@@ -31,6 +31,7 @@ import {
   Handshake,
   FolderPlus,
   Trash2,
+  Timer,
 } from '../icons/Icons';
 import { Group } from '../../types/models';
 import { GoogleUserInfo } from '../../services/gdrive/auth';
@@ -64,6 +65,8 @@ export interface SidebarProps {
   onOpenStudentList: () => void;
   /** Paperera: recuperar activitats, alumnes i classes esborrats. */
   onOpenTrash?: () => void;
+  /** Eines d'aula: alumne a l'atzar i temporitzador. */
+  onOpenClassroomTools?: () => void;
   onOpenCooperativeGroups?: () => void;
   onOpenShareModal: () => void;
   /** Classes del Drive que no són en aquest dispositiu (només amb sessió). */
@@ -105,6 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAppSettings,
   onOpenStudentList,
   onOpenTrash,
+  onOpenClassroomTools,
   onOpenCooperativeGroups,
   onOpenShareModal,
   onOpenDriveClasses,
@@ -317,6 +321,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Award size={18} className="shrink-0" />
               {!isCollapsed && <span>Banc de rúbriques</span>}
             </button>
+
+            {/* Eines d'aula */}
+            {currentGroup && onOpenClassroomTools && (
+              <button
+                type="button"
+                onClick={() => { onOpenClassroomTools(); onCloseMobile(); }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800/60 ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                }`}
+                title="Alumne a l'atzar i temporitzador"
+              >
+                <Timer size={18} className="shrink-0" />
+                {!isCollapsed && <span>Eines d'aula</span>}
+              </button>
+            )}
 
             {/* Butlletins PDF */}
             {currentGroup && (

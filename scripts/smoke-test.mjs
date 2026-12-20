@@ -809,6 +809,31 @@ try {
     expect(listed >= 2 && back, `a la paperera: ${listed} · recuperades (${title}): ${back}`);
   });
 
+  await step('eines d\'aula: alumne a l\'atzar sense repetir i temporitzador', async () => {
+    await page.locator('aside').getByRole('button', { name: /Eines d'aula/ }).first().click();
+    const tools = page.getByTestId('classroom-tools');
+    await tools.waitFor({ timeout: 5_000 });
+    const names = [];
+    for (let i = 0; i < 3; i++) {
+      await tools.getByTestId('pick-button').click();
+      await until(async () => !(await tools.getByTestId('pick-button').isDisabled()));
+      names.push((await tools.getByTestId('picked-name').innerText()).trim());
+    }
+    const status = await tools.getByTestId('picker-status').innerText();
+    // Temporitzador: 1 minut, començar, passa el temps, reiniciar
+    await tools.getByRole('tab', { name: /Temporitzador/ }).click();
+    await tools.getByRole('button', { name: '1 min' }).click();
+    const startText = await tools.getByTestId('clock-display').innerText();
+    await tools.getByTestId('clock-start').click();
+    const ticking = await until(async () => (await tools.getByTestId('clock-display').innerText()) === '00:59', 4000);
+    await tools.getByRole('button', { name: 'Reiniciar' }).click();
+    const resetText = await tools.getByTestId('clock-display').innerText();
+    await page.keyboard.press('Escape');
+    await tools.waitFor({ state: 'detached', timeout: 5_000 });
+    expect(new Set(names).size === 3 && /Han sortit 3 de \d+/.test(status) && /falta avui/.test(status) && startText === '01:00' && ticking && resetText === '01:00',
+      `noms: ${names.join(', ')} · ${status} · rellotge: ${startText} → ${ticking} → ${resetText}`);
+  });
+
   await step('guia', async () => {
     await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
     await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });

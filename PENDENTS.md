@@ -247,7 +247,7 @@ amb docents reals.
 
 **Idees d'iDoceo que no tenim (comparativa del desembre de 2026)**
 - [x] Estadístiques d'una columna: histograma, mediana, aprovats i suspesos, per nivells (v1.57.0).
-- [ ] Eines d'aula: triar un alumne a l'atzar (excloent-ne, sense repetir) i temporitzador / cronòmetre a pantalla completa.
+- [x] Eines d'aula: triar un alumne a l'atzar (excloent-ne, sense repetir) i temporitzador / cronòmetre a pantalla completa (v1.60.0).
 - [ ] Icones a les cel·les (deures no fets, material, positiu…) amb comptador per columna.
 - [ ] Planificador: horari setmanal i programació per sessió de cada classe (què es fa avui, què queda pendent).
 - [ ] Adjunts (foto d'un examen, àudio, PDF) lligats a una nota, un alumne o una sessió; cal decidir com es desen i sincronitzen a Drive.
