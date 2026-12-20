@@ -799,6 +799,8 @@ try {
     await page.locator('aside').getByRole('button', { name: /Paperera/ }).first().click();
     const trash = page.getByTestId('trash');
     await trash.waitFor({ timeout: 5_000 });
+    // La llista es llegeix de la base de dades: esperar-la (abans es comptava amb «Carregant…»)
+    await until(async () => (await trash.getByTestId('trash-item').count()) >= 2);
     const listed = await trash.getByTestId('trash-item').count();
     for (let i = 0; i < 2; i++) {
       await trash.getByRole('button', { name: /^Recuperar / }).first().click();
