@@ -20,7 +20,9 @@ import { useStudentNaming } from '../../common/StudentNaming';
 import { formatNota } from '../../../services/calculations/format';
 import { gradeMark, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
-import { Check, PenLine } from '../../icons/Icons';
+import { Check, CheckSquare, PenLine } from '../../icons/Icons';
+import { GradeIconCode } from '../../../services/grades/grade-icons';
+import { GradeIconChip } from '../GradeIcon';
 import { describePartial, studentsFor } from '../../../services/activities/activity-students';
 
 interface ActivityRollViewProps {
@@ -37,12 +39,15 @@ interface ActivityRollViewProps {
   /** Observació de la nota (camp `feedback`). */
   noteOf: (studentId: string, activityId: string) => string | undefined;
   onEditNote: (student: Student, activity: Activity) => void;
+  /** Icones de seguiment de la cel·la, i la finestra per posar-les a tota la classe. */
+  iconsFor: (studentId: string, activityId: string) => GradeIconCode[];
+  onOpenIcons: (activity: Activity) => void;
 }
 
 const storageKey = (groupId: string) => `mestral_activity_view_${groupId}`;
 
 export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
-  group, students, activities, activityCode, resolveGradeValue, onSaveGrade, onOpenRubric, levelsFor, savingKeys, noteOf, onEditNote,
+  group, students, activities, activityCode, resolveGradeValue, onSaveGrade, onOpenRubric, levelsFor, savingKeys, noteOf, onEditNote, iconsFor, onOpenIcons,
 }) => {
   const { display: nameOf } = useStudentNaming();
   const usable = useMemo(
@@ -84,7 +89,8 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
     <div className="space-y-3 pb-24" data-testid="activity-roll" data-activity={activity.title}>
       {/* Activitat triada: fixa a dalt al mòbil */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3 sm:p-4 space-y-2 sticky top-0 z-20 sm:static">
-        <label className="block">
+        <div className="flex gap-2">
+        <label className="block flex-1 min-w-0">
           <span className="sr-only">Activitat</span>
           <select
             value={activity.id}
@@ -97,6 +103,10 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
             ))}
           </select>
         </label>
+        <button type="button" onClick={() => onOpenIcons(activity)} className="h-11 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50">
+          <CheckSquare size={16} /> Icones
+        </button>
+        </div>
         <div className="flex items-center justify-between text-xs text-slate-600">
           <span><strong className="font-semibold text-slate-800 tabular-nums">{graded} de {students.length}</strong> amb nota{partial && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-violet-100 text-violet-900 text-xs font-semibold">{partial}</span>}</span>
           {average !== null && <span>Mitjana <strong className="font-semibold text-slate-800 tabular-nums">{formatNota(average, 2)}</strong></span>}
@@ -129,8 +139,8 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onEditNote(student, activity)}
-                      aria-label={note ? `Canviar l'observació de ${nameOf(student)}` : `Afegir una observació a ${nameOf(student)}`}
-                      title={note ? 'Canviar l\'observació' : 'Afegir una observació'}
+                      aria-label={note ? `Canviar l'observació de ${nameOf(student)}` : `Afegir una observació o icones a ${nameOf(student)}`}
+                      title={note ? 'Canviar l\'observació' : 'Afegir una observació o icones'}
                       className={`icon-btn ${note ? 'text-amber-700' : 'text-slate-500'}`}
                     >
                       <PenLine size={16} />
@@ -142,6 +152,12 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                 <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2 py-1" data-testid="activity-roll-note">
                   {note}
                 </p>
+              )}
+
+              {iconsFor(student.id, activity.id).length > 0 && (
+                <div className="flex flex-wrap gap-x-3 gap-y-1" data-testid="activity-roll-icons">
+                  {iconsFor(student.id, activity.id).map(c => <GradeIconChip key={c} code={c} />)}
+                </div>
               )}
 
               {activity.evaluationType === 'NUMERIC' && (

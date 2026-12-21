@@ -154,6 +154,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Paperera»: recupera activitats, alumnes i classes esborrats, amb les notes. Si una família ho demana, un alumne s'hi pot esborrar definitivament. Menú de la columna → «Bloquejar la columna»: les notes ja no es poden canviar ni esborrar per error.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Icones a les cel·les</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Deures no fets, sense material, entregat tard, participa bé, lliurat… Menú de la columna → «Posar icones»: trieu la icona i toqueu els alumnes. Al peu de la columna surt el recompte, i a la fitxa, el total de l'alumne. No compten per a la nota ni surten al butlletí.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Estadístiques de cada activitat</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Toqueu la mitjana al peu d'una columna: histograma, mediana, aprovats i suspesos, i quins alumnes hi ha a cada tram.</span>
               </li>

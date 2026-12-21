@@ -74,6 +74,7 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
           ...(existing ?? grade),
           ...(!existing || !only || only.has('value') ? { value: grade.value } : {}),
           ...(!existing || !only || only.has('feedback') ? { feedback: grade.feedback } : {}),
+          ...(!existing || !only || only.has('icons') ? { icons: grade.icons } : {}),
           updatedAt: restoredAt,
           updatedBy: grade.updatedBy,
           isDeleted: false,

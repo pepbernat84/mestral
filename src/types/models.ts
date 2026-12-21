@@ -597,6 +597,8 @@ export interface Grade extends BaseEntity {
   groupId: string;
   value: GradeValue | null;
   feedback?: string;
+  /** Icones de seguiment, { CODI: true }: no compten per a la nota (vegeu services/grades/grade-icons.ts). */
+  icons?: Record<string, boolean>;
 }
 
 /**

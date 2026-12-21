@@ -5,6 +5,8 @@
  * subject breakdown, recent activity scores, and live autosaving pedagogical notes.
  */
 
+import { studentIcons } from '../../../services/grades/grade-icons';
+import { GradeIconChip } from '../GradeIcon';
 import type { RiskReason } from '../../../services/students/student-risk';
 import { attendanceSummary } from '../../../services/attendance/attendance-summary';
 import React, { useEffect, useMemo } from 'react';
@@ -173,6 +175,9 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
       .sort((a, b) => b.activity.date.localeCompare(a.activity.date));
   }, [student, gradable, studentGradeMap]);
 
+  // Icones de seguiment de tot el curs, amb les activitats on les té
+  const icons = useMemo(() => (student ? studentIcons(student.id, grades, activities) : []), [student, grades, activities]);
+
   if (!isOpen || !student) return null;
 
   return (
@@ -318,6 +323,20 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               </div>
             );
           })()}
+
+          {icons.length > 0 && (
+            <div data-testid="inspector-icons">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Icones</h4>
+              <ul className="space-y-2">
+                {icons.map(({ code, activities: where }) => (
+                  <li key={code}>
+                    <GradeIconChip code={code} count={where.length} />
+                    <p className="text-xs text-slate-600 mt-0.5">{where.map(a => `${a.title} (${formatDateCa(a.date, true)})`).join(', ')}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {gradeNotes.length > 0 && (
             <div data-testid="inspector-grade-notes">

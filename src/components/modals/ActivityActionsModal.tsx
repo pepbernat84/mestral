@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
-import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard, Users, BarChart2 } from '../icons/Icons';
+import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard, Users, BarChart2, CheckSquare } from '../icons/Icons';
 import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
 import type { BulkGradeMode } from '../../services/grades/bulk-grade';
 
@@ -33,6 +33,8 @@ interface ActivityActionsModalProps {
   onShowStats?: (activity: Activity) => void;
   /** Bloquejar o desbloquejar la columna. */
   onToggleLocked?: (activity: Activity) => void;
+  /** Icones de seguiment a tota la classe. */
+  onOpenIcons?: (activity: Activity) => void;
 }
 
 export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
@@ -54,6 +56,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   partialLabel,
   onShowStats,
   onToggleLocked,
+  onOpenIcons,
 }) => {
   const [mode, setMode] = useState<'MENU' | 'BULK_GRADE'>('MENU');
   
@@ -186,6 +189,22 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
                   <div className="text-xs text-slate-500">Als que no en tenen, o a tots substituint-les</div>
                 </div>
               </button>
+
+              {onOpenIcons && !isCalculated && (
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onOpenIcons(activity); }}
+                  className="w-full flex items-center p-4 bg-white border border-slate-200 hover:border-rose-300 hover:bg-rose-50 hover:shadow-2xs rounded-xl transition cursor-pointer space-x-3 text-left group"
+                >
+                  <div className="p-2 bg-rose-100 text-rose-700 rounded-lg group-hover:bg-white transition">
+                    <CheckSquare className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-slate-800">Posar icones</div>
+                    <div className="text-xs text-slate-500">Deures no fets, sense material, lliurat… No compten per a la nota</div>
+                  </div>
+                </button>
+              )}
 
               {onToggleLocked && !isCalculated && (
                 <button

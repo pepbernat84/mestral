@@ -93,6 +93,7 @@ const isIdList = (v: unknown): v is Array<Record<string, unknown> & { id: string
 export const COLLECTION_FIELDS: Record<string, ReadonlySet<string>> = {
   student: new Set(['reportComments', 'familyMeetings', 'observations']),
   group: new Set(['cooperativeSets', 'receivedAreaGrades']),
+  grade: new Set(['icons']),
 };
 
 /**
@@ -185,6 +186,12 @@ export function mergeFields<T extends BaseEntity>(base: T, local: T, remote: T, 
   return { entity: merged, overlap: overlapFields.length > 0, overlapFields };
 }
 
+/** La cel·la d'una nota abans que ningú no hi posàs res. */
+function emptyCellOf<T extends BaseEntity>(grade: T): T {
+  const { id, studentId, activityId, groupId, createdAt } = grade as any;
+  return { id, studentId, activityId, groupId, createdAt, updatedAt: createdAt, value: null, isDeleted: false } as any;
+}
+
 export interface MergeOutcome<T> {
   merged: T[];
   appliedRemoteCount: number;
@@ -238,7 +245,9 @@ export function mergeEntities<T extends BaseEntity>(
       continue;
     }
 
-    const base = baseById?.get(id);
+    // Una nota que no hi era a la darrera sincronització parteix d'una cel·la buida: si
+    // un docent hi ha posat la nota i l'altre una icona, es conserven totes dues coses
+    const base = baseById?.get(id) ?? (baseById && entityType === 'grade' ? emptyCellOf(local) : undefined);
     if (base) {
       // Es té la versió de la darrera sincronització: se sap QUI ha canviat l'entitat
       // mirant el contingut, sense fiar-se dels rellotges (un ordinador amb l'hora

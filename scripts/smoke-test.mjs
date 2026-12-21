@@ -510,6 +510,39 @@ try {
     expect(flagged && stored.includes('Ha fet la prova amb més temps') && gone, `indicador: ${flagged} · desada: ${JSON.stringify(stored)} · treta: ${gone}`);
   });
 
+  await step('icones: a tota la columna, a una cel·la, recompte i fitxa, sense tocar la nota', async () => {
+    const cellOf = i => page.locator('tbody tr').nth(i).locator('td').nth(1);
+    const average = () => page.locator('tfoot').getByTestId('column-average').first().innerText();
+    const before = await average();
+    await page.locator('thead th[draggable]').first().click();
+    await page.getByRole('button', { name: /Posar icones/ }).click();
+    const modal = page.getByTestId('column-icons');
+    await modal.getByRole('button', { name: /^Deures no fets/ }).click();
+    const rows = modal.locator('li button');
+    await rows.nth(0).click(); await rows.nth(2).click();
+    const two = await until(async () => /Deures no fets: 2 de/.test(await modal.innerText()));
+    await modal.getByRole('button', { name: 'Fet', exact: true }).click();
+    const footer = await until(async () => (await page.locator('tfoot').getByTestId('column-icon-counts').first().getAttribute('title')) === 'Deures no fets: 2');
+    // Una altra icona a una sola cel·la, des de la mateixa icona
+    await cellOf(0).getByTestId('cell-icons').click();
+    const dialog = page.getByTestId('grade-note-dialog');
+    await dialog.getByRole('button', { name: 'Participa bé' }).click();
+    await dialog.getByRole('button', { name: 'Desar', exact: true }).click();
+    const both = await until(async () => (await cellOf(0).getByTestId('cell-icons').getAttribute('title')) === 'Deures no fets, Participa bé');
+    // La fitxa
+    await page.locator('tbody tr').nth(0).getByRole('button', { name: /^Fitxa de/ }).click();
+    const card = await until(async () => /Deures no fets\s*1/.test(await page.getByTestId('inspector-icons').innerText()));
+    await page.keyboard.press('Escape');
+    // Treure-les totes
+    await cellOf(0).getByTestId('cell-icons').click();
+    await dialog.getByRole('button', { name: 'Participa bé' }).click();
+    await dialog.getByRole('button', { name: 'Deures no fets' }).click();
+    await dialog.getByRole('button', { name: 'Desar', exact: true }).click();
+    const gone = await until(async () => (await cellOf(0).getByTestId('cell-icons').count()) === 0);
+    const after = await average();
+    expect(two && footer && both && card && gone && before === after, JSON.stringify({ two, footer, both, card, gone, before, after }));
+  });
+
   await step('diari d\'aula: una observació amb data i etiqueta per a dos alumnes', async () => {
     await page.locator('aside').getByRole('button', { name: /Diari d'aula/ }).first().click();
     const diary = page.getByTestId('observations-view');

@@ -15,6 +15,8 @@
  * que només canvien quan canvia la cel·la.
  */
 
+import { GradeIcon } from './GradeIcon';
+import { GradeIconCode, describeIcons } from '../../services/grades/grade-icons';
 import React, { useEffect, useRef } from 'react';
 import { Activity, GradeValue, QualitativeLevelOption, Student } from '../../types/models';
 import { NumericCell } from './cells/NumericCell';
@@ -37,6 +39,8 @@ export interface GradeCellActions {
   lockedHint: (activity: Activity) => void;
   /** Obre l'observació de la nota (numèriques i qualitatives). */
   openNote: (student: Student, activity: Activity) => void;
+  /** Icones de tota la columna. */
+  openIcons: (activity: Activity) => void;
   hover: (studentId: string, activityId: string) => void;
   leaveColumn: () => void;
 }
@@ -109,6 +113,8 @@ interface GradeCellProps {
   value: GradeValue | null | undefined;
   /** Observació de la nota (qualsevol tipus; a les rúbriques es posa des de la rúbrica). */
   feedback?: string;
+  /** Icones de la cel·la, separades per comes (text i no llista, per la memorització). */
+  icons?: string;
   /** Columnes calculades: resultat de la fórmula. */
   calcScore?: number | null;
   calcTitle?: string;
@@ -135,6 +141,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
   activity,
   value,
   feedback,
+  icons,
   calcScore,
   calcTitle,
   calcMissing,
@@ -328,6 +335,20 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           </div>
         );
       })()}
+      {icons && (
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={e => { e.stopPropagation(); if (notable) actions.openNote(student, activity); else actions.openIcons(activity); }}
+          aria-label={`Icones de ${studentName}: ${describeIcons(icons.split(',') as GradeIconCode[])}`}
+          title={describeIcons(icons.split(',') as GradeIconCode[])}
+          data-testid="cell-icons"
+          className="absolute top-0.5 left-0.5 z-10 flex items-center gap-px"
+        >
+          {(icons.split(',') as GradeIconCode[]).slice(0, icons.split(',').length > 3 ? 2 : 3).map(c => <GradeIcon key={c} code={c} size={15} />)}
+          {icons.split(',').length > 3 && <span className="text-[10px] font-bold text-slate-700 leading-none pl-px">+{icons.split(',').length - 2}</span>}
+        </button>
+      )}
       {notable && (feedback || isEditing) && (
         // Observació: una «i» en un cercle al costat de la nota si n'hi ha; si no, un llapis
         // només a la cel·la on s'és (amb el teclat, Maj+F2). Abans el llapis era a TOTES
@@ -337,8 +358,8 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           type="button"
           tabIndex={-1}
           onClick={e => { e.stopPropagation(); actions.openNote(student, activity); }}
-          aria-label={feedback ? `Observació: ${feedback}` : `Afegir una observació a ${studentName}`}
-          title={feedback ? `Observació: ${feedback}\n(Maj+F2 per canviar-la)` : 'Afegir una observació (Maj+F2)'}
+          aria-label={feedback ? `Observació: ${feedback}` : `Afegir una observació o icones a ${studentName}`}
+          title={feedback ? `Observació: ${feedback}\n(Maj+F2 per canviar-la)` : 'Observació i icones (Maj+F2)'}
           data-testid={feedback ? 'grade-note-flag' : undefined}
           className={feedback
             ? `absolute top-1/2 -translate-y-1/2 z-10 w-5 h-5 flex items-center justify-center rounded-full ${mark === 'EXEMPT' || value == null ? 'right-1' : 'left-[calc(50%+18px)]'}`

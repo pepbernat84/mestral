@@ -3,6 +3,7 @@
  * Atomic database operations using Native IndexedDB and crypto.randomUUID()
  */
 
+import { GradeIconCode, withIcons } from '../services/grades/grade-icons';
 import { nativeDb } from './native-db';
 import { Group, Student, Activity, Grade, GradeValue, EducationStage, GradingMode } from '../types/models';
 import { GestibParsedStudent } from '../types/gestib';
@@ -215,6 +216,31 @@ export async function saveGrade(
           isDeleted: false,
         }
   );
+}
+
+/** Posa o treu icones d'una cel·la, sense tocar-ne la nota ni l'observació. */
+export async function saveGradeIcons(
+  studentId: string,
+  activityId: string,
+  groupId: string,
+  changes: Partial<Record<GradeIconCode, boolean>>,
+  userEmail?: string
+): Promise<Grade> {
+  const timestamp = nowISO();
+  return nativeDb.upsertGrade(studentId, activityId, existing => {
+    // (d'un registre esborrat no se n'ha de recuperar la nota vella)
+    const live = existing && !existing.isDeleted ? existing : undefined;
+    const next: Grade = {
+      ...(live ?? { id: existing?.id ?? gradeCellKey(studentId, activityId), studentId, activityId, groupId, value: null, createdAt: existing?.createdAt ?? timestamp }),
+      updatedAt: timestamp,
+      updatedBy: userEmail,
+      isDeleted: false,
+    };
+    const icons = withIcons(live?.icons, changes);
+    if (icons) next.icons = icons;
+    else delete next.icons;
+    return next;
+  });
 }
 
 export async function getGroupGrades(groupId: string): Promise<Grade[]> {

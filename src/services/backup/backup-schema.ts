@@ -316,6 +316,7 @@ export const gradeSchema = baseEntitySchema.extend({
   groupId:    uuidLike,
   value:      gradeValueSchema.nullable().optional(),
   feedback:   z.string().max(TEXT_M).optional(),
+  icons:      z.record(z.string().max(TEXT_S), z.boolean()).optional(),
 });
 
 export const commentPhraseSchema = baseEntitySchema.extend({
