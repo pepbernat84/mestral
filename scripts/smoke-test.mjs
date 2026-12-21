@@ -543,6 +543,38 @@ try {
     expect(two && footer && both && card && gone && before === after, JSON.stringify({ two, footer, both, card, gone, before, after }));
   });
 
+  await step('icones pròpies: afegir-ne una amb un emoji, posar-la i amagar-la', async () => {
+    const cell = page.locator('tbody tr').nth(1).locator('td').nth(1);
+    await page.locator('thead th[draggable]').first().click();
+    await page.getByRole('button', { name: /Posar icones/ }).click();
+    const modal = page.getByTestId('column-icons');
+    await modal.getByRole('button', { name: 'Personalitzar' }).click();
+    const editor = page.getByTestId('icons-editor');
+    await editor.getByRole('button', { name: 'Icona nova' }).click();
+    await editor.getByRole('button', { name: 'Desar la icona' }).click();
+    const needsName = await editor.getByRole('alert').innerText();
+    await editor.getByLabel('Nom').fill('Agenda sense signar');
+    await editor.getByLabel('Lletra o emoji').fill('📒');
+    await editor.getByRole('button', { name: 'Lila' }).click();
+    await editor.getByRole('button', { name: 'Desar la icona' }).click();
+    await editor.getByRole('button', { name: 'Canviar Agenda sense signar' }).waitFor({ timeout: 5_000 });
+    await editor.getByRole('button', { name: 'Fet', exact: true }).click();
+    await modal.getByRole('button', { name: 'Agenda sense signar', exact: true }).click();
+    await modal.locator('li button').nth(1).click();
+    const title = () => cell.getByTestId('cell-icons').getAttribute('title', { timeout: 1000 }).catch(() => null);
+    const placed = await until(async () => (await title()) === 'Agenda sense signar');
+    // Amagar-la: a la cel·la es continua veient, i a una altra activitat no s'ofereix
+    await modal.getByRole('button', { name: 'Personalitzar' }).click();
+    await editor.getByRole('button', { name: 'Amagar Agenda sense signar' }).click();
+    await editor.getByRole('button', { name: 'Mostrar Agenda sense signar' }).waitFor({ timeout: 5_000 });
+    await editor.getByRole('button', { name: 'Fet', exact: true }).click();
+    const still = (await title()) === 'Agenda sense signar';
+    await modal.locator('li button').nth(1).click(); // treure-la
+    const notOffered = await until(async () => (await modal.getByRole('button', { name: /Agenda sense signar/ }).count()) === 0);
+    await modal.getByRole('button', { name: 'Fet', exact: true }).click();
+    expect(/nom/.test(needsName) && placed && still && notOffered, JSON.stringify({ needsName, placed, still, notOffered }));
+  });
+
   await step('diari d\'aula: una observació amb data i etiqueta per a dos alumnes', async () => {
     await page.locator('aside').getByRole('button', { name: /Diari d'aula/ }).first().click();
     const diary = page.getByTestId('observations-view');

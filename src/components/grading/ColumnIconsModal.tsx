@@ -11,8 +11,8 @@ import type { Activity, Student } from '../../types/models';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { CheckSquare } from '../icons/Icons';
-import { GRADE_ICONS, GradeIconCode, IconCount, iconInfo } from '../../services/grades/grade-icons';
-import { GradeIcon } from './GradeIcon';
+import { GradeIconCode, IconCount, iconInfo } from '../../services/grades/grade-icons';
+import { GradeIcon, useGradeIcons } from './GradeIcon';
 
 interface Props {
   activity: Activity;
@@ -24,13 +24,19 @@ interface Props {
   /** Vegades que l'alumne té la icona, en totes les activitats. */
   totalOf: (studentId: string, code: GradeIconCode) => number;
   onToggle: (studentId: string, code: GradeIconCode, on: boolean) => void;
+  /** Afegir icones pròpies, canviar-les o amagar-ne. */
+  onCustomize: () => void;
   onClose: () => void;
 }
 
-export const ColumnIconsModal: React.FC<Props> = ({ activity, students, nameOf, has, counts, totalOf, onToggle, onClose }) => {
-  const [code, setCode] = useState<GradeIconCode>(counts[0]?.code ?? GRADE_ICONS[0].code);
+export const ColumnIconsModal: React.FC<Props> = ({ activity, students, nameOf, has, counts, totalOf, onToggle, onCustomize, onClose }) => {
+  const all = useGradeIcons();
   const countOf = (c: GradeIconCode) => counts.find(x => x.code === c)?.count ?? 0;
-  const label = iconInfo(code).label;
+  // Les amagades només surten si aquesta activitat ja en té (per poder-les treure)
+  const offered = all.filter(i => !i.hidden || countOf(i.code) > 0);
+  const [picked, setCode] = useState<GradeIconCode>(counts[0]?.code ?? '');
+  const code = offered.some(i => i.code === picked) ? picked : offered[0]?.code ?? '';
+  const label = iconInfo(code, all).label;
 
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
@@ -38,7 +44,7 @@ export const ColumnIconsModal: React.FC<Props> = ({ activity, students, nameOf, 
         <ModalHeader icon={CheckSquare} title="Icones" subtitle={activity.title} onClose={onClose} />
         <div className="px-5 pt-4 pb-3 border-b border-slate-200 space-y-2">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Icona que es posa">
-            {GRADE_ICONS.map(i => (
+            {offered.map(i => (
               <button
                 key={i.code}
                 type="button"
@@ -51,11 +57,12 @@ export const ColumnIconsModal: React.FC<Props> = ({ activity, students, nameOf, 
                 {countOf(i.code) > 0 && <span className="tabular-nums">{countOf(i.code)}</span>}
               </button>
             ))}
+            <button type="button" onClick={onCustomize} className="h-10 px-2.5 inline-flex items-center rounded-lg border border-dashed border-slate-300 text-xs font-semibold text-sky-800 hover:bg-sky-50">Personalitzar</button>
           </div>
           <p className="text-xs text-slate-600">Toca els alumnes que la tenen. Es desa sol i no compta per a la nota.</p>
         </div>
         <ul className="overflow-y-auto divide-y divide-slate-100">
-          {students.map(s => {
+          {code && students.map(s => {
             const on = has(s.id, code);
             const total = totalOf(s.id, code);
             return (

@@ -17,8 +17,9 @@ import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
 import { GradeNoteDialog } from './GradeNoteDialog';
 import { ColumnIconsModal } from './ColumnIconsModal';
-import { GradeIcon } from './GradeIcon';
-import { GradeIconCode, iconCountsByActivity, iconInfo, iconsOf } from '../../services/grades/grade-icons';
+import { GradeIcon, GradeIconSet } from './GradeIcon';
+import { GradeIconsEditor } from './GradeIconsEditor';
+import { GradeIconCode, groupIcons, iconCountsByActivity, iconInfo, iconsOf } from '../../services/grades/grade-icons';
 import { ActivityStudentsModal, FailingOption } from './ActivityStudentsModal';
 import { ColumnStatsModal } from './analytics/ColumnStatsModal';
 import { appliesTo, describePartial, normalizeStudentIds, studentsFor } from '../../services/activities/activity-students';
@@ -185,6 +186,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   /** Activitat de la qual es miren les estadístiques. */
   const [statsActivityId, setStatsActivityId] = useState<string | null>(null);
   const [iconsActivityId, setIconsActivityId] = useState<string | null>(null);
+  /** Editor d'icones obert, amb les altres classes on es poden copiar els canvis. */
+  const [iconEditorGroups, setIconEditorGroups] = useState<Group[] | null>(null);
   /** Activitat de la qual es tria qui la fa (només alguns alumnes). */
   const [assignActivityId, setAssignActivityId] = useState<string | null>(null);
   const [activeRubricModal, setActiveRubricModal] = useState<{
@@ -381,7 +384,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
   const studentIdList = useMemo(() => students.map(s => s.id), [students]);
   // Icones de seguiment: recompte de cada columna i de cada alumne
-  const iconCounts = useMemo(() => iconCountsByActivity(grades, new Set(students.map(s => s.id))), [grades, students]);
+  const iconSet = useMemo(() => groupIcons(group), [group.gradeIcons]); // eslint-disable-line react-hooks/exhaustive-deps
+  const iconCounts = useMemo(() => iconCountsByActivity(grades, new Set(students.map(s => s.id)), iconSet), [grades, students, iconSet]);
   const iconsActivity = iconsActivityId ? activities.find(a => a.id === iconsActivityId && !a.isDeleted) ?? null : null;
   const iconTotals = useMemo(() => {
     const out = new Map<string, number>();
@@ -389,12 +393,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     const live = new Set(activities.filter(a => !a.isDeleted).map(a => a.id));
     for (const g of grades) {
       if (!g.icons || g.isDeleted || !live.has(g.activityId)) continue;
-      for (const c of iconsOf(g)) out.set(`${g.studentId}_${c}`, (out.get(`${g.studentId}_${c}`) ?? 0) + 1);
+      for (const c of iconsOf(g, iconSet)) out.set(`${g.studentId}_${c}`, (out.get(`${g.studentId}_${c}`) ?? 0) + 1);
     }
     return out;
-  }, [grades, activities, iconsActivityId]);
-  const cellIcons = (studentId: string, activityId: string) => iconsOf(gradeMap.get(`${studentId}_${activityId}`));
-  const setIcons = async (studentId: string, activityId: string, changes: Partial<Record<GradeIconCode, boolean>>) => {
+  }, [grades, activities, iconsActivityId, iconSet]);
+  const cellIcons = (studentId: string, activityId: string) => iconsOf(gradeMap.get(`${studentId}_${activityId}`), iconSet);
+  const setIcons = async (studentId: string, activityId: string, changes: Record<GradeIconCode, boolean>) => {
     if (Object.keys(changes).length === 0) return;
     try {
       await saveGradeIcons(studentId, activityId, group.id, changes, userEmail);
@@ -918,6 +922,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   }
 
   return (
+    <GradeIconSet.Provider value={iconSet}>
     <div className="space-y-3">
       {/* Part de dalt plegada: una sola línia amb la classe i els filtres actius */}
       {topCollapsed && (
@@ -1613,7 +1618,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                       )}
                       {iconCounts.has(activity.id) && (() => {
                         const counts = iconCounts.get(activity.id)!;
-                        const text = counts.map(c => `${iconInfo(c.code).label}: ${c.count}`).join(' · ');
+                        const text = counts.map(c => `${iconInfo(c.code, iconSet).label}: ${c.count}`).join(' · ');
                         return (
                           <button
                             type="button"
@@ -1735,8 +1740,13 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             counts={iconCounts.get(iconsActivity.id) ?? []}
             totalOf={(studentId, code) => iconTotals.get(`${studentId}_${code}`) ?? 0}
             onToggle={(studentId, code, on) => { void setIcons(studentId, iconsActivity.id, { [code]: on }); }}
+            onCustomize={async () => setIconEditorGroups((await nativeDb.getAll<Group>('groups')).filter(g => !g.isDeleted && g.id !== group.id))}
             onClose={() => setIconsActivityId(null)}
           />
+        )}
+
+        {iconEditorGroups && (
+          <GradeIconsEditor group={group} otherGroups={iconEditorGroups} userEmail={userEmail} onClose={() => setIconEditorGroups(null)} />
         )}
 
         {/* Rubric Evaluation Modal */}
@@ -1864,5 +1874,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           onOpenReport={(studentId) => setReportModalStudentId(studentId)}
         />
     </div>
+    </GradeIconSet.Provider>
   );
 };

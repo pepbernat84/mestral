@@ -223,7 +223,7 @@ export async function saveGradeIcons(
   studentId: string,
   activityId: string,
   groupId: string,
-  changes: Partial<Record<GradeIconCode, boolean>>,
+  changes: Record<GradeIconCode, boolean>,
   userEmail?: string
 ): Promise<Grade> {
   const timestamp = nowISO();

@@ -155,7 +155,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Icones a les cel·les</span>
-                <span className="text-slate-600 text-xs leading-relaxed">Deures no fets, sense material, entregat tard, participa bé, lliurat… Menú de la columna → «Posar icones»: trieu la icona i toqueu els alumnes. Al peu de la columna surt el recompte, i a la fitxa, el total de l'alumne. No compten per a la nota ni surten al butlletí.</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Deures no fets, sense material, entregat tard, participa bé, lliurat… Menú de la columna → «Posar icones»: trieu la icona i toqueu els alumnes. Al peu de la columna surt el recompte, i a la fitxa, el total de l'alumne. Amb «Personalitzar» en podeu afegir de pròpies (nom, dibuix, lletra o emoji i color), canviar-les o amagar les que no feu servir. No compten per a la nota ni surten al butlletí.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Estadístiques de cada activitat</span>

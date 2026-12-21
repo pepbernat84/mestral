@@ -6,7 +6,7 @@
  */
 
 import { studentIcons } from '../../../services/grades/grade-icons';
-import { GradeIconChip } from '../GradeIcon';
+import { GradeIconChip, useGradeIcons } from '../GradeIcon';
 import type { RiskReason } from '../../../services/students/student-risk';
 import { attendanceSummary } from '../../../services/attendance/attendance-summary';
 import React, { useEffect, useMemo } from 'react';
@@ -176,7 +176,8 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   }, [student, gradable, studentGradeMap]);
 
   // Icones de seguiment de tot el curs, amb les activitats on les té
-  const icons = useMemo(() => (student ? studentIcons(student.id, grades, activities) : []), [student, grades, activities]);
+  const iconSet = useGradeIcons();
+  const icons = useMemo(() => (student ? studentIcons(student.id, grades, activities, iconSet) : []), [student, grades, activities, iconSet]);
 
   if (!isOpen || !student) return null;
 

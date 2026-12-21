@@ -391,7 +391,18 @@ export interface ReceivedAreaGrades {
   grades: Record<string, { score: number; level?: string }>;
 }
 
+/** Icona pròpia de la classe, o canvis a una de les de sempre (vegeu services/grades/grade-icons.ts). */
+export interface GradeIconDef {
+  id: string;
+  label: string;
+  glyph: string;
+  color: string;
+  hidden?: boolean;
+}
+
 export interface Group extends BaseEntity {
+  /** Icones de seguiment pròpies de la classe, i canvis a les de sempre. */
+  gradeIcons?: GradeIconDef[];
   /** Notes d'àrea que han enviat els especialistes. */
   receivedAreaGrades?: ReceivedAreaGrades[];
   name: string; // e.g., "6è A"

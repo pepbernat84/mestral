@@ -11,8 +11,8 @@ import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { PenLine } from '../icons/Icons';
-import { GRADE_ICONS, GradeIconCode } from '../../services/grades/grade-icons';
-import { GradeIcon } from './GradeIcon';
+import { GradeIconCode } from '../../services/grades/grade-icons';
+import { GradeIcon, useGradeIcons } from './GradeIcon';
 
 export const NOTE_MAX = 300;
 
@@ -38,6 +38,7 @@ interface GradeNoteDialogProps {
 export const GradeNoteDialog: React.FC<GradeNoteDialogProps> = ({ studentName, activityTitle, initial, initialIcons, onSave, onClose }) => {
   const [text, setText] = useState(initial);
   const [icons, setIcons] = useState(initialIcons);
+  const offered = useGradeIcons().filter(i => !i.hidden || initialIcons.includes(i.code));
   const add = (phrase: string) =>
     setText(t => {
       const base = t.trim();
@@ -52,7 +53,7 @@ export const GradeNoteDialog: React.FC<GradeNoteDialogProps> = ({ studentName, a
         <ModalHeader icon={PenLine} title="Observació i icones" subtitle={`${studentName} · ${activityTitle}`} onClose={onClose} />
         <div className="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Icones">
-            {GRADE_ICONS.map(i => {
+            {offered.map(i => {
               const on = icons.includes(i.code);
               return (
                 <button

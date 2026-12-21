@@ -131,6 +131,8 @@ export const groupSchema = baseEntitySchema.extend({
     term:   z.string().max(10),
     grades: z.record(z.string().max(128), z.looseObject({ score: z.number().min(0).max(10) })),
   })).max(500).optional(),
+  // (els valors estranys es corregeixen en llegir-les: groupIcons)
+  gradeIcons: z.array(z.looseObject({ id: z.string().max(128) })).max(500).optional(),
   customSubjects: z.array(z.any()).optional(),
   hiddenSubjects: z.array(z.string().max(TEXT_S)).max(1000).optional(),
   customQualitativeLevels: z.array(z.any()).optional(),

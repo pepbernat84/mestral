@@ -2,8 +2,8 @@
  * tests/grade-icons.test.ts — icones de seguiment d'una cel·la.
  */
 import { check } from './helpers';
-import { GRADE_ICONS, describeIcons, iconCountsByActivity, iconsOf, studentIcons, withIcons } from '../src/services/grades/grade-icons';
-import { gradeSchema } from '../src/services/backup/backup-schema';
+import { GRADE_ICONS, describeIcons, groupIcons, iconCountsByActivity, iconInfo, iconLabelProblem, iconsOf, studentIcons, textGlyph, withIconDef, withIcons } from '../src/services/grades/grade-icons';
+import { gradeSchema, groupSchema } from '../src/services/backup/backup-schema';
 import { mergeClass, type ClassState } from '../src/services/gdrive/class-merge';
 import { summariseFields } from '../src/services/gdrive/conflict-restore';
 
@@ -35,4 +35,25 @@ for (const flip of [false, true]) {
   check(`cel·la nova: un hi posa la nota i l'altre una icona, no es perd res ${who}`, fresh.grade.value?.score === 7 && iconsOf(fresh.grade).length === 1 && fresh.conflicts === 0);
   const clash = run(g({ value }, T1), g({ value: { type: 'NUMERIC', score: 4 } }, T2), undefined);
   check(`cel·la nova: dues notes diferents segueixen sent un conflicte ${who}`, clash.grade.value.score === 4 && clash.conflicts === 1);
+}
+
+// Icones pròpies
+const own = { id: 'c1', label: 'Agenda sense signar', glyph: 'text:📒', color: 'violet' };
+const set = groupIcons({ gradeIcons: [own, { id: 'LATE', label: 'Tard', glyph: 'flag', color: 'red' }, { id: 'DISRUPT', label: 'Ha destorbat', glyph: 'exclamation', color: 'red', hidden: true }] });
+check('les pròpies van darrere de les set', set.length === GRADE_ICONS.length + 1 && set[7].code === 'c1' && set[7].glyph === 'text:📒' && !set[7].builtin);
+check('es pot canviar una de les de sempre, sense moure-la', set[2].code === 'LATE' && set[2].label === 'Tard' && set[2].glyph === 'flag');
+check('una d\'amagada continua sortint on és posada', set[3].hidden && iconsOf(g({ icons: { DISRUPT: true, c1: true } }), set).join() === 'DISRUPT,c1');
+check('valors estranys del fitxer: dibuix i color de reserva', (() => { const x = groupIcons({ gradeIcons: [{ id: 'z', label: 3, glyph: 'futur', color: 'xx' } as any, null as any] }).at(-1)!; return x.label === 'Icona' && x.glyph === 'star' && x.color === 'slate'; })());
+check('sense icones pròpies, les set', groupIcons({}).length === 7 && groupIcons(null).length === 7);
+check('lletra o emoji: dos caràcters com a màxim, un emoji compost és un', textGlyph(' abc ') === 'text:ab' && textGlyph('👩‍🏫') === 'text:👩‍🏫' && textGlyph('  ') === null);
+check('noms: buit, repetit i d\'amagada', !!iconLabelProblem(' ', null, set) && !!iconLabelProblem('tard', null, set) && iconLabelProblem('Tard', 'LATE', set) === null && iconLabelProblem('ha destorbat', null, set)!.includes('amagada'));
+check('afegir i canviar', withIconDef([own], { ...own, label: 'B' }).length === 1 && withIconDef([own], { ...own, id: 'c2' }).length === 2);
+check('codi desconegut: no peta', iconInfo('no-hi-es', set).label === 'Icona');
+check('recomptes amb icones pròpies', iconCountsByActivity([g({ icons: { c1: true } })], new Set(['s1']), set).get('a1')![0].code === 'c1');
+check('registre de conflictes: compta les pròpies', summariseFields(g({ icons: { LATE: true, c1: true } }), ['icons']).includes('Entregat tard, 1 de pròpia'));
+check('l\'esquema conserva les icones de la classe', (groupSchema.parse({ id: 'g', name: '5è', academicYear: '2026-2027', createdAt: T0, updatedAt: T0, gradeIcons: [own] }) as any).gradeIcons[0].glyph === 'text:📒');
+{
+  const grp = (gradeIcons: any[] | undefined, at: string): ClassState => ({ ...cls(), group: { id: 'g', name: '5è', createdAt: T0, updatedAt: at, ...(gradeIcons ? { gradeIcons } : {}) } as any });
+  const r = mergeClass(grp([own], T1), grp([{ ...own, id: 'c2', label: 'Altra' }], T2), T0, grp([], T0));
+  check('dos docents afegeixen una icona alhora: totes dues', r.state.group.gradeIcons!.length === 2 && r.conflicts.length === 0);
 }

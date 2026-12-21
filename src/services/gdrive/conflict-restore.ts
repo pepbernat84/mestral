@@ -70,7 +70,7 @@ const LABELS: Record<string, string> = {
   title: 'Títol', shortTitle: 'Títol curt', description: 'Descripció', date: 'Data', term: 'Trimestre', weight: 'Pes',
   subject: 'Matèria', subjects: 'Matèries', subjectWeights: 'Pes per matèria', evaluationType: 'Tipus d\'avaluació',
   config: 'Configuració de l\'avaluació', color: 'Color', position: 'Ordre', code: 'Codi',
-  value: 'Nota', feedback: 'Comentari', icons: 'Icones', isDeleted: 'Esborrat',
+  value: 'Nota', feedback: 'Comentari', icons: 'Icones', gradeIcons: 'Icones pròpies', isDeleted: 'Esborrat',
   academicYear: 'Curs', schoolName: 'Centre', reportHeader: 'Capçalera del butlletí', schoolLogo: 'Logotip del centre', riskRules: 'Avisos d\'alumnes', receivedAreaGrades: 'Notes rebudes dels especialistes', seatingChart: 'Plànol de l\'aula',
   cooperativeSets: 'Equips cooperatius', customSubjects: 'Matèries pròpies', hiddenSubjects: 'Matèries amagades',
   customQualitativeLevels: 'Nivells qualitatius', stage: 'Etapa', gradingMode: 'Tipus de qualificació',
@@ -91,7 +91,13 @@ function shortValue(v: unknown): string {
 /** Resum d'una versió, dient què hi ha als camps que són diferents. */
 export function summariseFields(item: Item, fields: string[]): string {
   if (fields.length === 0) return '';
-  const valueOf = (f: string) => (f === 'icons' ? describeIcons(iconsOf(item)) || '(cap)' : shortValue(item[f]));
+  // (les icones pròpies de la classe no se'n sap el nom aquí: es compten)
+  const icons = () => {
+    const known = iconsOf(item);
+    const others = Object.keys((item.icons as object | undefined) ?? {}).length - known.length;
+    return [describeIcons(known), others > 0 && (others === 1 ? '1 de pròpia' : `${others} de pròpies`)].filter(Boolean).join(', ') || '(cap)';
+  };
+  const valueOf = (f: string) => (f === 'icons' ? icons() : shortValue(item[f]));
   const shown = fields.slice(0, 3).map(f => `${LABELS[f] ?? f}: ${valueOf(f)}`);
   return shown.join(' · ') + (fields.length > 3 ? ` · i ${fields.length - 3} més` : '');
 }
