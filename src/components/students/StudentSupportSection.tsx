@@ -3,7 +3,7 @@
  *
  * «Suport educatiu (NESE)» a la fitxa de l'alumne: perfil, àrees amb ACS o PI
  * i una nota. Es desa en tocar (no cal botó). Dada sensible: no surt al
- * butlletí ni a les exportacions.
+ * butlletí ni al full de càlcul, però sí al fitxer de Drive i a les còpies.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -84,7 +84,7 @@ export const StudentSupportSection: React.FC<Props> = ({ student, areas }) => {
         placeholder="Mesures, coordinació amb l'orientador/a, recursos…"
         className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none resize-y"
       />
-      <p className="text-xs text-slate-600 italic">Dada sensible d'ús intern: no surt al butlletí ni a les exportacions.</p>
+      <p className="text-xs text-slate-600 italic">Dada sensible d'ús intern: no surt al butlletí ni al full de càlcul. Si la classe se sincronitza amb Drive, també hi és al fitxer i la veuen els co-tutors.</p>
     </div>
   );
 };

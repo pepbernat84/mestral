@@ -46,7 +46,8 @@
   <main class="wrap">
     <p class="key">
       Mestral no té servidor de dades. Tota la informació de l'alumnat que hi introdueixes es desa
-      únicament al teu navegador i, si tu ho decideixes, al teu propi Google Drive. Ningú més hi té accés.
+      al teu dispositiu i, si tu ho decideixes, al teu propi Google Drive. Qui fa Mestral no la rep ni la pot
+      veure. Només hi accedeix qui tu hi convides o a qui envies un fitxer.
     </p>
 
     <h2>1. Qui hi ha darrere</h2>
@@ -55,23 +56,59 @@
       Pep Bernat. Contacte: contacte<span>@</span>mestral.online.
     </p>
 
-    <h2>2. On són les dades</h2>
+    <h2>2. Quines dades hi pots desar</h2>
+    <p>Tot és opcional tret del nom de l'alumne: tu decideixes què hi escrius.</p>
+    <ul>
+      <li><strong>Identificació:</strong> nom i llinatges, codi del GestIB, correu i foto.</li>
+      <li><strong>Avaluació i seguiment:</strong> notes i les seves observacions, assistència, diari d'aula,
+        entrevistes amb la família, equips i plànol d'aula.</li>
+      <li><strong>Suport educatiu (NESE):</strong> perfil (NEE, dificultats d'aprenentatge, TDAH, altes capacitats,
+        incorporació tardana, condicions personals), àrees amb adaptació curricular (ACS) o pla individualitzat
+        (PI), i una nota lliure. Vegeu l'apartat 3.</li>
+      <li><strong>Del docent:</strong> el correu, per dir qui ha escrit una observació o ha fet un canvi quan la
+        classe és compartida, i el nom que escrius en enviar notes a un tutor.</li>
+    </ul>
+
+    <h2>3. Dades especialment delicades: l'alumnat NESE</h2>
+    <p>
+      Saber que un alumne té una necessitat de suport és una informació delicada i, quan revela un diagnòstic
+      o una discapacitat, pot ser una dada de salut, que el RGPD protegeix de manera reforçada (article 9).
+      Una observació lliure també en pot contenir. Per això:
+    </p>
+    <ul>
+      <li><strong>On es veu:</strong> a la graella, la fitxa i el diari del docent. Compte si projectes la
+        pantalla: la marca surt sota el nom de l'alumne.</li>
+      <li><strong>On no surt:</strong> al butlletí, al full de càlcul exportat ni al fitxer de notes que
+        s'envia a un tutor.</li>
+      <li><strong>On sí que hi és:</strong> al fitxer de la classe del teu Drive, si hi actives la sincronització
+        (i, per tant, la veuen els co-tutors d'aquella classe), i a les còpies de seguretat, que van xifrades.</li>
+      <li>Escriu-hi només el que necessites per fer classe. No hi copiïs informes mèdics ni psicopedagògics.</li>
+      <li>Abans de fer servir aquest apartat, consulta el teu centre o el seu delegat de protecció de dades.</li>
+    </ul>
+
+    <h2>4. On són les dades</h2>
     <ul>
       <li><strong>Al teu navegador.</strong> Classes, alumnes, notes, observacions i plànols d'aula es desen
         a la base de dades local del navegador (IndexedDB) de l'ordinador o mòbil que fas servir.
+        Mestral no xifra aquesta base de dades ni demana contrasenya en obrir-se: la protegeixen el bloqueig
+        i el xifratge del dispositiu. També hi guarda còpies automàtiques de cada classe, sense les fotos.
         El servidor de <code>mestral.online</code> només lliura els fitxers de l'aplicació: no rep, no
         emmagatzema ni pot veure cap dada d'alumnat.</li>
       <li><strong>Al teu Google Drive (opcional).</strong> Si actives la sincronització, l'app desa un fitxer
-        per classe a la carpeta «Mestral» del teu Drive. Aquest fitxer és teu: el pots veure, moure o
-        esborrar des de Drive com qualsevol altre.</li>
+        per classe a la carpeta «Mestral» del teu Drive, amb totes les dades de la classe tret de les fotos,
+        que no hi pugen. Mestral no el xifra: el protegeixen el teu compte de Google i els permisos del
+        fitxer. És teu: el pots veure, moure o esborrar des de Drive com qualsevol altre.</li>
       <li><strong>A les còpies de seguretat (opcional).</strong> Les còpies que exportes es xifren amb la
         contrasenya que tries (AES-256-GCM). Sense la contrasenya no es poden obrir. La contrasenya no
         es desa enlloc. Si actives les còpies automàtiques, es desen a la carpeta que tries del teu
         ordinador (o a l'app Fitxers de l'iPhone/iPad); en aquest navegador només es guarda una clau
         de xifratge que no se'n pot extreure.</li>
+      <li><strong>Als fitxers que exportes.</strong> El full de càlcul de notes, els butlletins i el fitxer de
+        notes d'àrea per a un tutor porten noms i notes i <strong>no van xifrats</strong>. Un cop baixats,
+        cuidar-los i esborrar-los depèn de tu.</li>
     </ul>
 
-    <h2>3. Què demana l'app a Google i per què</h2>
+    <h2>5. Què demana l'app a Google i per què</h2>
     <p>Iniciar sessió amb Google és opcional (pots usar l'app en mode local). Si ho fas, Mestral demana:</p>
     <ul>
       <li><strong>Correu i perfil bàsic</strong> (nom, foto): per mostrar qui té la sessió oberta i per identificar
@@ -90,26 +127,31 @@
       <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.
     </p>
 
-    <h2>4. Compartir una classe amb un co-tutor</h2>
-    <p>
-      Si comparteixes una classe, ets tu qui dona accés al fitxer de Drive a un altre compte de Google
-      concret, i pots revocar-lo des de Drive. Els dos docents veuen i editen les mateixes dades.
-    </p>
+    <h2>6. Compartir dades amb altres docents</h2>
+    <ul>
+      <li><strong>Co-tutoria.</strong> Dones accés al fitxer de la classe a un altre compte de Google concret.
+        Els dos docents veuen i editen <strong>totes</strong> les dades de la classe, també les observacions, les
+        entrevistes i el suport NESE. Pots retirar l'accés des de Drive, però el que ja s'havia sincronitzat
+        continua al dispositiu de l'altre docent.</li>
+      <li><strong>Notes d'àrea al tutor.</strong> S'envia un fitxer amb el nom i llinatges, el codi del GestIB i la
+        nota de les àrees que tries, i el teu nom. Res més de la classe.</li>
+      <li><strong>Estructura de la classe i rúbriques.</strong> No porten dades de l'alumnat.</li>
+    </ul>
 
-    <h2>5. Què no fem</h2>
+    <h2>7. Què no fem</h2>
     <ul>
       <li>No hi ha comptes d'usuari ni base de dades nostra.</li>
       <li>No hi ha galetes de seguiment, analítica ni publicitat.</li>
       <li>No venem, cedim ni analitzem cap dada.</li>
       <li>El servidor web guarda els registres tècnics habituals (adreça IP, data i fitxer sol·licitat)
-        durant un temps limitat, només per detectar errors i abusos.</li>
+        durant un temps limitat, per detectar errors i abusos i per comptar les visites de manera agregada.</li>
       <li>L'accés a <code>mestral.online</code> passa per la xarxa de Cloudflare, que el protegeix i el xifra.
         Com qualsevol proveïdor de xarxa, Cloudflare veu l'adreça IP i el fitxer sol·licitat, però no les
         dades de l'alumnat: aquestes es queden al navegador i, si actives la sincronització, van directament
         a Google Drive sense passar per Mestral ni per Cloudflare.</li>
     </ul>
 
-    <h2>6. Les teves responsabilitats com a docent</h2>
+    <h2>8. Les teves responsabilitats com a docent</h2>
     <p>
       Les dades de l'alumnat que introdueixes són responsabilitat del centre educatiu i teva, dins
       el marc de la normativa de protecció de dades (RGPD i LOPDGDD). Recomanacions:
@@ -117,20 +159,31 @@
     <ul>
       <li>En un ordinador compartit, fes servir el botó de <strong>purga</strong> en acabar: qui obri
         l'app després veuria les teves classes.</li>
+      <li>Posa contrasenya al dispositiu i, si pots, activa'n el xifratge (BitLocker, FileVault o el del mòbil).</li>
       <li>Introdueix només les dades necessàries per a l'avaluació i el seguiment.</li>
+      <li>Si una família demana veure, corregir o esborrar les dades del seu fill o filla, la petició l'ha
+        d'atendre el centre. Mestral no les té i no les pot consultar ni esborrar.</li>
       <li>Fes còpies de seguretat: si esborres les dades del navegador, es perden.</li>
     </ul>
 
-    <h2>7. Esborrar-ho tot</h2>
+    <h2>9. Esborrar dades</h2>
     <p>
-      Dins l'app, <em>Configuració → Esborrar totes les dades d'aquest ordinador</em>. Si has usat Drive,
-      esborra també la carpeta «Mestral» del teu Drive. Amb això no en queda cap rastre, perquè no hi ha
-      cap altre lloc on hagin estat.
+      <strong>Treure un alumne, una activitat o una classe no n'esborra les dades definitivament.</strong> Deixen de
+      sortir a l'app i van a la Paperera, amb les notes i les observacions, per poder-les recuperar. L'excepció
+      és la foto de l'alumne, que s'esborra del dispositiu en aquell moment.
     </p>
+    <p>Per esborrar-ho tot de debò:</p>
+    <ul>
+      <li>A cada dispositiu: <em>Configuració → Esborrar totes les dades d'aquest ordinador</em>. Esborra també
+        la Paperera i les còpies automàtiques del navegador.</li>
+      <li>A Google Drive: esborra la carpeta «Mestral» i buida la paperera de Drive.</li>
+      <li>Esborra les còpies de seguretat i els fitxers que hagis exportat.</li>
+      <li>Si has compartit la classe o has enviat notes, demana als altres docents que facin el mateix.</li>
+    </ul>
 
-    <h2>8. Canvis</h2>
+    <h2>10. Canvis</h2>
     <p>Si aquesta política canvia, s'actualitzarà en aquesta mateixa pàgina amb la data de revisió.</p>
-    <p><em>Darrera revisió: 18 de setembre de 2026.</em></p>
+    <p><em>Darrera revisió: 21 de desembre de 2026.</em></p>
   </main>
 
   <footer>Mestral · Quadern Docent · <a href="./">Tornar a l'aplicació</a> · <a href="./condicions.html">Condicions del servei</a></footer>
