@@ -183,7 +183,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
         data-testid="cell-not-assigned"
         onMouseEnter={() => actions.hover(student.id, activity.id)}
         onMouseLeave={actions.leaveColumn}
-        className="p-1 border-r border-slate-100 h-11 text-center bg-slate-50 bg-[repeating-linear-gradient(135deg,transparent,transparent_6px,rgb(226_232_240/0.7)_6px,rgb(226_232_240/0.7)_7px)]"
+        className="p-1 border-r border-slate-100 h-11 text-center bg-slate-50 bg-[repeating-linear-gradient(135deg,transparent,transparent_6px,rgb(var(--border-slate-200)/0.7)_6px,rgb(var(--border-slate-200)/0.7)_7px)]"
       >
         <RubricCellButton
           isEditing={isEditing}

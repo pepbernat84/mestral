@@ -52,7 +52,7 @@ export const PickerBridgePage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="app-page min-h-screen bg-slate-50 flex items-center justify-center p-6">
       <div className="max-w-sm w-full bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-4 text-center">
         <MestralLogo size={44} className="mx-auto" />
         <h1 className="text-lg font-bold text-slate-900">{title}</h1>

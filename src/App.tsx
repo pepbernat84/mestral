@@ -613,7 +613,7 @@ const AppInner: React.FC = () => {
 
   return (
     <StudentNamingProvider value={studentNaming}>
-    <div className="flex h-screen overflow-hidden bg-slate-100/70 text-slate-900 font-sans">
+    <div className="app-page flex h-screen overflow-hidden bg-slate-100/70 text-slate-900 font-sans">
       <input
         ref={fileInputRef}
         type="file"

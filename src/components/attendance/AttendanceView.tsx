@@ -183,7 +183,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             <tbody className="divide-y divide-slate-100">
               {students.map(student => (
                 <tr key={student.id} className="hover:bg-slate-50/50 transition group">
-                  <td className="p-3 sticky left-0 bg-white z-10 border-r border-slate-100 shadow-[1px_0_0_0_#f1f5f9] group-hover:bg-slate-50">
+                  <td className="p-3 sticky left-0 bg-white z-10 border-r border-slate-100 shadow-[1px_0_0_0_rgb(var(--border-slate-100))] group-hover:bg-slate-50">
                     <div className="flex items-center space-x-3">
                       <StudentAvatar student={student} size="sm" />
                       <div>

@@ -27,6 +27,13 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Mode fosc abans de pintar res (mateixa regla que src/services/theme.ts) -->
+    <script>
+      try {
+        var t = localStorage.getItem('mestral_theme');
+        document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
     <title>Mestral - Quadern Docent</title>
     <!-- Google Identity Services (GIS) for Google Drive Sync -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>

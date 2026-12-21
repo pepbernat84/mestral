@@ -261,6 +261,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
             return (
               <div
                 key={student.id}
+                data-theme="light"
                 className="report-sheet bg-white p-8 rounded-2xl border border-slate-200 shadow-sm max-w-3xl mx-auto space-y-6 print:border-none print:shadow-none print:p-6 print:rounded-none print:break-after-page print:break-inside-avoid print:max-w-none print:flex print:flex-col print:space-y-0 print:gap-5 print:min-h-[268mm] print:text-[10.5pt]"
                 style={{
                   pageBreakAfter: sIdx < studentsToPrint.length - 1 ? 'always' : 'auto',

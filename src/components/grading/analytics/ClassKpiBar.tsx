@@ -37,7 +37,7 @@ export interface ClassKpiBarProps {
 const LEVELS: Array<{ code: 'AE' | 'AN' | 'AS' | 'NA'; bar: string; text: string }> = [
   { code: 'AE', bar: 'bg-emerald-500', text: 'text-emerald-700' },
   { code: 'AN', bar: 'bg-sky-500', text: 'text-sky-700' },
-  { code: 'AS', bar: 'bg-amber-400', text: 'text-amber-700' },
+  { code: 'AS', bar: 'bg-[#fbbf24]', text: 'text-amber-700' },
   { code: 'NA', bar: 'bg-rose-500', text: 'text-rose-700' },
 ];
 
@@ -101,7 +101,7 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
         <span className="text-lg font-semibold text-slate-900 tabular-nums">{formatNota(stats.average)}</span>
         {sparkline && (
           <svg width="72" height="20" viewBox="0 0 120 32" preserveAspectRatio="none" className="overflow-visible self-center hidden sm:block" aria-label="Evolució de la mitjana per activitat" role="img">
-            <path d={sparkline.pathD} fill="none" stroke="#0369a1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={sparkline.pathD} fill="none" className="text-sky-700" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </svg>
         )}
       </div>

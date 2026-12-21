@@ -36,14 +36,14 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full text-slate-500 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="absolute top-4 right-4 p-2 rounded-full text-slate-500 hover:text-white hover:bg-pure/10 transition cursor-pointer"
             aria-label="Tancar"
           >
             <X size={18} />
           </button>
 
           <div className="flex justify-center mb-3">
-            <div className="p-2 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-inner">
+            <div className="p-2 bg-pure/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-inner">
               <MestralLogo size={44} withBg={true} />
             </div>
           </div>

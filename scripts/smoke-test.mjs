@@ -489,6 +489,28 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await step('mode fosc: es tria, es recorda en recarregar i s\'imprimeix en clar', async () => {
+    const pageColor = () => page.locator('.app-page').first().evaluate(el => getComputedStyle(el).backgroundColor);
+    const cardColor = () => page.locator('tbody tr td').first().evaluate(el => getComputedStyle(el).backgroundColor);
+    const lightCard = await cardColor();
+    await page.locator('aside').getByTitle('Ajustos Generals').first().click();
+    await page.getByRole('radio', { name: 'Fosc' }).check({ force: true });
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await page.locator('tbody tr').first().waitFor({ timeout: 15_000 });
+    const dark = await page.evaluate(() => document.documentElement.dataset.theme);
+    const darkPage = await pageColor();
+    const darkCard = await cardColor();
+    await page.emulateMedia({ media: 'print' });
+    const printed = await cardColor();
+    await page.emulateMedia({ media: 'screen' });
+    await page.locator('aside').getByTitle('Ajustos Generals').first().click();
+    await page.getByRole('radio', { name: 'Clar' }).check({ force: true });
+    await page.keyboard.press('Escape');
+    const back = await until(async () => (await cardColor()) === lightCard);
+    expect(dark === 'dark' && darkPage === 'rgb(14, 22, 37)' && darkCard !== lightCard && printed === lightCard && back, JSON.stringify({ dark, darkPage, lightCard, darkCard, printed, back }));
+  });
+
   await step('observació a una nota numèrica: Maj+F2, indicador «i» i treure-la', async () => {
     const cell = page.locator('tbody tr').nth(4).locator('td').nth(1);
     await focusOn(cell.locator('[role=button]').first());

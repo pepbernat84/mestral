@@ -154,6 +154,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Paperera»: recupera activitats, alumnes i classes esborrats, amb les notes. Si una família ho demana, un alumne s'hi pot esborrar definitivament. Menú de la columna → «Bloquejar la columna»: les notes ja no es poden canviar ni esborrar per error.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Mode fosc</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Configuració de l'app (la roda dentada de baix) → «Aspecte»: clar, fosc o com el dispositiu. Val només per a aquest dispositiu, i tot s'imprimeix en clar.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Icones a les cel·les</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Deures no fets, sense material, entregat tard, participa bé, lliurat… Menú de la columna → «Posar icones»: trieu la icona i toqueu els alumnes. Al peu de la columna surt el recompte, i a la fitxa, el total de l'alumne. Amb «Personalitzar» en podeu afegir de pròpies (nom, dibuix, lletra o emoji i color), canviar-les o amagar les que no feu servir. No compten per a la nota ni surten al butlletí.</span>
               </li>
@@ -1484,7 +1488,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             href="./manual-docent-mestral.html"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 shadow-md transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-pure/10 hover:bg-pure/20 text-white font-bold text-xs border border-white/20 shadow-md transition-all active:scale-95 cursor-pointer"
             title="Obrir la guia web d'alta fidelitat maquetada per imprimir en A4"
           >
             <FileText className="w-4 h-4" />
@@ -1754,7 +1758,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-400">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
+          <div className="bg-pure/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
             <span className="font-bold text-white block">1. Sense servidor de dades</span>
             <p className="text-xs leading-relaxed text-slate-400">
               Les dades es desen al vostre ordinador o tauleta. No hi ha cap servidor de Mestral que les rebi, ni
@@ -1763,7 +1767,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             </p>
           </div>
 
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
+          <div className="bg-pure/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
             <span className="font-bold text-white block">2. Google Drive, si ho activau</span>
             <p className="text-xs leading-relaxed text-slate-400">
               Cada classe es desa a la vostra unitat de Drive, amb un permís limitat als fitxers de Mestral. Amb el
@@ -1772,7 +1776,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             </p>
           </div>
 
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
+          <div className="bg-pure/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
             <span className="font-bold text-white block">3. Responsabilitat del centre i del docent</span>
             <p className="text-xs leading-relaxed text-slate-400">
               El responsable del tractament és el centre. Mestral us dona les eines (còpies xifrades, esborrar una

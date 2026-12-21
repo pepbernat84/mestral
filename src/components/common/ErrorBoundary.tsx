@@ -38,7 +38,7 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, Erro
     if (!error) return this.props.children;
 
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-800 font-sans">
+      <div className="app-page min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-800 font-sans">
         <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-xl p-8 space-y-5">
           <div>
             <h1 className="text-xl font-bold text-slate-900">Mestral ha trobat un error</h1>

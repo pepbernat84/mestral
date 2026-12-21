@@ -1,3 +1,5 @@
+import { themeColors, themePlugin } from './tailwind.theme.js';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -6,6 +8,12 @@ export default {
   ],
   theme: {
     extend: {
+      // Fons, lletra i vores passen per variables CSS: mode fosc (vegeu tailwind.theme.js)
+      backgroundColor: themeColors.backgroundColor,
+      gradientColorStops: themeColors.gradientColorStops,
+      textColor: themeColors.textColor,
+      borderColor: themeColors.borderColor,
+      divideColor: themeColors.divideColor,
       // PALETA (regla única, vegeu design/PALETA.md):
       //   navy    → estructura: barra lateral, capçaleres, títols
       //   sky     → acció principal, selecció, enllaços, columnes calculades
@@ -13,6 +21,7 @@ export default {
       //   emerald → NOMÉS significat: AE, «desat», «sincronitzat». Mai decoració.
       //   amber   → NOMÉS significat: AS, avís.   rose → NOMÉS significat: NA, error.
       colors: {
+        ...themeColors.colors,
         brand: {
           50: '#f0f9ff',
           100: '#e0f2fe',
@@ -58,6 +67,6 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [themePlugin],
 }
 

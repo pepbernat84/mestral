@@ -283,7 +283,8 @@ amb docents reals.
 **Accessibilitat**
 - [ ] Graella amb lector de pantalla: la nota dins l'etiqueta de la cel·la, avís en desar, focus visible.
 - [ ] Menú qualitatiu amb Enter i fletxes; etiquetes lligades als camps dels formularis.
-- [ ] Mida de lletra, alt contrast i mode fosc a Ajustos; contrast dels «-» de les cel·les buides.
+- [x] Mode fosc a la configuració de l'app: clar, fosc o com el dispositiu (v1.64.0).
+- [ ] Mida de lletra i alt contrast a Ajustos; contrast dels «-» de les cel·les buides i del blau dels botons (4,1; caldria 4,5).
 - [x] Enllaç «saltar al contingut»; botons Fitxa/Butlletí amb el nom de l'alumne. (botons amb el nom fets a la v1.39.0; falta l'enllaç «saltar al contingut»)
 
 **Altres**

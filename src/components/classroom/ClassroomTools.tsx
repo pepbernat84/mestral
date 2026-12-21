@@ -253,8 +253,8 @@ export const ClassroomTools: React.FC<Props> = props => {
   }, [props.onClose]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Eines d'aula" data-testid="classroom-tools" className="fixed inset-0 z-[10000] bg-slate-50 flex flex-col">
-      <div className="bg-[#0c2440] text-white px-3 sm:px-4 py-2 flex items-center gap-2 shrink-0" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}>
+    <div role="dialog" aria-modal="true" aria-label="Eines d'aula" data-testid="classroom-tools" className="app-page fixed inset-0 z-[10000] bg-slate-50 flex flex-col">
+      <div data-theme="light" className="bg-[#0c2440] text-white px-3 sm:px-4 py-2 flex items-center gap-2 shrink-0" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}>
         <div role="tablist" aria-label="Eines" className="flex gap-1 flex-1">
           <button type="button" role="tab" aria-selected={tab === 'PICKER'} onClick={() => setTab('PICKER')}
             className={`h-10 px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 ${tab === 'PICKER' ? 'bg-white text-slate-900' : 'text-slate-200 hover:bg-slate-800'}`}>

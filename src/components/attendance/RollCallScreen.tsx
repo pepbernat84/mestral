@@ -100,7 +100,7 @@ export const RollCallScreen: React.FC<RollCallScreenProps> = ({ dateLabel, stude
 
   // Al <body>: dins la vista, la barra de dalt del mòbil li quedava per sobre
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`Passar llista, ${dateLabel}`} data-testid="roll-call" className="fixed inset-0 z-[10000] bg-slate-100 flex flex-col">
+    <div role="dialog" aria-modal="true" aria-label={`Passar llista, ${dateLabel}`} data-testid="roll-call" className="app-page fixed inset-0 z-[10000] bg-slate-100 flex flex-col">
       <div className="bg-[#0c2440] text-white px-4 py-3 flex items-center gap-3 shrink-0" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))' }}>
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-base leading-tight">Passar llista</div>

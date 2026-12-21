@@ -3,6 +3,7 @@
  * Global Application Settings: Teacher profile, default school/year, assessment preferences, and Local-First security
  */
 
+import { ThemeChoice, setTheme, storedTheme } from '../../services/theme';
 import React, { useState, useEffect } from 'react';
 import { useToast } from '../common/Toast';
 import { requestConfirm, showNotice } from '../common/ConfirmDialog';
@@ -40,6 +41,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
 }) => {
   const { success, error } = useToast();
   const [settings, setSettings] = useState<AppSettings>(getStoredAppSettings());
+  const [theme, setThemeState] = useState<ThemeChoice>(storedTheme);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -194,6 +196,19 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                 Preferències d'avaluació i visualització
               </h4>
             </div>
+
+            <fieldset>
+              <legend className="block font-bold text-slate-700 mb-1">Aspecte</legend>
+              <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                {([['light', 'Clar'], ['dark', 'Fosc'], ['auto', 'Com el dispositiu']] as [ThemeChoice, string][]).map(([value, label]) => (
+                  <label key={value} className={`px-3 h-9 inline-flex items-center rounded-lg cursor-pointer font-semibold focus-within:ring-2 focus-within:ring-sky-500 ${theme === value ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
+                    <input type="radio" name="theme" value={value} checked={theme === value} onChange={() => { setThemeState(value); setTheme(value); }} className="sr-only" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-slate-500">Només en aquest dispositiu. Els butlletins s'imprimeixen sempre en clar.</p>
+            </fieldset>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>

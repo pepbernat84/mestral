@@ -25,8 +25,36 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: rgb(var(--bg-slate-50));
+  color: rgb(var(--text-slate-900));
+}
+
+/*
+ * Mode fosc: els colors són a tailwind.theme.js. Aquí, el que no passa per
+ * Tailwind: controls natius, barres de desplaçament i camps sense color de fons.
+ */
+@layer base {
+  [data-theme="light"] {
+    color-scheme: light;
+    color: rgb(var(--text-slate-900));
+  }
+}
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  /* El fons de la pàgina, més fosc que les targetes */
+  :root[data-theme="dark"] body,
+  :root[data-theme="dark"] .app-page {
+    background-color: #0e1625;
+  }
+  :root[data-theme="dark"] * {
+    --tw-ring-offset-color: rgb(var(--bg-white));
+  }
+  :where(:root[data-theme="dark"]) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    background-color: rgb(var(--bg-white));
+  }
+  :root[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #42536c; }
 }
 
 /* Mobile Touch & PWA Optimizations */
@@ -93,6 +121,11 @@ button, input, select, [role="button"] {
     background-color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  /* Sense transicions: en passar del mode fosc al paper, el color canviava a poc a
+     poc i es podia imprimir a mitges */
+  *, *::before, *::after {
+    transition: none !important;
   }
   .no-print {
     display: none !important;

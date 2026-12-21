@@ -48,7 +48,7 @@ function barColorOf(levelCode: string | undefined, score: number): string {
   switch (levelCode) {
     case 'AE': return 'bg-emerald-500';
     case 'AN': return 'bg-sky-500';
-    case 'AS': return 'bg-amber-400';
+    case 'AS': return 'bg-[#fbbf24]'; // amber-400, també en mode fosc
     case 'NA': return 'bg-rose-500';
     default: return score >= 5 ? 'bg-sky-500' : 'bg-rose-500';
   }
