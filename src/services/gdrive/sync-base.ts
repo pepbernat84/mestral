@@ -19,6 +19,7 @@
  */
 
 import type { ClassState } from './class-merge';
+import { eraseFromClass } from '../safety/erase-student';
 
 export const SYNC_BASE_DB_NAME = 'Mestral_SyncBase';
 const STORE = 'bases';
@@ -87,6 +88,23 @@ export async function saveSyncBase(groupId: string, stamp: string | undefined, s
   } catch (err) {
     console.warn('[SyncBase] No s\'ha pogut desar la referència de la classe:', (err as Error)?.message);
   }
+}
+
+/** Alumnes esborrats definitivament: fora també de la referència. */
+export async function eraseFromSyncBase(groupId: string, ids: ReadonlySet<string>): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = store.get(groupId);
+    req.onsuccess = () => {
+      const record = req.result as SyncBase | undefined;
+      if (record) store.put({ ...record, state: eraseFromClass(record.state, ids) });
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error('Transacció avortada'));
+  });
 }
 
 /**

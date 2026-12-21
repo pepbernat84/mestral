@@ -13,6 +13,7 @@
 
 import { Activity, Grade, Group, Student } from '../../types/models';
 import { areEntitiesEqual } from '../gdrive/merge-entities';
+import { erasedStudentIds, eraseFromClass } from './erase-student';
 
 export type SnapshotKind =
   /** Com era la classe el primer cop que s'obre Mestral cada dia. */
@@ -115,7 +116,9 @@ const sameContent = (a: object, b: object) => {
  * Les notes van per cel·la (alumne + activitat), no per identificador: una cel·la
  * només en pot tenir una, i si ara n'hi ha una altra s'hi posa el valor de la còpia.
  */
-export function planRestore(current: ClassData, snap: ClassData, now: string): RestorePlan {
+export function planRestore(current: ClassData, saved: ClassData, now: string): RestorePlan {
+  // Un alumne esborrat definitivament no torna des d'una còpia ni des d'una versió antiga de Drive
+  const snap = eraseFromClass(saved, erasedStudentIds(current, saved));
   const restoreList = <T extends Student | Activity>(cur: T[], old: T[]): T[] => {
     const curById = new Map(cur.map(x => [x.id, x]));
     const oldIds = new Set(old.map(x => x.id));

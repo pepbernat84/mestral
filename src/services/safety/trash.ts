@@ -4,6 +4,7 @@
  * Paperera: res no s'esborra de debò (activitats, alumnes i classes queden
  * marcats amb isDeleted i conserven les notes; la sincronització ho necessita).
  * Abans només es podia desfer durant uns segons; ara es pot recuperar sempre.
+ * L'excepció són els alumnes esborrats definitivament (erase-student.ts): no hi surten.
  */
 
 import type { Activity, Group, Student } from '../../types/models';
@@ -29,7 +30,7 @@ export function trashItems(options: { activities?: Activity[]; students?: Studen
     out.push({ kind: 'activity', id: a.id, label: a.title, deletedAt: a.updatedAt, detail: [a.code, term(a.term)].filter(Boolean).join(' · ') });
   }
   for (const s of options.students ?? []) {
-    if (!s.isDeleted) continue;
+    if (!s.isDeleted || s.erased) continue;
     out.push({ kind: 'student', id: s.id, label: s.fullName || `${s.firstSurname}, ${s.name}`, deletedAt: s.updatedAt, detail: s.gestibId });
   }
   for (const g of options.groups ?? []) {

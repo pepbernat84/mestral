@@ -29,6 +29,8 @@ import { localDay } from '../safety/snapshot-plan';
 import { DeviceMap, getDeviceId, mergePresence, presenceKey, silentCotutors, thisDeviceLabel } from './device-presence';
 import { APP_VERSION } from '../../version';
 import { gradeMark, markLabel } from '../grades/grade-marks';
+import { erasedStudentIds, eraseFromClass } from '../safety/erase-student';
+import { eraseLocalTraces } from '../safety/erase-student-service';
 
 /** Text curt i llegible del valor d'una nota, per al registre de conflictes. */
 function formatGradeValue(value: GradeValue | null | undefined): string {
@@ -264,12 +266,13 @@ export class SyncEngine {
       // Fitxers duplicats de la mateixa classe: el seu contingut s'hi afegeix com si
       // fos del fitxer bo (guanya la versió més recent de cada element)
       for (const extra of duplicateFiles) {
-        const e = extra.payload.entities;
         if (!remotePayload) {
           remotePayload = extra.payload;
           continue;
         }
-        const r: SyncPayload['entities'] = remotePayload.entities;
+        const erasedInFiles = erasedStudentIds(remotePayload.entities, extra.payload.entities);
+        const r: SyncPayload['entities'] = eraseFromClass(remotePayload.entities, erasedInFiles);
+        const e: SyncPayload['entities'] = eraseFromClass(extra.payload.entities, erasedInFiles);
         remotePayload = {
           ...remotePayload,
           entities: {
@@ -360,8 +363,12 @@ export class SyncEngine {
     //    `lastSyncedAt` encara NO s'avança: només quan la pujada hagi anat bé.
     //    Si no, una pujada fallida feia creure al motor que ja s'havia
     //    sincronitzat i les edicions següents es tractaven malament.
+    //    (menys als esborrats definitivament: abans, fora de les còpies d'aquest navegador.
+    //    Si això falla, no s'escriu res i es tornarà a provar)
+    const erased = erasedStudentIds(merged);
+    if (storedStudents.some(s => erased.has(s.id) && !s.erased)) await eraseLocalTraces(groupId, erased);
     const mergedStudentsLocal = merged.students.map(student => {
-      const avatarUrl = avatarById.get(student.id);
+      const avatarUrl = student.erased ? undefined : avatarById.get(student.id);
       return avatarUrl ? { ...student, avatarUrl } : student;
     });
     // La configuració fusionada, amb el que és d'aquest dispositiu (fitxer, còpia activada)
@@ -392,7 +399,7 @@ export class SyncEngine {
     // 5b. Si la pujada falla a partir d'aquí, local ja inclou el que hi havia a
     //     Drive: la referència passa a ser això (sense avançar `lastSyncedAt`).
     if (remoteState) {
-      await saveSyncBase(groupId, localGroup.lastSyncedAt, nextSyncBase({ ...remoteState, group: sharedGroup(remoteState.group) }, base, keptIds));
+      await saveSyncBase(groupId, localGroup.lastSyncedAt, eraseFromClass(nextSyncBase({ ...remoteState, group: sharedGroup(remoteState.group) }, base, keptIds), erased));
     }
 
     // 6. Build the updated SyncPayload to push back to Google Drive
@@ -473,7 +480,7 @@ export class SyncEngine {
     //    canviat mentrestant), i es desa la referència per a la propera fusió.
     const latestGroup = (await nativeDb.get<Group>('groups', groupId)) ?? mergedGroupLocal;
     await nativeDb.put('groups', { ...latestGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp }, SYNC_WRITE);
-    await saveSyncBase(groupId, syncTimestamp, nextSyncBase(merged, base, keptIds));
+    await saveSyncBase(groupId, syncTimestamp, eraseFromClass(nextSyncBase(merged, base, keptIds), erased));
 
     // 7b. Altres còpies compartides de la classe (un co-tutor hi pot estar desant):
     //     reben el mateix resultat, perquè qui les faci servir vegi la feina de tots.

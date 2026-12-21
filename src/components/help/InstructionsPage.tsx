@@ -151,7 +151,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Paperera i columnes bloquejades</span>
-                <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Paperera»: recupera activitats, alumnes i classes esborrats, amb les notes. Menú de la columna → «Bloquejar la columna»: les notes ja no es poden canviar ni esborrar per error.</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Paperera»: recupera activitats, alumnes i classes esborrats, amb les notes. Si una família ho demana, un alumne s'hi pot esborrar definitivament. Menú de la columna → «Bloquejar la columna»: les notes ja no es poden canviar ni esborrar per error.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Estadístiques de cada activitat</span>

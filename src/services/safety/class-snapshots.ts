@@ -10,6 +10,7 @@
  * això hi ha Drive i les còpies de seguretat xifrades).
  */
 
+import { eraseFromClass } from './erase-student';
 import { nativeDb, announceDbChange } from '../../db/native-db';
 import { Activity, Grade, Group, Student } from '../../types/models';
 import {
@@ -106,6 +107,13 @@ export async function ensureBeforeSyncSnapshot(groupId: string, at = new Date())
   const id = snapshotId(groupId, 'BEFORE_SYNC', at);
   const existing = await request<ClassSnapshot | undefined>('readonly', s => s.get(id) as IDBRequest<ClassSnapshot | undefined>);
   if (!existing) await takeSnapshot(groupId, 'BEFORE_SYNC', at);
+}
+
+/** Alumnes esborrats definitivament: fora també de totes les còpies automàtiques de la classe. */
+export async function eraseFromSnapshots(groupId: string, ids: ReadonlySet<string>): Promise<void> {
+  for (const snap of await listSnapshots(groupId)) {
+    await request('readwrite', s => s.put({ ...snap, data: eraseFromClass(snap.data, ids) }));
+  }
 }
 
 export async function ensureDailySnapshotsForAll(at = new Date()): Promise<void> {

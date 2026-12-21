@@ -109,8 +109,9 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       `DONATION_URL` (src/version.ts), pujar versió i `CACHE_NAME`, desplegar.
 - [x] Política de privadesa al dia: dades NESE, què no va xifrat, co-tutoria i paperera (v1.60.1).
 - [ ] Que el DPD del centre revisi la política de privadesa (`public/privacitat.html`).
-- [ ] Esborrar definitivament un sol alumne (petició d'una família): ara va a la Paperera i només es
-      pot esborrar tot el dispositiu.
+- [x] Esborrar definitivament un sol alumne (petició d'una família), des de la Paperera (v1.61.0).
+- [ ] Que l'esborrat definitiu també tregui l'alumne de l'historial de versions de Drive: ara s'ha de fer
+      a mà. Vol dir perdre les versions antigues de tota la classe, que són una xarxa de seguretat.
 - [ ] Registres de Caddy: la rotació va per mida (50 MB) i poden durar més de 30 dies; fer-la per data
       i corregir el comentari del Caddyfile.
 

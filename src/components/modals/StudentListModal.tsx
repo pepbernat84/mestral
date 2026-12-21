@@ -104,7 +104,7 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
           label: 'Desfer',
           onClick: () => {
             void nativeDb.get<Student>('students', id).then(current => {
-              if (current) return nativeDb.put('students', { ...current, isDeleted: false, updatedAt: new Date().toISOString() });
+              if (current && !current.erased) return nativeDb.put('students', { ...current, isDeleted: false, updatedAt: new Date().toISOString() });
             });
           },
         });

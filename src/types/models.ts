@@ -524,6 +524,8 @@ export interface Student extends BaseEntity {
   familyMeetings?: FamilyMeeting[];
   /** Alumnat NESE: perfil i àrees amb ACS o PI (vegeu services/students/student-support.ts). */
   support?: StudentSupport;
+  /** Esborrat definitivament: només en queda l'identificador (vegeu services/safety/erase-student.ts). */
+  erased?: boolean;
 }
 
 /**

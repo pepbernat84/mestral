@@ -18,6 +18,7 @@ import { Activity, BaseEntity, Grade, Group, Student } from '../../types/models'
 import { dedupeGradesByCell } from './grade-dedupe';
 import { mergeEntities, remoteWins } from './merge-entities';
 import { stableStringify } from './stable-json';
+import { erasedStudentIds, eraseFromClass } from '../safety/erase-student';
 
 export interface ClassState {
   group: Group;
@@ -93,11 +94,19 @@ function sameList<T extends { id: string }>(a: T[], b: T[]): boolean {
  * @param base         les dades tal com van quedar en aquella sincronització (sync-base.ts), si es tenen
  */
 export function mergeClass(
-  local: ClassState,
-  remote: ClassState | null,
+  localAsIs: ClassState,
+  remoteAsIs: ClassState | null,
   lastSyncedAt: string | undefined,
-  base: ClassState | null
+  baseAsIs: ClassState | null
 ): ClassMergeResult {
+  // Un alumne esborrat definitivament en qualsevol costat ho és pertot, sigui quina
+  // sigui la data: es buida abans de fusionar, i així no hi ha res a comparar, ni
+  // conflicte on en quedin les dades (erase-student.ts).
+  const erased = erasedStudentIds(localAsIs, remoteAsIs, baseAsIs);
+  const local = eraseFromClass(localAsIs, erased);
+  const remote = remoteAsIs && eraseFromClass(remoteAsIs, erased);
+  const base = baseAsIs && eraseFromClass(baseAsIs, erased);
+
   const conflicts: ClassConflict[] = [];
   let appliedRemote = 0;
 
@@ -132,6 +141,7 @@ export function mergeClass(
     const keptByCell = new Map(grades.map(g => [`${g.studentId}__${g.activityId}`, g]));
     const localIds = new Set(local.grades.map(g => g.id));
     for (const dropped of droppedGrades) {
+      if (erased.has(dropped.studentId)) continue; // són buides
       conflicts.push({
         entityType: 'grade',
         entityId: dropped.id,
@@ -143,7 +153,7 @@ export function mergeClass(
   }
 
   const state: ClassState = { group, students, activities, grades };
-  return { state, droppedGrades, conflicts, appliedRemote, differsFromRemote: !remote || !sameClassState(state, remote) };
+  return { state, droppedGrades, conflicts, appliedRemote, differsFromRemote: !remoteAsIs || !sameClassState(state, remoteAsIs) };
 }
 
 /** Dues versions de la classe tenen exactament el mateix (sense comptar l'ordre ni les dades de cada dispositiu)? */

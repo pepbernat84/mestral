@@ -602,6 +602,77 @@ const setGrade = async (page, row, value) => {
     await waitPhase(a, ['IDLE'], 15000);
   }
 
+  // ===== Esborrar definitivament un alumne: A l'esborra i la co-tutora l'havia canviat sense connexió =====
+  {
+    /** Tot el que el navegador guarda (totes les bases de dades i el localStorage), en un sol text. */
+    const everything = page => page.evaluate(async () => {
+      const out = [JSON.stringify({ ...localStorage })];
+      for (const { name } of await indexedDB.databases()) {
+        const db = await new Promise(res => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); });
+        for (const store of db.objectStoreNames) out.push(await new Promise(res => { const q = db.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(JSON.stringify(q.result)); }));
+        db.close();
+      }
+      return out.join('\n');
+    });
+    const patchStudent = (page, change) => page.evaluate(async change => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const s = await new Promise(res => { const q = db.transaction('students').objectStore('students').get('s2'); q.onsuccess = () => res(q.result); });
+      await new Promise(res => { const tx = db.transaction('students', 'readwrite'); tx.objectStore('students').put({ ...s, ...change, updatedAt: new Date(Math.max(Date.now(), Date.parse(s.updatedAt) + 1)).toISOString() }); tx.oncomplete = res; });
+      db.close();
+    }, change);
+    const TRACES = /Beta Prova|DADA-SECRETA|OFFLINE-SECRET/;
+    const file = () => drive.files.get('' + driveIdOfClass);
+    const driveIdOfClass = await a.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const g = await new Promise(res => { const q = db.transaction('groups').objectStore('groups').get('g5a'); q.onsuccess = () => res(q.result); });
+      db.close(); return g.driveFileId;
+    });
+    const shared = JSON.parse(file().content).entities;
+    const pcE = await computer(browser, 'E');
+    let e = await pcE.open();
+    await seed(e, { ...G, ...shared.group, driveFileId: driveIdOfClass }, shared.students, shared.activities, shared.grades);
+    await patchStudent(e, { notes: 'DADA-SECRETA', support: { profiles: ['NEE'], note: 'DADA-SECRETA' }, familyMeetings: [{ id: 'm1', date: '2026-11-01', summary: 'DADA-SECRETA' }] });
+    await e.reload(); await e.locator('tbody tr').first().waitFor();
+    let up = false; for (let i = 0; i < 80 && !up; i++) { await sleep(250); up = file().content.includes('DADA-SECRETA'); }
+    await waitPhase(e, ['IDLE'], 15000);
+    await a.reload(); await a.locator('tbody tr').first().waitFor();
+    let inA = false; for (let i = 0; i < 80 && !inA; i++) { await sleep(250); inA = (await everything(a)).includes('DADA-SECRETA'); }
+    await waitPhase(a, ['IDLE'], 15000);
+    // La co-tutora se'n va sense connexió i continua escrivint sobre l'alumne
+    await patchStudent(e, { notes: 'OFFLINE-SECRET' });
+    await e.close();
+
+    const rows = await a.locator('tbody tr').count();
+    await a.locator('aside').getByRole('button', { name: /Gestió de l'alumnat/ }).first().click();
+    await a.getByRole('listitem').or(a.locator('div,tr')).filter({ hasText: 'Beta Prova' }).filter({ has: a.getByTitle('Eliminar alumne') }).last().getByTitle('Eliminar alumne').first().click();
+    await a.getByRole('button', { name: "Eliminar l'alumne" }).click();
+    await a.keyboard.press('Escape');
+    for (let i = 0; i < 40 && await a.locator('tbody tr').count() !== rows - 1; i++) await sleep(250);
+    await a.locator('aside').getByRole('button', { name: /Paperera/ }).first().click();
+    await a.getByRole('button', { name: /^Esborrar definitivament .*Beta/ }).click();
+    const confirm = a.getByRole('button', { name: 'Esborrar definitivament', exact: true });
+    const blocked = await confirm.isDisabled();
+    await a.locator('input[type="text"]').last().fill('ESBORRAR');
+    await confirm.click();
+    let gone = false; for (let i = 0; i < 80 && !gone; i++) { await sleep(250); gone = !TRACES.test(file().content); }
+    await waitPhase(a, ['IDLE'], 15000);
+    const leftA = (await everything(a)).match(TRACES);
+    expect('esborrar definitivament un alumne: cal escriure-ho, i desapareix del fitxer de Drive', up && inA && blocked && gone, JSON.stringify({ up, inA, blocked, gone }));
+    expect('i no en queda res al navegador (quadern, còpies automàtiques, referència, conflictes)', !leftA, String(leftA));
+    await a.keyboard.press('Escape');
+
+    e = await pcE.open(); await e.locator('tbody tr').first().waitFor();
+    let clean = false; for (let i = 0; i < 80 && !clean; i++) { await sleep(250); clean = !TRACES.test(await everything(e)); }
+    await waitPhase(e, ['IDLE'], 15000);
+    // (les altres còpies compartides de la classe que Mestral encara manté també queden netes)
+    const cleanCopies = [...drive.files.values()].every(f => f.trashed || /^Fusionada_/.test(f.name) || !TRACES.test(f.content));
+    const others = JSON.parse(file().content).entities.students.filter(s => !s.isDeleted).length;
+    expect('a la co-tutora també desapareix, encara que l\'hagués canviat sense connexió, i no el torna a pujar',
+      clean && !TRACES.test(file().content) && cleanCopies && others === rows - 1, JSON.stringify({ clean, cleanCopies, drive: TRACES.test(file().content), others, rows, left: (await everything(e)).match(TRACES) }));
+    pcA.errors.push(...pcE.errors);
+    await pcE.ctx.close();
+  }
+
   // ===== Banc de rúbriques: A en desa una =====
   await a.getByTitle("Banc de rúbriques i criteris d'avaluació").click(); await sleep(400);
   await a.locator('input[aria-label^="Importar rúbrica"]').setInputFiles('tests/fixtures/rubrica-expressio-escrita.docx');

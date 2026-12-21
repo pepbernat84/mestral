@@ -811,6 +811,35 @@ try {
     expect(listed >= 2 && back, `a la paperera: ${listed} · recuperades (${title}): ${back}`);
   });
 
+  await step('paperera: esborrar definitivament un alumne', async () => {
+    const rows = await page.locator('tbody tr').count();
+    // Un alumne nou, per no treure'n cap dels que fan servir les altres proves
+    const id = await page.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = s => new Promise(res => { const q = db.transaction(s).objectStore(s).getAll(); q.onsuccess = () => res(q.result); });
+      const st = (await all('students')).find(s => !s.isDeleted);
+      const now = new Date().toISOString();
+      await new Promise(res => { const tx = db.transaction('students', 'readwrite'); tx.objectStore('students').put({ id: 'prova-esborrar', groupId: st.groupId, name: 'Prova', firstSurname: 'Definitiva', fullName: 'Definitiva, Prova', notes: 'xxx', createdAt: now, updatedAt: now, isDeleted: true }); tx.oncomplete = res; });
+      db.close();
+      return 'prova-esborrar';
+    });
+    await page.locator('aside').getByRole('button', { name: /Paperera/ }).first().click();
+    await page.getByRole('button', { name: 'Esborrar definitivament Definitiva, Prova' }).click();
+    const ok = page.getByRole('button', { name: 'Esborrar definitivament', exact: true });
+    const blocked = await ok.isDisabled();
+    await page.locator('input[type="text"]').last().fill('ESBORRAR');
+    await ok.click();
+    const gone = await until(async () => (await page.getByRole('button', { name: /Definitiva, Prova/ }).count()) === 0 && (await ok.count()) === 0);
+    const left = await page.evaluate(async id => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const s = await new Promise(res => { const q = db.transaction('students').objectStore('students').get(id); q.onsuccess = () => res(q.result); });
+      db.close();
+      return s;
+    }, id);
+    await page.keyboard.press('Escape');
+    expect(blocked && gone && left.erased && !JSON.stringify(left).match(/Definitiva|xxx/) && (await page.locator('tbody tr').count()) === rows, `bloquejat: ${blocked} · fora de la llista: ${gone} · queda: ${JSON.stringify(left)}`);
+  });
+
   await step('eines d\'aula: alumne a l\'atzar sense repetir i temporitzador', async () => {
     await page.locator('aside').getByRole('button', { name: /Eines d'aula/ }).first().click();
     const tools = page.getByTestId('classroom-tools');

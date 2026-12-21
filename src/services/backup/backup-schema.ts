@@ -148,6 +148,7 @@ export const groupSchema = baseEntitySchema.extend({
 
 export const studentSchema = baseEntitySchema.extend({
   groupId:      uuidLike,
+  erased:       z.boolean().optional(),
   gestibId:     z.string().max(TEXT_S).optional(),
   name:         z.string().max(TEXT_S),
   firstSurname: z.string().max(TEXT_S),

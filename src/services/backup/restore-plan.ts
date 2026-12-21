@@ -25,6 +25,7 @@
 
 import { Activity, CommentPhrase, Grade, Group, RubricTemplate, Student } from '../../types/models';
 import { stableStringify } from '../gdrive/stable-json';
+import { eraseFromClass, eraseFromGroup, erasedStudentIds } from '../safety/erase-student';
 
 export interface BackupData {
   groups: Group[];
@@ -64,7 +65,13 @@ const stampOver = (now: string, existing: { updatedAt?: string }): string => {
 
 const cellOf = (g: Grade) => `${g.studentId}__${g.activityId}`;
 
-export function planBackupRestore(local: BackupData, backup: BackupData, now: string): BackupRestorePlan {
+export function planBackupRestore(local: BackupData, saved: BackupData, now: string): BackupRestorePlan {
+  // Els alumnes esborrats definitivament en aquest ordinador no tornen des d'una còpia
+  const erased = erasedStudentIds(local, saved);
+  const blank = eraseFromClass({ group: {} as Group, students: saved.students, activities: [], grades: saved.grades }, erased);
+  const backup: BackupData = erased.size === 0 ? saved : {
+    ...saved, students: blank.students, grades: blank.grades, groups: saved.groups.map(g => eraseFromGroup(g, erased)),
+  };
   const writes: BackupData = { groups: [], students: [], activities: [], grades: [], rubric_templates: [], comment_phrases: [] };
   const touched = new Set<string>();
   let replaced = 0;
@@ -107,7 +114,7 @@ export function planBackupRestore(local: BackupData, backup: BackupData, now: st
 
   // Una còpia sense la foto d'un alumne no esborra la que hi ha ara
   writes.students = plain(local.students, backup.students, (incoming, current) =>
-    incoming.avatarUrl === undefined && current.avatarUrl !== undefined ? { ...incoming, avatarUrl: current.avatarUrl } : incoming);
+    !incoming.erased && incoming.avatarUrl === undefined && current.avatarUrl !== undefined ? { ...incoming, avatarUrl: current.avatarUrl } : incoming);
   writes.activities = plain(local.activities, backup.activities);
   writes.rubric_templates = plain(local.rubric_templates as any[], backup.rubric_templates as any[]) as RubricTemplate[];
   writes.comment_phrases = plain(local.comment_phrases as any[], backup.comment_phrases as any[]) as CommentPhrase[];

@@ -16,6 +16,9 @@
  * dades locals. `purgeAllLocalData()` el buida amb la resta del localStorage.
  */
 
+import type { Group } from '../../types/models';
+import { eraseFromGroup } from '../safety/erase-student';
+
 const STORAGE_KEY = 'mestral_sync_conflicts';
 const MAX_ENTRIES = 50;
 
@@ -107,6 +110,24 @@ export function getUnresolvedConflicts(groupId?: string): ConflictLogEntry[] {
 
 export function markConflictResolved(entryId: string): void {
   writeAll(readAll().map(e => (e.id === entryId ? { ...e, resolved: true } : e)));
+}
+
+/** Alumnes esborrats definitivament: fora les seves versions descartades i les de les seves notes. */
+export function removeStudentsFromConflicts(groupId: string, ids: ReadonlySet<string>): void {
+  const all = readAll();
+  const kept = all
+    .filter(e => {
+      if (e.groupId !== groupId) return true;
+      if (e.entityType === 'student') return !ids.has(e.entityId);
+      if (e.entityType === 'grade') return !ids.has((e.discardedItem as { studentId?: string } | null)?.studentId ?? '');
+      return true;
+    })
+    .map(e => {
+      if (e.groupId !== groupId || e.entityType !== 'group' || !e.discardedItem) return e;
+      const clean = eraseFromGroup(e.discardedItem as Group, ids);
+      return clean === e.discardedItem ? e : { ...e, discardedItem: clean };
+    });
+  if (kept.length !== all.length || kept.some((e, i) => e !== all[i])) writeAll(kept);
 }
 
 export function clearResolvedConflicts(): void {
