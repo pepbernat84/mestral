@@ -107,8 +107,12 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 
 - [ ] **Enllaç d'aportacions**: crear la pàgina (Ko-fi recomanat), posar l'URL a
       `DONATION_URL` (src/version.ts), pujar versió i `CACHE_NAME`, desplegar.
-- [ ] Repassar la política de privadesa i les condicions (`public/privacitat.html`,
-      `public/condicions.html`) per si vols canviar-hi res.
+- [x] Política de privadesa al dia: dades NESE, què no va xifrat, co-tutoria i paperera (v1.60.1).
+- [ ] Que el DPD del centre revisi la política de privadesa (`public/privacitat.html`).
+- [ ] Esborrar definitivament un sol alumne (petició d'una família): ara va a la Paperera i només es
+      pot esborrar tot el dispositiu.
+- [ ] Registres de Caddy: la rotació va per mida (50 MB) i poden durar més de 30 dies; fer-la per data
+      i corregir el comentari del Caddyfile.
 
 ## Blindar el desat i la sincronització
 
