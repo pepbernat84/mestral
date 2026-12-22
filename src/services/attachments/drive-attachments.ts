@@ -13,6 +13,8 @@ import { GoogleAuthService } from '../gdrive/auth';
 import { GoogleDriveClient, driveFailure, driveFetch } from '../gdrive/client';
 
 const PROPERTY = 'mestralAttachment';
+/** Un PDF de 10 MB amb la wifi d'un centre pot tardar més que el minut i mig d'una sincronització. */
+const TRANSFER_TIMEOUT_MS = 5 * 60_000;
 
 async function token(): Promise<string> {
   const t = await GoogleAuthService.getAccessToken();
@@ -46,7 +48,7 @@ export async function uploadAttachment(id: string, mime: string, data: ArrayBuff
     method: 'POST',
     headers: { Authorization: `Bearer ${auth}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
     body,
-  });
+  }, TRANSFER_TIMEOUT_MS);
   if (!res.ok) throw await driveFailure('No s\'ha pogut pujar l\'adjunt', res);
   const out = await res.json();
   if (out.size !== undefined && Number(out.size) !== data.byteLength) throw new Error('Google Drive no ha desat l\'adjunt sencer. Es tornarà a provar.');
@@ -58,7 +60,7 @@ export async function downloadAttachment(id: string): Promise<ArrayBuffer | null
   if (auth.startsWith('mock_')) return null;
   const [fileId] = await find(id, auth);
   if (!fileId) return null;
-  const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${auth}` } });
+  const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${auth}` } }, TRANSFER_TIMEOUT_MS);
   if (!res.ok) throw await driveFailure('No s\'ha pogut baixar l\'adjunt', res);
   return res.arrayBuffer();
 }

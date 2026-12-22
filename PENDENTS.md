@@ -112,6 +112,17 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] Esborrar definitivament un sol alumne (petició d'una família), des de la Paperera (v1.61.0).
 - [ ] Que l'esborrat definitiu també tregui l'alumne de l'historial de versions de Drive: ara s'ha de fer
       a mà. Vol dir perdre les versions antigues de tota la classe, que són una xarxa de seguretat.
+- [ ] **Manual antic**: `public/Manual_Instruccions_Mestral.pdf` i `public/manual-docent-mestral.html` són del
+      27 de novembre (abans de la v1.30) i s'enllacen des de la guia, «Sobre Mestral» i la pàgina d'informació.
+      Refer-los o treure'n els enllaços (la guia de dins l'app sí que està al dia).
+- [ ] `README.md` i `public/info.html` no parlen de les funcions de desembre (paperera, icones, adjunts, mode fosc…).
+- [ ] Adjunts: en esborrar una classe sencera, els seus adjunts es queden al Drive; sense connexió, un PDF només
+      s'obre si ja se n'havia obert algun amb connexió (el lector de PDF no es desa amb l'app); avisar quan el
+      navegador es queda sense espai.
+- [ ] Sense la referència de la darrera sincronització (cas rar: dades del navegador mig esborrades), dos canvis
+      a la mateixa nota es resolen per data i el que perd pot no quedar al registre de conflictes.
+- [ ] Dependències: queden 7 avisos de `npm audit` (glob, minimatch, plist), tots d'eines per compilar l'app
+      d'iPhone; no van dins la web. Es resolen pujant Capacitor CLI de versió major.
 - [ ] Registres de Caddy: la rotació va per mida (50 MB) i poden durar més de 30 dies; fer-la per data
       i corregir el comentari del Caddyfile.
 

@@ -16,7 +16,7 @@
 
 import { Activity, BaseEntity, Grade, Group, Student } from '../../types/models';
 import { dedupeGradesByCell } from './grade-dedupe';
-import { mergeEntities, remoteWins } from './merge-entities';
+import { entityTime, mergeEntities, remoteWins } from './merge-entities';
 import { stableStringify } from './stable-json';
 import { erasedStudentIds, eraseFromClass } from '../safety/erase-student';
 
@@ -136,7 +136,28 @@ export function mergeClass(
   // Una cel·la (alumne + activitat) només pot tenir UNA nota: si dos dispositius
   // l'han creada amb identificadors diferents, es queda la més recent (la mateixa
   // a tot arreu) i l'altra va al registre de conflictes.
-  const { kept: grades, dropped: droppedGrades } = dedupeGradesByCell(mergedGrades);
+  const deduped = dedupeGradesByCell(mergedGrades);
+  const droppedGrades = deduped.dropped;
+  // Les icones i els adjunts de la que sobra passen a la que es queda: no compten per
+  // a la nota i no s'han de perdre (un adjunt sense nom s'acabaria esborrant de Drive)
+  const grades = droppedGrades.length === 0 ? deduped.kept : deduped.kept.map(kept => {
+    let out = kept;
+    for (const d of droppedGrades) {
+      if (d.studentId !== kept.studentId || d.activityId !== kept.activityId || erased.has(d.studentId)) continue;
+      const icons = d.icons && Object.keys(d.icons).some(k => !out.icons?.[k]) ? { ...d.icons, ...(out.icons ?? {}) } : out.icons;
+      const have = new Set((out.attachments ?? []).map(a => a.id));
+      const extra = (Array.isArray(d.attachments) ? d.attachments : []).filter(a => a && !have.has(a.id));
+      if (icons === out.icons && extra.length === 0) continue;
+      out = {
+        ...out,
+        ...(icons ? { icons } : {}),
+        ...(extra.length > 0 ? { attachments: [...(out.attachments ?? []), ...extra] } : {}),
+        // (ha de guanyar a les dues versions, igual a tots els dispositius)
+        updatedAt: new Date(Math.max(entityTime(out), entityTime(d)) + 1).toISOString(),
+      };
+    }
+    return out;
+  });
   if (droppedGrades.length > 0) {
     const keptByCell = new Map(grades.map(g => [`${g.studentId}__${g.activityId}`, g]));
     const localIds = new Set(local.grades.map(g => g.id));

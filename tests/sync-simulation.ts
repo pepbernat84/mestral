@@ -66,6 +66,8 @@ interface Options {
   startSynced?: boolean;
   /** Fusió que fa servir el darrer dispositiu (per provar-hi una versió antiga). */
   oldMerge?: typeof mergeClass;
+  /** Probabilitat (per pas) de posar o treure una icona o un adjunt en una cel·la. */
+  cellExtras?: number;
   /** Probabilitat (per pas) d'esborrar definitivament un alumne. */
   erase?: number;
 }
@@ -93,6 +95,8 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
   const edits: Edit[] = [];
   const meetings: { student: string; id: string }[] = [];
   const erased = new Set<string>();
+  /** Icones i adjunts posats i que ningú no ha tret: han de ser al final. */
+  const extras = new Map<string, { grade: string; cell: string; kind: 'icons' | 'attachments' }>();
   /** De quin alumne és cada nota (les antigues no ho diuen a l'identificador). */
   const studentOf = new Map<string, string>();
 
@@ -148,6 +152,33 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     stamp(d, s);
   };
 
+  /** Una icona o un adjunt en una cel·la, com ho fa l'app (la cel·la pot no tenir nota). */
+  const editCellExtras = (d: Device) => {
+    const st = pick(d.local.students).id;
+    const a = pick(d.local.activities).id;
+    let g: any = d.local.grades.find(x => x.studentId === st && x.activityId === a);
+    if (!g) {
+      const at = iso(clock(d));
+      g = { id: `${st}__${a}`, groupId: 'g', studentId: st, activityId: a, value: null, createdAt: at, updatedAt: at, isDeleted: false };
+      studentOf.set(g.id, st);
+      d.local.grades.push(g);
+    }
+    const kind = rand() < 0.5 ? 'icons' : 'attachments';
+    const have: string[] = kind === 'icons' ? Object.keys(g.icons ?? {}) : (g.attachments ?? []).map((x: any) => x.id);
+    if (have.length > 0 && rand() < 0.35) {
+      const gone = pick(have);
+      extras.delete(gone);
+      if (kind === 'icons') { const { [gone]: _, ...rest } = g.icons; if (Object.keys(rest).length) g.icons = rest; else delete g.icons; }
+      else { const rest = g.attachments.filter((x: any) => x.id !== gone); if (rest.length) g.attachments = rest; else delete g.attachments; }
+    } else {
+      const id = `x${++counter}`;
+      extras.set(id, { grade: g.id, cell: `${st}__${a}`, kind });
+      if (kind === 'icons') g.icons = { ...(g.icons ?? {}), [id]: true };
+      else g.attachments = [...(g.attachments ?? []), { id, name: id, mime: 'application/pdf', size: 1, addedAt: iso(clock(d)) }];
+    }
+    stamp(d, g);
+  };
+
   const addStudent = (d: Device) => {
     const id = `s-new-${++counter}`;
     const at = iso(clock(d));
@@ -188,6 +219,7 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     const d = pick(devices);
     if (opt.erase && rand() < opt.erase) { eraseStudent(opt.oldMerge ? devices[0] : d); continue; }
     const r = rand();
+    if (opt.cellExtras && rand() < opt.cellExtras) { editCellExtras(d); continue; }
     if (opt.nested && r < 0.25) editNested(d);
     else if (r < 0.30) setGrade(d, rand() < 0.1);
     else if (r < 0.42) editField(d, 'students', pick(d.local.students).id, pick(['notes', 'reportComment', 'name']));
@@ -245,6 +277,20 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
       if (!student?.familyMeetings?.some((x: any) => x.id === m.id)) problems.push(`reunió perduda: ${m.student} · ${m.id}`);
     }
   }
+  // Cap icona ni adjunt posat (i no tret per ningú) es perd
+  if (drive.file) {
+    for (const [id, x] of extras) {
+      if (erased.has(studentOf.get(x.grade) ?? '')) continue;
+      // (per cel·la: una nota duplicada pot haver quedat amb l'identificador de l'altra)
+      const g = drive.file.grades.find((y: any) => `${y.studentId}__${y.activityId}` === x.cell);
+      const there = x.kind === 'icons' ? !!(g as any)?.icons?.[id] : !!(g as any)?.attachments?.some((y: any) => y.id === id);
+      if (there) continue;
+      // (o és al registre de conflictes d'algun dispositiu, on es pot recuperar)
+      const has = (e: any) => (x.kind === 'icons' ? !!e?.icons?.[id] : !!e?.attachments?.some((y: any) => y.id === id));
+      const logged = devices.flatMap(d => d.conflicts).find(c => has(c.discarded));
+      problems.push(`${logged ? 'canvi perdut (anotat)' : 'PERDUT EN SILENCI'}: ${x.kind} ${x.grade} · ${id}${logged ? ` [${logged.fields?.join() ?? 'sencera'}]` : ''}`);
+    }
+  }
   // Un alumne esborrat definitivament no torna, el toqui qui el toqui i quan el toqui
   for (const [name, s] of [['Drive', drive.file], ...devices.map(d => [d.name, d.local])] as [string, ClassState | null][]) {
     for (const x of s?.students ?? []) {
@@ -267,7 +313,7 @@ export function campaign(name: string, seeds: number, opt: Options, onlyConverge
   for (let seed = 1; seed <= seeds; seed++) {
     const r = simulate(seed, opt);
     edits += r.edits; conflicts += r.conflicts;
-    const problems = onlyConvergence ? r.problems.filter(p => !p.startsWith('canvi perdut')) : r.problems;
+    const problems = onlyConvergence ? r.problems.filter(p => !p.startsWith('canvi perdut') && !p.startsWith('PERDUT')) : r.problems;
     if (problems.length > 0) {
       failures++;
       if (!firstProblem) firstProblem = `llavor ${seed}: ${problems.slice(0, 3).join(' · ')}`;

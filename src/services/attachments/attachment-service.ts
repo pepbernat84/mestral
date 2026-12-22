@@ -5,6 +5,7 @@
  */
 
 import { nativeDb } from '../../db/native-db';
+import { generateUUID } from '../../db/operations';
 import { gradeCellKey } from '../gdrive/grade-dedupe';
 import type { AttachmentMeta, Grade, Group, Student } from '../../types/models';
 import { GoogleAuthService } from '../gdrive/auth';
@@ -89,7 +90,7 @@ export async function addAttachment(owner: AttachmentOwner, file: File, currentC
     throw new Error('Només s\'hi poden adjuntar fotos i PDF.');
   }
   const now = new Date().toISOString();
-  const meta: AttachmentMeta = { id: crypto.randomUUID(), name: cleanName(file.name, mime), mime, size: data.byteLength, addedAt: now, ...(userEmail ? { addedBy: userEmail } : {}) };
+  const meta: AttachmentMeta = { id: generateUUID(), name: cleanName(file.name, mime), mime, size: data.byteLength, addedAt: now, ...(userEmail ? { addedBy: userEmail } : {}) };
   // Primer el contingut: si no hi cap, no ha de quedar un nom que no es pot obrir
   try {
     await putFile({ id: meta.id, groupId: owner.groupId, studentId: owner.studentId, mime, size: meta.size, createdAt: now, data });

@@ -67,12 +67,12 @@ export const DRIVE_TIMEOUT_MS = 90_000;
  * sincronització «Desant…» per sempre: no fallava mai, així que tampoc es
  * reintentava, i no es pujava res més fins a recarregar la pàgina.
  */
-export async function driveFetch(input: string, init: RequestInit = {}): Promise<Response> {
+export async function driveFetch(input: string, init: RequestInit = {}, timeoutMs = DRIVE_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
   // El temporitzador NO s'atura en arribar la capçalera de la resposta: també ha de
   // tallar una descàrrega del contingut que es quedi a mitges. Si la petició ja ha
   // acabat quan salta, no fa res.
-  const timer = setTimeout(() => controller.abort(), DRIVE_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(input, { ...init, signal: controller.signal });
   } catch (err) {
