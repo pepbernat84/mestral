@@ -112,10 +112,11 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] Esborrar definitivament un sol alumne (petició d'una família), des de la Paperera (v1.61.0).
 - [ ] Que l'esborrat definitiu també tregui l'alumne de l'historial de versions de Drive: ara s'ha de fer
       a mà. Vol dir perdre les versions antigues de tota la classe, que són una xarxa de seguretat.
-- [ ] **Manual antic**: `public/Manual_Instruccions_Mestral.pdf` i `public/manual-docent-mestral.html` són del
-      27 de novembre (abans de la v1.30) i s'enllacen des de la guia, «Sobre Mestral» i la pàgina d'informació.
-      Refer-los o treure'n els enllaços (la guia de dins l'app sí que està al dia).
-- [ ] `README.md` i `public/info.html` no parlen de les funcions de desembre (paperera, icones, adjunts, mode fosc…).
+- [x] Manual d'inici al dia (v1.65.2): es revisa a `public/manual-docent-mestral.html` i el PDF es regenera amb
+      `npm run manual`. Cal repassar-lo quan canviïn els passos bàsics (crear classe, importar, posar notes, butlletins).
+- [x] `README.md` i `public/info.html` amb les funcions de desembre, i captures noves de la pàgina d'informació
+      (`npm run info-captures`, amb l'app compilada servida al port 4401) (v1.65.2).
+- [ ] La imatge per a xarxes socials (`public/img/og-info.png`) encara mostra l'app d'abans.
 - [ ] Adjunts: en esborrar una classe sencera, els seus adjunts es queden al Drive; sense connexió, un PDF només
       s'obre si ja se n'havia obert algun amb connexió (el lector de PDF no es desa amb l'app); avisar quan el
       navegador es queda sense espai.

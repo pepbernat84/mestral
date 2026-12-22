@@ -2,8 +2,8 @@
 
 Quadern de notes per a mestres i professorat de les Illes Balears: graella de notes amb
 mitjanes ponderades i per categories, importació de la llista del GestIB, rúbriques,
-plànol d'aula, equips cooperatius, assistència, diari d'aula, co-tutoria i butlletins per
-a les famílies.
+plànol d'aula, equips cooperatius, assistència, diari d'aula, icones de seguiment, fotos i
+PDF adjunts, marcatge de l'alumnat NESE, co-tutoria i butlletins per a les famílies.
 
 Les dades no surten de l'ordinador del docent: es desen al navegador (IndexedDB) i, si
 el docent ho vol, al seu propi Google Drive. No hi ha servidor de dades.
@@ -21,6 +21,7 @@ npm test           # proves unitàries (inclou una simulació de sincronització
 npm run build      # compilació (dist/)
 npm run smoke      # prova de fum en un navegador real (cal haver compilat)
 npm run sync-test  # sincronització entre dos «ordinadors» amb un Google Drive fals
+npm run manual     # regenera el PDF del manual a partir de public/manual-docent-mestral.html
 ```
 
 Desplegament: [DESPLEGAMENT.md](DESPLEGAMENT.md). Apps: [IOS.md](IOS.md),

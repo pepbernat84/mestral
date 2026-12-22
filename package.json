@@ -2,7 +2,7 @@
   "name": "mestral",
   "private": true,
   "license": "AGPL-3.0-or-later",
-  "version": "1.65.1",
+  "version": "1.65.2",
   "type": "module",
   "scripts": {
     "predev": "node scripts/copy-pdfjs.mjs",
@@ -15,7 +15,9 @@
     "ios:open": "npx cap open ios",
     "smoke": "node scripts/smoke-test.mjs",
     "perf": "node scripts/perf-test.mjs",
-    "sync-test": "node scripts/sync-test.mjs"
+    "sync-test": "node scripts/sync-test.mjs",
+    "manual": "node scripts/manual-pdf.mjs",
+    "info-captures": "node scripts/info-captures.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",

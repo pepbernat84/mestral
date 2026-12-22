@@ -1481,10 +1481,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition-all active:scale-95 cursor-pointer"
-            title="Descarregar el manual complet de 15 pàgines en format PDF imprimible"
+            title="Descarregar el manual d'inici (14 pàgines) en PDF per imprimir"
           >
             <Download className="w-4 h-4" />
-            <span>Manual Oficial (PDF)</span>
+            <span>Manual d'inici (PDF)</span>
           </a>
 
           {/* Obrir versió HTML A4 */}
@@ -1493,10 +1493,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-pure/10 hover:bg-pure/20 text-white font-bold text-xs border border-white/20 shadow-md transition-all active:scale-95 cursor-pointer"
-            title="Obrir la guia web d'alta fidelitat maquetada per imprimir en A4"
+            title="Obrir el manual d'inici al navegador"
           >
             <FileText className="w-4 h-4" />
-            <span className="hidden sm:inline">Guia Web (A4)</span>
+            <span className="hidden sm:inline">Manual web</span>
           </a>
 
           {/* Tornar a la Graella */}
