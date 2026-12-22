@@ -20,7 +20,7 @@ import {
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { EmptyState } from '../../common/EmptyState';
 import { NumericCell } from '../cells/NumericCell';
-import { FileText, Award, Calculator, Check, TrendingUp, PenLine } from '../../icons/Icons';
+import { FileText, Award, Calculator, Check, TrendingUp, Paperclip, PenLine } from '../../icons/Icons';
 import { appliesTo } from '../../../services/activities/activity-students';
 import { SupportBadge } from '../../students/SupportBadge';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
@@ -53,6 +53,8 @@ interface StudentCardViewProps {
   onEditNote?: (student: Student, activity: Activity) => void;
   /** Icones de seguiment de la cel·la. */
   iconsFor?: (studentId: string, activityId: string) => GradeIconCode[];
+  /** Quants adjunts té la nota. */
+  filesOf?: (studentId: string, activityId: string) => number;
   onOpenReport: (studentId: string) => void;
   onSwitchToGrid: () => void;
 }
@@ -76,6 +78,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   noteOf,
   onEditNote,
   iconsFor,
+  filesOf,
   onOpenReport,
   onSwitchToGrid,
 }) => {
@@ -320,6 +323,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
             const isSaving = savingKeys.has(saveKey);
             const note = noteOf?.(currentStudent.id, activity.id);
             const icons = iconsFor?.(currentStudent.id, activity.id) ?? [];
+            const files = filesOf?.(currentStudent.id, activity.id) ?? 0;
             const notable = !!onEditNote && (activity.evaluationType === 'NUMERIC' || activity.evaluationType === 'QUALITATIVE');
 
             return (
@@ -353,7 +357,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                         type="button"
                         onClick={() => onEditNote!(currentStudent, activity)}
                         aria-label={note ? `Canviar l'observació de ${activity.title}` : `Afegir una observació o icones a ${activity.title}`}
-                        title={note ? 'Canviar l\'observació' : 'Afegir una observació o icones'}
+                        title={note ? 'Canviar l\'observació' : 'Observació, icones i adjunts'}
                         className={`icon-btn ${note ? 'text-amber-700' : 'text-slate-500'}`}
                       >
                         <PenLine size={16} />
@@ -371,8 +375,8 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                   <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2 py-1" data-testid="card-grade-note">{note}</p>
                 )}
 
-                {icons.length > 0 && (
-                  <div className="flex flex-wrap gap-x-3 gap-y-1">{icons.map(c => <GradeIconChip key={c} code={c} />)}</div>
+                {(icons.length > 0 || files > 0) && (
+                  <div className="flex flex-wrap gap-x-3 gap-y-1">{icons.map(c => <GradeIconChip key={c} code={c} />)}{files > 0 && <span className="inline-flex items-center gap-1 text-xs text-slate-700"><Paperclip size={14} />{files === 1 ? '1 adjunt' : `${files} adjunts`}</span>}</div>
                 )}
 
                 {/* 3. Input Controls based on Activity Type */}

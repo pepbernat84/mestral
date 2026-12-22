@@ -21,6 +21,8 @@ interface RubricModalProps {
   currentGrade: RubricGradeValue | null;
   /** Observació desada amb la nota (camp `feedback` de Grade). */
   currentFeedback?: string;
+  /** Secció d'adjunts (es desen sols). */
+  attachments?: React.ReactNode;
   /** `feedback`: observació del docent (buida = cap). */
   onSave: (val: GradeValue | null, feedback: string) => void;
   /** L'alumne ja té NP o Exempt en aquesta activitat. */
@@ -75,6 +77,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
   currentGrade,
   currentMark = null,
   currentFeedback,
+  attachments,
   onSave,
 }) => {
   const activeCriteria = criteria.length > 0 ? criteria : DEFAULT_CRITERIA;
@@ -203,6 +206,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
               </div>
             );
           })}
+          {attachments}
         </div>
 
         {/* Observació del docent sobre aquesta avaluació */}

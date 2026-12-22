@@ -8,6 +8,7 @@
  * i només es carrega aquí, quan el docent importa fotos.
  */
 
+import { loadPdfJs } from '../import/pdfjs';
 import { Box, TextPiece, PhotoLabel, pairPhotoLabels } from './photo-matching';
 
 export interface ExtractedPhoto extends PhotoLabel {
@@ -20,20 +21,6 @@ export interface ExtractedPhoto extends PhotoLabel {
 const PHOTO_WIDTH = 150;
 /** Resolució de renderitzat: prou per no perdre detall en retallar. */
 const RENDER_SCALE = 3;
-
-let pdfjsPromise: Promise<any> | null = null;
-
-function loadPdfJs(): Promise<any> {
-  if (!pdfjsPromise) {
-    const base = new URL('vendor/pdfjs/', document.baseURI);
-    pdfjsPromise = import(/* @vite-ignore */ new URL('pdf.min.js', base).href).then(pdfjs => {
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', base).href;
-      return pdfjs;
-    });
-    pdfjsPromise.catch(() => { pdfjsPromise = null; });
-  }
-  return pdfjsPromise;
-}
 
 type Matrix = [number, number, number, number, number, number];
 const multiply = (m: Matrix, n: Matrix): Matrix => [

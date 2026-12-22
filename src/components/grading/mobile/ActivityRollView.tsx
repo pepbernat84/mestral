@@ -20,7 +20,7 @@ import { useStudentNaming } from '../../common/StudentNaming';
 import { formatNota } from '../../../services/calculations/format';
 import { gradeMark, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
-import { Check, CheckSquare, PenLine } from '../../icons/Icons';
+import { Check, CheckSquare, Paperclip, PenLine } from '../../icons/Icons';
 import { GradeIconCode } from '../../../services/grades/grade-icons';
 import { GradeIconChip } from '../GradeIcon';
 import { describePartial, studentsFor } from '../../../services/activities/activity-students';
@@ -42,12 +42,14 @@ interface ActivityRollViewProps {
   /** Icones de seguiment de la cel·la, i la finestra per posar-les a tota la classe. */
   iconsFor: (studentId: string, activityId: string) => GradeIconCode[];
   onOpenIcons: (activity: Activity) => void;
+  /** Quants adjunts té la nota. */
+  filesOf: (studentId: string, activityId: string) => number;
 }
 
 const storageKey = (groupId: string) => `mestral_activity_view_${groupId}`;
 
 export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
-  group, students, activities, activityCode, resolveGradeValue, onSaveGrade, onOpenRubric, levelsFor, savingKeys, noteOf, onEditNote, iconsFor, onOpenIcons,
+  group, students, activities, activityCode, resolveGradeValue, onSaveGrade, onOpenRubric, levelsFor, savingKeys, noteOf, onEditNote, iconsFor, onOpenIcons, filesOf,
 }) => {
   const { display: nameOf } = useStudentNaming();
   const usable = useMemo(
@@ -140,7 +142,7 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                       type="button"
                       onClick={() => onEditNote(student, activity)}
                       aria-label={note ? `Canviar l'observació de ${nameOf(student)}` : `Afegir una observació o icones a ${nameOf(student)}`}
-                      title={note ? 'Canviar l\'observació' : 'Afegir una observació o icones'}
+                      title={note ? 'Canviar l\'observació' : 'Observació, icones i adjunts'}
                       className={`icon-btn ${note ? 'text-amber-700' : 'text-slate-500'}`}
                     >
                       <PenLine size={16} />
@@ -154,9 +156,10 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                 </p>
               )}
 
-              {iconsFor(student.id, activity.id).length > 0 && (
+              {(iconsFor(student.id, activity.id).length > 0 || filesOf(student.id, activity.id) > 0) && (
                 <div className="flex flex-wrap gap-x-3 gap-y-1" data-testid="activity-roll-icons">
                   {iconsFor(student.id, activity.id).map(c => <GradeIconChip key={c} code={c} />)}
+                  {filesOf(student.id, activity.id) > 0 && <span className="inline-flex items-center gap-1 text-xs text-slate-700"><Paperclip size={14} />{filesOf(student.id, activity.id) === 1 ? '1 adjunt' : `${filesOf(student.id, activity.id)} adjunts`}</span>}
                 </div>
               )}
 

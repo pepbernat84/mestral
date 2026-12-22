@@ -473,6 +473,17 @@ export function showsGlobalAverageInReport(group: Pick<Group, 'showGlobalAverage
 }
 
 
+/** Un fitxer adjunt a una nota o a un alumne. El contingut va a part. */
+export interface AttachmentMeta {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  addedAt: string;
+  /** Correu de qui l'ha afegit: és al seu Drive. */
+  addedBy?: string;
+}
+
 /** Suport educatiu d'un alumne (dada sensible: no surt al butlletí). */
 export interface StudentSupport {
   /** NEE, DEA, TDAH, AC, IT, CP… */
@@ -515,6 +526,8 @@ export interface FamilyMeeting {
  * Student with Photo / Avatar support
  */
 export interface Student extends BaseEntity {
+  /** Fotos i PDF de l'alumne: només la llista (vegeu services/attachments/attachments.ts). */
+  attachments?: AttachmentMeta[];
   groupId: string; // Foreign Key -> Group.id
   gestibId?: string; // Unique regional identifier e.g. "GESTIB-992384"
   name: string; // e.g. "Marc"
@@ -610,6 +623,8 @@ export interface Grade extends BaseEntity {
   feedback?: string;
   /** Icones de seguiment, { CODI: true }: no compten per a la nota (vegeu services/grades/grade-icons.ts). */
   icons?: Record<string, boolean>;
+  /** Fotos i PDF: només la llista (vegeu services/attachments/attachments.ts). */
+  attachments?: AttachmentMeta[];
 }
 
 /**

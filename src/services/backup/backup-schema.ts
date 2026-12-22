@@ -148,7 +148,11 @@ export const groupSchema = baseEntitySchema.extend({
 });
 
 
+// (les entrades estranyes s'ignoren en llegir-les: attachmentsOf)
+const attachmentsSchema = z.array(z.looseObject({ id: z.string().max(128) })).max(200).optional();
+
 export const studentSchema = baseEntitySchema.extend({
+  attachments:  attachmentsSchema,
   groupId:      uuidLike,
   erased:       z.boolean().optional(),
   gestibId:     z.string().max(TEXT_S).optional(),
@@ -318,6 +322,7 @@ export const gradeSchema = baseEntitySchema.extend({
   groupId:    uuidLike,
   value:      gradeValueSchema.nullable().optional(),
   feedback:   z.string().max(TEXT_M).optional(),
+  attachments: attachmentsSchema,
   icons:      z.record(z.string().max(TEXT_S), z.boolean()).optional(),
 });
 

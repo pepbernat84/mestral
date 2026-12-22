@@ -5,6 +5,7 @@
  * mostri l'estat). Vegeu auto-sync.ts.
  */
 
+import { syncAttachments } from '../attachments/attachment-service';
 import { useSyncExternalStore } from 'react';
 import { AutoSyncController, AutoSyncState } from './auto-sync';
 import { SyncEngine } from './synchronizer';
@@ -25,7 +26,10 @@ export const autoSync = new AutoSyncController({
     if (!usesAppSignIn() && !GoogleAuthService.isAuthenticated()) {
       throw new Error('Not authenticated: la sessió de Google ha caducat');
     }
-    return SyncEngine.syncGroup(groupId);
+    const result = await SyncEngine.syncGroup(groupId);
+    // Les fotos i els PDF van a part, sense fer esperar el «Tot desat» de les notes
+    void syncAttachments(groupId);
+    return result;
   },
   getGroup: groupId => nativeDb.get<Group>('groups', groupId),
   isSignedIn: () => !!GoogleAuthService.getStoredUser(),

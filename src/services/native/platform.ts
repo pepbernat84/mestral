@@ -16,6 +16,7 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { toBase64 } from '../attachments/attachments';
 import { desktopInvoke, isDesktopApp } from './desktop';
 
 /** Adreça pública de Mestral: la web serveix les pàgines que l'app obre a Safari. */
@@ -71,6 +72,28 @@ export async function saveTextFile(content: string, fileName: string, mimeType: 
     await Share.share({ title: fileName, files: [written.uri], dialogTitle: 'Desar o enviar el fitxer' });
   } catch (err: any) {
     // Tancar el full de compartir sense triar res no és un error per al docent
+    if (!/cancel/i.test(String(err?.message ?? err))) throw err;
+  }
+}
+
+/** Desa o comparteix un fitxer binari (adjunts). */
+export async function saveBinaryFile(data: ArrayBuffer, fileName: string, mimeType: string): Promise<void> {
+  fileName = asciiFileName(fileName);
+  if (!isNativeApp()) {
+    const url = URL.createObjectURL(new Blob([data], { type: mimeType }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return;
+  }
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const { Share } = await import('@capacitor/share');
+  const written = await Filesystem.writeFile({ path: fileName, data: toBase64(data), directory: Directory.Cache });
+  try {
+    await Share.share({ title: fileName, files: [written.uri], dialogTitle: 'Desar o enviar el fitxer' });
+  } catch (err: any) {
     if (!/cancel/i.test(String(err?.message ?? err))) throw err;
   }
 }

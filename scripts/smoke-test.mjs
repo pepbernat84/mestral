@@ -12,6 +12,7 @@
  */
 
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
@@ -563,6 +564,37 @@ try {
     const gone = await until(async () => (await cellOf(0).getByTestId('cell-icons').count()) === 0);
     const after = await average();
     expect(two && footer && both && card && gone && before === after, JSON.stringify({ two, footer, both, card, gone, before, after }));
+  });
+
+  await step('adjunts: foto reduïda i PDF a una nota, obrir-los i treure\'ls', async () => {
+    const cell = page.locator('tbody tr').nth(4).locator('td').nth(1);
+    await focusOn(cell.locator('[role=button]').first());
+    await page.keyboard.press('Shift+F2');
+    const dialog = page.getByTestId('grade-note-dialog');
+    const input = dialog.getByTestId('attachment-input');
+    // Una foto grossa feta aquí mateix, un PDF de veritat i un fitxer que no toca
+    const photo = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const x = c.getContext('2d'); x.fillStyle = '#0a0'; x.fillRect(0, 0, 4000, 3000); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
+    await input.setInputFiles([{ name: 'examen.png', mimeType: 'image/png', buffer: photo }, { name: 'guia.pdf', mimeType: 'application/pdf', buffer: readFileSync('public/Manual_Instruccions_Mestral.pdf') }, { name: 'virus.jpg.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
+    const two = await until(async () => (await dialog.getByTestId('attachment').count()) === 2);
+    const refused = await until(async () => (await page.getByText(/No s'ha pogut adjuntar «virus/).count()) > 0);
+    await dialog.getByRole('button', { name: 'Obrir examen.jpg' }).click();
+    const viewer = page.getByTestId('attachment-viewer');
+    const width = await until(async () => viewer.locator('img').evaluate(i => i.complete && i.naturalWidth === 1800));
+    await page.keyboard.press('Escape');
+    await dialog.getByRole('button', { name: 'Obrir guia.pdf' }).click();
+    const pages = await until(async () => (await viewer.getByTestId('pdf-pages').locator('canvas').count()) > 0);
+    await page.keyboard.press('Escape');
+    await dialog.getByRole('button', { name: 'Cancel·lar' }).click(); // els adjunts ja són desats
+    const clip = await until(async () => /2 adjunts/.test((await cell.getByTestId('cell-icons').getAttribute('title')) ?? ''));
+    await cell.getByTestId('cell-icons').click();
+    for (const n of ['examen.jpg', 'guia.pdf']) {
+      await dialog.getByRole('button', { name: `Treure ${n}` }).click();
+      await page.getByRole('button', { name: 'Treure el fitxer' }).click();
+      await until(async () => (await dialog.getByRole('button', { name: `Obrir ${n}` }).count()) === 0);
+    }
+    const left = await page.evaluate(async () => { const db = await new Promise(res => { const r = indexedDB.open('Mestral_Adjunts'); r.onsuccess = () => res(r.result); }); const n = await new Promise(res => { const q = db.transaction('files').objectStore('files').count(); q.onsuccess = () => res(q.result); }); db.close(); return n; });
+    await dialog.getByRole('button', { name: 'Cancel·lar' }).click();
+    expect(two && refused && width && pages && clip && left === 0, JSON.stringify({ two, refused, width, pages, clip, left }));
   });
 
   await step('icones pròpies: afegir-ne una amb un emoji, posar-la i amagar-la', async () => {

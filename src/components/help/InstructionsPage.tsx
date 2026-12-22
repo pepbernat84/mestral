@@ -154,6 +154,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Paperera»: recupera activitats, alumnes i classes esborrats, amb les notes. Si una família ho demana, un alumne s'hi pot esborrar definitivament. Menú de la columna → «Bloquejar la columna»: les notes ja no es poden canviar ni esborrar per error.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Adjunts: fotos i PDF</span>
+                <span className="text-slate-600 text-xs leading-relaxed">A la finestra de l'observació d'una nota, dins la rúbrica o a la fitxa de l'alumne: «Foto o PDF». Un clip a la cel·la diu que n'hi ha. Si la classe es desa a Drive, es pugen al vostre Drive i els podeu obrir als altres dispositius vostres; un co-tutor només en veu el nom.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Mode fosc</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Configuració de l'app (la roda dentada de baix) → «Aspecte»: clar, fosc o com el dispositiu. Val només per a aquest dispositiu, i tot s'imprimeix en clar.</span>
               </li>

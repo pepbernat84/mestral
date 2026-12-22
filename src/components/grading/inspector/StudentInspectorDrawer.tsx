@@ -9,13 +9,17 @@ import { studentIcons } from '../../../services/grades/grade-icons';
 import { GradeIconChip, useGradeIcons } from '../GradeIcon';
 import type { RiskReason } from '../../../services/students/student-risk';
 import { attendanceSummary } from '../../../services/attendance/attendance-summary';
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { formatNota, formatDateCa } from '../../../services/calculations/format';
 import { ModalOverlay } from '../../common/ModalOverlay';
 import { ModalHeader } from '../../common/ModalHeader';
 import { Student, Group, Activity, Grade, getGroupSubjects } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { FileText, Award, BookOpen, AlertTriangle, PenLine } from '../../icons/Icons';
+import { AttachmentsSection } from '../../attachments/AttachmentsSection';
+import { AttachmentViewer } from '../../attachments/AttachmentViewer';
+import { attachmentsOf } from '../../../services/attachments/attachments';
+import type { AttachmentMeta } from '../../../types/models';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
 import type { GroupScorer } from '../../../services/calculations/group-scoring';
@@ -176,6 +180,11 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   }, [student, gradable, studentGradeMap]);
 
   // Icones de seguiment de tot el curs, amb les activitats on les té
+  const [viewing, setViewing] = useState<{ activityId: string; file: AttachmentMeta } | null>(null);
+  const gradeFiles = useMemo(() => activities
+    .filter(a => !a.isDeleted)
+    .flatMap(activity => attachmentsOf(studentGradeMap.get(activity.id)).map(file => ({ activity, file })))
+    .sort((a, b) => b.activity.date.localeCompare(a.activity.date)), [activities, studentGradeMap]);
   const iconSet = useGradeIcons();
   const icons = useMemo(() => (student ? studentIcons(student.id, grades, activities, iconSet) : []), [student, grades, activities, iconSet]);
 
@@ -413,6 +422,25 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
           <StudentSupportSection student={student} areas={getGroupSubjects(group)} />
 
           <FamilyMeetingsSection student={student} />
+
+          {/* Secció 5: fotos i PDF de l'alumne, i els de les seves notes */}
+          <div className="space-y-3">
+            <AttachmentsSection owner={{ groupId: group.id, studentId: student.id }} items={student.attachments} group={group} userEmail={userEmail} />
+            {gradeFiles.length > 0 && (
+              <div data-testid="inspector-grade-files">
+                <p className="text-xs font-semibold text-slate-700 mb-1">A les notes</p>
+                <ul className="space-y-1">
+                  {gradeFiles.map(({ activity, file }) => (
+                    <li key={file.id}>
+                      <button type="button" onClick={() => setViewing({ activityId: activity.id, file })} className="text-left text-xs text-sky-800 hover:underline">{file.name}</button>
+                      <span className="text-xs text-slate-600"> · {activity.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          {viewing && <AttachmentViewer meta={viewing.file} owner={{ groupId: group.id, studentId: student.id, activityId: viewing.activityId }} userEmail={userEmail} onClose={() => setViewing(null)} />}
         </div>
 
         {/* Drawer Footer Actions */}

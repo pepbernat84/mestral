@@ -46,8 +46,24 @@ function storeContent(f, content, keepForever) {
   return md5(content);
 }
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+/** Adjunts (fitxers binaris amb la marca mestralAttachment), a part dels fitxers de classe. */
+const attachments = new Map();
 async function driveHandler(route, view = {}) {
   const req = route.request(); const url = new URL(req.url()); const method = req.method(); const page = req.frame()?.page();
+  if (!drive.offline && !drive.allDelay) {
+    const wanted = (url.searchParams.get('q') || '').match(/mestralAttachment' and value='([^']+)'/);
+    if (wanted) return json(route, { files: [...attachments].filter(([, f]) => f.mark === wanted[1] && !view.cotutor).map(([id]) => ({ id })) });
+    const one = url.pathname.match(/^\/drive\/v3\/files\/(adj[^/]+)$/);
+    if (one && method === 'GET') return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: attachments.get(one[1]).data });
+    if (one && method === 'DELETE') { attachments.delete(one[1]); return route.fulfill({ status: 204, body: '' }); }
+    if (url.pathname === '/upload/drive/v3/files' && (req.postDataBuffer()?.includes('mestralAttachment'))) {
+      const raw = req.postDataBuffer(); const first = raw.indexOf('\r\n\r\n') + 4; const metaEnd = raw.indexOf('\r\n--', first);
+      const meta = JSON.parse(raw.subarray(first, metaEnd).toString('utf8')); const start = raw.indexOf('\r\n\r\n', metaEnd) + 4; const end = raw.lastIndexOf('\r\n--');
+      const id = `adj${attachments.size + 1}`; const data = Buffer.from(raw.subarray(start, end));
+      attachments.set(id, { name: meta.name, mark: meta.appProperties.mestralAttachment, data });
+      return json(route, { id, size: String(data.length) });
+    }
+  }
   if (drive.allDelay) await sleep(drive.allDelay);
   if (drive.offline) return route.abort('internetdisconnected');
   const p = url.pathname;
@@ -638,6 +654,29 @@ const setGrade = async (page, row, value) => {
     await a.reload(); await a.locator('tbody tr').first().waitFor();
     let inA = false; for (let i = 0; i < 80 && !inA; i++) { await sleep(250); inA = (await everything(a)).includes('DADA-SECRETA'); }
     await waitPhase(a, ['IDLE'], 15000);
+    // Adjunts: A hi posa un PDF; es puja a Drive a part i E el baixa en obrir-lo
+    const PDF = Buffer.from('%PDF-1.4 prova-adjunt');
+    const openCard = async page => { await page.locator('tbody tr').filter({ hasText: 'Beta Prova' }).getByRole('button', { name: /^Fitxa de/ }).click(); await page.getByTestId('attachments').scrollIntoViewIfNeeded(); };
+    await openCard(a);
+    await a.getByTestId('attachment-input').setInputFiles({ name: 'Informe Beta Prova.pdf', mimeType: 'application/pdf', buffer: PDF });
+    await a.getByTestId('attachment').waitFor({ timeout: 5000 });
+    let sent = false; for (let i = 0; i < 80 && !sent; i++) { await sleep(250); sent = attachments.size === 1; }
+    const stored = [...attachments.values()][0];
+    let said = false; for (let i = 0; i < 40 && !said; i++) { await sleep(150); said = /Desat a Drive/.test(await a.getByTestId('attachment').innerText()); }
+    expect('un adjunt es puja a Drive sencer, a part del fitxer de la classe i sense el nom de l\'alumne', sent && said && stored.data.equals(PDF) && !/Beta|Informe/.test(stored.name) && !file().content.includes('prova-adjunt'), JSON.stringify({ sent, said, name: stored?.name, len: stored?.data.length }));
+    await a.keyboard.press('Escape');
+    await waitPhase(a, ['IDLE'], 15000);
+    await e.reload(); await e.locator('tbody tr').first().waitFor();
+    for (let i = 0; i < 80 && !(await everything(e)).includes('Informe Beta'); i++) await sleep(250);
+    await openCard(e);
+    const before = /Es baixa en obrir-lo/.test(await e.getByTestId('attachment').innerText());
+    await e.getByRole('button', { name: /^Obrir Informe/ }).click();
+    let got = false; for (let i = 0; i < 40 && !got; i++) { await sleep(250); got = await e.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('Mestral_Adjunts'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('files').objectStore('files').getAll(); q.onsuccess = () => res(q.result); }); db.close();
+      return all.some(f => f.data && new TextDecoder().decode(f.data).includes('prova-adjunt'));
+    }); }
+    expect('a l\'altre dispositiu, l\'adjunt surt a la fitxa i es baixa en obrir-lo', before && got, JSON.stringify({ before, got }));
     // La co-tutora se'n va sense connexió i continua escrivint sobre l'alumne
     await patchStudent(e, { notes: 'OFFLINE-SECRET' });
     await e.close();
@@ -656,6 +695,8 @@ const setGrade = async (page, row, value) => {
     await confirm.click();
     let gone = false; for (let i = 0; i < 80 && !gone; i++) { await sleep(250); gone = !TRACES.test(file().content); }
     await waitPhase(a, ['IDLE'], 15000);
+    let noFile = false; for (let i = 0; i < 40 && !noFile; i++) { await sleep(250); noFile = attachments.size === 0; }
+    expect('i el seu adjunt s\'esborra de Drive', noFile, String(attachments.size));
     const leftA = (await everything(a)).match(TRACES);
     expect('esborrar definitivament un alumne: cal escriure-ho, i desapareix del fitxer de Drive', up && inA && blocked && gone, JSON.stringify({ up, inA, blocked, gone }));
     expect('i no en queda res al navegador (quadern, còpies automàtiques, referència, conflictes)', !leftA, String(leftA));
@@ -663,12 +704,13 @@ const setGrade = async (page, row, value) => {
 
     e = await pcE.open(); await e.locator('tbody tr').first().waitFor();
     let clean = false; for (let i = 0; i < 80 && !clean; i++) { await sleep(250); clean = !TRACES.test(await everything(e)); }
+    const filesInE = await e.evaluate(async () => { const db = await new Promise(res => { const r = indexedDB.open('Mestral_Adjunts'); r.onsuccess = () => res(r.result); }); const all = await new Promise(res => { const q = db.transaction('files').objectStore('files').getAll(); q.onsuccess = () => res(q.result); }); db.close(); return all.filter(f => f.data).length; });
     await waitPhase(e, ['IDLE'], 15000);
     // (les altres còpies compartides de la classe que Mestral encara manté també queden netes)
     const cleanCopies = [...drive.files.values()].every(f => f.trashed || /^Fusionada_/.test(f.name) || !TRACES.test(f.content));
     const others = JSON.parse(file().content).entities.students.filter(s => !s.isDeleted).length;
     expect('a la co-tutora també desapareix, encara que l\'hagués canviat sense connexió, i no el torna a pujar',
-      clean && !TRACES.test(file().content) && cleanCopies && others === rows - 1, JSON.stringify({ clean, cleanCopies, drive: TRACES.test(file().content), others, rows, left: (await everything(e)).match(TRACES) }));
+      clean && filesInE === 0 && !TRACES.test(file().content) && cleanCopies && others === rows - 1, JSON.stringify({ clean, filesInE, cleanCopies, drive: TRACES.test(file().content), others, rows, left: (await everything(e)).match(TRACES) }));
     pcA.errors.push(...pcE.errors);
     await pcE.ctx.close();
   }

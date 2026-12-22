@@ -7,6 +7,7 @@
  * arriba amb la sincronització (les regles són a erase-student.ts i class-merge.ts).
  */
 
+import { eraseStudentAttachments } from '../attachments/attachment-service';
 import { announceDbChange, nativeDb } from '../../db/native-db';
 import type { Activity, Grade, Group, Student } from '../../types/models';
 import { removeStudentsFromConflicts } from '../gdrive/conflict-log';
@@ -18,6 +19,8 @@ import { eraseFromClass } from './erase-student';
 /** Treu els alumnes de tot el que aquest navegador guarda a part del quadern. Si res falla, llança. */
 export async function eraseLocalTraces(groupId: string, ids: ReadonlySet<string>): Promise<void> {
   if (ids.size === 0) return;
+  // Els adjunts, primer: la llista és a la fitxa i a les notes que es buidaran
+  await eraseStudentAttachments(groupId, ids);
   removeStudentsFromConflicts(groupId, ids);
   await eraseFromSyncBase(groupId, ids);
   await eraseFromSnapshots(groupId, ids);

@@ -73,7 +73,7 @@ export const TrashModal: React.FC<Props> = ({ currentGroup, onClose, onOpenGroup
       const ok = await requestConfirm({
         title: `Esborrar definitivament ${item.label}?`,
         message: [
-          `S'esborren el nom, les notes, l'assistència, les observacions, les entrevistes i les dades NESE que té a ${currentGroup.name}, també de les còpies automàtiques d'aquest navegador. No es pot desfer.`,
+          `S'esborren el nom, les notes, l'assistència, les observacions, les entrevistes, els adjunts i les dades NESE que té a ${currentGroup.name}, també de les còpies automàtiques d'aquest navegador. No es pot desfer.`,
           inDrive ? 'Del fitxer de Google Drive i dels altres dispositius (també els dels co-tutors) desapareixerà quan cadascun sincronitzi.' : '',
           [
             'No s\'esborra de:',

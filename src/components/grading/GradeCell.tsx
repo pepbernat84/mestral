@@ -15,6 +15,7 @@
  * que només canvien quan canvia la cel·la.
  */
 
+import { Paperclip } from '../icons/Icons';
 import { GradeIcon, useGradeIcons } from './GradeIcon';
 import { describeIcons } from '../../services/grades/grade-icons';
 import React, { useEffect, useRef } from 'react';
@@ -106,10 +107,11 @@ const RubricCellButton: React.FC<{
 };
 
 /** Icones de la cel·la, a dalt a l'esquerra (fins a tres). */
-const CellIcons: React.FC<{ icons: string; studentName: string; onOpen: () => void }> = ({ icons, studentName, onOpen }) => {
+const CellIcons: React.FC<{ icons: string; files: number; studentName: string; onOpen: () => void }> = ({ icons, files, studentName, onOpen }) => {
   const set = useGradeIcons();
-  const codes = icons.split(',');
-  const text = describeIcons(codes, set);
+  const codes = icons ? icons.split(',') : [];
+  const shown = files > 0 ? 2 : 3; // el clip ocupa un lloc
+  const text = [describeIcons(codes, set), files > 0 && (files === 1 ? '1 adjunt' : `${files} adjunts`)].filter(Boolean).join(', ');
   return (
     <button
       type="button"
@@ -120,8 +122,9 @@ const CellIcons: React.FC<{ icons: string; studentName: string; onOpen: () => vo
       data-testid="cell-icons"
       className="absolute top-0.5 left-0.5 z-10 flex items-center gap-px"
     >
-      {codes.slice(0, codes.length > 3 ? 2 : 3).map(c => <GradeIcon key={c} code={c} size={15} />)}
-      {codes.length > 3 && <span className="text-[10px] font-bold text-slate-700 leading-none pl-px">+{codes.length - 2}</span>}
+      {codes.slice(0, codes.length > shown ? shown - 1 : shown).map(c => <GradeIcon key={c} code={c} size={15} />)}
+      {codes.length > shown && <span className="text-[10px] font-bold text-slate-700 leading-none pl-px">+{codes.length - shown + 1}</span>}
+      {files > 0 && <Paperclip size={13} className="text-slate-600" data-testid="cell-clip" />}
     </button>
   );
 };
@@ -136,6 +139,8 @@ interface GradeCellProps {
   feedback?: string;
   /** Icones de la cel·la, separades per comes (text i no llista, per la memorització). */
   icons?: string;
+  /** Quants adjunts té la nota. */
+  files?: number;
   /** Columnes calculades: resultat de la fórmula. */
   calcScore?: number | null;
   calcTitle?: string;
@@ -163,6 +168,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
   value,
   feedback,
   icons,
+  files = 0,
   calcScore,
   calcTitle,
   calcMissing,
@@ -356,7 +362,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           </div>
         );
       })()}
-      {icons && <CellIcons icons={icons} studentName={studentName} onOpen={() => { if (notable) actions.openNote(student, activity); else actions.openIcons(activity); }} />}
+      {(icons || files > 0) && <CellIcons icons={icons ?? ''} files={files} studentName={studentName} onOpen={() => { if (notable) actions.openNote(student, activity); else if (files > 0) actions.openRubric(student, activity); else actions.openIcons(activity); }} />}
       {notable && (feedback || isEditing) && (
         // Observació: una «i» en un cercle al costat de la nota si n'hi ha; si no, un llapis
         // només a la cel·la on s'és (amb el teclat, Maj+F2). Abans el llapis era a TOTES

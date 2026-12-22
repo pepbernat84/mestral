@@ -16,6 +16,8 @@ import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Grou
 import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
 import { GradeNoteDialog } from './GradeNoteDialog';
+import { AttachmentsSection } from '../attachments/AttachmentsSection';
+import { attachmentsOf } from '../../services/attachments/attachments';
 import { ColumnIconsModal } from './ColumnIconsModal';
 import { GradeIcon, GradeIconSet } from './GradeIcon';
 import { GradeIconsEditor } from './GradeIconsEditor';
@@ -398,6 +400,15 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     return out;
   }, [grades, activities, iconsActivityId, iconSet]);
   const cellIcons = (studentId: string, activityId: string) => iconsOf(gradeMap.get(`${studentId}_${activityId}`), iconSet);
+  const filesOf = (studentId: string, activityId: string) => attachmentsOf(gradeMap.get(`${studentId}_${activityId}`)).length;
+  const attachmentsFor = (studentId: string, activityId: string) => (
+    <AttachmentsSection
+      owner={{ groupId: group.id, studentId, activityId }}
+      items={gradeMap.get(`${studentId}_${activityId}`)?.attachments}
+      group={group}
+      userEmail={userEmail}
+    />
+  );
   const setIcons = async (studentId: string, activityId: string, changes: Record<GradeIconCode, boolean>) => {
     if (Object.keys(changes).length === 0) return;
     try {
@@ -1157,6 +1168,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           noteOf={(studentId, activityId) => gradeMap.get(`${studentId}_${activityId}`)?.feedback || undefined}
           onEditNote={(student, activity) => setNoteTarget({ student, activity })}
           iconsFor={cellIcons}
+          filesOf={filesOf}
           onOpenIcons={activity => setIconsActivityId(activity.id)}
         />
       ) : viewMode === 'CARDS' ? (
@@ -1181,6 +1193,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           noteOf={(studentId, activityId) => gradeMap.get(`${studentId}_${activityId}`)?.feedback || undefined}
           onEditNote={(student, activity) => setNoteTarget({ student, activity })}
           iconsFor={cellIcons}
+          filesOf={filesOf}
           onOpenRubric={(student, activity) => {
             const grade = gradeMap.get(`${student.id}_${activity.id}`);
             setActiveRubricModal({ student, activity, currentGrade: grade });
@@ -1518,6 +1531,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           value={resolveGradeValue(student.id, activity.id)}
                           feedback={gradeMap.get(`${student.id}_${activity.id}`)?.feedback}
                           icons={isCalculated ? undefined : cellIcons(student.id, activity.id).join(',') || undefined}
+                          files={isCalculated ? 0 : filesOf(student.id, activity.id)}
                           calcScore={calc ? calc.score : undefined}
                           calcTitle={calc ? [
                             calc.breakdown || (calc.error ? `Error: ${calc.error}` : `Fórmula: ${activity.config?.calculatedConfig?.formula || '-'}`),
@@ -1718,6 +1732,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             activityTitle={noteTarget.activity.title}
             initial={gradeMap.get(`${noteTarget.student.id}_${noteTarget.activity.id}`)?.feedback ?? ''}
             initialIcons={cellIcons(noteTarget.student.id, noteTarget.activity.id)}
+            attachments={attachmentsFor(noteTarget.student.id, noteTarget.activity.id)}
             onClose={() => setNoteTarget(null)}
             onSave={async (text, icons) => {
               const { student, activity } = noteTarget;
@@ -1763,6 +1778,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 : null
             }
             currentFeedback={activeRubricModal.currentGrade?.feedback}
+            attachments={attachmentsFor(activeRubricModal.student.id, activeRubricModal.activity.id)}
             currentMark={gradeMark(activeRubricModal.currentGrade?.value)}
             onSave={(newVal, feedback) => {
               handleSaveGrade(

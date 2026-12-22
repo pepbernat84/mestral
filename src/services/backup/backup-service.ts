@@ -7,6 +7,9 @@
  * - RGPD-compliant: student photos and personal data are encrypted at rest in exports
  */
 
+import { allFiles, getFile, putFile } from '../attachments/attachment-store';
+import { BackupFile, MAX_BACKUP_BYTES, readBackupFiles, toBase64 } from '../attachments/attachments';
+import { showNotice } from '../../components/common/ConfirmDialog';
 import { announceDbChange, groupIdsOf, nativeDb } from '../../db/native-db';
 import { Group, Student, Activity, Grade, RubricTemplate, CommentPhrase } from '../../types/models';
 import { encryptBackup, decryptBackup, isEncryptedEnvelope } from '../crypto/backup-crypto';
@@ -34,6 +37,27 @@ export async function collectBackupPayload() {
     app:        'Mestral' as const,
     data: { groups, students, activities, grades, rubric_templates: rubricTemplates, comment_phrases: commentPhrases },
   };
+}
+
+/** Els adjunts que són en aquest dispositiu, els més nous primer, fins al que cap a la còpia. */
+async function collectAttachments(): Promise<{ files: BackupFile[]; left: number }> {
+  const all = (await allFiles().catch(() => [])).filter(f => f.data && !f.orphanSince).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const files: BackupFile[] = [];
+  let total = 0;
+  for (const f of all) {
+    if (total + f.size > MAX_BACKUP_BYTES) continue;
+    total += f.size;
+    files.push({ id: f.id, groupId: f.groupId, studentId: f.studentId, mime: f.mime, size: f.size, createdAt: f.createdAt, base64: toBase64(f.data!) });
+  }
+  return { files, left: all.length - files.length };
+}
+
+/** Només els que falten: els d'aquí no es toquen, ni tornen els dels alumnes esborrats definitivament. */
+async function restoreAttachments(raw: unknown): Promise<void> {
+  const erased = new Set((await nativeDb.getAll<Student>('students')).filter(s => s.erased).map(s => s.id));
+  for (const f of readBackupFiles(raw, erased)) {
+    if (!(await getFile(f.id))) await putFile(f);
+  }
 }
 
 export interface RestoreResult {
@@ -158,6 +182,16 @@ export class BackupService {
     try {
       // 1. Collect all data
       const payload = await collectBackupPayload();
+      const { files, left } = await collectAttachments();
+      if (files.length > 0) Object.assign(payload.data, { attachments: files });
+      if (left > 0) {
+        await showNotice({
+          title: 'Hi ha adjunts que no caben a la còpia',
+          message: `La còpia pot dur 20 MB de fotos i PDF: hi van els més nous i se'n queden fora ${left}. Les notes i la resta de dades hi són totes. ` +
+            'Si la classe es desa a Google Drive, els adjunts també són allà.',
+          tone: 'warning',
+        });
+      }
 
       // 2. Encrypt the JSON payload
       const envelope = await encryptBackup(JSON.stringify(payload), password, APP_VERSION);
@@ -237,6 +271,7 @@ export class BackupService {
 
           // ---- IMPORT INTO INDEXEDDB ----
           const result = await applyBackup(data.data as unknown as BackupData);
+          await restoreAttachments((parsed as { data?: { attachments?: unknown } }).data?.attachments);
 
           console.info(
             `[BackupService] Restore successful: ${data.data.groups.length} groups, ${data.data.students.length} students.`

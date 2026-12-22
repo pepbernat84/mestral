@@ -31,11 +31,13 @@ interface GradeNoteDialogProps {
   activityTitle: string;
   initial: string;
   initialIcons: GradeIconCode[];
+  /** Secció d'adjunts (es desen sols, a part del botó «Desar»). */
+  attachments?: React.ReactNode;
   onSave: (text: string, icons: GradeIconCode[]) => void;
   onClose: () => void;
 }
 
-export const GradeNoteDialog: React.FC<GradeNoteDialogProps> = ({ studentName, activityTitle, initial, initialIcons, onSave, onClose }) => {
+export const GradeNoteDialog: React.FC<GradeNoteDialogProps> = ({ studentName, activityTitle, initial, initialIcons, attachments, onSave, onClose }) => {
   const [text, setText] = useState(initial);
   const [icons, setIcons] = useState(initialIcons);
   const offered = useGradeIcons().filter(i => !i.hidden || initialIcons.includes(i.code));
@@ -50,7 +52,7 @@ export const GradeNoteDialog: React.FC<GradeNoteDialogProps> = ({ studentName, a
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div data-testid="grade-note-dialog" className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-        <ModalHeader icon={PenLine} title="Observació i icones" subtitle={`${studentName} · ${activityTitle}`} onClose={onClose} />
+        <ModalHeader icon={PenLine} title="Observació, icones i adjunts" subtitle={`${studentName} · ${activityTitle}`} onClose={onClose} />
         <div className="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Icones">
             {offered.map(i => {
@@ -87,7 +89,8 @@ export const GradeNoteDialog: React.FC<GradeNoteDialogProps> = ({ studentName, a
               </button>
             ))}
           </div>
-          <p className="text-xs text-slate-500">Tot surt a la graella i a la fitxa de l'alumne. L'observació, si ho tries, també al butlletí; les icones no, ni compten per a la nota. {text.length}/{NOTE_MAX}</p>
+          {attachments}
+          <p className="text-xs text-slate-500">Tot surt a la graella i a la fitxa de l'alumne. L'observació, si ho tries, també al butlletí; les icones i els adjunts no, ni compten per a la nota. {text.length}/{NOTE_MAX}</p>
         </div>
         <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-slate-200 bg-slate-50">
           {initial ? (

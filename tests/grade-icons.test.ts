@@ -30,6 +30,8 @@ for (const flip of [false, true]) {
   const who = flip ? '(a l\'inrevés)' : '';
   const both = run(g({ icons: { HOMEWORK: true } }, T1), g({ icons: { LATE: true } }, T2), g());
   check(`icones diferents a la mateixa cel·la: totes dues ${who}`, iconsOf(both.grade).join() === 'HOMEWORK,LATE' && both.conflicts === 0);
+  const swap = run(g({}, T1), g({ icons: { HOMEWORK: true, LATE: true } }, T2), g({ icons: { HOMEWORK: true } }));
+  check(`un treu la darrera icona i l'altre n'afegeix una: no torna la que s'ha tret ${who}`, iconsOf(swap.grade).join() === 'LATE' && swap.conflicts === 0);
   const value = { type: 'NUMERIC', score: 7 };
   const fresh = run(g({ value }, T1), g({ icons: { HOMEWORK: true } }, T2), undefined);
   check(`cel·la nova: un hi posa la nota i l'altre una icona, no es perd res ${who}`, fresh.grade.value?.score === 7 && iconsOf(fresh.grade).length === 1 && fresh.conflicts === 0);

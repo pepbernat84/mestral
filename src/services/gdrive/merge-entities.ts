@@ -91,9 +91,9 @@ const isIdList = (v: unknown): v is Array<Record<string, unknown> & { id: string
  * donaria dades incoherents; allà guanya sencera la versió més recent.
  */
 export const COLLECTION_FIELDS: Record<string, ReadonlySet<string>> = {
-  student: new Set(['reportComments', 'familyMeetings', 'observations']),
+  student: new Set(['reportComments', 'familyMeetings', 'observations', 'attachments']),
   group: new Set(['cooperativeSets', 'receivedAreaGrades', 'gradeIcons']),
-  grade: new Set(['icons']),
+  grade: new Set(['icons', 'attachments']),
 };
 
 /**
@@ -135,6 +135,8 @@ function mergeCollection(base: unknown, local: unknown, remote: unknown, remoteI
   return undefined;
 }
 
+const emptyLike = (v: unknown): unknown => (Array.isArray(v) ? [] : isRecord(v) ? {} : undefined);
+
 /**
  * Fusió camp per camp de dues versions que parteixen de `base` (la de la darrera
  * sincronització). Cada camp es queda el valor de qui l'ha canviat; si l'han
@@ -159,7 +161,11 @@ export function mergeFields<T extends BaseEntity>(base: T, local: T, remote: T, 
         value = l[key];
       } else {
         const lost = { value: false };
-        const combined = collectionFields?.has(key) ? mergeCollection(b[key], l[key], r[key], remoteIsWinner, lost) : undefined;
+        const combined = collectionFields?.has(key)
+          // Una col·lecció que s'ha buidat del tot no hi és: compta com a buida (si no, treure'n
+          // el darrer element mentre un altre docent n'afegia un feia tornar el que s'havia tret)
+          ? mergeCollection(b[key], l[key] ?? emptyLike(r[key]), r[key] ?? emptyLike(l[key]), remoteIsWinner, lost)
+          : undefined;
         if (combined !== undefined) {
           value = combined;
           if (lost.value) overlapFields.push(key);

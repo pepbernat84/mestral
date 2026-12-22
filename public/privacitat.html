@@ -92,12 +92,15 @@
         a la base de dades local del navegador (IndexedDB) de l'ordinador o mòbil que fas servir.
         Mestral no xifra aquesta base de dades ni demana contrasenya en obrir-se: la protegeixen el bloqueig
         i el xifratge del dispositiu. També hi guarda còpies automàtiques de cada classe, sense les fotos.
+        Els fitxers que adjuntis (fotos d'exàmens, PDF) es desen aquí també, sense la ubicació de la foto.
         El servidor de <code>mestral.online</code> només lliura els fitxers de l'aplicació: no rep, no
         emmagatzema ni pot veure cap dada d'alumnat.</li>
       <li><strong>Al teu Google Drive (opcional).</strong> Si actives la sincronització, l'app desa un fitxer
-        per classe a la carpeta «Mestral» del teu Drive, amb totes les dades de la classe tret de les fotos,
+        per classe a la carpeta «Mestral_Data» del teu Drive, amb totes les dades de la classe tret de les fotos,
         que no hi pugen. Mestral no el xifra: el protegeixen el teu compte de Google i els permisos del
-        fitxer. És teu: el pots veure, moure o esborrar des de Drive com qualsevol altre.</li>
+        fitxer. És teu: el pots veure, moure o esborrar des de Drive com qualsevol altre. Els fitxers que
+        adjuntis s'hi pugen a part, tampoc xifrats, amb un nom que no diu de qui són. Si comparteixes la classe,
+        l'altre docent veu el nom de l'adjunt, però no el pot obrir.</li>
       <li><strong>A les còpies de seguretat (opcional).</strong> Les còpies que exportes es xifren amb la
         contrasenya que tries (AES-256-GCM). Sense la contrasenya no es poden obrir. La contrasenya no
         es desa enlloc. Si actives les còpies automàtiques, es desen a la carpeta que tries del teu
@@ -175,12 +178,12 @@
     <p>
       <strong>Per esborrar un sol alumne de debò</strong> (per exemple, si la família ho demana): treu-lo de la classe i,
       a la <em>Paperera</em>, prem <em>Esborrar definitivament</em>. S'esborren el nom, les notes, l'assistència, les
-      observacions, les entrevistes i les dades NESE que tenia en aquella classe, també de les còpies automàtiques del
+      observacions, les entrevistes, els adjunts i les dades NESE que tenia en aquella classe, també de les còpies automàtiques del
       navegador. Del fitxer de Google Drive i dels dispositius dels co-tutors desapareix quan cadascun sincronitza.
       Només en queda un identificador intern sense cap dada, perquè no torni a aparèixer. Això <strong>no</strong> arriba a:
     </p>
     <ul>
-      <li>L'historial de versions del fitxer a Google Drive, i els fitxers antics de la carpeta «Mestral» que comencen
+      <li>L'historial de versions del fitxer a Google Drive, i els fitxers antics de la carpeta «Mestral_Data» que comencen
         per «Fusionada_», si n'hi ha. Els has d'esborrar des de Drive.</li>
       <li>Les còpies de seguretat i els fitxers que hagis exportat o enviat.</li>
       <li>Els textos on n'hagis escrit el nom, com el diari de classe.</li>
@@ -190,14 +193,14 @@
     <ul>
       <li>A cada dispositiu: <em>Configuració → Esborrar totes les dades d'aquest ordinador</em>. Esborra també
         la Paperera i les còpies automàtiques del navegador.</li>
-      <li>A Google Drive: esborra la carpeta «Mestral» i buida la paperera de Drive.</li>
+      <li>A Google Drive: esborra la carpeta «Mestral_Data» i buida la paperera de Drive.</li>
       <li>Esborra les còpies de seguretat i els fitxers que hagis exportat.</li>
       <li>Si has compartit la classe o has enviat notes, demana als altres docents que facin el mateix.</li>
     </ul>
 
     <h2>10. Canvis</h2>
     <p>Si aquesta política canvia, s'actualitzarà en aquesta mateixa pàgina amb la data de revisió.</p>
-    <p><em>Darrera revisió: 21 de desembre de 2026.</em></p>
+    <p><em>Darrera revisió: 22 de desembre de 2026.</em></p>
   </main>
 
   <footer>Mestral · Quadern Docent · <a href="./">Tornar a l'aplicació</a> · <a href="./condicions.html">Condicions del servei</a></footer>

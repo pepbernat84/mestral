@@ -519,6 +519,15 @@ export async function purgeAllLocalData(): Promise<void> {
       resolve();
     }
   });
+  // Les fotos i els PDF adjunts (services/attachments/attachment-store.ts)
+  await new Promise<void>(resolve => {
+    try {
+      const req = indexedDB.deleteDatabase('Mestral_Adjunts');
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
   sessionStorage.clear();
   try { localStorage.clear(); } catch { /* noop */ }
 }

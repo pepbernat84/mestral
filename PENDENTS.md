@@ -256,7 +256,9 @@ amb docents reals.
 - [x] Icones a les cel·les (deures no fets, material, positiu…) amb comptador per columna i per alumne (v1.62.0).
 - [x] Icones pròpies: nom, dibuix, lletra o emoji i color; canviar o amagar les de sempre (v1.63.0).
 - [ ] Planificador: horari setmanal i programació per sessió de cada classe (què es fa avui, què queda pendent).
-- [ ] Adjunts (foto d'un examen, àudio, PDF) lligats a una nota, un alumne o una sessió; cal decidir com es desen i sincronitzen a Drive.
+- [x] Adjunts (fotos i PDF) a una nota o a un alumne; cada fitxer va a part al Drive de qui l'adjunta (v1.65.0).
+- [ ] Adjunts: àudio, i que un co-tutor els pugui obrir (amb el permís `drive.file` caldria que triàs cada fitxer,
+      o demanar un permís de Drive més ampli). Les còpies automàtiques a una carpeta no els porten.
 - [ ] Correu a les famílies (butlletí o avís a un o diversos alumnes); caldrien els correus de les famílies.
 - [ ] Dictar notes amb la veu («fila 3, set i mig»).
 - [x] Paperera per recuperar una activitat, un alumne o una classe esborrats (v1.59.0).
