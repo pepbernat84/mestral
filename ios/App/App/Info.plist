@@ -100,6 +100,9 @@
 	<!-- La foto de l'alumne es pot fer amb la càmera o triar de la fototeca -->
 	<key>NSCameraUsageDescription</key>
 	<string>Per fer la foto de l'alumne que es mostra a la graella. La foto es desa només al dispositiu.</string>
+	<!-- Sonòmetre de les eines d'aula: només mesura el volum, no grava -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Per mesurar el volum de l'aula amb el sonòmetre. El so no es grava ni surt del dispositiu.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Per triar la foto de l'alumne que es mostra a la graella. La foto es desa només al dispositiu.</string>
 	<!-- Només xifratge estàndard del sistema (HTTPS i còpies de seguretat amb AES del navegador) -->

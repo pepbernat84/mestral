@@ -959,7 +959,7 @@ try {
     expect(blocked && gone && left.erased && !JSON.stringify(left).match(/Definitiva|xxx/) && (await page.locator('tbody tr').count()) === rows, `bloquejat: ${blocked} · fora de la llista: ${gone} · queda: ${JSON.stringify(left)}`);
   });
 
-  await step('eines d\'aula: alumne a l\'atzar sense repetir i temporitzador', async () => {
+  await step('eines d\'aula: alumne a l\'atzar sense repetir, temporitzador i sonòmetre', async () => {
     await page.locator('aside').getByRole('button', { name: /Eines d'aula/ }).first().click();
     const tools = page.getByTestId('classroom-tools');
     await tools.waitFor({ timeout: 5_000 });
@@ -978,10 +978,35 @@ try {
     const ticking = await until(async () => (await tools.getByTestId('clock-display').innerText()) === '00:59', 4000);
     await tools.getByRole('button', { name: 'Reiniciar' }).click();
     const resetText = await tools.getByTestId('clock-display').innerText();
+    // Sonòmetre: en lloc del micròfon, un to fort i constant → passa del límit i compta un avís;
+    // en canviar de pestanya, el «micròfon» s'atura
+    await tools.getByRole('tab', { name: /Sonòmetre/ }).click();
+    await page.evaluate(() => {
+      window.__tracks = [];
+      navigator.mediaDevices.getUserMedia = async () => {
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        gain.gain.value = 0.3;
+        const out = ctx.createMediaStreamDestination();
+        osc.connect(gain).connect(out);
+        osc.start();
+        window.__tracks.push(...out.stream.getTracks());
+        return out.stream;
+      };
+    });
+    const tracks = () => page.evaluate(() => window.__tracks.filter(t => t.readyState === 'live').length);
+    await tools.getByTestId('noise-start').click();
+    const moved = await until(async () => Number(await tools.getByTestId('noise-level').getAttribute('data-level')) > 70, 8000);
+    const loud = await until(async () => (await tools.getByTestId('noise-zone').innerText()).trim() === 'Massa renou');
+    const alerted = await until(async () => /passat: 1/.test((await tools.getByTestId('noise-alerts').innerText()).replace(/\s+/g, ' ')), 6000);
+    const live = await tracks();
+    await tools.getByRole('tab', { name: /Temporitzador/ }).click();
+    const released = await until(async () => (await tracks()) === 0);
     await page.keyboard.press('Escape');
     await tools.waitFor({ state: 'detached', timeout: 5_000 });
-    expect(new Set(names).size === 3 && /Han sortit 3 de \d+/.test(status) && /falta avui/.test(status) && startText === '01:00' && ticking && resetText === '01:00',
-      `noms: ${names.join(', ')} · ${status} · rellotge: ${startText} → ${ticking} → ${resetText}`);
+    expect(new Set(names).size === 3 && /Han sortit 3 de \d+/.test(status) && /falta avui/.test(status) && startText === '01:00' && ticking && resetText === '01:00' && moved && loud && alerted && live === 1 && released,
+      `sonòmetre: nivell ${moved} · massa renou ${loud} · avís ${alerted} · ${live} micròfon → alliberat ${released} · noms: ${names.join(', ')} · ${status} · rellotge: ${startText} → ${ticking} → ${resetText}`);
   });
 
   await step('guia', async () => {

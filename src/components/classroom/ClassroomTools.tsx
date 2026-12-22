@@ -6,6 +6,7 @@
  *    es treuen a mà; no en repeteix cap fins que han sortit tots (es recorda
  *    durant la sessió, per classe).
  *  - Temporitzador (compte enrere, amb avís sonor i visual) i cronòmetre.
+ *  - Sonòmetre: el volum de l'aula amb el micròfon (no grava res; vegeu noise.ts).
  * No desa res a la classe: no afecta la sincronització.
  */
 
@@ -14,7 +15,8 @@ import { createPortal } from 'react-dom';
 import type { Activity, GradeValue, Student } from '../../types/models';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { useStudentNaming } from '../common/StudentNaming';
-import { Shuffle, Timer, X } from '../icons/Icons';
+import { Megaphone, Shuffle, Timer, X } from '../icons/Icons';
+import { LIMIT_DEFAULT, LIMIT_MAX, LIMIT_MIN, initialNoise, rmsOf, rmsToLevel, smoothLevel, trackNoise, zoneOf } from '../../services/classroom/noise';
 import { attendanceDays, dayStatus } from '../../services/attendance/attendance-summary';
 import { eligibleIds, formatClock, pickNext } from '../../services/classroom/picker';
 
@@ -237,10 +239,120 @@ const Clock: React.FC = () => {
   );
 };
 
+// ---------------------------------------------------------------- sonòmetre
+
+const LIMIT_KEY = 'mestral_noise_limit';
+const ZONE = {
+  OK: { text: 'Bon ambient', bar: 'bg-emerald-500', label: 'text-emerald-700', page: '' },
+  NEAR: { text: 'A prop del límit', bar: 'bg-amber-500', label: 'text-amber-700', page: '' },
+  OVER: { text: 'Massa renou', bar: 'bg-rose-600', label: 'text-rose-700', page: 'bg-rose-100' },
+} as const;
+
+/** `active`: la pestanya es veu. En sortir-ne, el micròfon s'atura. */
+const NoiseMeter: React.FC<{ active: boolean }> = ({ active }) => {
+  const [on, setOn] = useState(false);
+  const [level, setLevel] = useState(0);
+  const [alerts, setAlerts] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [limit, setLimit] = useState(() => {
+    try { const n = Number(localStorage.getItem(LIMIT_KEY)); return n >= LIMIT_MIN && n <= LIMIT_MAX ? n : LIMIT_DEFAULT; } catch { return LIMIT_DEFAULT; }
+  });
+  const limitRef = useRef(limit);
+  limitRef.current = limit;
+  const stopRef = useRef<(() => void) | null>(null);
+
+  const stop = () => { stopRef.current?.(); stopRef.current = null; setOn(false); setLevel(0); };
+  useEffect(() => { if (!active) stop(); }, [active]);
+  useEffect(() => () => { stopRef.current?.(); }, []);
+  useEffect(() => { try { localStorage.setItem(LIMIT_KEY, String(limit)); } catch { /* només ara */ } }, [limit]);
+
+  const start = async () => {
+    setProblem(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setProblem('Aquest navegador o aquesta app no deixa fer servir el micròfon.');
+      return;
+    }
+    let stream: MediaStream;
+    try {
+      // Sense els filtres de les videotrucades: baixarien el volum tots sols i el nivell no seria de fiar
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (err: any) {
+      setProblem(err?.name === 'NotAllowedError' || err?.name === 'SecurityError'
+        ? 'No hi ha permís per fer servir el micròfon. Dona-l\'hi al navegador (la icona del cadenat, al costat de l\'adreça) i torna-ho a provar.'
+        : err?.name === 'NotFoundError'
+          ? 'No s\'ha trobat cap micròfon en aquest dispositiu.'
+          : `No s'ha pogut obrir el micròfon (${err?.message ?? 'error desconegut'}).`);
+      return;
+    }
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+    const ctx: AudioContext = new Ctx();
+    // Alguns navegadors (Safari, i Chrome si el permís ha tardat) el creen en pausa: sense això el nivell es quedaria a zero
+    if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(analyser); // (no es connecta als altaveus)
+    const samples = new Float32Array(analyser.fftSize);
+    let shown = 0;
+    let state = initialNoise;
+    // Amb un temporitzador i no amb requestAnimationFrame: ha de continuar mesurant amb la finestra en segon pla
+    const timer = window.setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      shown = smoothLevel(shown, rmsToLevel(rmsOf(samples)));
+      const next = trackNoise(state, shown, limitRef.current, Date.now());
+      if (next.alerts !== state.alerts) setAlerts(a => a + 1);
+      state = next;
+      setLevel(shown);
+    }, 100);
+    stopRef.current = () => {
+      clearInterval(timer);
+      stream.getTracks().forEach(t => t.stop());
+      void ctx.close().catch(() => {});
+    };
+    setOn(true);
+  };
+
+  const zone = ZONE[on ? zoneOf(level, limit) : 'OK'];
+  return (
+    <div className={`flex-1 flex flex-col items-center justify-center gap-6 p-4 transition-colors ${on ? zone.page : ''}`} data-testid="noise">
+      <div className={`text-4xl sm:text-6xl font-bold text-center ${on ? zone.label : 'text-slate-500'}`} aria-live="polite" data-testid="noise-zone">
+        {on ? zone.text : 'Sonòmetre aturat'}
+      </div>
+      {/* El nivell, amb la marca del límit */}
+      <div className="w-full max-w-2xl">
+        <div
+          className="relative h-12 sm:h-16 rounded-2xl bg-slate-200 overflow-hidden"
+          role="meter" aria-label="Nivell de renou" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level)} aria-valuetext={on ? zone.text : 'Aturat'}
+          data-testid="noise-level" data-level={Math.round(level)}
+        >
+          <div className={`h-full ${zone.bar}`} style={{ width: `${level}%`, transition: 'width 0.1s linear' }} />
+          <div className="absolute inset-y-0 w-1 bg-slate-900" style={{ left: `${limit}%` }} aria-hidden="true" />
+        </div>
+        <label className="mt-4 flex items-center gap-3 text-sm text-slate-700">
+          <span className="shrink-0 font-semibold">Límit</span>
+          <input type="range" min={LIMIT_MIN} max={LIMIT_MAX} value={limit} onChange={e => setLimit(Number(e.target.value))} className="flex-1 accent-sky-600" aria-label="Límit de renou" />
+        </label>
+        <p className="mt-1 text-xs text-slate-600">Mou el límit fins on comença a ser massa per a la teva aula: cada micròfon sent diferent.</p>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {on
+          ? <button type="button" onClick={stop} className="btn btn-primary text-lg h-14 px-8">Aturar</button>
+          : <button type="button" onClick={() => { void start(); }} className="btn btn-primary text-lg h-14 px-8" data-testid="noise-start">Començar</button>}
+        <span className="text-sm text-slate-700" data-testid="noise-alerts">
+          Vegades que s'ha passat: <strong className="tabular-nums text-base">{alerts}</strong>
+        </span>
+        {alerts > 0 && <button type="button" onClick={() => setAlerts(0)} className="btn btn-secondary btn-sm">Posar a zero</button>}
+      </div>
+      {problem && <p role="alert" className="max-w-md text-center text-sm text-rose-700">{problem}</p>}
+      <p className="max-w-md text-center text-xs text-slate-600">El micròfon només mesura el volum. El so no es grava, no es desa i no surt d'aquest dispositiu.</p>
+    </div>
+  );
+};
+
 // ---------------------------------------------------------------- pantalla
 
 export const ClassroomTools: React.FC<Props> = props => {
-  const [tab, setTab] = useState<'PICKER' | 'CLOCK'>(() => {
+  const [tab, setTab] = useState<'PICKER' | 'CLOCK' | 'NOISE'>(() => {
+    // (el sonòmetre no es recorda: no ha d'obrir el micròfon tot sol)
     try { return sessionStorage.getItem('mestral_tools_tab') === 'CLOCK' ? 'CLOCK' : 'PICKER'; } catch { return 'PICKER'; }
   });
   useEffect(() => { try { sessionStorage.setItem('mestral_tools_tab', tab); } catch { /* només ara */ } }, [tab]);
@@ -255,14 +367,18 @@ export const ClassroomTools: React.FC<Props> = props => {
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Eines d'aula" data-testid="classroom-tools" className="app-page fixed inset-0 z-[10000] bg-slate-50 flex flex-col">
       <div data-theme="light" className="bg-[#0c2440] text-white px-3 sm:px-4 py-2 flex items-center gap-2 shrink-0" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}>
-        <div role="tablist" aria-label="Eines" className="flex gap-1 flex-1">
+        <div role="tablist" aria-label="Eines" className="flex gap-1 flex-1 overflow-x-auto">
           <button type="button" role="tab" aria-selected={tab === 'PICKER'} onClick={() => setTab('PICKER')}
-            className={`h-10 px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 ${tab === 'PICKER' ? 'bg-white text-slate-900' : 'text-slate-200 hover:bg-slate-800'}`}>
-            <Shuffle size={16} /> Alumne a l'atzar
+            className={`h-10 px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap ${tab === 'PICKER' ? 'bg-white text-slate-900' : 'text-slate-200 hover:bg-slate-800'}`}>
+            <Shuffle size={16} /> <span className="hidden sm:inline">Alumne a l'atzar</span><span className="sm:hidden">Atzar</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === 'CLOCK'} onClick={() => setTab('CLOCK')}
-            className={`h-10 px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 ${tab === 'CLOCK' ? 'bg-white text-slate-900' : 'text-slate-200 hover:bg-slate-800'}`}>
-            <Timer size={16} /> Temporitzador
+            className={`h-10 px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap ${tab === 'CLOCK' ? 'bg-white text-slate-900' : 'text-slate-200 hover:bg-slate-800'}`}>
+            <Timer size={16} /> <span className="hidden sm:inline">Temporitzador</span><span className="sm:hidden">Temps</span>
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'NOISE'} onClick={() => setTab('NOISE')}
+            className={`h-10 px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap ${tab === 'NOISE' ? 'bg-white text-slate-900' : 'text-slate-200 hover:bg-slate-800'}`}>
+            <Megaphone size={16} /> <span className="hidden sm:inline">Sonòmetre</span><span className="sm:hidden">Renou</span>
           </button>
         </div>
         <button type="button" onClick={props.onClose} aria-label="Tancar les eines" className="icon-btn text-slate-200 hover:text-white hover:bg-slate-800"><X size={20} /></button>
@@ -270,6 +386,7 @@ export const ClassroomTools: React.FC<Props> = props => {
       {/* Els dos es mantenen muntats: el temporitzador continua si es canvia de pestanya */}
       <div className={tab === 'PICKER' ? 'flex-1 flex flex-col overflow-y-auto' : 'hidden'}><Picker {...props} /></div>
       <div className={tab === 'CLOCK' ? 'flex-1 flex flex-col overflow-y-auto' : 'hidden'}><Clock /></div>
+      <div className={tab === 'NOISE' ? 'flex-1 flex flex-col overflow-y-auto' : 'hidden'}><NoiseMeter active={tab === 'NOISE'} /></div>
     </div>,
     document.body
   );

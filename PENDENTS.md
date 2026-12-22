@@ -116,6 +116,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       `npm run manual`. Cal repassar-lo quan canviïn els passos bàsics (crear classe, importar, posar notes, butlletins).
 - [x] `README.md` i `public/info.html` amb les funcions de desembre, i captures noves de la pàgina d'informació
       (`npm run info-captures`, amb l'app compilada servida al port 4401) (v1.65.2).
+- [x] Sonòmetre a les eines d'aula (v1.66.0). Només mesura el volum; no grava.
 - [ ] La imatge per a xarxes socials (`public/img/og-info.png`) encara mostra l'app d'abans.
 - [ ] Adjunts: en esborrar una classe sencera, els seus adjunts es queden al Drive; sense connexió, un PDF només
       s'obre si ja se n'havia obert algun amb connexió (el lector de PDF no es desa amb l'app); avisar quan el
