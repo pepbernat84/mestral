@@ -68,6 +68,8 @@ interface Options {
   oldMerge?: typeof mergeClass;
   /** Probabilitat (per pas) de posar o treure una icona o un adjunt en una cel·la. */
   cellExtras?: number;
+  /** Proporció d'operacions que escriuen a l'horari o a la programació. */
+  planner?: number;
   /** Probabilitat (per pas) d'esborrar definitivament un alumne. */
   erase?: number;
 }
@@ -96,6 +98,7 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
   const meetings: { student: string; id: string }[] = [];
   const erased = new Set<string>();
   /** Icones i adjunts posats i que ningú no ha tret: han de ser al final. */
+  const planned: string[] = [];
   const extras = new Map<string, { grade: string; cell: string; kind: 'icons' | 'attachments' }>();
   /** De quin alumne és cada nota (les antigues no ho diuen a l'identificador). */
   const studentOf = new Map<string, string>();
@@ -179,6 +182,16 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     stamp(d, g);
   };
 
+  /** Escriure en una sessió buida de la programació, o afegir una hora a l'horari. */
+  const editPlanner = (d: Device) => {
+    const g: any = d.local.group;
+    const id = `p${++counter}`;
+    planned.push(id);
+    if (rand() < 0.7) g.sessionPlans = { ...(g.sessionPlans ?? {}), [`2026-10-10|${id}`]: { text: id, start: '09:00', end: '10:00' } };
+    else g.timetable = [...(g.timetable ?? []), { id, day: 1, start: '09:00', end: '10:00' }];
+    stamp(d, g);
+  };
+
   const addStudent = (d: Device) => {
     const id = `s-new-${++counter}`;
     const at = iso(clock(d));
@@ -219,6 +232,7 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
     const d = pick(devices);
     if (opt.erase && rand() < opt.erase) { eraseStudent(opt.oldMerge ? devices[0] : d); continue; }
     const r = rand();
+    if (opt.planner && rand() < opt.planner) { editPlanner(d); continue; }
     if (opt.cellExtras && rand() < opt.cellExtras) { editCellExtras(d); continue; }
     if (opt.nested && r < 0.25) editNested(d);
     else if (r < 0.30) setGrade(d, rand() < 0.1);
@@ -290,6 +304,11 @@ function simulate(seed: number, opt: Options): { problems: string[]; edits: numb
       const logged = devices.flatMap(d => d.conflicts).find(c => has(c.discarded));
       problems.push(`${logged ? 'canvi perdut (anotat)' : 'PERDUT EN SILENCI'}: ${x.kind} ${x.grade} · ${id}${logged ? ` [${logged.fields?.join() ?? 'sencera'}]` : ''}`);
     }
+  }
+  // Cap sessió escrita ni hora de l'horari es perd
+  for (const id of planned) {
+    const g: any = drive.file?.group;
+    if (!g?.sessionPlans?.[`2026-10-10|${id}`] && !g?.timetable?.some((s: any) => s.id === id)) problems.push(`PERDUT EN SILENCI: programació ${id}`);
   }
   // Un alumne esborrat definitivament no torna, el toqui qui el toqui i quan el toqui
   for (const [name, s] of [['Drive', drive.file], ...devices.map(d => [d.name, d.local])] as [string, ClassState | null][]) {

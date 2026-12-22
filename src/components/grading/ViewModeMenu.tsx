@@ -7,9 +7,9 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Grid, Users, Armchair, FileText, Calendar, BarChart2, Check, ChevronDown, CheckSquare } from '../icons/Icons';
+import { Grid, Users, Armchair, FileText, Calendar, BarChart2, Check, ChevronDown, CheckSquare, Clock } from '../icons/Icons';
 
-export type GridViewMode = 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY';
+export type GridViewMode = 'GRID' | 'CARDS' | 'SEATING' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY' | 'PLANNER';
 
 const VIEWS: { mode: GridViewMode; label: string; hint: string; Icon: React.FC<any> }[] = [
   { mode: 'GRID', label: 'Graella', hint: 'Totes les notes de la classe', Icon: Grid },
@@ -18,6 +18,7 @@ const VIEWS: { mode: GridViewMode; label: string; hint: string; Icon: React.FC<a
   { mode: 'SEATING', label: "Plànol d'aula", hint: 'Distribució de les taules', Icon: Armchair },
   { mode: 'OBSERVATIONS', label: "Diari d'aula", hint: 'Observacions del dia a dia', Icon: FileText },
   { mode: 'ATTENDANCE', label: 'Assistència', hint: 'Passar llista', Icon: Calendar },
+  { mode: 'PLANNER', label: 'Horari i programació', hint: 'Què es fa a cada sessió de la setmana', Icon: Clock },
   { mode: 'SUBJECTS', label: 'Per àrea', hint: 'Nota final per àrea (la del GestIB)', Icon: BarChart2 },
 ];
 

@@ -559,6 +559,43 @@ try {
     expect(saved && focusBack && restored, JSON.stringify({ before, after: await name(), saved, focusBack, restored }));
   });
 
+  await step('horari i programació: horari, escriure una sessió, a mitges i passar-ho a la següent', async () => {
+    await page.locator('aside').getByRole('button', { name: /Horari i programació/ }).first().click();
+    const view = page.getByTestId('planner-view');
+    await view.getByRole('button', { name: "Posar l'horari" }).click();
+    const editor = page.getByTestId('timetable-editor');
+    await editor.getByRole('button', { name: 'Dimecres' }).click();
+    await editor.getByLabel('Àrea').selectOption({ label: 'Matemàtiques' });
+    await editor.getByRole('button', { name: 'Afegir a 2 dies' }).click();
+    const slots = await until(async () => (await editor.getByTestId('timetable-slot').count()) === 2);
+    await editor.getByRole('button', { name: 'Fet' }).click();
+    const cards = view.getByTestId('planner-session');
+    await until(async () => (await cards.count()) === 2);
+    await cards.nth(0).click();
+    const dialog = page.getByTestId('session-dialog');
+    await dialog.getByLabel('Què es fa').fill('Fraccions equivalents');
+    await dialog.getByRole('button', { name: 'A mitges' }).click();
+    await dialog.getByRole('checkbox').check();
+    await dialog.getByLabel('Què queda pendent').fill('Exercici 5');
+    await dialog.getByRole('button', { name: 'Desar' }).click();
+    const carried = await until(async () => /Pendent del .*: Exercici 5/.test(await cards.nth(1).innerText()));
+    const first = await cards.nth(0).innerText();
+    // Es recorda en recarregar (la vista i el que s'ha escrit)
+    await page.reload();
+    await cards.first().waitFor({ timeout: 15_000 });
+    const kept = /Fraccions equivalents/.test(await cards.nth(0).innerText());
+    // Una hora treta de l'horari no s'endú el que s'hi havia escrit
+    await view.getByRole('button', { name: /^Horari de/ }).click();
+    await editor.getByRole('button', { name: /^Treure .*dilluns/ }).click();
+    await page.getByRole('button', { name: "Treure l'hora" }).click();
+    await until(async () => (await editor.getByTestId('timetable-slot').count()) === 1);
+    await editor.getByRole('button', { name: 'Fet' }).click();
+    const orphan = await until(async () => /Fora de l'horari/.test(await cards.nth(0).innerText()));
+    await page.locator('aside').getByRole('button', { name: /Graella de notes/ }).first().click();
+    await page.locator('tbody tr').first().waitFor();
+    expect(slots && carried && /A mitges/.test(first) && kept && orphan, JSON.stringify({ slots, carried, first, kept, orphan }));
+  });
+
   await step('teclat: «Saltar al contingut» du a la zona principal', async () => {
     const link = page.getByRole('link', { name: 'Saltar al contingut' });
     await link.focus();

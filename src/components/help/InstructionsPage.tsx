@@ -146,6 +146,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">«Per àrea» → «Enviar al tutor» (especialista) i «Rebre notes» (tutor), per Google Drive o fitxer. Aquella nota mana a «Per àrea», al butlletí i al GestIB.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Horari i programació</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Horari i programació». Posa l'horari de cada classe i escriu què es fa a cada sessió. Marca-la feta, a mitges o no feta, i passa el que queda a la sessió següent de la mateixa àrea. Amb més d'una classe, les pots veure totes juntes.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Eines d'aula: alumne a l'atzar, temporitzador i sonòmetre</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Eines d'aula», a pantalla completa. L'atzar no tria qui avui té falta i no repeteix fins que han sortit tots. Temporitzador amb avís en acabar, i cronòmetre. El sonòmetre mostra el renou de l'aula amb el micròfon i compta les vegades que es passa del límit que trieu; no grava res.</span>
               </li>

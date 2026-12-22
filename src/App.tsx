@@ -68,7 +68,7 @@ import { DISPLAY_EVENT, textScale } from './services/a11y/display';
 const LAST_GROUP_KEY = 'mestral_last_group';
 /** Darrera vista (Graella, Per activitat, Assistència…): en tornar a obrir, la mateixa. */
 const LAST_VIEW_KEY = 'mestral_last_view';
-const VIEWS = ['GRID', 'SEATING', 'CARDS', 'OBSERVATIONS', 'ATTENDANCE', 'SUBJECTS', 'ACTIVITY'] as const;
+const VIEWS = ['GRID', 'SEATING', 'CARDS', 'OBSERVATIONS', 'ATTENDANCE', 'SUBJECTS', 'ACTIVITY', 'PLANNER'] as const;
 
 /**
  * «Continuar en mode local» es recorda en aquest dispositiu. Abans anava a
@@ -273,7 +273,7 @@ const AppInner: React.FC = () => {
     window.addEventListener(DISPLAY_EVENT, onDisplay);
     return () => window.removeEventListener(DISPLAY_EVENT, onDisplay);
   }, []);
-  const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY'>(() => {
+  const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY' | 'PLANNER'>(() => {
     try {
       const saved = localStorage.getItem(LAST_VIEW_KEY);
       return (VIEWS as readonly string[]).includes(saved ?? '') ? (saved as typeof VIEWS[number]) : 'GRID';
@@ -555,7 +555,7 @@ const AppInner: React.FC = () => {
   const handleUpdateGroupCooperativeSets = async (sets: CooperativeGroupSet[]) => {
     if (!currentGroup) return;
     const updatedGroup: Group = {
-      ...currentGroup,
+      ...((await nativeDb.get<Group>('groups', currentGroup.id)) ?? currentGroup),
       cooperativeSets: sets,
       updatedAt: new Date().toISOString(),
     };
@@ -598,7 +598,7 @@ const AppInner: React.FC = () => {
     );
 
     const updatedGroup: Group = {
-      ...currentGroup,
+      ...((await nativeDb.get<Group>('groups', currentGroup.id)) ?? currentGroup),
       seatingChart: {
         ...currentSeating,
         assignments: newAssignments,

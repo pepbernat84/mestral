@@ -189,7 +189,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       const isCustomScale = JSON.stringify(qualitativeLevels) !== JSON.stringify(DEFAULT_QUALITATIVE_LEVELS);
 
       const updated: Group = {
-        ...group,
+        ...((await nativeDb.get<Group>('groups', group.id)) ?? group),
         name,
         academicYear,
         stage,

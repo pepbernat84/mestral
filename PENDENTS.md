@@ -271,7 +271,10 @@ amb docents reals.
 - [x] Eines d'aula: triar un alumne a l'atzar (excloent-ne, sense repetir) i temporitzador / cronòmetre a pantalla completa (v1.60.0).
 - [x] Icones a les cel·les (deures no fets, material, positiu…) amb comptador per columna i per alumne (v1.62.0).
 - [x] Icones pròpies: nom, dibuix, lletra o emoji i color; canviar o amagar les de sempre (v1.63.0).
-- [ ] Planificador: horari setmanal i programació per sessió de cada classe (què es fa avui, què queda pendent).
+- [x] Planificador (v1.68.0): horari setmanal i programació per sessió de cada classe, estat de cada sessió i
+      passar el pendent a la següent. Es desa amb la classe (`Group.timetable` i `sessionPlans`).
+- [ ] Planificador: imprimir la setmana, dies no lectius, copiar la programació a un grup paral·lel i lligar una
+      sessió amb una activitat de la graella.
 - [x] Adjunts (fotos i PDF) a una nota o a un alumne; cada fitxer va a part al Drive de qui l'adjunta (v1.65.0).
 - [ ] Adjunts: àudio, i que un co-tutor els pugui obrir (amb el permís `drive.file` caldria que triàs cada fitxer,
       o demanar un permís de Drive més ampli). Les còpies automàtiques a una carpeta no els porten.

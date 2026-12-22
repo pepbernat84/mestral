@@ -400,7 +400,40 @@ export interface GradeIconDef {
   hidden?: boolean;
 }
 
+/** Una hora fixa de l'horari setmanal d'una classe (vegeu services/planner/planner.ts). */
+export interface TimetableSlot {
+  id: string;
+  /** 1 = dilluns … 5 = divendres. */
+  day: number;
+  /** «HH:MM» */
+  start: string;
+  end: string;
+  /** Codi de l'àrea (si en té). */
+  subject?: string;
+  /** Text lliure: tutoria, desdoblament, aula… */
+  label?: string;
+}
+
+export type SessionStatus = 'DONE' | 'PARTIAL' | 'CANCELLED';
+
+/** El que es fa (o s'ha fet) en una sessió d'un dia concret. */
+export interface SessionPlan {
+  text: string;
+  status?: SessionStatus;
+  /** Clau de la sessió on s'ha passat el que quedava. */
+  carriedTo?: string;
+  /** Hora i àrea en el moment d'escriure-ho: si després canvia l'horari, no es perd de quina sessió era. */
+  start: string;
+  end: string;
+  subject?: string;
+  label?: string;
+}
+
 export interface Group extends BaseEntity {
+  /** Horari setmanal de la classe. */
+  timetable?: TimetableSlot[];
+  /** Programació per sessió, amb clau «aaaa-mm-dd|id de l'hora». */
+  sessionPlans?: Record<string, SessionPlan>;
   /** Icones de seguiment pròpies de la classe, i canvis a les de sempre. */
   gradeIcons?: GradeIconDef[];
   /** Notes d'àrea que han enviat els especialistes. */

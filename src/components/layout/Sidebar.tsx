@@ -26,6 +26,7 @@ import {
   X,
   Armchair,
   Calendar,
+  Clock,
   Cloud,
   Clipboard,
   Handshake,
@@ -43,8 +44,8 @@ export interface SidebarProps {
   groups: Group[];
   selectedGroupId: string | null;
   currentView: 'GRADING' | 'INSTRUCTIONS';
-  activeSection?: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY';
-  onSectionChange?: (section: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY') => void;
+  activeSection?: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY' | 'PLANNER';
+  onSectionChange?: (section: 'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY' | 'PLANNER') => void;
   onViewChange: (view: 'GRADING' | 'INSTRUCTIONS') => void;
   onSelectGroup: (id: string) => void;
   /** Classes obertes darrerament (primer al canviador). */
@@ -292,6 +293,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Calendar size={18} className="shrink-0" />
               {!isCollapsed && <span>Assistència</span>}
+            </button>
+            {/* Horari i programació */}
+            <button
+              type="button"
+              onClick={() => {
+                onViewChange('GRADING');
+                onSectionChange?.('PLANNER');
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                currentView === 'GRADING' && activeSection === 'PLANNER'
+                  ? 'bg-sky-600 text-white shadow-md'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              } ${isCollapsed ? 'justify-center px-0' : ''}`}
+              title="Horari setmanal i programació de cada sessió"
+            >
+              <Clock size={18} className="shrink-0" />
+              {!isCollapsed && <span>Horari i programació</span>}
             </button>
 
             {/* Equips cooperatius (i la resta d'eines d'una classe: només si n'hi ha una) */}

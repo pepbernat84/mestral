@@ -114,15 +114,26 @@ await go('alumnes que necessiten atenció', () => page.getByText(/necessita aten
 await esc();
 await go('d\'on surt la nota', () => page.getByRole('button', { name: /D'on surt la nota/ }).first().click());
 await esc();
-for (const [name, re] of [['plànol', /Plànol/], ['diari', /Diari d'aula/], ['assistència', /Assistència/], ['equips', /Equips/], ['banc de rúbriques', /Banc de r/], ['eines d\'aula', /Eines d'aula/], ['butlletins', /Butlletins/], ['alumnat', /Gestió de l'alumnat/], ['paperera', /Paperera/], ['importar GestIB', /Importar GestIB/], ['compartir estructura', /Compartir estructura/], ['importar estructura', /Importar estructura/], ['ajustos de la classe', /Ajustos de la classe/], ['sobre Mestral', /Sobre Mestral/], ['suggeriments', /Suggeriments/], ['guia', /Guia/]]) {
+for (const [name, re] of [['plànol', /Plànol/], ['diari', /Diari d'aula/], ['assistència', /Assistència/], ['programació', /Horari i programació/], ['equips', /Equips/], ['banc de rúbriques', /Banc de r/], ['eines d\'aula', /Eines d'aula/], ['butlletins', /Butlletins/], ['alumnat', /Gestió de l'alumnat/], ['paperera', /Paperera/], ['importar GestIB', /Importar GestIB/], ['compartir estructura', /Compartir estructura/], ['importar estructura', /Importar estructura/], ['ajustos de la classe', /Ajustos de la classe/], ['sobre Mestral', /Sobre Mestral/], ['suggeriments', /Suggeriments/], ['guia', /Guia/]]) {
   await go(name, () => side(re));
   if (name === 'assistència') { await go('passar llista', () => page.getByRole('button', { name: /Passar llista/ }).first().click()); await page.keyboard.press('Escape'); }
+  if (name === 'programació') {
+    await go('horari', () => page.getByRole('button', { name: "Posar l'horari" }).click());
+    await page.getByTestId('timetable-editor').getByRole('button', { name: 'Afegir', exact: true }).click();
+    await page.getByTestId('timetable-slot').first().waitFor();
+    await go('horari amb una hora', () => page.getByTestId('timetable-editor').getByRole('button', { name: /^Canviar/ }).click());
+    await esc();
+    await go('sessió', async () => { await page.getByTestId('planner-session').first().click(); await page.getByRole('button', { name: 'A mitges' }).click(); await page.getByTestId('session-dialog').getByRole('checkbox').check(); await page.getByLabel('Què queda pendent').fill('x'); });
+    await page.getByTestId('session-dialog').getByRole('checkbox').uncheck(); // (si no, no queda res pendent)
+    await page.getByRole('button', { name: 'Desar' }).click();
+    await go('setmana', () => page.getByRole('button', { name: /ha quedat a mitges/ }).click());
+  }
   if (name === 'equips') await go('equips generats', () => page.getByRole('button', { name: /Generar equips/ }).first().click());
   if (name === 'eines d\'aula') { await go('temporitzador', () => page.getByRole('tab', { name: /Temporitzador/ }).click()); await go('sonòmetre', () => page.getByRole('tab', { name: /Sonòmetre/ }).click()); }
   if (name === 'alumnat') await go('alumne nou', () => page.getByRole('button', { name: /Nou alumne/ }).click());
   await esc();
   if (name === 'eines d\'aula') await page.getByRole('button', { name: 'Tancar les eines' }).click().catch(() => {});
-  if (/plànol|diari|assistència|guia/.test(name)) await side(/Graella de notes/).catch(() => {});
+  if (/plànol|diari|assistència|programació|guia/.test(name)) await side(/Graella de notes/).catch(() => {});
 }
 await go('configuració de l\'app', () => page.locator('aside').getByTitle('Ajustos Generals').first().click());
 await esc();
@@ -132,6 +143,7 @@ await go('per àrea', view(/Per àrea/));
 await page.setViewportSize({ width: 390, height: 800 });
 await go('mòbil: per activitat', view(/Per activitat/));
 await go('mòbil: fitxa', view(/Fitxa/));
+await go('mòbil: programació', view(/Horari i programació/));
 await go('mòbil: menú', () => page.getByTitle('Obrir menú de navegació').click());
 await browser.close();
 

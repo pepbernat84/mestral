@@ -133,6 +133,9 @@ export const groupSchema = baseEntitySchema.extend({
   })).max(500).optional(),
   // (els valors estranys es corregeixen en llegir-les: groupIcons)
   gradeIcons: z.array(z.looseObject({ id: z.string().max(128) })).max(500).optional(),
+  // (els valors estranys es corregeixen en llegir-los: planner.ts)
+  timetable: z.array(z.looseObject({ id: z.string().max(128) })).max(1000).optional(),
+  sessionPlans: z.record(z.string().max(200), z.looseObject({ text: z.string().max(TEXT_L).optional() })).optional(),
   customSubjects: z.array(z.any()).optional(),
   hiddenSubjects: z.array(z.string().max(TEXT_S)).max(1000).optional(),
   customQualitativeLevels: z.array(z.any()).optional(),

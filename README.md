@@ -2,7 +2,7 @@
 
 Quadern de notes per a mestres i professorat de les Illes Balears: graella de notes amb
 mitjanes ponderades i per categories, importació de la llista del GestIB, rúbriques,
-plànol d'aula, equips cooperatius, assistència, diari d'aula, icones de seguiment, fotos i
+plànol d'aula, equips cooperatius, assistència, horari i programació, diari d'aula, icones de seguiment, fotos i
 PDF adjunts, marcatge de l'alumnat NESE, co-tutoria i butlletins per a les famílies.
 
 Les dades no surten de l'ordinador del docent: es desen al navegador (IndexedDB) i, si

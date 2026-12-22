@@ -16,6 +16,7 @@
  */
 
 import { describeIcons, iconsOf } from '../grades/grade-icons';
+import { restoredPlans } from '../planner/planner';
 import type { ConflictEntityType } from './conflict-log';
 import { stableStringify } from './stable-json';
 
@@ -55,7 +56,8 @@ export function restoredEntity(entityType: ConflictEntityType, current: Item | u
   const out: Item = { ...current };
   const which = (fields && fields.length > 0 ? fields : Object.keys({ ...current, ...discarded })).filter(k => !META.has(k) && !keep.has(k));
   for (const key of which) {
-    if (discarded[key] === undefined) delete out[key];
+    if (key === 'sessionPlans') out[key] = restoredPlans(current[key], discarded[key]);
+    else if (discarded[key] === undefined) delete out[key];
     else out[key] = discarded[key];
   }
   if (discarded.updatedBy !== undefined) out.updatedBy = discarded.updatedBy;
@@ -70,7 +72,7 @@ const LABELS: Record<string, string> = {
   title: 'Títol', shortTitle: 'Títol curt', description: 'Descripció', date: 'Data', term: 'Trimestre', weight: 'Pes',
   subject: 'Matèria', subjects: 'Matèries', subjectWeights: 'Pes per matèria', evaluationType: 'Tipus d\'avaluació',
   config: 'Configuració de l\'avaluació', color: 'Color', position: 'Ordre', code: 'Codi',
-  value: 'Nota', feedback: 'Comentari', icons: 'Icones', attachments: 'Adjunts', gradeIcons: 'Icones pròpies', isDeleted: 'Esborrat',
+  value: 'Nota', feedback: 'Comentari', icons: 'Icones', attachments: 'Adjunts', gradeIcons: 'Icones pròpies', timetable: 'Horari', sessionPlans: 'Programació de les sessions', isDeleted: 'Esborrat',
   academicYear: 'Curs', schoolName: 'Centre', reportHeader: 'Capçalera del butlletí', schoolLogo: 'Logotip del centre', riskRules: 'Avisos d\'alumnes', receivedAreaGrades: 'Notes rebudes dels especialistes', seatingChart: 'Plànol de l\'aula',
   cooperativeSets: 'Equips cooperatius', customSubjects: 'Matèries pròpies', hiddenSubjects: 'Matèries amagades',
   customQualitativeLevels: 'Nivells qualitatius', stage: 'Etapa', gradingMode: 'Tipus de qualificació',
