@@ -71,13 +71,19 @@ export const ClassSwitcher: React.FC<ClassSwitcherProps> = ({
     return () => window.removeEventListener('resize', place);
   }, [open]);
 
-  // En obrir: la classe actual marcada i el focus a la cerca o al menú
+  // En obrir: la classe actual marcada
   useEffect(() => {
     if (!open) return;
     const i = flat.findIndex(g => g.id === currentGroupId);
     setActive(i >= 0 ? i : 0);
-    requestAnimationFrame(() => (searchRef.current ?? menuRef.current)?.focus());
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // I el focus a la cerca o al menú tot d'una que és a la pantalla, abans de pintar-lo:
+  // amb un requestAnimationFrame, una tecla premuda de pressa es perdia
+  const placed = pos !== null;
+  useLayoutEffect(() => {
+    if (open && placed) (searchRef.current ?? menuRef.current)?.focus();
+  }, [open, placed]);
 
   useEffect(() => { setActive(0); }, [query]);
 

@@ -106,8 +106,9 @@ export async function addAttachment(owner: AttachmentOwner, file: File, currentC
 }
 
 export async function removeAttachment(owner: AttachmentOwner, meta: AttachmentMeta, userEmail?: string): Promise<void> {
-  await updateOwner(owner, list => withoutAttachment(list, meta.id), userEmail);
+  // Primer el fitxer: si es tanca Mestral a mitges, val més un nom sense fitxer que un fitxer amagat
   await discard([meta.id], owner.groupId, owner.studentId);
+  await updateOwner(owner, list => withoutAttachment(list, meta.id), userEmail);
   announce();
 }
 

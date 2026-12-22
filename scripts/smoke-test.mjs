@@ -575,14 +575,14 @@ try {
     // Una foto grossa feta aquí mateix, un PDF de veritat i un fitxer que no toca
     const photo = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const x = c.getContext('2d'); x.fillStyle = '#0a0'; x.fillRect(0, 0, 4000, 3000); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
     await input.setInputFiles([{ name: 'examen.png', mimeType: 'image/png', buffer: photo }, { name: 'guia.pdf', mimeType: 'application/pdf', buffer: readFileSync('public/Manual_Instruccions_Mestral.pdf') }, { name: 'virus.jpg.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
-    const two = await until(async () => (await dialog.getByTestId('attachment').count()) === 2);
+    const two = await until(async () => (await dialog.getByTestId('attachment').count()) === 2, 30_000); // (en una màquina lenta, reduir 12 megapíxels tarda)
     const refused = await until(async () => (await page.getByText(/No s'ha pogut adjuntar «virus/).count()) > 0);
     await dialog.getByRole('button', { name: 'Obrir examen.jpg' }).click();
     const viewer = page.getByTestId('attachment-viewer');
     const width = await until(async () => viewer.locator('img').evaluate(i => i.complete && i.naturalWidth === 1800));
     await page.keyboard.press('Escape');
     await dialog.getByRole('button', { name: 'Obrir guia.pdf' }).click();
-    const pages = await until(async () => (await viewer.getByTestId('pdf-pages').locator('canvas').count()) > 0);
+    const pages = await until(async () => (await viewer.getByTestId('pdf-pages').locator('canvas').count()) > 0, 30_000);
     await page.keyboard.press('Escape');
     await dialog.getByRole('button', { name: 'Cancel·lar' }).click(); // els adjunts ja són desats
     const clip = await until(async () => /2 adjunts/.test((await cell.getByTestId('cell-icons').getAttribute('title')) ?? ''));
