@@ -4,6 +4,7 @@
  */
 
 import { ThemeChoice, setTheme, storedTheme } from '../../services/theme';
+import { TextSize, contrastIsMore, setContrast, setTextSize, storedTextSize } from '../../services/a11y/display';
 import React, { useState, useEffect } from 'react';
 import { useToast } from '../common/Toast';
 import { requestConfirm, showNotice } from '../common/ConfirmDialog';
@@ -42,6 +43,8 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
   const { success, error } = useToast();
   const [settings, setSettings] = useState<AppSettings>(getStoredAppSettings());
   const [theme, setThemeState] = useState<ThemeChoice>(storedTheme);
+  const [textSize, setTextSizeState] = useState<TextSize>(storedTextSize);
+  const [moreContrast, setMoreContrast] = useState<boolean>(contrastIsMore);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -208,6 +211,23 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                 ))}
               </div>
               <p className="mt-1 text-slate-500">Només en aquest dispositiu. Els butlletins s'imprimeixen sempre en clar.</p>
+            </fieldset>
+
+            <fieldset>
+              <legend className="block font-bold text-slate-700 mb-1">Mida de la lletra</legend>
+              <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                {([['normal', 'Normal'], ['large', 'Gran'], ['xlarge', 'Molt gran']] as [TextSize, string][]).map(([value, label]) => (
+                  <label key={value} className={`px-3 h-9 inline-flex items-center rounded-lg cursor-pointer font-semibold focus-within:ring-2 focus-within:ring-sky-500 ${textSize === value ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
+                    <input type="radio" name="text-size" value={value} checked={textSize === value} onChange={() => { setTextSizeState(value); setTextSize(value); }} className="sr-only" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <label className="mt-2 flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" checked={moreContrast} onChange={e => { setMoreContrast(e.target.checked); setContrast(e.target.checked); }} className="h-4 w-4 accent-sky-600" data-testid="more-contrast" />
+                Més contrast: lletra i vores més marcades
+              </label>
+              <p className="mt-1 text-slate-500">Només en aquest dispositiu. També creixen les files i les columnes de la graella.</p>
             </fieldset>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

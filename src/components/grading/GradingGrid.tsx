@@ -56,6 +56,8 @@ import { requestConfirm } from '../common/ConfirmDialog';
 import { ClassKpiBar } from './analytics/ClassKpiBar';
 import { StudentInspectorDrawer } from './inspector/StudentInspectorDrawer';
 import { useToast } from '../common/Toast';
+import { DISPLAY_EVENT, textScale } from '../../services/a11y/display';
+import { announce } from '../../services/a11y/announce';
 import { AreaFilter } from './AreaFilter';
 import { activityAreas, isInAnyArea } from '../../services/calculations/activity-areas';
 
@@ -176,13 +178,23 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     window.addEventListener('mestral-settings-change', onSettings);
     return () => window.removeEventListener('mestral-settings-change', onSettings);
   }, []);
+  // Mida de la lletra (Configuració > Aspecte): la graella mesura en píxels i creix amb ella
+  const [scale, setScale] = useState(textScale);
+  useEffect(() => {
+    const onDisplay = () => setScale(textScale());
+    window.addEventListener(DISPLAY_EVENT, onDisplay);
+    return () => window.removeEventListener(DISPLAY_EVENT, onDisplay);
+  }, []);
+  const px = (n: number) => Math.round(n * scale);
   const isCompact = density === 'compact';
-  const rowHeight = isCompact ? 44 : 56;
-  const columnWidth = isCompact ? 104 : 132;
+  const rowHeight = px(isCompact ? 44 : 56);
+  const columnWidth = px(isCompact ? 104 : 132);
+  const areaColWidth = px(AREA_COL_WIDTH);
+  const finalColWidth = px(130);
   // Al mòbil la columna de noms no pot menjar-se la pantalla: màxim un 42 % de l'amplada.
-  const gridTemplateColumns = `min(240px, 36vw) repeat(${filteredActivities.length}, ${columnWidth}px)${areaColumns.map(() => ` ${AREA_COL_WIDTH}px`).join('')} 130px 50px`;
-  /** Posició fixa (des de la dreta) de la columna de cada àrea: davant de la conjunta (130) i del «+» (50). */
-  const areaColumnRight = (index: number) => 50 + 130 + AREA_COL_WIDTH * (areaColumns.length - 1 - index);
+  const gridTemplateColumns = `min(${px(240)}px, 36vw) repeat(${filteredActivities.length}, ${columnWidth}px)${areaColumns.map(() => ` ${areaColWidth}px`).join('')} ${finalColWidth}px 50px`;
+  /** Posició fixa (des de la dreta) de la columna de cada àrea: davant de la conjunta i del «+» (50). */
+  const areaColumnRight = (index: number) => 50 + finalColWidth + areaColWidth * (areaColumns.length - 1 - index);
 
   const [noteTarget, setNoteTarget] = useState<{ student: Student; activity: Activity } | null>(null);
   /** Activitat de la qual es miren les estadístiques. */
@@ -247,6 +259,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     // desplaçament (amb classes grans anava a batzegades)
     useFlushSync: false,
   });
+
+  // En canviar l'alçada de fila (densitat o mida de lletra), el virtualitzador ha de tornar a comptar
+  useEffect(() => { rowVirtualizer.measure(); }, [rowHeight]);
 
   // Track active cell for seamless Excel-like keyboard navigation (Enter, Arrows, Tab)
   const [editingCell, setEditingCell] = useState<{
@@ -513,6 +528,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           action: { label: 'Desfer', onClick: () => handleSaveGrade(studentId, activityId, previousValue, true, feedback !== undefined ? previousFeedback : undefined) },
           key: 'grade-undo', // un sol avís encara que es canviïn diverses notes seguides
         });
+      } else if (!isUndo) {
+        announce('Nota desada'); // qui no veu el tick verd també ho ha de saber
       }
     } catch (err: any) {
       // Abans l'error només anava a la consola i el valor optimista es quedava a
@@ -1251,16 +1268,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         >
           <style ref={hoverStyleRef} />
           <style ref={activeStyleRef} />
-          <table className="grade-grid w-full border-collapse text-xs" onMouseLeave={() => setHoveredCol(null)}>
+          <table role="table" aria-label="Graella de notes" className="grade-grid w-full border-collapse text-xs" onMouseLeave={() => setHoveredCol(null)}>
             {/* Table Header */}
             {/* La capçalera sencera és la que queda fixa a dalt. Abans ho era la fila
                 (<tr>), però un element «sticky» no pot sortir del seu pare, i el <thead>
                 només fa l'alçada de la fila: en baixar, la capçalera se n'anava amb tot.
                 display:block, com el <tbody>, perquè funcioni igual a Safari (iPad). */}
-            <thead className="sticky top-0 z-30" style={{ display: 'block', width: 'fit-content', minWidth: '100%' }}>
-              <tr className="bg-slate-50/90 backdrop-blur-md text-slate-700 border-b border-slate-200 grid" style={{ gridTemplateColumns }}>
+            <thead role="rowgroup" className="sticky top-0 z-30" style={{ display: 'block', width: 'fit-content', minWidth: '100%' }}>
+              <tr role="row" className="bg-slate-50/90 backdrop-blur-md text-slate-700 border-b border-slate-200 grid" style={{ gridTemplateColumns }}>
                 {/* Sticky Student Header */}
-                <th className="p-3 text-left font-bold sticky left-0 z-40 bg-slate-50 border-r border-slate-200 ">
+                <th role="columnheader" className="p-3 text-left font-bold sticky left-0 z-40 bg-slate-50 border-r border-slate-200 ">
                   <div className="flex items-center justify-between text-slate-600">
                     <span className="uppercase tracking-wider text-xs font-bold">Alumnat ({students.length})</span>
                   </div>
@@ -1274,7 +1291,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                   const colColor = columnColor(activity.color);
 
                   return (
-                    <th
+                    <th role="columnheader"
                       key={activity.id}
                       onClick={() => setActionActivity(activity)}
                       tabIndex={0}
@@ -1385,7 +1402,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                 {/* Una columna per àrea quan se'n filtren dues o més */}
                 {areaColumns.map((area, i) => (
-                  <th
+                  <th role="columnheader"
                     key={`area-h-${area}`}
                     className="p-2 text-center border-l border-sky-200 bg-sky-50 text-navy-900 sm:sticky z-40"
                     style={{ right: areaColumnRight(i) }}
@@ -1401,7 +1418,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 ))}
 
                 {/* CALCULATED FINAL GRADE COLUMN HEADER (Item 3) */}
-                <th
+                <th role="columnheader"
                   className={`p-2.5 text-center border-l-2 ${avgColor.border} ${avgColor.header} sm:sticky right-[50px] z-40`}
                   title={
                     selectedSubjects.length === 0
@@ -1426,7 +1443,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 </th>
 
                 {/* Add Activity Action Button */}
-                <th className="p-2 text-center bg-slate-50 sm:sticky right-0 z-40">
+                <th role="columnheader" className="p-2 text-center bg-slate-50 sm:sticky right-0 z-40">
                   <button
                     type="button"
                     onClick={onAddActivity}
@@ -1440,7 +1457,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             </thead>
 
             {/* Table Body */}
-            <tbody className="divide-y divide-slate-100" style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: "relative", display: "block", width: "fit-content", minWidth: "100%" }}>
+            <tbody role="rowgroup" className="divide-y divide-slate-100" style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: "relative", display: "block", width: "fit-content", minWidth: "100%" }}>
               {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                 const sIdx = virtualRow.index;
                 const student = filteredStudents[sIdx];
@@ -1451,14 +1468,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 const explanation = finalExplanation(student.id);
 
                 return (
-                  <tr
+                  <tr role="row"
                     key={student.id}
                     style={{ position: "absolute", top: 0, left: 0, width: "100%", height: `${rowHeight}px`, transform: `translateY(${virtualRow.start}px)`, gridTemplateColumns }}
                     data-row={student.id}
                     className={`grade-row grid ${isRowHovered ? 'bg-sky-50/40' : ''}`}
                   >
                     {/* Sticky Student Name & Avatar Cell (Item 3) */}
-                    <td
+                    <td role="rowheader"
                       onClick={() => setInspectedStudent(student)}
                       className={`px-2 py-1 sticky left-0 z-20 border-r border-slate-200 font-medium cursor-pointer transition-colors ${
                         isRowHovered ? 'bg-sky-50/90 text-sky-950 shadow-xs' : 'bg-white text-slate-800 hover:bg-slate-50'
@@ -1553,7 +1570,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     {areaColumns.map((area, i) => {
                       const areaGrade = scorer.areaScore(student.id, filteredActivities, area);
                       return (
-                        <td
+                        <td role="cell"
                           key={`area-c-${area}`}
                           className={`p-1.5 border-l border-sky-100 text-center tabular-nums transition-colors sm:sticky z-20 ${isRowHovered ? 'bg-sky-50' : 'bg-white'}`}
                           style={{ right: areaColumnRight(i) }}
@@ -1575,18 +1592,18 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     })}
 
                     {/* CALCULATED FINAL GRADE VALUE CELL (Item 3 & Item 4) */}
-                    <td className={`p-1.5 border-l-2 ${avgColor.border} text-center tabular-nums transition-colors sm:sticky right-[50px] z-20 ${
+                    <td role="cell" className={`p-1.5 border-l-2 ${avgColor.border} text-center tabular-nums transition-colors sm:sticky right-[50px] z-20 ${
                       isRowHovered ? avgColor.solidCellHover : avgColor.solidCell
                     }`}>
                       {finalGrade ? (
                         <button
                           type="button"
                           onClick={() => setExplainStudentId(student.id)}
-                          aria-label={`D'on surt la nota de ${nameOf(student)}`}
-                          className="relative w-full flex items-center justify-center space-x-1.5 py-1 px-1.5 bg-white/95 hover:bg-sky-50 rounded-lg shadow-2xs border border-sky-200/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
+                          className="relative w-full flex items-center justify-center gap-1.5 py-1 px-1.5 bg-white/95 hover:bg-sky-50 rounded-lg shadow-2xs border border-sky-200/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
                           title={[explanation, 'Fes clic per veure d\'on surt la nota.'].filter(Boolean).join('\n\n')}
                           data-testid={explanation ? 'final-breakdown' : undefined}
                         >
+                          <span className="sr-only">{nameOf(student)}, nota final: </span>
                           <span className="font-bold text-sm text-navy-900 tabular-nums">
                             {formatNota(finalGrade.score, 2)}
                           </span>
@@ -1595,28 +1612,29 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                               {finalGrade.levelCode}
                             </span>
                           )}
+                          <span className="sr-only">. D'on surt la nota?</span>
                         </button>
                       ) : (
                         <span className="text-slate-500 text-xs tabular-nums">-</span>
                       )}
                     </td>
 
-                    <td className="p-1 bg-white sm:sticky right-0 z-20"></td>
+                    <td role="cell" className="p-1 bg-white sm:sticky right-0 z-20"></td>
                   </tr>
                 );
               })}
             </tbody>
 
             {/* Table Footer: Column Averages (Sticky Bottom) */}
-            <tfoot className="sticky bottom-0 z-30">
-              <tr className="bg-slate-50/95 backdrop-blur-md border-t-2 border-slate-200 text-slate-700 font-bold grid shadow-xs" style={{ gridTemplateColumns }}>
-                <td className="p-2.5 sticky left-0 z-40 bg-slate-50 border-r border-slate-200 text-right pr-4 uppercase tracking-wider text-xs">
+            <tfoot role="rowgroup" className="sticky bottom-0 z-30">
+              <tr role="row" className="bg-slate-50/95 backdrop-blur-md border-t-2 border-slate-200 text-slate-700 font-bold grid shadow-xs" style={{ gridTemplateColumns }}>
+                <td role="cell" className="p-2.5 sticky left-0 z-40 bg-slate-50 border-r border-slate-200 text-right pr-4 uppercase tracking-wider text-xs">
                   Mitjana de classe
                 </td>
                 {filteredActivities.map(activity => {
                   const avg = computeColumnAverage(activity);
                   return (
-                    <td key={activity.id} className="p-2 border-r border-slate-200 text-center tabular-nums text-xs">
+                    <td role="cell" key={activity.id} className="p-2 border-r border-slate-200 text-center tabular-nums text-xs">
                       {avg !== null ? (
                         <button
                           type="button"
@@ -1658,7 +1676,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     .filter((v): v is NonNullable<typeof v> => v !== null)
                     .map(v => v.score);
                   return (
-                    <td
+                    <td role="cell"
                       key={`area-f-${area}`}
                       className="p-2 bg-sky-50 border-l border-sky-200 text-center text-xs font-bold text-navy-900 tabular-nums sm:sticky z-30"
                       style={{ right: areaColumnRight(i) }}
@@ -1667,7 +1685,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     </td>
                   );
                 })}
-                <td className={`p-2 ${avgColor.solidCellHover} border-l-2 ${avgColor.border} text-center text-xs font-bold text-navy-900 tabular-nums sm:sticky right-[50px] z-30`}>
+                <td role="cell" className={`p-2 ${avgColor.solidCellHover} border-l-2 ${avgColor.border} text-center text-xs font-bold text-navy-900 tabular-nums sm:sticky right-[50px] z-30`}>
                   {(() => {
                     let totalFinalSum = 0;
                     let count = 0;
@@ -1681,7 +1699,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     return count > 0 ? formatNota(totalFinalSum / count, 2) : '-';
                   })()}
                 </td>
-                <td className="p-2 bg-slate-50 sm:sticky right-0 z-30"></td>
+                <td role="cell" className="p-2 bg-slate-50 sm:sticky right-0 z-30"></td>
               </tr>
             </tfoot>
           </table>

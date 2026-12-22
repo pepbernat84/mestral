@@ -488,6 +488,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               {/* Mode & Target */}
               <div className="flex items-center space-x-1.5 bg-white border border-slate-300 rounded-xl p-1 shadow-2xs">
                 <select
+                  aria-label="Com es reparteixen els equips"
                   value={divisionMode}
                   onChange={e => setDivisionMode(e.target.value as GroupDivisionMode)}
                   className="bg-transparent font-bold text-slate-700 outline-none px-1.5 py-0.5 cursor-pointer"
@@ -497,6 +498,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                 </select>
                 <input
                   type="number"
+                  aria-label={divisionMode === 'BY_TEAM_SIZE' ? 'Alumnes per equip' : 'Nombre d\'equips'}
                   min="2"
                   max="12"
                   value={targetValue}
@@ -651,6 +653,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                         <StudentAvatar student={student} size="xs" />
                         <span className="font-bold text-slate-800">{nameOf(student)}</span>
                         <select
+                          aria-label={`Assignar ${nameOf(student)} a un equip`}
                           value=""
                           onChange={e => {
                             if (e.target.value) handleAssignToTeam(student.id, e.target.value);

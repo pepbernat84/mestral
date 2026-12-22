@@ -121,7 +121,7 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
               }`}
             >
               {a.label}
-              <span className={`ml-1.5 font-semibold ${on ? 'text-sky-100' : 'text-slate-500'}`}>{n > 0 ? `· ${n} cat.` : '· sense'}</span>
+              <span className={`ml-1.5 font-semibold ${on ? 'text-white' : 'text-slate-500'}`}>{n > 0 ? `· ${n} cat.` : '· sense'}</span>
             </button>
           );
         })}

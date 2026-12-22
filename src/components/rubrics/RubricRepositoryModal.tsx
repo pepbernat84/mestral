@@ -375,7 +375,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
         {/* Main Grid: Left Template List / Right Matrix Preview */}
         <div className="flex-1 flex overflow-hidden">
           {/* Left: Template Catalog Cards */}
-          <div className="w-full sm:w-80 border-r border-slate-200 overflow-y-auto p-3 space-y-2 bg-slate-50/50">
+          <div className="w-full sm:w-80 border-r border-slate-200 overflow-y-auto p-3 space-y-2 bg-slate-50/50" tabIndex={0} role="group" aria-label="Plantilles de rúbrica">
             {filteredTemplates.length === 0 ? (
               <div className="p-8 text-center text-slate-500 text-xs">
                 No s'ha trobat cap rúbrica amb aquest filtre.

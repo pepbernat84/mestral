@@ -124,7 +124,7 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({
                       }`}
                     >
                       <span className="block truncate">{s.shortLabel}</span>
-                      <span className={`text-xs ${s.code === area ? 'text-sky-100' : complete ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
+                      <span className={`text-xs ${s.code === area ? 'text-white' : complete ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
                         {complete ? '✓ Feta' : `${n} de ${ids.length}`}
                       </span>
                     </button>

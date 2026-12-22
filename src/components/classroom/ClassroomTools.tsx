@@ -227,8 +227,8 @@ const Clock: React.FC = () => {
                 {m} min
               </button>
             ))}
-            <button type="button" onClick={() => adjust(-1)} className="h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold" aria-label="Un minut menys">−1</button>
-            <button type="button" onClick={() => adjust(1)} className="h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold" aria-label="Un minut més">+1</button>
+            <button type="button" onClick={() => adjust(-1)} className="h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold" aria-label="−1: un minut menys">−1</button>
+            <button type="button" onClick={() => adjust(1)} className="h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold" aria-label="+1: un minut més">+1</button>
           </div>
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" checked={sound} onChange={e => setSound(e.target.checked)} /> Avís sonor en acabar

@@ -322,6 +322,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
                   </div>
                   <input
                     type="number"
+                    aria-label={`Nota d'exemple per a ${act?.title || code}`}
                     min="0"
                     max="10"
                     step="0.5"

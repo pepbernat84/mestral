@@ -150,6 +150,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Eines d'aula», a pantalla completa. L'atzar no tria qui avui té falta i no repeteix fins que han sortit tots. Temporitzador amb avís en acabar, i cronòmetre. El sonòmetre mostra el renou de l'aula amb el micròfon i compta les vegades que es passa del límit que trieu; no grava res.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Lletra més grossa, més contrast i teclat</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Configuració → «Mida de la lletra» (normal, gran, molt gran) i «Més contrast». Amb un lector de pantalla, cada casella diu l'alumne, l'activitat i la nota. A una nota qualitativa, Alt+fletxa avall obre el menú per triar amb fletxes i Enter.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Paperera i columnes bloquejades</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Paperera»: recupera activitats, alumnes i classes esborrats, amb les notes. Si una família ho demana, un alumne s'hi pot esborrar definitivament. Menú de la columna → «Bloquejar la columna»: les notes ja no es poden canviar ni esborrar per error.</span>
               </li>

@@ -134,7 +134,7 @@ export const ClassSwitcher: React.FC<ClassSwitcherProps> = ({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={triggerLabel ?? `Classe: ${current?.name ?? 'cap'}. Canviar de classe`}
+        aria-label={triggerLabel}
         title="Canviar de classe"
         onClick={() => (open ? close() : setOpen(true))}
         className={triggerClassName}

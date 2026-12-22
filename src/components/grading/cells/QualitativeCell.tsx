@@ -261,6 +261,15 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
       return;
     }
 
+    // Alt+fletxa avall: entrar al menú per triar amb fletxes i Enter (sense ratolí i sense
+    // saber-se els codis). Les fletxes soles continuen movent-se per la graella.
+    if (e.key === 'ArrowDown' && e.altKey) {
+      e.preventDefault();
+      if (!isOpen) openDropdown();
+      setTimeout(() => menuRef.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus({ preventScroll: true }), isOpen ? 0 : 60);
+      return;
+    }
+
     // Grid Navigation
     if (e.key === 'Enter' || e.key === 'ArrowDown') {
       e.preventDefault();
@@ -277,6 +286,31 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
     }
   };
 
+  /** Dins el menú: fletxes entre opcions, Enter tria (és un botó), Esc torna a la casella. */
+  const handleMenuKeyDown = (e: React.KeyboardEvent) => {
+    // El menú penja de la casella dins React: sense això, la graella rebria aquestes tecles
+    e.stopPropagation();
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('button') ?? []);
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus({ preventScroll: true });
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      items[e.key === 'Home' ? 0 : items.length - 1]?.focus({ preventScroll: true });
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsOpen(false);
+      buttonRef.current?.focus();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      // El botó es tria tot sol; el menú es tanca i el focus ha de tornar a la casella
+      e.stopPropagation();
+      setTimeout(() => buttonRef.current?.focus(), 0);
+    }
+  };
+
   return (
     <div ref={containerRef} className="relative w-full h-full">
       <button
@@ -284,8 +318,10 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         type="button"
         onClick={openDropdown}
         onKeyDown={handleKeyDown}
-        aria-label={`Avaluar ${studentName} a l'activitat ${activityTitle} (Qualitatiu)`}
-        title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Escriu el codi (AE, AN, AS, NA), NP, o prem 1-4`}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={`${studentName}, ${activityTitle}: ${mark ? markLabel(mark) : currentLevel ? currentLevel.shortLabel : 'sense nota'}`}
+        title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Escriu el codi (AE, AN, AS, NA), NP, o prem 1-4. Alt+fletxa avall: triar al menú`}
         className={`w-full h-full flex items-center justify-center cursor-pointer focus:ring-2 focus:ring-sky-500 focus:outline-none rounded-lg transition-all duration-200 px-1 touch-manipulation relative select-none ${
           isSaving
             ? 'bg-emerald-50/90 ring-2 ring-emerald-400/80 shadow-2xs'
@@ -321,6 +357,9 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
       {isOpen && dropdownPos && createPortal(
         <div
           ref={menuRef}
+          role="menu"
+          aria-label={`Nota de ${studentName}`}
+          onKeyDown={handleMenuKeyDown}
           style={{
             position: 'fixed',
             top: dropdownPos.top,
@@ -347,6 +386,8 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
                 e.stopPropagation();
                 handleSelect(lvl);
               }}
+              role="menuitemradio"
+              aria-checked={currentLevel?.code === lvl.code}
               className={`px-2.5 py-1.5 text-xs text-left font-medium flex items-center justify-between hover:bg-slate-50 rounded-lg transition cursor-pointer ${
                 currentLevel?.code === lvl.code ? 'bg-sky-50/70 font-bold' : ''
               }`}
@@ -368,6 +409,8 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
                 onMouseDown={e => { e.preventDefault(); e.stopPropagation(); handleMark(m); }}
                 onClick={e => { e.preventDefault(); e.stopPropagation(); handleMark(m); }}
                 title={markHint(m)}
+                role="menuitemradio"
+                aria-checked={mark === m}
                 className={`w-full px-2.5 py-1.5 text-xs text-left font-medium flex items-center justify-between hover:bg-slate-50 rounded-lg transition cursor-pointer ${mark === m ? 'bg-sky-50/70 font-bold' : ''}`}
               >
                 <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${m === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(m)}</span>
@@ -388,6 +431,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
                 e.stopPropagation();
                 handleClear();
               }}
+              role="menuitem"
               className="w-full px-2.5 py-1.5 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg text-left transition cursor-pointer flex items-center space-x-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />

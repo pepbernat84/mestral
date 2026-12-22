@@ -614,6 +614,14 @@ const AppInner: React.FC = () => {
   return (
     <StudentNamingProvider value={studentNaming}>
     <div className="app-page flex h-screen overflow-hidden bg-slate-100/70 text-slate-900 font-sans">
+      {/* Amb teclat, el primer Tab ofereix botar el menú lateral */}
+      <a
+        href="#contingut"
+        onClick={e => { e.preventDefault(); document.getElementById('contingut')?.focus(); }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10001] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-white focus:text-sky-800 focus:font-semibold focus:shadow-lg print:hidden"
+      >
+        Saltar al contingut
+      </a>
       <input
         ref={fileInputRef}
         type="file"
@@ -727,7 +735,7 @@ const AppInner: React.FC = () => {
         <OfflineBanner syncsToDrive={!!currentUser && !!currentGroup && isCloudSyncEnabled(currentGroup)} />
 
         {/* Scrollable Main View Area */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 print:p-0 print:m-0 print:overflow-visible">
+        <main id="contingut" tabIndex={-1} className="outline-none flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 print:p-0 print:m-0 print:overflow-visible">
           {currentView === 'INSTRUCTIONS' ? (
             <InstructionsPage onBackToGrading={() => setCurrentView('GRADING')} />
           ) : !isDbReady ? (

@@ -60,7 +60,6 @@ const Tile: React.FC<{ student: Student; name: string; status: Status; onGesture
       type="button"
       data-testid="roll-tile"
       data-status={status}
-      aria-label={`${name}: ${look.label || 'present'}. Toc: falta. Toc llarg o R: retard`}
       onPointerDown={e => { if (e.button === 0) start(); }}
       onPointerUp={() => {
         const wasPending = timer.current !== null;
@@ -77,9 +76,10 @@ const Tile: React.FC<{ student: Student; name: string; status: Status; onGesture
       className={`relative select-none touch-manipulation rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-2 min-h-[7.5rem] text-center transition-colors ${look.box}`}
       style={{ WebkitTouchCallout: 'none' } as React.CSSProperties}
     >
-      <StudentAvatar student={student} size="lg" />
+      <span aria-hidden="true"><StudentAvatar student={student} size="lg" /></span>
       <span className="text-sm font-semibold leading-tight line-clamp-2">{name}</span>
       <span className="text-xs font-bold uppercase tracking-wide h-4">{look.label}</span>
+      <span className="sr-only">{look.label ? '' : 'present'}. Toc: falta. Toc llarg o R: retard</span>
     </button>
   );
 };

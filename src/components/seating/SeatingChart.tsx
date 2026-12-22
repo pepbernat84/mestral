@@ -636,7 +636,7 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 overflow-x-auto pb-2 pt-1">
+        <div className="flex items-center space-x-2 overflow-x-auto pb-2 pt-1" tabIndex={0} role="group" aria-label="Alumnes sense seient">
           {unassignedStudents.map(s => (
             <div
               key={s.id}

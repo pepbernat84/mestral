@@ -9,6 +9,8 @@ import './index.css';
 
 import { isNativeApp, installNativeLinkHandler } from './services/native/platform';
 import { initTheme } from './services/theme';
+import { initDisplay } from './services/a11y/display';
+import { watchLabels } from './services/a11y/link-labels';
 import { PickerBridgePage } from './components/sync/PickerBridgePage';
 
 // https://mestral.online/?picker=1: pàgina que l'app d'iPhone/iPad obre a Safari
@@ -17,6 +19,8 @@ const isPickerBridge = !isNativeApp() && new URLSearchParams(window.location.sea
 
 installNativeLinkHandler();
 initTheme();
+initDisplay();
+watchLabels();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -305,7 +305,8 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                             const dest = e.target.value === 'UNASSIGN' ? null : e.target.value;
                             onMoveStudent(student.id, team.id, dest);
                           }}
-                          className="w-5 h-5 opacity-40 hover:opacity-100 text-xs font-bold bg-transparent text-slate-500 cursor-pointer outline-none"
+                          className="w-5 h-5 text-xs font-bold bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer outline-none"
+                          aria-label={`Moure ${student.name} a un altre equip`}
                           title="Moure alumne a un altre equip"
                         >
                           <option value="" disabled>⇄</option>

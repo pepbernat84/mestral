@@ -289,7 +289,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
       {activity.evaluationType === 'RUBRIC' && (
         <RubricCellButton
           isEditing={isEditing}
-          label={`Avaluar rúbrica per a ${studentName} a l'activitat ${activity.title}`}
+          label={`${studentName}, ${activity.title} (rúbrica): ${mark ? markLabel(mark) : value?.type === 'RUBRIC' ? `${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} ${value.percentage}%` : 'sense nota'}`}
           onOpen={() => actions.openRubric(student, activity)}
           onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
         >

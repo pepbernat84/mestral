@@ -296,11 +296,16 @@ amb docents reals.
 - [ ] Material per al DPD del centre (clàusula per a famílies, esborrany per al registre de tractaments).
 
 **Accessibilitat**
-- [ ] Graella amb lector de pantalla: la nota dins l'etiqueta de la cel·la, avís en desar, focus visible.
-- [ ] Menú qualitatiu amb Enter i fletxes; etiquetes lligades als camps dels formularis.
+- [x] Graella amb lector de pantalla: la nota dins l'etiqueta de la cel·la, avís en desar, rols de taula (v1.67.0).
+- [x] Menú qualitatiu amb fletxes i Enter (Alt+fletxa avall per entrar-hi); etiquetes lligades als camps
+      dels formularis, en un sol lloc (`src/services/a11y/link-labels.ts`) (v1.67.0).
 - [x] Mode fosc a la configuració de l'app: clar, fosc o com el dispositiu (v1.64.0).
-- [ ] Mida de lletra i alt contrast a Ajustos; contrast dels «-» de les cel·les buides i del blau dels botons (4,1; caldria 4,5).
-- [x] Enllaç «saltar al contingut»; botons Fitxa/Butlletí amb el nom de l'alumne. (botons amb el nom fets a la v1.39.0; falta l'enllaç «saltar al contingut»)
+- [x] Mida de lletra i «Més contrast» a la configuració; blau dels botons i gris secundari a 4,5:1 o més (v1.67.0).
+- [x] Enllaç «saltar al contingut» (v1.67.0); botons Fitxa/Butlletí amb el nom de l'alumne (v1.39.0).
+- [x] Auditoria automàtica amb axe-core a totes les pantalles, en clar, fosc i amb més contrast: `npm run a11y`,
+      i a la CI. Cap incompliment greu de WCAG 2.1 AA (v1.67.0). Una eina automàtica en troba una part: no s'ha
+      provat amb un lector de pantalla de veritat (VoiceOver, NVDA) ni amb persones que en facin servir.
+- [ ] Amb la lletra molt gran al mòbil, la barra de dalt no hi cap sencera (el nom de la classe queda tallat).
 
 **Altres**
 - [ ] Accés amb Microsoft (OneDrive): aturat fins que la Conselleria aprovi l'aplicació.

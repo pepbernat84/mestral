@@ -512,6 +512,60 @@ try {
     expect(dark === 'dark' && darkPage === 'rgb(14, 22, 37)' && darkCard !== lightCard && printed === lightCard && back, JSON.stringify({ dark, darkPage, lightCard, darkCard, printed, back }));
   });
 
+  await step('lletra molt gran i més contrast: es trien, creix la graella i es recorden', async () => {
+    const rowHeight = () => page.locator('tbody tr').first().evaluate(el => el.getBoundingClientRect().height);
+    const root = () => page.evaluate(() => [document.documentElement.style.fontSize, document.documentElement.dataset.contrast ?? ''].join('|'));
+    const before = await rowHeight();
+    await page.locator('aside').getByTitle('Ajustos Generals').first().click();
+    // Les etiquetes queden lligades al seu camp (link-labels.ts)
+    const linked = await page.getByLabel('Tipus de nota predeterminat').evaluate(el => el.tagName);
+    await page.getByRole('radio', { name: 'Molt gran' }).check({ force: true });
+    await page.getByTestId('more-contrast').check();
+    await page.keyboard.press('Escape');
+    const grown = await until(async () => (await rowHeight()) > before);
+    const chosen = await root();
+    await page.reload();
+    await page.locator('tbody tr').first().waitFor({ timeout: 15_000 });
+    const kept = await root();
+    const keptHeight = await rowHeight();
+    await page.locator('aside').getByTitle('Ajustos Generals').first().click();
+    await page.getByRole('radio', { name: 'Normal' }).check({ force: true });
+    await page.getByTestId('more-contrast').uncheck();
+    await page.keyboard.press('Escape');
+    const back = await until(async () => (await rowHeight()) === before && (await root()) === '|');
+    expect(linked === 'SELECT' && grown && chosen === '125%|more' && kept === '125%|more' && keptHeight > before && back, JSON.stringify({ linked, before, grown, chosen, kept, keptHeight, back }));
+  });
+
+  await step('menú qualitatiu amb teclat: Alt+fletxa avall, fletxes i Enter', async () => {
+    const trigger = page.locator('tbody tr').nth(5).locator('td').nth(2).locator('button').first();
+    const name = () => trigger.getAttribute('aria-label');
+    const before = await name();
+    await focusOn(trigger);
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.getByRole('menuitemradio').first().waitFor({ timeout: 5_000 });
+    await until(() => page.evaluate(() => document.activeElement?.getAttribute('role') === 'menuitemradio'));
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    const saved = await until(async () => /: AS$/.test((await name()) ?? ''));
+    const focusBack = await until(() => trigger.evaluate(el => el === document.activeElement));
+    // Deixar-ho com estava
+    const original = /: (\S+)$/.exec(before ?? '')?.[1];
+    if (/sense nota$/.test(before ?? '')) await page.keyboard.press('Delete');
+    else { await page.keyboard.press('Alt+ArrowDown'); await page.getByRole('menuitemradio', { name: new RegExp(original) }).first().click(); }
+    const restored = await until(async () => (await name()) === before);
+    await page.keyboard.press('Escape');
+    expect(saved && focusBack && restored, JSON.stringify({ before, after: await name(), saved, focusBack, restored }));
+  });
+
+  await step('teclat: «Saltar al contingut» du a la zona principal', async () => {
+    const link = page.getByRole('link', { name: 'Saltar al contingut' });
+    await link.focus();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => document.activeElement?.id) === 'contingut', 'el focus no és al contingut');
+  });
+
   await step('observació a una nota numèrica: Maj+F2, indicador «i» i treure-la', async () => {
     const cell = page.locator('tbody tr').nth(4).locator('td').nth(1);
     await focusOn(cell.locator('[role=button]').first());

@@ -27,11 +27,16 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <!-- Mode fosc abans de pintar res (mateixa regla que src/services/theme.ts) -->
+    <!-- Mode fosc, mida de lletra i contrast abans de pintar res (mateixes regles que
+         src/services/theme.ts i src/services/a11y/display.ts) -->
     <script>
       try {
         var t = localStorage.getItem('mestral_theme');
         document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        var m = localStorage.getItem('mestral_text_size');
+        if (m === 'large' || m === 'xlarge') document.documentElement.style.fontSize = m === 'large' ? '112.5%' : '125%';
+        var c = localStorage.getItem('mestral_contrast');
+        if (c === 'more' || (c !== 'normal' && matchMedia('(prefers-contrast: more)').matches)) document.documentElement.dataset.contrast = 'more';
       } catch (e) {}
     </script>
     <title>Mestral - Quadern Docent</title>

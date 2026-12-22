@@ -235,7 +235,8 @@ export const NumericCell: React.FC<NumericCellProps> = ({
       }}
       role="button"
       tabIndex={0}
-      aria-label={`Editar nota per a ${studentName} a l'activitat ${activityTitle}`}
+      // La nota, dins el nom: un lector de pantalla la diu en passar per la casella
+      aria-label={`${studentName}, ${activityTitle}: ${mark ? markLabel(mark) : score !== undefined ? `${score.toLocaleString('ca-ES', { maximumFractionDigits: 2 })}${maxScore !== 10 ? `/${maxScore.toLocaleString('ca-ES')}` : ''}` : 'sense nota'}`}
       title={`Editar nota per a ${studentName} a l'activitat ${activityTitle} (Fes clic o prem Enter)`}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {

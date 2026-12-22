@@ -129,7 +129,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
 
           {/* Direct Student Selector Dropdown */}
           <div className="flex-1 sm:max-w-xs text-center">
-            <select
+            <select aria-label="Alumne"
               value={currentIndex}
               onChange={e => setCurrentIndex(Number(e.target.value))}
               className="w-full text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-center outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 cursor-pointer"

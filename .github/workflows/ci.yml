@@ -62,6 +62,10 @@ jobs:
       - name: Sincronització amb Drive entre dos ordinadors (Drive fals)
         run: npm run sync-test
 
+      # axe-core per totes les pantalles, en clar, en fosc i amb «Més contrast»
+      - name: Accessibilitat (WCAG 2.1 AA)
+        run: npm run a11y
+
   # Marca el commit com a «desplegable» quan TOTES les proves han passat.
   # El Mac mini publica cada nit aquesta branca i res més
   # (scripts/mac-mini/auto-deploy.sh): una versió en vermell no hi arriba mai.
