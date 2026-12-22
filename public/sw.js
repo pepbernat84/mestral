@@ -16,7 +16,7 @@
  * descartin la memòria cau anterior.
  */
 
-const CACHE_NAME = 'mestral-v119';
+const CACHE_NAME = 'mestral-v120';
 
 const APP_SHELL = [
   './',
@@ -26,6 +26,9 @@ const APP_SHELL = [
   './pwa-192x192.png',
   './pwa-512x512.png',
   './manifest.webmanifest',
+  // El lector de PDF (importar del GestIB, obrir adjunts): també sense connexió
+  './vendor/pdfjs/pdf.min.js',
+  './vendor/pdfjs/pdf.worker.min.js',
 ];
 
 self.addEventListener('install', event => {

@@ -185,7 +185,7 @@ export async function syncAttachments(groupId: string): Promise<void> {
       for (const id of plan.upload) {
         const file = await getFile(id);
         if (!file?.data || file.deleteFrom) continue;
-        await uploadAttachment(id, file.mime, file.data);
+        await uploadAttachment(id, file.mime, file.data, group.name);
         await patchFile(id, { uploadedTo: [...(file.uploadedTo ?? []), account] });
         announce();
       }

@@ -117,10 +117,13 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
 - [x] `README.md` i `public/info.html` amb les funcions de desembre, i captures noves de la pàgina d'informació
       (`npm run info-captures`, amb l'app compilada servida al port 4401) (v1.65.2).
 - [x] Sonòmetre a les eines d'aula (v1.66.0). Només mesura el volum; no grava.
-- [ ] La imatge per a xarxes socials (`public/img/og-info.png`) encara mostra l'app d'abans.
-- [ ] Adjunts: en esborrar una classe sencera, els seus adjunts es queden al Drive; sense connexió, un PDF només
-      s'obre si ja se n'havia obert algun amb connexió (el lector de PDF no es desa amb l'app); avisar quan el
-      navegador es queda sense espai.
+- [x] La imatge per a xarxes socials (`public/img/og-info.png`): revisada; és un cartell amb el lema, sense cap captura
+      de l'app, i continua valent.
+- [x] Adjunts i classe eliminada (v1.67.1): eliminar una classe no esborra res de Drive (ni el fitxer ni els adjunts, que
+      farien falta per recuperar-la). Ara l'avís ho diu i compta els adjunts, i els que es pugen de nou duen el nom
+      de la classe a la descripció del fitxer de Drive.
+- [x] El lector de PDF es desa amb l'app: els PDF adjunts s'obren sense connexió (v1.67.1).
+- [ ] Adjunts: avisar quan el navegador es queda sense espai.
 - [ ] Sense la referència de la darrera sincronització (cas rar: dades del navegador mig esborrades), dos canvis
       a la mateixa nota es resolen per data i el que perd pot no quedar al registre de conflictes.
 - [ ] Dependències: queden 7 avisos de `npm audit` (glob, minimatch, plist), tots d'eines per compilar l'app
@@ -305,7 +308,7 @@ amb docents reals.
 - [x] Auditoria automàtica amb axe-core a totes les pantalles, en clar, fosc i amb més contrast: `npm run a11y`,
       i a la CI. Cap incompliment greu de WCAG 2.1 AA (v1.67.0). Una eina automàtica en troba una part: no s'ha
       provat amb un lector de pantalla de veritat (VoiceOver, NVDA) ni amb persones que en facin servir.
-- [ ] Amb la lletra molt gran al mòbil, la barra de dalt no hi cap sencera (el nom de la classe queda tallat).
+- [x] Amb la lletra gran al mòbil, la barra de dalt es queda amb el logotip, «Instal·lar» (només la icona) i la classe (v1.67.1).
 
 **Altres**
 - [ ] Accés amb Microsoft (OneDrive): aturat fins que la Conselleria aprovi l'aplicació.

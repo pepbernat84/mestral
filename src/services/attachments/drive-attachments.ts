@@ -29,13 +29,14 @@ async function find(id: string, auth: string): Promise<string[]> {
   return ((await res.json()).files ?? []).map((f: { id: string }) => f.id);
 }
 
-export async function uploadAttachment(id: string, mime: string, data: ArrayBuffer): Promise<void> {
+/** `className` va a la descripció del fitxer: és l'única manera de saber, des de Drive, de quina classe és. */
+export async function uploadAttachment(id: string, mime: string, data: ArrayBuffer, className?: string): Promise<void> {
   const auth = await token();
   if (auth.startsWith('mock_')) return;
   if ((await find(id, auth)).length > 0) return; // ja hi era (una pujada anterior que no vam saber que havia acabat)
   const folder = await GoogleDriveClient.getOrCreateAppFolder();
   const ext = mime === 'application/pdf' ? 'pdf' : mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-  const metadata = { name: `Adjunt_${id}.${ext}`, mimeType: mime, parents: [folder], appProperties: { [PROPERTY]: id } };
+  const metadata = { name: `Adjunt_${id}.${ext}`, mimeType: mime, parents: [folder], appProperties: { [PROPERTY]: id }, ...(className ? { description: `Adjunt de la classe «${className}» (Mestral)` } : {}) };
   const boundary = `mestral${id.replace(/[^A-Za-z0-9]/g, '')}`;
   const text = new TextEncoder();
   const head = text.encode(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`);

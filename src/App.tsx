@@ -58,6 +58,7 @@ import { forgetSyncAccounts } from './services/gdrive/pending-sync';
 import { SyncAttentionBanner } from './components/sync/SyncAttentionBanner';
 import { OfflineBanner } from './components/sync/OfflineBanner';
 import { isCloudSyncEnabled } from './services/gdrive/sync-policy';
+import { DISPLAY_EVENT, textScale } from './services/a11y/display';
 
 
 // ==========================================
@@ -265,6 +266,13 @@ const AppInner: React.FC = () => {
   const [isCooperativeModalOpen, setIsCooperativeModalOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
+  // Lletra gran (Configuració > Aspecte): la barra de dalt del mòbil es queda només amb el que cal
+  const [bigText, setBigText] = useState(() => textScale() > 1);
+  useEffect(() => {
+    const onDisplay = () => setBigText(textScale() > 1);
+    window.addEventListener(DISPLAY_EVENT, onDisplay);
+    return () => window.removeEventListener(DISPLAY_EVENT, onDisplay);
+  }, []);
   const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY'>(() => {
     try {
       const saved = localStorage.getItem(LAST_VIEW_KEY);
@@ -681,7 +689,7 @@ const AppInner: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Mobile Header Bar */}
         <div className="lg:hidden flex items-center justify-between px-4 py-2.5 safe-top bg-[#0c2440] text-white border-b border-slate-800 shrink-0 print:hidden">
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center space-x-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsMobileSidebarOpen(true)}
@@ -693,18 +701,20 @@ const AppInner: React.FC = () => {
               </svg>
             </button>
             <MestralLogo size={26} />
-            <span className="font-bold text-sm tracking-tight">Mestral</span>
+            {/* Amb la lletra gran no hi cap tot: abans que tallar el nom de la classe, fora el de l'app */}
+            {!bigText && <span className="font-bold text-sm tracking-tight">Mestral</span>}
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center justify-end space-x-2 min-w-0 flex-1 pl-2">
             {!pwa.isInstalled && !pwa.isStandalone && (
               <button
                 type="button"
                 onClick={pwa.handleInstallClick}
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm shrink-0"
                 title="Instal·lar Mestral al dispositiu"
+                aria-label="Instal·lar Mestral"
               >
                 <Smartphone size={14} />
-                <span>Instal·lar</span>
+                {!bigText && <span>Instal·lar</span>}
               </button>
             )}
             {currentGroup ? (
@@ -716,7 +726,7 @@ const AppInner: React.FC = () => {
                 onCreate={() => setIsNewGroupModalOpen(true)}
                 tone="dark"
                 testId="class-switcher-mobile"
-                triggerClassName="flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-semibold text-sky-200 bg-slate-800/60 hover:bg-slate-800 max-w-[150px]"
+                triggerClassName="flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-semibold text-sky-200 bg-slate-800/60 hover:bg-slate-800 max-w-[150px] min-w-0"
                 renderTrigger={({ current }) => (
                   <>
                     <span className="truncate">{current?.name}</span>

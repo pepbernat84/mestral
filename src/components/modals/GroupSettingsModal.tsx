@@ -17,6 +17,7 @@ import { GradeCategoriesEditor } from './GradeCategoriesEditor';
 import { activeCategories, areasWithCategories, GradeCategory, percentTotal } from '../../services/calculations/grade-categories';
 import { activityAreas } from '../../services/calculations/activity-areas';
 import { Shield } from '../icons/Icons';
+import { filesOfGroup } from '../../services/attachments/attachment-store';
 interface GroupSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -123,12 +124,18 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
 
   /** Es marca com a esborrada (es pot desfer just després) i surt de la llista de classes. */
   const handleDeleteGroup = async () => {
+    // Els adjunts que ja són a Drive s'hi queden, com el fitxer de la classe: s'ha de dir
+    const inDrive = (await filesOfGroup(group.id).catch(() => [])).filter(f => !f.deleteFrom && (f.uploadedTo?.length ?? 0) > 0).length;
     const ok = await requestConfirm({
       title: `Eliminar la classe «${group.name}»?`,
       message:
         'Deixarà de sortir en aquest ordinador, amb el seu alumnat, les activitats i les notes. ' +
         'Si la vols conservar, fes abans una còpia de seguretat. Si té còpia a Google Drive, el fitxer de Drive no s\'esborra ' +
-        '(el pots esborrar des de Drive).',
+        '(el pots esborrar des de Drive).' +
+        (inDrive > 0
+          ? ` Tampoc ${inDrive === 1 ? 's\'esborra l\'adjunt (foto o PDF) que té' : `s'esborren els ${inDrive} adjunts (fotos i PDF) que té`} a Drive: ` +
+            'són a la carpeta «Mestral_Data», amb noms que comencen per «Adjunt_». Si no els vols, treu-los de les notes i les fitxes abans d\'eliminar la classe.'
+          : ''),
       confirmLabel: 'Eliminar la classe',
       danger: true,
     });
