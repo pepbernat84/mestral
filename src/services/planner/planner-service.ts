@@ -10,7 +10,7 @@ import type { Group } from '../../types/models';
 
 let queue: Promise<unknown> = Promise.resolve();
 
-export function updatePlanner(groupId: string, change: (group: Group) => Partial<Pick<Group, 'timetable' | 'sessionPlans'>>, userEmail?: string): Promise<void> {
+export function updatePlanner(groupId: string, change: (group: Group) => Partial<Pick<Group, 'timetable' | 'daysOff' | 'sessionPlans'>>, userEmail?: string): Promise<void> {
   const run = queue.then(async () => {
     const latest = await nativeDb.get<Group>('groups', groupId);
     if (!latest) throw new Error('Aquesta classe ja no hi és.');

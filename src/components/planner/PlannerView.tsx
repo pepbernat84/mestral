@@ -5,17 +5,20 @@
  * classe (o de totes) i què es fa a cada una. Al mòbil, un dia cada vegada.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Group } from '../../types/models';
 import { getGroupSubjects } from '../../types/models';
 import { useNativeLiveQuery } from '../../db/native-db';
 import { getActiveGroups } from '../../db/operations';
 import { todayISO } from '../../services/students/observations';
 import {
-  DAY_NAMES, SESSION_STATUSES, Session, addDays, mondayOf, pendingSessions, sessionsBetween, shortDate, showTime, timetableOf, weekToShow, weekday,
+  DAY_NAMES, SESSION_STATUSES, Session, addDays, dayOffName, dayOffOn, mondayOf, pendingSessions, sessionsBetween, shortDate, showTime, timetableOf, weekToShow, weekday,
 } from '../../services/planner/planner';
-import { ChevronLeft, ChevronRight, Clock, Edit, Plus } from '../icons/Icons';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Edit, Plus, Printer } from '../icons/Icons';
 import { TimetableEditor } from './TimetableEditor';
+import { DaysOffDialog } from './DaysOffDialog';
+import { PlannerPrint } from './PlannerPrint';
+import { printCurrentPage } from '../../services/native/platform';
 import { SessionDialog } from './SessionDialog';
 
 const SCOPE_KEY = 'mestral_planner_scope';
@@ -44,6 +47,8 @@ export const PlannerView: React.FC<Props> = ({ group, userEmail }) => {
   const [scope, setScopeState] = useState(readScope);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<Session | null>(null);
+  const [editingDaysOff, setEditingDaysOff] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [showPending, setShowPending] = useState(false);
 
   const allGroups = useNativeLiveQuery(() => getActiveGroups(), []);
@@ -63,12 +68,29 @@ export const PlannerView: React.FC<Props> = ({ group, userEmail }) => {
     const sessions = groups.flatMap(g => sessionsBetween(g, monday, friday)).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
     return DAY_NAMES.map((name, i) => {
       const date = addDays(monday, i);
-      return { name, date, sessions: sessions.filter(s => s.date === date) };
+      // «No lectiu» per a tots, o el nom de les classes que no en tenen
+      const off = groups.flatMap(g => { const d = dayOffOn(g, date); return d ? [{ group: g, name: dayOffName(d) }] : []; });
+      const names = [...new Set(off.map(o => o.name))].join(', ');
+      const offText = off.length === 0 ? '' : off.length === groups.length ? names : `${names} (${off.map(o => o.group.name).join(', ')})`;
+      return { name, date, sessions: sessions.filter(s => s.date === date), offText, allOff: off.length > 0 && off.length === groups.length };
     });
   }, [groups, monday, friday]);
   const pending = useMemo(() => groups.flatMap(pendingSessions).sort((a, b) => a.date.localeCompare(b.date)), [groups]);
   const hasTimetable = groups.some(g => timetableOf(g).length > 0);
   const hasSessions = days.some(d => d.sessions.length > 0);
+
+  // El full només hi és mentre s'imprimeix (a Safari, `print()` no espera: es treu quan ha acabat)
+  useEffect(() => {
+    if (!printing) return;
+    document.body.classList.add('printing-planner');
+    const done = () => setPrinting(false);
+    window.addEventListener('afterprint', done);
+    void printCurrentPage().catch(done);
+    return () => {
+      document.body.classList.remove('printing-planner');
+      window.removeEventListener('afterprint', done);
+    };
+  }, [printing]);
 
   const goTo = (date: string) => { setMonday(mondayOf(date)); setDay(Math.min(5, weekday(date))); };
 
@@ -95,6 +117,7 @@ export const PlannerView: React.FC<Props> = ({ group, userEmail }) => {
           {s.plan?.text.trim()
             ? <span className="block text-sm text-slate-800 whitespace-pre-line break-words line-clamp-6">{s.plan.text}</span>
             : <span className="block text-xs text-slate-500">Sense programar</span>}
+          {s.dayOff && <span className="block text-xs text-amber-800">Escrit en un dia no lectiu</span>}
           {s.outOfTimetable && <span className="block text-xs text-amber-800">Fora de l'horari d'ara</span>}
         </button>
       </li>
@@ -121,6 +144,8 @@ export const PlannerView: React.FC<Props> = ({ group, userEmail }) => {
               <option value="ONE">Només {group.name}</option>
             </select>
           )}
+          <button type="button" onClick={() => setPrinting(true)} className="btn btn-secondary"><Printer size={15} /> Imprimir</button>
+          <button type="button" onClick={() => setEditingDaysOff(true)} className="btn btn-secondary"><Calendar size={15} /> Dies no lectius</button>
           <button type="button" onClick={() => setEditing(true)} className="btn btn-secondary">
             <Edit size={15} /> Horari de {group.name}
           </button>
@@ -174,7 +199,8 @@ export const PlannerView: React.FC<Props> = ({ group, userEmail }) => {
                 <h3 className={`text-sm font-semibold px-1 pb-1 border-b-2 ${d.date === today ? 'text-sky-800 border-sky-600' : 'text-slate-700 border-slate-200'}`}>
                   {d.name} <span className="font-normal tabular-nums">{shortDate(d.date)}</span>{d.date === today && <span className="font-normal"> · avui</span>}
                 </h3>
-                {d.sessions.length > 0 ? <ul className="space-y-2">{d.sessions.map(card)}</ul> : <p className="px-1 text-xs text-slate-500">Cap sessió</p>}
+                {d.offText && <p data-testid="planner-day-off" className="rounded-lg bg-slate-100 border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700">{d.offText}</p>}
+                {d.sessions.length > 0 ? <ul className="space-y-2">{d.sessions.map(card)}</ul> : !d.allOff && <p className="px-1 text-xs text-slate-500">Cap sessió</p>}
               </section>
             ))}
           </div>
@@ -182,6 +208,17 @@ export const PlannerView: React.FC<Props> = ({ group, userEmail }) => {
       )}
 
       {editing && <TimetableEditor group={allGroups?.find(g => g.id === group.id) ?? group} userEmail={userEmail} onClose={() => setEditing(false)} />}
+      {editingDaysOff && (
+        <DaysOffDialog group={allGroups?.find(g => g.id === group.id) ?? group} allGroups={allGroups ?? [group]} userEmail={userEmail} onClose={() => setEditingDaysOff(false)} />
+      )}
+      {printing && (
+        <PlannerPrint
+          title={`Setmana del ${shortDate(monday)} al ${shortDate(friday)}`}
+          subtitle={groups.length === 1 ? `${groups[0].name} · ${groups[0].academicYear}` : groups.map(g => g.name).join(', ')}
+          days={days}
+          describe={s => ({ title: sessionTitle(byId.get(s.groupId), s), className: groups.length > 1 ? byId.get(s.groupId)?.name : undefined })}
+        />
+      )}
       {open && byId.get(open.groupId) && (
         <SessionDialog key={open.key} group={byId.get(open.groupId)!} session={open} userEmail={userEmail} onClose={() => setOpen(null)} />
       )}

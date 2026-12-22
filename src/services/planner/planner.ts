@@ -11,7 +11,7 @@
  * tenia, i es continua veient aquell dia com a «fora de l'horari».
  */
 
-import type { Group, SessionPlan, SessionStatus, TimetableSlot } from '../../types/models';
+import type { DayOff, Group, SessionPlan, SessionStatus, TimetableSlot } from '../../types/models';
 
 export const DAY_NAMES = ['Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres'];
 /** Només limita el que s'escriu a mà: el que es passa d'una sessió a una altra no es retalla mai. */
@@ -24,7 +24,7 @@ export const SESSION_STATUSES: { code: SessionStatus; label: string }[] = [
   { code: 'CANCELLED', label: 'No s\'ha fet' },
 ];
 
-type PlannerGroup = Pick<Group, 'id' | 'name' | 'timetable' | 'sessionPlans'>;
+type PlannerGroup = Pick<Group, 'id' | 'name' | 'timetable' | 'daysOff' | 'sessionPlans'>;
 
 export interface Session {
   groupId: string;
@@ -38,6 +38,8 @@ export interface Session {
   plan: SessionPlan | null;
   /** Té text, però aquesta hora ja no és a l'horari d'aquell dia. */
   outOfTimetable: boolean;
+  /** És un dia no lectiu (només surt si s'hi havia escrit alguna cosa). */
+  dayOff?: boolean;
 }
 
 // ── Dates (aaaa-mm-dd, sense zones horàries) ────────────────────────────────
@@ -83,6 +85,31 @@ export function timetableOf(group: Pick<Group, 'timetable'>): TimetableSlot[] {
     .sort((a, b) => a.day - b.day || bySlot(a, b) || a.id.localeCompare(b.id));
 }
 
+// ── Dies no lectius ─────────────────────────────────────────────────────────
+
+/** Un curs sencer sense classe és un error en escriure l'any, no unes vacances. */
+const MAX_OFF_DAYS = 120;
+
+export function dayOffProblem(from: string, to: string): string | null {
+  if (!isDate(from) || !isDate(to)) return 'Posa el primer dia i el darrer.';
+  if (to < from) return 'El darrer dia ha de ser després del primer.';
+  if (addDays(from, MAX_OFF_DAYS) < to) return `Són més de ${MAX_OFF_DAYS} dies: revisa l'any.`;
+  return null;
+}
+
+/** Els dies no lectius de la classe, en ordre i sense els il·legibles. */
+export function daysOffOf(group: Pick<Group, 'daysOff'>): DayOff[] {
+  const list = Array.isArray(group.daysOff) ? group.daysOff : [];
+  return list
+    .filter(d => d && typeof d.id === 'string' && typeof d.from === 'string' && typeof d.to === 'string' && dayOffProblem(d.from, d.to) === null)
+    .sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.id.localeCompare(b.id));
+}
+
+export const dayOffOn = (group: Pick<Group, 'daysOff'>, date: string): DayOff | undefined =>
+  daysOffOf(group).find(d => d.from <= date && date <= d.to);
+
+export const dayOffName = (d: DayOff): string => optionalText(d.label) ?? 'No lectiu';
+
 // ── Sessions ────────────────────────────────────────────────────────────────
 
 export const sessionKey = (date: string, slotId: string): string => `${date}|${slotId}`;
@@ -113,17 +140,25 @@ const fromPlan = (groupId: string, key: string, plan: SessionPlan): Session => {
 export function sessionsBetween(group: PlannerGroup, from: string, to: string): Session[] {
   const slots = timetableOf(group);
   const plans = plansOf(group);
+  const off = daysOffOf(group);
+  const isOff = (date: string) => off.some(d => d.from <= date && date <= d.to);
   const out: Session[] = [];
   const seen = new Set<string>();
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const day = weekday(date);
+    const dayOff = isOff(date);
     for (const s of slots) {
       if (s.day !== day) continue;
       const key = sessionKey(date, s.id);
       seen.add(key);
+      // En un dia no lectiu no hi ha sessions, però el que s'hi havia escrit no s'amaga
+      if (dayOff) {
+        const written = readPlan(plans[key]);
+        if (!written || (!written.text.trim() && !written.status)) continue;
+      }
       out.push({
         groupId: group.id, key, date, slotId: s.id, start: s.start, end: s.end,
-        subject: s.subject, label: optionalText(s.label), plan: readPlan(plans[key]), outOfTimetable: false,
+        subject: s.subject, label: optionalText(s.label), plan: readPlan(plans[key]), outOfTimetable: false, ...(dayOff ? { dayOff } : {}),
       });
     }
   }
@@ -136,7 +171,7 @@ export function sessionsBetween(group: PlannerGroup, from: string, to: string): 
   return out.sort((a, b) => a.date.localeCompare(b.date) || bySlot(a, b) || a.key.localeCompare(b.key));
 }
 
-/** Fins on es cerca la sessió següent: passa de llarg les vacances de Nadal i Pasqua. */
+/** Fins on es cerca la sessió següent: passa de llarg les vacances, no l'estiu. */
 const NEXT_WITHIN_DAYS = 45;
 
 /** La sessió següent de la mateixa àrea (i el mateix text, p. ex. un desdoblament), sense les que no es fan. */
@@ -144,7 +179,7 @@ export function nextSession(group: PlannerGroup, session: Session): Session | nu
   const same = (s: Session) => (s.subject ?? '') === (session.subject ?? '') && (session.subject ? true : (s.label ?? '') === (session.label ?? ''));
   const after = (s: Session) => s.date > session.date || s.start > session.start;
   return sessionsBetween(group, session.date, addDays(session.date, NEXT_WITHIN_DAYS))
-    .find(s => !s.outOfTimetable && s.key !== session.key && same(s) && after(s) && s.plan?.status !== 'CANCELLED') ?? null;
+    .find(s => !s.outOfTimetable && !s.dayOff && s.key !== session.key && same(s) && after(s) && s.plan?.status !== 'CANCELLED') ?? null;
 }
 
 /** Sessions que van quedar a mitges i no s'han passat enlloc, de més antiga a més nova. */

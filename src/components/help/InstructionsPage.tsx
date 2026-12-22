@@ -147,7 +147,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Horari i programació</span>
-                <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Horari i programació». Posa l'horari de cada classe i escriu què es fa a cada sessió. Marca-la feta, a mitges o no feta, i passa el que queda a la sessió següent de la mateixa àrea. Amb més d'una classe, les pots veure totes juntes.</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Horari i programació». Posa l'horari de cada classe i escriu què es fa a cada sessió. Marca-la feta, a mitges o no feta, i passa el que queda a la sessió següent de la mateixa àrea. Amb més d'una classe, les pots veure totes juntes. «Dies no lectius» treu les sessions dels festius i les vacances, i «Imprimir» fa un full A4 de la setmana.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Eines d'aula: alumne a l'atzar, temporitzador i sonòmetre</span>

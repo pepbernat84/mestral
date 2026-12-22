@@ -584,6 +584,35 @@ try {
     await page.reload();
     await cards.first().waitFor({ timeout: 15_000 });
     const kept = /Fraccions equivalents/.test(await cards.nth(0).innerText());
+    // Un dia no lectiu: dimecres deixa de tenir sessions buides, i el full s'imprimeix apaïsat
+    const wednesday = await page.evaluate(() => {
+      const d = new Date(); const w = d.getDay() || 7;
+      d.setDate(d.getDate() + (w >= 6 ? 8 - w : 1 - w) + 9); // dimecres de la setmana següent a la que es veu
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    });
+    await view.getByRole('button', { name: 'Dies no lectius' }).click();
+    const daysOff = page.getByTestId('days-off');
+    await daysOff.getByLabel('Primer dia').fill(wednesday);
+    await daysOff.getByLabel('Nom (opcional)').fill('Festa local');
+    await daysOff.getByRole('button', { name: 'Afegir' }).click();
+    await daysOff.getByTestId('day-off').waitFor({ timeout: 5_000 });
+    await daysOff.getByRole('button', { name: 'Fet' }).click();
+    await view.getByRole('button', { name: 'Setmana següent' }).click();
+    const off = await until(async () => (await cards.count()) === 1 && /Festa local/.test(await view.getByTestId('planner-day-off').innerText()));
+    await view.getByRole('button', { name: 'Avui', exact: true }).click();
+    await until(async () => (await cards.count()) === 2);
+    await page.evaluate(() => { window.__print = window.print; window.print = () => {}; });
+    await view.getByRole('button', { name: 'Imprimir' }).click();
+    await page.locator('.planner-print').waitFor({ state: 'attached' });
+    await page.emulateMedia({ media: 'print' });
+    const sheet = await page.locator('.planner-print').innerText();
+    const appHidden = !(await page.locator('#root').isVisible()); // (abans del PDF, que ja dispara «afterprint»)
+    const box = /MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/.exec(Buffer.from(await page.pdf({ preferCSSPageSize: true })).toString('latin1'));
+    const printed = /Fraccions equivalents/.test(sheet) && appHidden && Number(box?.[1]) > Number(box?.[2]);
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => { window.print = window.__print; window.dispatchEvent(new Event('afterprint')); });
+    await until(async () => (await page.locator('.planner-print').count()) === 0);
     // Una hora treta de l'horari no s'endú el que s'hi havia escrit
     await view.getByRole('button', { name: /^Horari de/ }).click();
     await editor.getByRole('button', { name: /^Treure .*dilluns/ }).click();
@@ -593,7 +622,7 @@ try {
     const orphan = await until(async () => /Fora de l'horari/.test(await cards.nth(0).innerText()));
     await page.locator('aside').getByRole('button', { name: /Graella de notes/ }).first().click();
     await page.locator('tbody tr').first().waitFor();
-    expect(slots && carried && /A mitges/.test(first) && kept && orphan, JSON.stringify({ slots, carried, first, kept, orphan }));
+    expect(slots && carried && /A mitges/.test(first) && kept && off && printed && orphan, JSON.stringify({ slots, carried, first, kept, off, printed, box: box?.[0], orphan }));
   });
 
   await step('teclat: «Saltar al contingut» du a la zona principal', async () => {

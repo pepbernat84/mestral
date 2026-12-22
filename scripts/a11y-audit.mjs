@@ -123,6 +123,8 @@ for (const [name, re] of [['plànol', /Plànol/], ['diari', /Diari d'aula/], ['a
     await page.getByTestId('timetable-slot').first().waitFor();
     await go('horari amb una hora', () => page.getByTestId('timetable-editor').getByRole('button', { name: /^Canviar/ }).click());
     await esc();
+    await go('dies no lectius', () => page.getByRole('button', { name: 'Dies no lectius' }).click());
+    await esc();
     await go('sessió', async () => { await page.getByTestId('planner-session').first().click(); await page.getByRole('button', { name: 'A mitges' }).click(); await page.getByTestId('session-dialog').getByRole('checkbox').check(); await page.getByLabel('Què queda pendent').fill('x'); });
     await page.getByTestId('session-dialog').getByRole('checkbox').uncheck(); // (si no, no queda res pendent)
     await page.getByRole('button', { name: 'Desar' }).click();

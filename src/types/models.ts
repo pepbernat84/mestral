@@ -414,6 +414,14 @@ export interface TimetableSlot {
   label?: string;
 }
 
+/** Un dia o un període sense classe (festiu, vacances, sortida). Totes dues dates hi compten. */
+export interface DayOff {
+  id: string;
+  from: string;
+  to: string;
+  label?: string;
+}
+
 export type SessionStatus = 'DONE' | 'PARTIAL' | 'CANCELLED';
 
 /** El que es fa (o s'ha fet) en una sessió d'un dia concret. */
@@ -432,6 +440,8 @@ export interface SessionPlan {
 export interface Group extends BaseEntity {
   /** Horari setmanal de la classe. */
   timetable?: TimetableSlot[];
+  /** Dies no lectius. */
+  daysOff?: DayOff[];
   /** Programació per sessió, amb clau «aaaa-mm-dd|id de l'hora». */
   sessionPlans?: Record<string, SessionPlan>;
   /** Icones de seguiment pròpies de la classe, i canvis a les de sempre. */

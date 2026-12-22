@@ -127,6 +127,13 @@ button, input, select, [role="button"] {
   *, *::before, *::after {
     transition: none !important;
   }
+  /* La setmana de la programació: només el full, apaïsat (PlannerPrint.tsx) */
+  body.printing-planner > *:not(.planner-print) {
+    display: none !important;
+  }
+  .planner-print {
+    display: block !important;
+  }
   .no-print {
     display: none !important;
   }

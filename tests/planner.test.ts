@@ -3,7 +3,7 @@
  */
 import { check } from './helpers';
 import {
-  addDays, mondayOf, nextSession, pendingSessions, restoredPlans, sessionKey, sessionsBetween, shortDate, showTime, slotProblem, timetableOf, weekToShow, weekday, withSession,
+  addDays, dayOffOn, dayOffProblem, daysOffOf, mondayOf, nextSession, pendingSessions, restoredPlans, sessionKey, sessionsBetween, shortDate, showTime, slotProblem, timetableOf, weekToShow, weekday, withSession,
 } from '../src/services/planner/planner';
 import { groupSchema } from '../src/services/backup/backup-schema';
 import { mergeClass, ClassState } from '../src/services/gdrive/class-merge';
@@ -54,4 +54,17 @@ check('l\'esquema de còpies ho conserva', (() => { const x = groupSchema.parse(
   check('dos docents programen sessions diferents alhora: totes dues', Object.keys(r.state.group.sessionPlans!).sort().join() === 'a,b,c' && r.conflicts.length === 0);
   const same = mergeClass(cls({ a: p('x') }, T1), cls({ a: p('y') }, T2), T0, cls({ a: p('1') }, T0));
   check('la mateixa sessió: guanya la més recent i l\'altra queda anotada', same.state.group.sessionPlans!.a.text === 'y' && same.conflicts[0].fields?.join() === 'sessionPlans');
+}
+
+// Dies no lectius
+{
+  const off = [{ id: 'n', from: '2027-01-12', to: '2027-01-18', label: 'Neu' }];
+  const withOff = (plans?: any) => ({ ...g(plans), daysOff: off });
+  check('en un dia no lectiu no hi ha sessions', sessionsBetween(withOff(), MON, addDays(MON, 7)).map(s => s.date).every(d => d === MON));
+  check('el pendent bota al primer dia de classe', nextSession(withOff(), m1)?.key === '2027-01-20|m3');
+  const kept = sessionsBetween(withOff({ '2027-01-13|m3': { text: 'escrit', start: '09:00', end: '10:00' } }), '2027-01-13', '2027-01-13');
+  check('el que s\'hi havia escrit no s\'amaga', kept.length === 1 && kept[0].dayOff === true && !kept[0].outOfTimetable);
+  check('primer i darrer dia hi compten', !!dayOffOn(withOff(), '2027-01-12') && !!dayOffOn(withOff(), '2027-01-18') && !dayOffOn(withOff(), '2027-01-19') && !dayOffOn(withOff(), MON));
+  check('dates al revés, buides o d\'un altre any', !!dayOffProblem('2027-01-02', '2027-01-01') && !!dayOffProblem('', '') && !!dayOffProblem('2026-12-22', '2028-01-07') && dayOffProblem(MON, MON) === null);
+  check('valors il·legibles del fitxer: es boten', daysOffOf({ daysOff: [null, { id: 'x' }, { id: 'y', from: 'a', to: 'b' }, off[0]] as any }).length === 1 && daysOffOf({ daysOff: 'x' as any }).length === 0);
 }
