@@ -36,7 +36,10 @@ import { saveGrade, saveGradeIcons } from '../../db/operations';
 import { BulkGradeMode, countGraded, gradeLabel, planBulkGrade } from '../../services/grades/bulk-grade';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
-import { GroupScorer } from '../../services/calculations/group-scoring';
+import { scorersByTerm } from '../../services/calculations/group-scoring';
+import { GestibTransfer } from '../../services/gestib/gestib-transfer';
+import { GestibTransferModal } from '../gestib/GestibTransferModal';
+import { TransferStart, useGestibChanges } from '../gestib/useGestibChanges';
 import { buildGridCsv } from '../../services/export/grid-export';
 import { gradeMark } from '../../services/grades/grade-marks';
 import { activeCategories, categoriesForArea, categoryOf, describeBreakdown } from '../../services/calculations/grade-categories';
@@ -771,10 +774,21 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   // mateixa que fan servir el butlletí i el generador d'equips.
   // Es manté entre pintades (desplaçar-se, passar el ratolí) i es refà quan
   // canvien les notes: així la memòria cau de les fórmules serveix de veritat.
-  const scorer = useMemo(
-    () => new GroupScorer({ group, activities, resolveGradeValue, term: selectedTerm }),
-    [group, activities, grades, optimisticGrades, selectedTerm] // eslint-disable-line react-hooks/exhaustive-deps
+  const termScores = useMemo(
+    () => scorersByTerm({ group, activities, resolveGradeValue }),
+    [group, activities, grades, optimisticGrades] // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const { scorer, activities: termActivities } = termScores(selectedTerm);
+
+  // «Passar al GestIB»: el recorregut, i les notes que ja s'hi havien passat i han canviat
+  const transfer = useMemo(() => new GestibTransfer(group, termScores), [group, termScores]);
+  const [transferStart, setTransferStart] = useState<TransferStart | null>(null);
+  const gestibChanges = useGestibChanges({ group, students, transfer, isOpen: transferStart !== null, onShow: setTransferStart });
+  /** Des de la graella: el trimestre i l'àrea que es miren (amb «Tot el curs», on hi ha canvis o el darrer amb notes). */
+  const openTransfer = () => setTransferStart({
+    term: selectedTerm !== 'ALL' ? selectedTerm : gestibChanges[0]?.term ?? transfer.gradedTerms(students).pop() ?? 'T1',
+    ...(selectedSubjects.length === 1 ? { area: selectedSubjects[0] } : {}),
+  });
 
   /**
    * Alumnes en risc (student-risk.ts): alguna àrea per sota de 5 en el trimestre
@@ -919,9 +933,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const classCategories = useMemo(() => activeCategories(group), [group]);
   /** Alumne de qui s'explica la nota final (panell «D'on surt la nota?»). */
   const [explainStudentId, setExplainStudentId] = useState<string | null>(null);
-  /** «Passar al GestIB» des de la barra: obre la vista per àrea amb el recorregut pas a pas. */
-  const [gestibRequested, setGestibRequested] = useState(false);
-  const handleGestibHandled = useCallback(() => setGestibRequested(false), []);
   /** Nota de cada àrea que es veu (la «Mitjana global» d'una classe amb categories n'és la mitjana). */
   const areaScoresOf = (studentId: string) => {
     if (!scorer.usesAreaMean(filteredActivities) || selectedSubjects.length === 1) return null;
@@ -996,6 +1007,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             {onlyNese ? ' · només NESE' : ''}
             {' · '}{filteredActivities.length} activitats
           </span>
+          {gestibChanges.length > 0 && <span className="px-1.5 rounded-lg border border-amber-400 bg-amber-100 text-xs font-bold text-amber-900 shrink-0">GestIB: {gestibChanges.length} per canviar</span>}
           <span className="ml-auto text-xs font-semibold text-sky-700 shrink-0">Mostrar filtres</span>
         </button>
       )}
@@ -1126,14 +1138,20 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => { handleSetViewMode('SUBJECTS'); setGestibRequested(true); }}
-            className={`${(viewMode === 'GRID' || viewMode === 'SUBJECTS') ? 'flex' : 'hidden'} items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition shrink-0 cursor-pointer`}
-            title="Passar les notes de cada àrea al GestIB, alumne per alumne i en el seu ordre, amb una marca de «fet»"
-            aria-label="Passar al GestIB"
+            onClick={openTransfer}
+            // (si hi ha res a canviar al GestIB, també des de les altres vistes on es posen notes)
+            className={`${viewMode === 'GRID' || viewMode === 'SUBJECTS' || (gestibChanges.length > 0 && (viewMode === 'CARDS' || viewMode === 'ACTIVITY')) ? 'flex' : 'hidden'} items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl border ${gestibChanges.length > 0 ? 'border-amber-400' : 'border-slate-200'} transition shrink-0 cursor-pointer`}
+            title={gestibChanges.length > 0
+              ? `${gestibChanges.length === 1 ? '1 nota que ja havies passat' : `${gestibChanges.length} notes que ja havies passat`} al GestIB ${gestibChanges.length === 1 ? 'ha' : 'han'} canviat: obre-ho per veure què hi has de canviar`
+              : 'Passar les notes de cada àrea al GestIB, alumne per alumne i en el seu ordre, amb una marca de «fet»'}
             data-testid="open-gestib-transfer"
           >
             <Upload className="w-4 h-4 text-sky-700" />
-            <span className="hidden xl:inline">Passar al GestIB</span>
+            <span className="sr-only xl:not-sr-only xl:whitespace-nowrap">Passar al GestIB</span>{' '}
+            {gestibChanges.length > 0 && <>
+              <span className="min-w-5 px-1 rounded-full border border-amber-400 bg-amber-100 text-amber-900 text-center tabular-nums" data-testid="gestib-changes">{gestibChanges.length}</span>
+              <span className="sr-only"> per canviar</span>
+            </>}
           </button>
           <ViewModeMenu value={viewMode} onChange={handleSetViewMode} />
 
@@ -1185,11 +1203,11 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         <SubjectSummaryView
           group={group}
           students={filteredStudents}
-          activities={activities.filter(a => !a.isDeleted && (selectedTerm === 'ALL' || a.term === selectedTerm))}
+          activities={termActivities}
           scorer={scorer}
           termLabel={selectedTerm === 'ALL' ? 'tot el curs' : { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm]}
-          transferRequested={gestibRequested}
-          onTransferRequestHandled={handleGestibHandled}
+          onOpenTransfer={openTransfer}
+          gestibChanges={gestibChanges}
           term={selectedTerm}
           allStudents={students}
           currentUserEmail={userEmail}
@@ -1891,6 +1909,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             initialStudentId={reportModalStudentId}
             initialTerm={selectedTerm !== 'ALL' ? selectedTerm : undefined}
           />
+        )}
+
+        {transferStart && (
+          <GestibTransferModal group={group} students={students} transfer={transfer} start={transferStart} userEmail={userEmail} onClose={() => setTransferStart(null)} />
         )}
 
         {isRiskListOpen && (

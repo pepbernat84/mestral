@@ -57,6 +57,16 @@ const gr = (id: string, s: string, a: string, score: number, extra = {}) =>
   );
   check('recuperar: un alumne esborrat després de la còpia torna', p.students.some(s => s.id === 's1' && !s.isDeleted));
 }
+{
+  const gestibMarks = { 'T1|MATES': { mark: 'AN' } };
+  const p = planRestore(
+    { group, students: [st('s1', { gestibMarks }), st('s2', { gestibMarks, notes: 'nou' })], activities: [], grades: [] },
+    { group, students: [st('s1'), st('s2', { gestibMarks: { 'T1|MATES': { mark: 'NA' } }, notes: 'vell' })], activities: [], grades: [] },
+    NOW
+  );
+  const s2 = p.students.find(s => s.id === 's2') as any;
+  check('recuperar: el que s\'ha passat al GestIB després de la còpia es continua sabent', !p.students.some(s => s.id === 's1') && s2.notes === 'vell' && s2.gestibMarks['T1|MATES'].mark === 'AN');
+}
 
 // ---------------- quines còpies es guarden ----------------
 {

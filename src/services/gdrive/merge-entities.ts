@@ -91,10 +91,13 @@ const isIdList = (v: unknown): v is Array<Record<string, unknown> & { id: string
  * donaria dades incoherents; allà guanya sencera la versió més recent.
  */
 export const COLLECTION_FIELDS: Record<string, ReadonlySet<string>> = {
-  student: new Set(['reportComments', 'familyMeetings', 'observations', 'attachments']),
+  student: new Set(['reportComments', 'familyMeetings', 'observations', 'attachments', 'gestibMarks']),
   group: new Set(['cooperativeSets', 'receivedAreaGrades', 'gradeIcons', 'timetable', 'daysOff', 'sessionPlans']),
   grade: new Set(['icons', 'attachments']),
 };
+
+/** Apunts de feina: si dos docents hi han posat coses diferents, val la més recent i no és cap conflicte que calgui revisar. */
+const NOT_A_CONFLICT: ReadonlySet<string> = new Set(['gestibMarks']);
 
 /**
  * Fusió d'una col·lecció element per element (un sol nivell: cada element és
@@ -181,7 +184,7 @@ export function mergeFields<T extends BaseEntity>(base: T, local: T, remote: T, 
           : undefined;
         if (combined !== undefined) {
           value = combined;
-          if (lost.value) overlapFields.push(key);
+          if (lost.value && !NOT_A_CONFLICT.has(key)) overlapFields.push(key);
         } else {
           value = remoteIsWinner ? r[key] : l[key];
           overlapFields.push(key);

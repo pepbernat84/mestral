@@ -5,9 +5,10 @@
 
 import { GradeIconCode, withIcons } from '../services/grades/grade-icons';
 import { announceDbChange, monotonicStamp, nativeDb, RecordGoneError } from './native-db';
-import { Group, Student, Activity, Grade, GradeValue, EducationStage, GradingMode, getStoredAppSettings } from '../types/models';
+import { Group, Student, Activity, Grade, GradeValue, GestibMark, EducationStage, GradingMode, getStoredAppSettings } from '../types/models';
 import { GestibParsedStudent } from '../types/gestib';
 import { importedFields } from '../services/gestib/native-parser';
+import { withPassed } from '../services/gestib/gestib-transfer';
 import { nextActivityCode, activitiesNeedingCode } from '../services/calculations/activity-codes';
 import { gradeCellKey } from '../services/gdrive/grade-dedupe';
 import { sortActivityColumns } from '../services/activities/column-order';
@@ -95,6 +96,17 @@ export async function upsertGestibStudents(
   }));
   if (newStudents.length > 0) await nativeDb.bulkPut('students', newStudents);
   return { added: newStudents.length, updated };
+}
+
+/** Apunta què s'ha posat al GestIB de cada alumne (`null`: res) en un «trimestre|àrea». */
+export function saveGestibMarks(key: string, marks: ReadonlyMap<string, GestibMark | null>, userEmail?: string): Promise<number> {
+  return nativeDb.updateMany<Student>('students', [...marks.keys()], s =>
+    ({ ...withPassed(s, key, marks.get(s.id) ?? null), ...(userEmail ? { updatedBy: userEmail } : {}) }));
+}
+
+/** Passa a cada fitxa el progrés que abans es desava al navegador, sense trepitjar el que ja hi hagi. */
+export function adoptGestibMarks(marks: ReadonlyMap<string, Record<string, GestibMark>>): Promise<number> {
+  return nativeDb.updateMany<Student>('students', [...marks.keys()], s => ({ ...s, gestibMarks: { ...marks.get(s.id), ...s.gestibMarks } }));
 }
 
 export async function getGroupStudents(groupId: string): Promise<Student[]> {

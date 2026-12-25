@@ -96,6 +96,8 @@ function combine<T extends object>(type: EntityType, current: T, incoming: T): T
     if (value !== undefined) out[key] = value;
   }
   for (const key of KEEP_IF_ABSENT[type]) if (isBlank(out[key]) && !isBlank(cur[key])) out[key] = cur[key];
+  // El que hi ha al GestIB no torna enrere perquè aquí es restauri una còpia: mana el que se sap ara
+  if (cur.gestibMarks) out.gestibMarks = { ...(out.gestibMarks as object | undefined), ...cur.gestibMarks };
   return out as T;
 }
 

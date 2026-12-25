@@ -230,7 +230,8 @@ docent hi ha canviat, damunt de com és en aquell moment (`nativeDb.update`).
 
 Queda obert:
 
-- [ ] «Passar al GestIB»: avisar si una nota ha canviat després de marcar l'alumne com a «fet».
+- [x] «Passar al GestIB»: avisar si una nota ha canviat després de marcar l'alumne com a «fet». (v1.71.0: a cada
+      alumne es desa què s'hi va posar, `Student.gestibMarks`; avís, recompte al botó, «Ja l'he canviada» i «Deixar-hi AN»)
 - [ ] Provar en un iPad de veritat la reconnexió de la base de dades i l'avís sonor del temporitzador (aquí s'han simulat).
 
 ## Exportar les notes al GestIB (en espera del servei tècnic)

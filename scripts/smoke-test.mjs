@@ -17,6 +17,7 @@
  *   SMOKE_SLOW=6                  simula un ordinador 6 vegades més lent
  *   SMOKE_DATE=2027-01-15         fa veure que és un altre dia (els trimestres en depenen)
  *   SMOKE_DEBUG=carpeta           captura de cada fallada
+ *   SMOKE_PORT=4329               un altre port (per fer-ne més d'una alhora)
  */
 
 import http from 'node:http';
@@ -26,7 +27,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
-const PORT = 4319;
+const PORT = Number(process.env.SMOKE_PORT) || 4319;
 const URL = `http://localhost:${PORT}/`;
 
 // SMOKE_DATE: tant aquí com a les pàgines (vegeu `start`)
@@ -502,20 +503,6 @@ async function formularis(page, step) {
     await page.keyboard.press('Escape');
     await box().waitFor({ state: 'hidden' });
     expect(text === 'Prova de fum: observació', `s'ha trobat «${text}»`);
-  });
-
-  await step('passar al GestIB pas a pas', async () => {
-    // Des del botó de la barra de la graella (abans calia saber que era a Vista → Per àrea)
-    await page.getByTestId('open-gestib-transfer').click();
-    await page.getByText(/Alumne 1 de \d+/).waitFor();
-    await page.keyboard.press('Enter');
-    const moved = await until(async () => (await page.getByText(/Alumne 2 de \d+/).count()) > 0);
-    // Deixar-ho com estava (el progrés es desa)
-    await page.getByRole('button', { name: /Tornar a començar aquesta àrea/ }).click();
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: /Vista:/ }).filter({ visible: true }).first().click();
-    await page.getByText('Graella', { exact: true }).first().click();
-    expect(moved, 'Retorn no ha passat a l\'alumne següent');
   });
 
   await step('eines d\'aula: alumne a l\'atzar sense repetir, temporitzador i sonòmetre', async () => {
@@ -1580,7 +1567,126 @@ async function copies(page, step) {
   });
 }
 
-const RECORREGUTS = { teclat, formularis, vistes, classe, auditoria, copies };
+const RECORREGUTS = { teclat, formularis, vistes, classe, auditoria, copies, gestib };
+
+/** «Passar al GestIB»: el recorregut i l'avís quan una nota que ja s'hi havia passat canvia (v1.71.0). */
+async function gestib(page, step) {
+  const box = page.getByRole('dialog', { name: /Passar les notes al GestIB/ });
+  const count = page.getByTestId('gestib-changes');
+  const alert = page.getByRole('alert').filter({ hasText: /al GestIB/ });
+  /** El que s'ha desat de cada alumne, en ordre: «Alcover:AN Bernat:NA …». */
+  const passed = key => page.evaluate(async key => {
+    const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+    const all = await new Promise(res => { const q = db.transaction('students').objectStore('students').getAll(); q.onsuccess = () => res(q.result); });
+    return all.filter(s => s.gestibMarks?.[key]).map(s => `${s.firstSurname}:${s.gestibMarks[key].mark}`).sort().join(' ');
+  }, key);
+  const setFirst = async (row, value) => {
+    await page.locator('tbody tr').nth(row).locator('td').nth(1).locator('[role=button]').first().click();
+    await page.locator('input[aria-label^="Nota numèrica"]').first().fill(value);
+    await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  };
+  const ALL = 'Alcover:AN Bernat:NA Cardona:AE Darder:AS Esteva:AN Ferrer: Gomila:';
+  // La classe de demostració és del trimestre d'avui (vegeu SMOKE_DATE)
+  const term = await page.evaluate(async () => {
+    const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+    return new Promise(res => { const q = db.transaction('activities').objectStore('activities').getAll(); q.onsuccess = () => res(q.result[0].term); });
+  });
+  const NAMES = { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' };
+  const empty = term === 'T3' ? 'T2' : 'T3';
+  const [MATES, CATALA] = [`${term}|MATES`, `${term}|CATALA`];
+
+  await step('passar al GestIB: Retorn marca i passa al següent, i es desa què s\'hi ha posat', async () => {
+    await page.getByTestId('open-gestib-transfer').click();
+    await box.getByText('Alumne 1 de 7').waitFor();
+    // Mantenir Retorn premut no marca mitja classe
+    for (let i = 0; i < 6; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await box.getByText('Alumne 2 de 7').waitFor();
+    const one = await until(async () => (await passed(MATES)) === 'Alcover:AN');
+    // Retorn damunt d'un botó fa el que diu el botó (abans marcava l'alumne que es veia)
+    await focusOn(box.getByRole('button', { name: /^Català/ }));
+    await page.keyboard.press('Enter');
+    await box.getByText(/Llengua Catalana i Literatura · cap de fet/i).waitFor();
+    const other = await passed(CATALA);
+    await box.getByRole('button', { name: /^Mates/ }).click();
+    await box.getByText('Alumne 2 de 7').waitFor();
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(30); }
+    await box.getByText(/Ja has passat totes les notes de Mates/).waitFor();
+    const all = await until(async () => (await passed(MATES)) === ALL);
+    // «Tornar a començar» es pot desfer
+    await box.getByRole('button', { name: /Tornar a començar aquesta àrea/ }).click();
+    const none = await until(async () => (await passed(MATES)) === '');
+    await page.getByRole('alert').getByRole('button', { name: 'Desfer' }).click();
+    const back = await until(async () => (await passed(MATES)) === ALL);
+    // En un trimestre sense activitats no es veu cap alumne: Retorn no en marca cap
+    await box.getByRole('group', { name: 'Trimestre' }).getByRole('button', { name: NAMES[empty].slice(0, 7) }).click();
+    await box.getByText(`Encara no hi ha cap activitat del ${NAMES[empty]}.`).waitFor();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const ghosts = (await passed(`${empty}|`)) + (await passed(`${empty}|MATES`));
+    await page.keyboard.press('Escape');
+    await box.waitFor({ state: 'hidden' });
+    expect(one && other === '' && all && none && back && ghosts === '', JSON.stringify({ one, other, all, none, back, ghosts, now: await passed(MATES) }));
+  });
+
+  await step('si una nota que ja era al GestIB canvia, s\'avisa; amb «Desfer», l\'avís se\'n va', async () => {
+    await page.waitForTimeout(700);
+    const before = await count.count();
+    await setFirst(0, '8,4'); // canvia la mitjana però no el nivell: al GestIB no s'hi ha de tocar res
+    await page.waitForTimeout(1200);
+    const sameLevel = (await count.count()) + (await alert.count());
+    await setFirst(0, '4');
+    await alert.waitFor();
+    const text = await alert.innerText();
+    const n = await count.innerText();
+    await page.getByRole('alert').filter({ hasText: 'Nota substituïda' }).getByRole('button', { name: 'Desfer' }).click();
+    const quiet = await until(async () => (await alert.count()) === 0 && (await count.count()) === 0);
+    expect(before === 0 && sameLevel === 0 && /Aquesta nota ja era al GestIB/.test(text) && /Marina/.test(text) && text.includes(`Mates (${NAMES[term]}): hi ha AN i ara és AS`) && n === '1' && quiet,
+      JSON.stringify({ before, sameLevel, text, n, quiet }));
+  });
+
+  await step('l\'avís du a la nota; «Ja l\'he canviada» i «Deixar-hi» la donen per bona, també en recarregar', async () => {
+    await setFirst(0, '4');
+    await alert.getByRole('button', { name: 'Veure-ho' }).click();
+    await box.getByText(/Alcover/).first().waitFor();
+    const says = await box.getByTestId('gestib-changed').innerText();
+    await page.keyboard.press('Enter'); // «Ja l'he canviada»
+    const changed = await until(async () => (await passed(MATES)) === ALL.replace('Alcover:AN', 'Alcover:AS'));
+    await page.keyboard.press('Escape');
+    await until(async () => (await count.count()) === 0);
+    // L'avaluació ja està tancada: s'hi deixa la que hi ha
+    await setFirst(1, '9');
+    await until(async () => (await count.count()) === 1);
+    // A «Per àrea» es veu quina és (amb el trimestre que s'hi va passar)
+    await page.getByRole('button', { name: `${NAMES[term].slice(0, 7)}.` }).click();
+    await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+    await page.getByRole('menuitemradio', { name: /Per àrea/ }).first().click();
+    const inTable = await until(async () => (await page.locator('tbody tr', { hasText: 'Bernat' }).innerText()).includes('Al GestIB: NA'));
+    await page.getByRole('button', { name: 'Passar al GestIB pas a pas' }).click();
+    await box.getByRole('button', { name: 'Deixar-hi NA al GestIB' }).click();
+    await box.getByText(/Ja has passat totes les notes de Mates/).waitFor();
+    await page.keyboard.press('Escape');
+    const settled = await until(async () => (await count.count()) === 0);
+    await page.reload();
+    await page.getByTestId('open-gestib-transfer').waitFor();
+    await page.waitForTimeout(1200);
+    const remembered = await passed(MATES);
+    expect(/Al GestIB hi ha AN i ara és AS/.test(says) && changed && inTable && settled && (await count.count()) === 0 && remembered === ALL.replace('Alcover:AN', 'Alcover:AS'),
+      JSON.stringify({ says, changed, inTable, settled, after: await count.count(), remembered }));
+  });
+
+  await step('el que ja estava «fet» abans de la v1.71 no es perd', async () => {
+    await page.evaluate(async term => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('students').objectStore('students').getAll(); q.onsuccess = () => res(q.result); });
+      localStorage.setItem(`mestral_gestib_done_v1:${all[0].groupId}:${term}:CATALA`, JSON.stringify(all.slice(0, 3).map(s => s.id)));
+    }, term);
+    await page.reload();
+    const adopted = await until(async () => (await passed(CATALA)).split(' ').length === 3);
+    const cleaned = await until(() => page.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('mestral_gestib_done_v1'))));
+    expect(adopted && cleaned, JSON.stringify({ now: await passed(CATALA), cleaned }));
+  });
+}
 
 const jsErrors = [];
 /** Recorreguts que ara mateix fan fallar una vista a posta. */

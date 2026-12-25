@@ -51,6 +51,8 @@ interface ToastContextValue {
   error:   (title: string, description?: string, action?: ToastMessage['action']) => void;
   warning: (title: string, description?: string, action?: ToastMessage['action']) => void;
   info:    (title: string, description?: string, action?: ToastMessage['action']) => void;
+  /** Retira l'avís amb aquesta clau, si encara hi és (el que deia ja no és cert). */
+  clear:   (key: string) => void;
 }
 
 // ==========================================
@@ -93,6 +95,18 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const timer = setTimeout(() => dismiss(id), duration);
     timers.current.set(id, timer);
   }, [dismiss]);
+
+  const clear = useCallback((key: string) => {
+    setToasts(prev => {
+      const gone = prev.filter(m => m.key === key);
+      if (gone.length === 0) return prev;
+      gone.forEach(m => {
+        const t = timers.current.get(m.id);
+        if (t) { clearTimeout(t); timers.current.delete(m.id); }
+      });
+      return prev.filter(m => m.key !== key);
+    });
+  }, []);
 
   const success = useCallback((title: string, description?: string, action?: ToastMessage['action']) =>
     toast({ variant: 'success', title, description, action }), [toast]);
@@ -142,7 +156,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   return (
-    <ToastContext.Provider value={{ toast, success, error, warning, info }}>
+    <ToastContext.Provider value={{ toast, success, error, warning, info, clear }}>
       {children}
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </ToastContext.Provider>

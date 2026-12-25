@@ -100,7 +100,7 @@ export interface GroupScoringOptions {
   /** Valor d'una cel·la introduïda a mà (mai el d'una columna calculada). */
   resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
   /** Període que es mira (per triar les notes rebudes dels especialistes). */
-  term?: 'ALL' | 'T1' | 'T2' | 'T3';
+  term?: Term;
 }
 
 export class GroupScorer {
@@ -128,7 +128,7 @@ export class GroupScorer {
   /** Cicles trobats fins ara: un resultat afectat per un cicle no es desa. */
   private cycleCount = 0;
   private readonly received: ReceivedAreaGrades[];
-  private readonly term: 'ALL' | 'T1' | 'T2' | 'T3';
+  private readonly term: Term;
 
   constructor(options: GroupScoringOptions) {
     this.activities = options.activities.filter(a => !a.isDeleted);
@@ -473,4 +473,25 @@ export class GroupScorer {
   activity(id: string): Activity | undefined {
     return this.activityById.get(id);
   }
+}
+
+export type Term = 'ALL' | 'T1' | 'T2' | 'T3';
+
+/** Les notes d'un període: el calculador i les activitats que hi entren. */
+export interface TermScores { scorer: GroupScorer; activities: Activity[] }
+
+/** El calculador de cada trimestre, fet quan es demana i un sol cop. */
+export type TermScorers = (term: Term) => TermScores;
+
+export function scorersByTerm(options: Omit<GroupScoringOptions, 'term'>): TermScorers {
+  const live = options.activities.filter(a => !a.isDeleted);
+  const made = new Map<Term, TermScores>();
+  return term => {
+    let scores = made.get(term);
+    if (!scores) {
+      scores = { scorer: new GroupScorer({ ...options, term }), activities: term === 'ALL' ? live : live.filter(a => a.term === term) };
+      made.set(term, scores);
+    }
+    return scores;
+  };
 }

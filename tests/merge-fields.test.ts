@@ -53,6 +53,19 @@ const STUDENT = COLLECTION_FIELDS.student;
   check('un esborra una reunió i l\'altre n\'afegeix una altra: es respecten tots dos', removed.entity.familyMeetings.map((x: any) => x.id).join() === 'm4' && !removed.overlap);
 }
 
+// --- «Passar al GestIB»: què hi ha posat cadascú
+{
+  const base = st({ gestibMarks: { 'T1|MATES': { mark: 'AN' } } });
+  const both = mergeFields(base, st({ gestibMarks: { 'T1|MATES': { mark: 'AN' }, 'T1|CATALA': { mark: 'AS' } } }, T1), st({ gestibMarks: { 'T1|MATES': { mark: 'AN' }, 'T1|ANGLES': { mark: 'AE' } } }, T2), STUDENT);
+  check('dos docents passen cadascú la seva àrea al GestIB: hi són totes', Object.keys(both.entity.gestibMarks).sort().join() === 'T1|ANGLES,T1|CATALA,T1|MATES' && !both.overlap);
+  const same = mergeFields(base, st({ gestibMarks: { 'T1|MATES': { mark: 'AS' } } }, T1), st({ gestibMarks: { 'T1|MATES': { mark: 'NA' } } }, T2), STUDENT);
+  check('la mateixa nota marcada per tots dos: val la més recent, sense fer-ne revisar cap conflicte', same.entity.gestibMarks['T1|MATES'].mark === 'NA' && !same.overlap);
+  const cleared = mergeFields(base, st({}, T1), st({ gestibMarks: { 'T1|MATES': { mark: 'AN' }, 'T1|ANGLES': { mark: 'AE' } } }, T2), STUDENT);
+  check('un torna a començar una àrea mentre l\'altre en passa una altra: es respecten tots dos', Object.keys(cleared.entity.gestibMarks).join() === 'T1|ANGLES' && !cleared.overlap);
+  const withNote = mergeFields(base, st({ gestibMarks: base.gestibMarks, notes: 'diari' }, T1), st({ gestibMarks: { 'T1|MATES': { mark: 'AS' } } }, T2), STUDENT);
+  check('passar notes al GestIB no trepitja el diari que escriu l\'altre', withNote.entity.notes === 'diari' && withNote.entity.gestibMarks['T1|MATES'].mark === 'AS' && !withNote.overlap);
+}
+
 // --- una nota o una rúbrica no es barregen mai per dins
 {
   const g = (value: object, at: string) => ({ id: 's1__a1', groupId: 'g', studentId: 's1', activityId: 'a1', value, createdAt: T0, updatedAt: at, isDeleted: false }) as any;
@@ -121,6 +134,8 @@ const STUDENT = COLLECTION_FIELDS.student;
   check('recuperar un alumne no li treu la foto', precise.avatarUrl === 'data:foto');
   const whole = restoredEntity('student', current, discarded, undefined, T2);
   check('recuperar sense saber els camps: la versió sencera, però amb la foto d\'ara', whole.notes === 'vell' && whole.reportComment === 'perdut' && whole.avatarUrl === 'data:foto');
+  const passed = restoredEntity('student', { ...current, gestibMarks: { 'T1|MATES': { mark: 'AS' } } }, { ...discarded, gestibMarks: { 'T1|MATES': { mark: 'AN' } } }, undefined, T2) as any;
+  check('recuperar una versió d\'aquí no canvia el que hi ha al GestIB', passed.gestibMarks['T1|MATES'].mark === 'AS' && passed.notes === 'vell');
 
   const grpNow = { id: 'g', name: 'Nom nou', driveFileId: 'F1', syncEnabled: true, lastSyncedAt: T1, isDeleted: false, updatedAt: T2 };
   const grpOld = { id: 'g', name: 'Nom vell', isDeleted: false, updatedAt: T1 };

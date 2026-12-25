@@ -406,6 +406,45 @@ const setGrade = async (page, row, value) => {
     pcD.errors.length = 0;
   }
 
+  // ===== «Passar al GestIB»: es passa a l'escola i la nota es canvia des de casa (v1.71.0) =====
+  {
+    const G8 = { ...G, id: 'g8', name: '8è C', gradingMode: 'QUALITATIVE' };
+    const S8 = S.map(s => ({ ...s, id: `${s.id}_8`, groupId: 'g8' }));
+    const A8 = [{ ...A[0], id: 'a8', groupId: 'g8' }];
+    const Gr8 = S8.map(s => ({ ...Gr[0], id: `${s.id}_a8`, studentId: s.id, activityId: 'a8', groupId: 'g8', value: { type: 'NUMERIC', score: 9.5 } }));
+    drive.files.set('fitxer8', { name: 'Notes_8è_C_2026-2027.json', version: 1, modifiedTime: now, appProperties: { mestralGroupId: 'g8' },
+      content: JSON.stringify({ version: 1, groupId: 'g8', groupName: '8è C', academicYear: G.academicYear, lastSyncedAt: now, syncedBy: 'mestra@prova.cat', deviceOrigin: 'prova', entities: { group: G8, students: S8, activities: A8, grades: Gr8 } }) });
+    const [school, home] = await Promise.all(['escola', 'casa'].map(name => computer(browser, name)));
+    const openClass = async pc => {
+      const page = await pc.open();
+      await seed(page, { ...G8, driveFileId: 'fitxer8', lastSyncedAt: now }, S8, A8, Gr8);
+      await page.reload(); await page.locator('tbody tr').first().waitFor(); await waitPhase(page, ['IDLE'], 15000);
+      return page;
+    };
+    const e = await openClass(school);
+    await e.getByTestId('open-gestib-transfer').click();
+    await e.getByText('Alumne 1 de 3').waitFor();
+    for (let i = 0; i < 3; i++) { await e.keyboard.press('Enter'); await sleep(50); }
+    await e.getByText(/Ja has passat totes les notes/).waitFor();
+    await e.keyboard.press('Escape');
+    const inDrive = () => JSON.parse(drive.files.get('fitxer8').content).entities.students.map(s => s.gestibMarks?.['T1|MATES']?.mark ?? '·').join();
+    for (let i = 0; i < 60 && inDrive() !== 'AE,AE,AE'; i++) await sleep(250);
+    const h = await openClass(home);
+    await setGrade(h, 0, 3);
+    const told = h.getByRole('alert').filter({ hasText: 'Aquesta nota ja era al GestIB' });
+    await told.waitFor({ timeout: 10000 }).catch(() => {});
+    expect('el que es passa al GestIB en un ordinador arriba a l\'altre, que avisa si es canvia la nota',
+      inDrive().includes('AE') && (await told.count()) === 1 && /hi ha AE i ara és NA/.test(await told.innerText()) && (await h.getByTestId('gestib-changes').innerText()) === '1', inDrive());
+    for (let i = 0; i < 60 && JSON.parse(drive.files.get('fitxer8').content).entities.grades.find(g => g.studentId === 's1_8')?.value?.score !== 3; i++) await sleep(250);
+    await e.reload(); await e.locator('tbody tr').first().waitFor();
+    const seen = e.getByTestId('gestib-changes');
+    await seen.waitFor({ timeout: 10000 }).catch(() => {});
+    expect('i a l\'ordinador de l\'escola també es veu que s\'ha de canviar', (await seen.count()) === 1 && (await seen.innerText()) === '1');
+    pcA.errors.push(...school.errors, ...home.errors);
+    await Promise.all([school.ctx.close(), home.ctx.close()]);
+    drive.files.delete('fitxer8'); // (les proves de després miren tots els fitxers de Drive)
+  }
+
   // ===== Còpies de la classe: fer-ne una, canviar una nota i recuperar-la =====
   {
     const fileOfA = async () => drive.files.get(await a.evaluate(async () => {

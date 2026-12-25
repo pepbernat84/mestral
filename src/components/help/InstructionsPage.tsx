@@ -146,6 +146,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">«Per àrea» → «Enviar al tutor» (especialista) i «Rebre notes» (tutor), per Google Drive o fitxer. Aquella nota mana a «Per àrea», al butlletí i al GestIB.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Notes que ja eren al GestIB i han canviat</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Botó «Passar al GestIB»: Mestral recorda què hi heu posat i, si després la nota canvia, us avisa i us diu quina s'ha de corregir allà.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Horari i programació</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Horari i programació». Posa l'horari de cada classe i escriu què es fa a cada sessió. Marca-la feta, a mitges o no feta, i passa el que queda a la sessió següent de la mateixa àrea. Amb més d'una classe, les pots veure totes juntes. «Dies no lectius» treu les sessions dels festius i les vacances, i «Imprimir» fa un full A4 de la setmana.</span>
               </li>
@@ -1064,10 +1068,22 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs">Passar les notes al GestIB pas a pas:</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  Trieu el trimestre i obriu <strong>Vista → Per àrea</strong> → <strong>«Passar al GestIB pas a pas»</strong>.
-                  Tria l'àrea (com al GestIB, que va per matèria) i Mestral us mostra l'alumnat en el mateix ordre que
-                  el GestIB (per llinatges), amb el nivell ben gros. Poseu la nota al GestIB i premeu <strong>Retorn</strong>:
-                  queda marcat com a fet i passa al següent. Podeu aturar-vos quan vulgueu: el progrés es recorda.
+                  Premeu <strong>«Passar al GestIB»</strong> a la barra de la graella i trieu el trimestre i l'àrea
+                  (com al GestIB, que va per matèria). Mestral us mostra l'alumnat en el mateix ordre que el GestIB (per
+                  llinatges), amb el nivell ben gros. Poseu la nota al GestIB i premeu <strong>Retorn</strong>: queda
+                  marcat com a fet i passa al següent. Podeu aturar-vos quan vulgueu: el progrés es recorda i, amb Google
+                  Drive, podeu continuar en un altre ordinador.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Si una nota canvia després d'haver-la passat al GestIB:</span>
+                <p className="text-slate-600 text-xs leading-relaxed">
+                  Mestral recorda què hi vau posar. Si després corregiu un examen o afegiu una activitat i canvia el
+                  nivell (o la nota entera), us avisa i el botó «Passar al GestIB» en mostra el recompte. En obrir-lo
+                  surten primer les que s'han de canviar, amb el que hi ha al GestIB i el que hi toca ara: canvieu-la i
+                  premeu <strong>«Ja l'he canviada»</strong>. Si l'avaluació ja està tancada, premeu <strong>«Deixar-hi…»</strong> i
+                  no us ho tornarà a dir. Si només canvien els decimals i el nivell és el mateix, no us avisa.
                 </p>
               </div>
 

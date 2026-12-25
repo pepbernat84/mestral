@@ -22,7 +22,7 @@ const make = (): ClassState => JSON.parse(JSON.stringify({
   students: [
     { id: 's1', groupId: 'g', name: SECRET, firstSurname: SECRET, fullName: SECRET, gestibId: SECRET, email: SECRET, notes: SECRET, avatarUrl: `data:image/png;${SECRET}`,
       support: { profiles: ['NEE'], note: SECRET }, familyMeetings: [{ id: 'm', date: '2026-11-01', summary: SECRET }], observations: [{ id: 'o', date: '2026-11-01', tag: 'WORK', text: SECRET, createdAt: at }],
-      reportComments: { T1: SECRET }, updatedBy: SECRET, campNou: SECRET, ...meta },
+      reportComments: { T1: SECRET }, gestibMarks: { 'T1|MATES': { mark: SECRET } }, updatedBy: SECRET, campNou: SECRET, ...meta },
     { id: 's2', groupId: 'g', name: 'Bel', firstSurname: 'Mas', fullName: 'Mas, Bel', ...meta },
   ],
   activities: [{ id: 'a1', groupId: 'g', title: 'Control', ...meta }],

@@ -148,6 +148,14 @@ check('les entrevistes amb la família i l\'observació del butlletí es conserv
   meetingsResult.data.data.students[0].familyMeetings?.[0]?.agreements === 'Revisar al desembre' &&
   meetingsResult.data.data.students[0].reportComment === 'Bon trimestre.');
 
+{
+  const withMarks = (gestibMarks: unknown) => validateBackupPayload({ ...payload, data: { ...payload.data, students: [{ ...payload.data.students[0], gestibMarks }] } });
+  const good = withMarks({ 'T1|MATES': { mark: 'AN', keptFor: 'AS', campDelFutur: 1 }, 'T1|EF': { mark: '' } });
+  check('el que s\'ha passat al GestIB es conserva a la còpia', good.success && JSON.stringify(good.data.data.students[0].gestibMarks) === JSON.stringify({ 'T1|MATES': { mark: 'AN', keptFor: 'AS', campDelFutur: 1 }, 'T1|EF': { mark: '' } }));
+  const bad = withMarks({ 'T1|MATES': 'AN' });
+  check('i si no es pot llegir, l\'alumne entra igualment', bad.success && bad.data.data.students.length === 1 && bad.data.data.students[0].gestibMarks === undefined);
+}
+
 // ---- Compatibilitat entre versions ----
 // Un docent amb l'app ANTIGA (PWA no actualitzada) que restaura o sincronitza
 // dades d'una versió NOVA no ha d'esborrar els camps que encara no coneix.

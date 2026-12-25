@@ -10,7 +10,7 @@
  * copiar en format de full de càlcul.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { printCurrentPage } from '../../../services/native/platform';
 import { Activity, Group, Student, getGroupSubjects, showsQualitativeLevels } from '../../../types/models';
 import { GroupScorer } from '../../../services/calculations/group-scoring';
@@ -22,7 +22,7 @@ import { activityAreas } from '../../../services/calculations/activity-areas';
 
 import { useStudentNaming } from '../../common/StudentNaming';
 import { useToast } from '../../common/Toast';
-import { GestibTransferModal } from '../../gestib/GestibTransferModal';
+import type { GestibChange } from '../../../services/gestib/gestib-transfer';
 import { SendAreaGradesModal } from '../../area-grades/SendAreaGradesModal';
 import { ReceiveAreaGradesModal } from '../../area-grades/ReceiveAreaGradesModal';
 import type { TermKey } from '../../../services/area-grades/area-grades-file';
@@ -33,28 +33,28 @@ interface SubjectSummaryViewProps {
   activities: Activity[];
   scorer: GroupScorer;
   termLabel: string;
-  /** Trimestre (T1, T2, T3, ALL): el progrés de «Passar al GestIB» es recorda per trimestre. */
+  /** Trimestre que es mira (T1, T2, T3, ALL). */
   term: string;
-  /** Tot l'alumnat (sense el filtre de cerca) per al recorregut del GestIB. */
+  /** Tot l'alumnat (sense el filtre de cerca), per enviar i rebre notes d'àrea. */
   allStudents?: Student[];
-  /** S'ha demanat obrir «Passar al GestIB» (botó de la graella): s'obre i es diu que ja està. */
-  transferRequested?: boolean;
-  onTransferRequestHandled?: () => void;
+  /** Obre «Passar al GestIB pas a pas». */
+  onOpenTransfer: () => void;
+  /** Notes que ja s'havien passat al GestIB i han canviat. */
+  gestibChanges: GestibChange[];
   /** Correu de la sessió de Google (per enviar i rebre per Drive). */
   currentUserEmail?: string;
 }
 
-export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents, transferRequested, onTransferRequestHandled, currentUserEmail }) => {
+export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents, onOpenTransfer, gestibChanges, currentUserEmail }) => {
   const [isSendOpen, setIsSendOpen] = useState(false);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const { display: nameOf } = useStudentNaming();
   const [copied, setCopied] = useState(false);
-  const [isTransferOpen, setIsTransferOpen] = useState(false);
-  useEffect(() => {
-    if (!transferRequested) return;
-    setIsTransferOpen(true);
-    onTransferRequestHandled?.();
-  }, [transferRequested, onTransferRequestHandled]);
+  /** El que hi ha al GestIB de les notes que hi han canviat, per alumne i àrea. */
+  const atGestib = useMemo(
+    () => new Map(gestibChanges.filter(c => c.term === term).map(c => [`${c.studentId}|${c.area}`, c.passed])),
+    [gestibChanges, term]
+  );
   const withLevels = showsQualitativeLevels(group);
 
   // Només les matèries que tenen alguna activitat avaluable en aquest filtre.
@@ -158,7 +158,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
           </button>
           <button
             type="button"
-            onClick={() => setIsTransferOpen(true)}
+            onClick={onOpenTransfer}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition"
             title="Alumne per alumne, en l'ordre del GestIB, amb una marca de «fet»"
           >
@@ -210,12 +210,18 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
                 </th>
                 {r.bySubject.map((v, i) => {
                   const rec = scorer.receivedFor(r.student.id, subjects[i].code);
+                  const passed = atGestib.get(`${r.student.id}|${subjects[i].code}`);
                   return (
                     <td key={subjects[i].code} className="px-3 py-2 text-center">
                       <span className="inline-flex items-center gap-1">
                         {cell(v)}
                         {rec && <span className="text-violet-700 text-[10px]" title={`Enviada per ${rec.entry.teacherName} (${rec.entry.sourceGroupName})`} aria-label={`Nota enviada per ${rec.entry.teacherName}`} data-testid="received-mark">●</span>}
                       </span>
+                      {passed !== undefined && (
+                        <span className="block mt-0.5 font-semibold text-amber-800 whitespace-nowrap print:hidden" title="La nota ha canviat des que la vas passar al GestIB">
+                          Al GestIB: {passed || 'sense nota'}
+                        </span>
+                      )}
                     </td>
                   );
                 })}
@@ -249,17 +255,6 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
       {isReceiveOpen && (
         <ReceiveAreaGradesModal group={group} students={allStudents ?? students} canUseDrive={!!currentUserEmail} onClose={() => setIsReceiveOpen(false)} />
       )}
-      <GestibTransferModal
-        isOpen={isTransferOpen}
-        onClose={() => setIsTransferOpen(false)}
-        group={group}
-        students={allStudents ?? students}
-        activities={activities}
-        subjects={subjects}
-        scorer={scorer}
-        term={term}
-        termLabel={termLabel}
-      />
     </div>
   );
 };

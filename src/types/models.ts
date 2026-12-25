@@ -565,6 +565,14 @@ export interface FamilyMeeting {
   agreements?: string;
 }
 
+/** El que hi ha al GestIB d'una àrea i un trimestre d'un alumne. */
+export interface GestibMark {
+  /** El nivell o la nota tal com s'hi va escriure ('' = sense nota). */
+  mark: string;
+  /** La nota ha canviat després i s'hi ha deixat `mark` expressament: el que hi tocaria aleshores. */
+  keptFor?: string;
+}
+
 /**
  * Student with Photo / Avatar support
  */
@@ -591,6 +599,8 @@ export interface Student extends BaseEntity {
   familyMeetings?: FamilyMeeting[];
   /** Alumnat NESE: perfil i àrees amb ACS o PI (vegeu services/students/student-support.ts). */
   support?: StudentSupport;
+  /** El que ja s'ha posat al GestIB, per «trimestre|àrea» («T1|MATES»). Vegeu services/gestib/gestib-transfer.ts. */
+  gestibMarks?: Record<string, GestibMark>;
   /** Esborrat definitivament: només en queda l'identificador (vegeu services/safety/erase-student.ts). */
   erased?: boolean;
 }

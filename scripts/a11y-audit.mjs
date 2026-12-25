@@ -61,7 +61,8 @@ const found = new Map();
 const failed = [];
 async function audit(name) {
   await page.addScriptTag({ content: AXE }).catch(() => {});
-  const res = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] }));
+  // Amb una finestra oberta, es mira la de més amunt: el que hi ha a sota ja s'ha mirat abans d'obrir-la
+  const res = await page.evaluate(() => window.axe.run([...document.querySelectorAll('[aria-modal="true"]')].pop() ?? document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] }));
   for (const v of res.violations) {
     const entry = found.get(v.id) ?? { impact: v.impact, help: v.help, nodes: new Map() };
     for (const n of v.nodes) {
@@ -87,8 +88,7 @@ await go('benvinguda', async () => {});
 await page.getByText(/Carregar la classe de demostració/).first().click();
 await page.locator('tbody tr').first().waitFor();
 await go('graella amb avís', async () => {});
-await page.waitForTimeout(6500);
-await go('graella', async () => {});
+await go('graella', async () => { while (await page.getByLabel('Tancar notificació').count()) { await page.getByLabel('Tancar notificació').first().click(); await page.waitForTimeout(50); } });
 await go('cel·la numèrica', async () => { await page.locator('tbody tr').nth(4).locator('td').nth(1).click(); });
 await go('observació, icones i adjunts', async () => { await page.keyboard.press('Shift+F2'); });
 await esc();
@@ -113,6 +113,23 @@ await esc();
 await go('alumnes que necessiten atenció', () => page.getByText(/necessita atenció/).first().click());
 await esc();
 await go('d\'on surt la nota', () => page.getByRole('button', { name: /D'on surt la nota/ }).first().click());
+await esc();
+await go('passar al GestIB', () => page.getByTestId('open-gestib-transfer').click());
+await go('passar al GestIB, una àrea feta', async () => {
+  for (let i = 0; i < 7; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(30); }
+  await page.getByText(/Ja has passat totes les notes/).waitFor();
+});
+await esc();
+await go('una nota passada que ha canviat', async () => {
+  await page.waitForTimeout(600);
+  for (const row of [0, 1]) {
+    await page.locator('tbody tr').nth(row).locator('td').nth(1).locator('[role=button]').first().click();
+    await page.locator('input[aria-label^="Nota numèrica"]').first().fill(row ? '9' : '2');
+    await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  }
+  await page.getByTestId('gestib-changes').waitFor();
+});
+await go('passar al GestIB, amb canvis', async () => { await page.getByTestId('open-gestib-transfer').click(); await page.getByTestId('gestib-changed').waitFor(); });
 await esc();
 for (const [name, re] of [['plànol', /Plànol/], ['diari', /Diari d'aula/], ['assistència', /Assistència/], ['programació', /Horari i programació/], ['equips', /Equips/], ['banc de rúbriques', /Banc de r/], ['eines d\'aula', /Eines d'aula/], ['butlletins', /Butlletins/], ['alumnat', /Gestió de l'alumnat/], ['paperera', /Paperera/], ['importar GestIB', /Importar GestIB/], ['compartir estructura', /Compartir estructura/], ['importar estructura', /Importar estructura/], ['ajustos de la classe', /Ajustos de la classe/], ['sobre Mestral', /Sobre Mestral/], ['suggeriments', /Suggeriments/], ['guia', /Guia/]]) {
   await go(name, () => side(re));

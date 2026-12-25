@@ -21,10 +21,13 @@ import type { ConflictEntityType } from './conflict-log';
 import { stableStringify } from './stable-json';
 
 const META = new Set(['id', 'createdAt', 'updatedAt', 'updatedBy']);
-/** Dades que són de cada dispositiu: mai es recuperen d'un registre de conflictes. */
-const DEVICE_ONLY: Record<string, ReadonlySet<string>> = {
+/**
+ * Dades que mai es recuperen d'un registre de conflictes: les que són de cada dispositiu i
+ * el que s'ha posat al GestIB (allà no canvia res perquè aquí es recuperi una versió).
+ */
+const NEVER_RESTORED: Record<string, ReadonlySet<string>> = {
   group: new Set(['driveFileId', 'syncEnabled', 'lastSyncedAt', 'isDeleted']),
-  student: new Set(['avatarUrl']),
+  student: new Set(['avatarUrl', 'gestibMarks']),
 };
 
 type Item = Record<string, unknown>;
@@ -60,7 +63,7 @@ export function discardedPart(entityType: ConflictEntityType, kept: Item, discar
  * @param fields    camps on s'havia perdut alguna cosa (si se sap); si no, tots
  */
 export function restoredEntity(entityType: ConflictEntityType, current: Item | undefined, discarded: Item, fields: string[] | undefined, now: string): Item {
-  const keep = DEVICE_ONLY[entityType] ?? new Set<string>();
+  const keep = NEVER_RESTORED[entityType] ?? new Set<string>();
   // (d'una classe només se'n guarden els camps perduts: no se'n pot fer una de sencera)
   if (!current && entityType === 'group') throw new Error('Aquesta classe ja no és en aquest ordinador.');
   if (!current) {
@@ -83,7 +86,7 @@ export function restoredEntity(entityType: ConflictEntityType, current: Item | u
 const LABELS: Record<string, string> = {
   name: 'Nom', firstSurname: 'Primer llinatge', secondSurname: 'Segon llinatge', fullName: 'Nom complet',
   notes: 'Diari', reportComment: 'Observació del butlletí', reportComments: 'Observacions del butlletí',
-  familyMeetings: 'Reunions amb la família', observations: 'Observacions del diari d\'aula', support: 'Suport educatiu (NESE)', email: 'Correu', gestibId: 'Codi GestIB',
+  familyMeetings: 'Reunions amb la família', observations: 'Observacions del diari d\'aula', support: 'Suport educatiu (NESE)', gestibMarks: 'Notes passades al GestIB', email: 'Correu', gestibId: 'Codi GestIB',
   title: 'Títol', shortTitle: 'Títol curt', description: 'Descripció', date: 'Data', term: 'Trimestre', weight: 'Pes',
   subject: 'Matèria', subjects: 'Matèries', subjectWeights: 'Pes per matèria', evaluationType: 'Tipus d\'avaluació',
   config: 'Configuració de l\'avaluació', color: 'Color', position: 'Ordre', code: 'Codi',

@@ -87,7 +87,7 @@ const data = (over: Partial<BackupData> = {}): BackupData => ({ groups: [], stud
       gradeCategories: [{ id: 'k1', name: 'Exàmens', percent: 100, area: 'MATES' }, { id: 'k2', name: 'Projecte', percent: 100, area: 'ROBOTICA' }],
     }, MID)],
     students: [
-      student('s1', { observations: [obs('o1', 'corregida'), obs('o2', 'nova')], reportComments: { T1: 'nou', T2: 'segon' }, support: { profiles: ['DEA'] }, attachments: [{ id: 'f2' }] }, MID),
+      student('s1', { observations: [obs('o1', 'corregida'), obs('o2', 'nova')], reportComments: { T1: 'nou', T2: 'segon' }, support: { profiles: ['DEA'] }, attachments: [{ id: 'f2' }], gestibMarks: { 'T1|MATES': { mark: 'AS' }, 'T1|EF': { mark: 'AE' } } }, MID),
       student('s2', { notes: 'ara hi és' }, MID),
     ],
     activities: [activity('a1', { code: 'A1', title: 'Nou títol' }, MID), activity('a2', {}, MID)],
@@ -103,7 +103,7 @@ const data = (over: Partial<BackupData> = {}): BackupData => ({ groups: [], stud
       customSubjects: [{ code: 'TEATRE', label: 'Teatre' }], gradeCategories: [{ id: 'k0', name: 'Tot', percent: 100, area: 'MATES' }],
     })],
     students: [
-      student('s1', { observations: [obs('o1', 'original')], reportComments: { T1: 'antic' }, attachments: [{ id: 'f1' }] }),
+      student('s1', { observations: [obs('o1', 'original')], reportComments: { T1: 'antic' }, attachments: [{ id: 'f1' }], gestibMarks: { 'T1|MATES': { mark: 'AN' }, 'T1|CATALA': { mark: 'NA' } } }),
       student('s2', { isDeleted: true }),
     ],
     activities: [activity('a1', { title: 'Títol' }), activity('a2')],
@@ -118,6 +118,7 @@ const data = (over: Partial<BackupData> = {}): BackupData => ({ groups: [], stud
   check('observacions: les de totes dues bandes, i en les repetides mana la còpia', s1.observations.map((o: any) => `${o.id}:${o.text}`).sort().join() === 'o1:original,o2:nova');
   check('comentaris del butlletí: el trimestre que la còpia no té es queda', s1.reportComments.T1 === 'antic' && s1.reportComments.T2 === 'segon');
   check('adjunts i suport NESE posteriors a la còpia es queden', s1.attachments.map((a: any) => a.id).sort().join() === 'f1,f2' && s1.support.profiles[0] === 'DEA');
+  check('el que s\'ha passat al GestIB no torna enrere amb la còpia', ['MATES:AS', 'EF:AE', 'CATALA:NA'].every(x => (s1 as any).gestibMarks[`T1|${x.split(':')[0]}`].mark === x.split(':')[1]));
   check('un alumne que a la còpia era a la paperera i ara no, no hi torna', !writes.students.some(s => s.id === 's2'));
   const g = writes.groups[0] as any;
   check('sessions, equips i plànol', g.sessionPlans['d0|h'].text === 'antic' && g.sessionPlans['d1|h'].text === 'nou' && g.cooperativeSets.length === 2 && g.seatingChart.rows === 2);

@@ -142,12 +142,18 @@ const sameContent = (a: object, b: object) => {
 export function planRestore(current: ClassData, saved: ClassData, now: string): RestorePlan {
   // Un alumne esborrat definitivament no torna des d'una còpia ni des d'una versió antiga de Drive
   const snap = eraseFromClass(saved, erasedStudentIds(current, saved));
+  /** El que s'ha posat al GestIB no torna enrere amb la còpia: es conserva el que se sap ara. */
+  const keepPassed = <T extends Student | Activity>(old: T, live: T | undefined): T => {
+    const marks = (live as Student | undefined)?.gestibMarks;
+    return marks && !(old as Student).erased ? { ...old, gestibMarks: { ...(old as Student).gestibMarks, ...marks } } : old;
+  };
   const restoreList = <T extends Student | Activity>(cur: T[], old: T[]): T[] => {
     const curById = new Map(cur.map(x => [x.id, x]));
     const oldIds = new Set(old.map(x => x.id));
     const out: T[] = [];
-    for (const o of old) {
-      const c = curById.get(o.id);
+    for (const saved of old) {
+      const c = curById.get(saved.id);
+      const o = keepPassed(saved, c);
       if (c && sameContent(c, o)) continue;
       out.push({ ...o, updatedAt: after(now, c) });
     }
