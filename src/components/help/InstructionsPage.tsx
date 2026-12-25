@@ -230,10 +230,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </div>
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="font-bold text-slate-900 block text-xs">Pas 3: Nom Oficial del Centre</span>
+                <span className="font-bold text-slate-900 block text-xs">Pas 3: El vostre nom i el del centre</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  Amb el botó <strong>"⚙️ Configuració"</strong> podeu indicar el nom oficial del CEIP o IES per tal
-                  que aparegui automàticament imprès a la capçalera de tots els butlletins oficials.
+                  Amb el botó <strong>"⚙️ Configuració"</strong> podeu indicar el nom del CEIP o IES (es posa a les
+                  classes noves i a la capçalera dels butlletins) i el vostre, que surt a la signatura del butlletí.
                 </p>
               </div>
             </div>
@@ -308,7 +308,11 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                     <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-xs">
                       Ctrl+V
                     </kbd>{' '}
-                    i premeu <strong>«Processar text»</strong>.
+                    i premeu <strong>«Llegir la llista»</strong>.
+                  </li>
+                  <li>
+                    Comprovau la llista (podeu treure la marca dels que no vulgueu) i premeu <strong>«Importar»</strong>.
+                    Si hi tornau més endavant, els que ja hi són s'actualitzen i no es dupliquen.
                   </li>
                 </ol>
               </div>
@@ -322,8 +326,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 </div>
                 <p className="text-slate-600 text-xs leading-relaxed pl-6">
                   Si teniu l'arxiu descarregat des de GestIB en format CSV o TSV, simplement arrossegueu-lo
-                  sobre la finestra d'importació. L'aplicació analitza automàticament els caràcters delimitadors
-                  (comes, punts i comes o tabulacions).
+                  sobre la finestra d'importació. També val un full de càlcul desat com a CSV: si el nom i els llinatges
+                  hi van en columnes separades, posau-hi una primera fila amb els títols («Nom», «Llinatge 1», «Llinatge 2»).
                 </p>
               </div>
 
@@ -356,9 +360,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   <span>Fotografies d'alumnes sense alentir l'ordinador</span>
                 </span>
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  Podeu posar foto a cada alumne fent clic damunt el seu avatar circular a la graella o al
-                  llistat d'alumnes. L'aplicació la retalla en cercle i la comprimeix a menys de 30KB per mantenir
-                  el sistema ràpid com un llamp i respectar la memòria local.
+                  Obriu la <strong>fitxa de l'alumne</strong> (clic al seu nom a la graella) i premeu damunt la foto per
+                  posar-la o canviar-la. L'aplicació la retalla en cercle i la fa petita perquè tot vagi ràpid. Les fotos
+                  de l'alumnat no surten mai d'aquest dispositiu.
                 </p>
               </div>
             </div>
@@ -455,7 +459,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <p className="text-slate-600 text-xs leading-relaxed">
                 Per canviar el nom, el pes, el trimestre o el tipus d'una tasca ja creada,{' '}
                 <strong>feis clic directament damunt el títol de la columna</strong> a la part superior de la
-                graella. S'obrirà la fitxa de l'activitat per modificar-la a l'instant.
+                graella. S'obrirà la fitxa de l'activitat per modificar-la a l'instant. Si canviau la puntuació màxima, els
+                nivells o el tipus quan ja hi ha notes, Mestral us demana què n'ha de fer: passar-les a l'escala nova
+                (un 8 sobre 10 és un 16 sobre 20) o deixar-les com són. I es pot <strong>desfer</strong>.
               </p>
             </div>
 
@@ -754,7 +760,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="font-bold text-slate-900 text-xs block">3. Mode Lliure i Personalitzat</span>
                 <p className="text-slate-600 text-xs leading-relaxed">
                   Amb el botó <strong>«Forma aula»</strong> podeu afegir noves taules, moure-les
-                  lliurement per la pantalla o eliminar-ne per adaptar-vos a columnes o aules singulars.
+                  lliurement per la pantalla o eliminar-ne per adaptar-vos a columnes o aules singulars. Canviar de forma
+                  o barrejar els llocs no deixa ningú sense seure si hi ha taules per a tothom, i es pot desfer.
                 </p>
               </div>
 
@@ -916,7 +923,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
                   <span className="font-bold text-slate-900 text-xs">Exemple 1: Blocs Competencials</span>
                   <code className="text-xs font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-800">
-                    (A1 * 0.4) + ((A2 + A3)/2 * 0.6)
+                    (A1 * 0,4) + ((A2 + A3)/2 * 0,6)
                   </code>
                   <p className="text-slate-600 text-xs">
                     40% d'un examen o control i 60% de la mitjana de dos projectes de classe.
@@ -926,7 +933,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
                   <span className="font-bold text-slate-900 text-xs">Exemple 2: Descartar la nota més baixa</span>
                   <code className="text-xs font-mono bg-white px-2 py-1 rounded border border-slate-300 block text-sky-900">
-                    MAX(A1, A2, A3)
+                    MAX(A1; A2; A3)
                   </code>
                   <p className="text-slate-600 text-xs">
                     Agafa automàticament la millor qualificació entre diverses oportunitats de recuperació.
@@ -1288,7 +1295,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
             <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200 space-y-1">
               <span className="font-bold text-sky-950 text-xs">Sempre activat: còpies de cada classe dins Mestral</span>
               <p className="text-sky-900 text-xs leading-relaxed">
-                Sense fer res, Mestral guarda una còpia de cada classe cada dia (les dels darrers 30 dies) i una altra
+                Sense fer res, Mestral guarda una còpia de cada classe cada dia que hi ha canvis (les 30 darreres) i una altra
                 just abans de rebre canvis d'un altre ordinador o d'un co-tutor. Si alguna cosa surt malament, a{' '}
                 <strong>Ajustos de la classe → Seguretat i sincronització</strong> podeu tornar la classe a com estava
                 un altre dia amb un clic (abans es desa una còpia de com és ara, per si us equivocau). Al mateix lloc

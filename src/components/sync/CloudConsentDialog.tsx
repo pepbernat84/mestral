@@ -43,18 +43,20 @@ export const CloudConsentDialog: React.FC<{
             <li>Noms i llinatges de l'alumnat</li>
             <li>Identificadors GestIB, que poden incloure el NIF o NIE de l'alumne</li>
             <li>Correus electrònics, si la llista importada en duia</li>
-            <li>Totes les notes, comentaris i rúbriques</li>
+            <li>Totes les notes, comentaris, rúbriques i faltes d'assistència</li>
+            <li>El diari d'observacions, les entrevistes amb les famílies i el suport educatiu (NESE)</li>
+            <li>Les fotos d'exàmens i els PDF que adjuntis, en fitxers a part</li>
           </ul>
           <p className="mt-1.5 text-xs text-amber-700">
             El fitxer queda a la teva carpeta &laquo;Mestral_Data&raquo;, sota el teu compte de Google.
-            Qui comparteixis la classe hi tindrà accés permanent mentre no li revoquis el permís.
+            No va xifrat. Si comparteixes la classe, l'altre docent ho veurà tot, tret del contingut dels adjunts, mentre no li treguis el permís.
           </p>
         </div>
 
         <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900">
-          <div className="font-bold mb-1">Què NO surt mai d'aquest ordinador</div>
+          <div className="font-bold mb-1">Què NO surt mai d'aquest dispositiu</div>
           <ul className="list-disc list-inside space-y-0.5 text-emerald-800">
-            <li>Les fotografies de l'alumnat</li>
+            <li>Les fotos de cara de l'alumnat (les de la fitxa)</li>
           </ul>
         </div>
       </div>

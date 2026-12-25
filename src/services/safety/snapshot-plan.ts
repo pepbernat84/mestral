@@ -14,6 +14,7 @@
 import { Activity, Grade, Group, Student } from '../../types/models';
 import { areEntitiesEqual } from '../gdrive/merge-entities';
 import { erasedStudentIds, eraseFromClass } from './erase-student';
+import { stableStringify } from '../gdrive/stable-json';
 
 export type SnapshotKind =
   /** Com era la classe el primer cop que s'obre Mestral cada dia. */
@@ -68,6 +69,22 @@ export function snapshotId(groupId: string, kind: SnapshotKind, at: Date): strin
   return `${groupId}__${kind}__${slot}`;
 }
 
+/** El que cal saber d'una còpia sense haver-la de llegir (tot és a l'identificador). */
+export function parseSnapshotId(id: string): Pick<ClassSnapshot, 'id' | 'groupId' | 'kind' | 'takenAt'> {
+  const [slot, kind, ...group] = id.split('__').reverse();
+  return { id, groupId: group.reverse().join('__'), kind: kind as SnapshotKind, takenAt: slot };
+}
+
+/** Dues versions de la classe són iguals (sense comptar quan es va sincronitzar). */
+export function sameClassData(a: ClassData, b: ClassData): boolean {
+  const view = (d: ClassData) => {
+    const { lastSyncedAt, ...group } = d.group;
+    const byId = <T extends { id: string }>(l: T[]) => [...l].sort((x, y) => (x.id < y.id ? -1 : 1));
+    return stableStringify({ group, students: byId(d.students), activities: byId(d.activities), grades: byId(d.grades) });
+  };
+  return a.students.length === b.students.length && a.activities.length === b.activities.length && a.grades.length === b.grades.length && view(a) === view(b);
+}
+
 export function countLive(data: ClassData): ClassSnapshot['counts'] {
   return {
     students: data.students.filter(s => !s.isDeleted).length,
@@ -99,6 +116,12 @@ export interface RestorePlan {
   grades: Grade[];
 }
 
+/** La data d'ara, però sempre posterior a la de la versió que se substitueix (un altre ordinador pot tenir l'hora avançada). */
+const after = (now: string, current: { updatedAt?: string } | undefined): string => {
+  const t = current?.updatedAt ? Date.parse(current.updatedAt) : NaN;
+  return Number.isFinite(t) && t >= Date.parse(now) ? new Date(t + 1).toISOString() : now;
+};
+
 const cellOf = (g: Grade) => `${g.studentId}__${g.activityId}`;
 const sameContent = (a: object, b: object) => {
   const strip = ({ id, createdAt, updatedAt, updatedBy, ...rest }: any) => rest;
@@ -126,10 +149,10 @@ export function planRestore(current: ClassData, saved: ClassData, now: string): 
     for (const o of old) {
       const c = curById.get(o.id);
       if (c && sameContent(c, o)) continue;
-      out.push({ ...o, updatedAt: now });
+      out.push({ ...o, updatedAt: after(now, c) });
     }
     for (const c of cur) {
-      if (!oldIds.has(c.id) && !c.isDeleted) out.push({ ...c, isDeleted: true, updatedAt: now });
+      if (!oldIds.has(c.id) && !c.isDeleted) out.push({ ...c, isDeleted: true, updatedAt: after(now, c) });
     }
     return out;
   };
@@ -140,10 +163,10 @@ export function planRestore(current: ClassData, saved: ClassData, now: string): 
   for (const o of snap.grades) {
     const c = curByCell.get(cellOf(o));
     if (c && sameContent(c, o)) continue;
-    grades.push(c ? { ...o, id: c.id, createdAt: c.createdAt, updatedAt: now } : { ...o, updatedAt: now });
+    grades.push(c ? { ...o, id: c.id, createdAt: c.createdAt, updatedAt: after(now, c) } : { ...o, updatedAt: now });
   }
   for (const c of current.grades) {
-    if (!oldCells.has(cellOf(c)) && !c.isDeleted) grades.push({ ...c, isDeleted: true, updatedAt: now });
+    if (!oldCells.has(cellOf(c)) && !c.isDeleted) grades.push({ ...c, isDeleted: true, updatedAt: after(now, c) });
   }
 
   return {
@@ -154,7 +177,7 @@ export function planRestore(current: ClassData, saved: ClassData, now: string): 
       syncEnabled: current.group.syncEnabled,
       lastSyncedAt: current.group.lastSyncedAt,
       isDeleted: false,
-      updatedAt: now,
+      updatedAt: after(now, current.group),
     },
     students: restoreList(current.students, snap.students),
     activities: restoreList(current.activities, snap.activities),

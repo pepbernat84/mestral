@@ -40,7 +40,7 @@ const md5 = text => createHash('md5').update(Buffer.from(text, 'utf8')).digest('
 /** Desa el contingut com a versió nova del fitxer (amb historial, com Drive). */
 function storeContent(f, content, keepForever) {
   // Drive «espatllat»: desa una altra cosa (prova de la comprovació després de desar)
-  if (drive.corruptNext) { drive.corruptNext = false; content = content.replace('"version": 1', '"version": 2'); drive.log.push('CORRUPT'); }
+  if (drive.corruptNext) { drive.corruptNext = false; content = content.replace(/"version": ?1/, '"version":2'); drive.log.push('CORRUPT'); }
   f.content = content; f.version = (f.version || 0) + 1; f.modifiedTime = new Date().toISOString();
   f.revisions = [...(f.revisions || []), { id: `rev${f.version}`, modifiedTime: f.modifiedTime, content, keepForever: !!keepForever }];
   return md5(content);

@@ -18,6 +18,7 @@ import { currentAcademicYear } from '../../services/academic-year';
 import { pickSharedFiles } from '../../services/gdrive/picker';
 import { ClassStructureFile, planStructureImport, settingsForNewClass } from '../../services/structure/class-structure';
 import { readSharedStructure, readStructureFromFile } from '../../services/structure/structure-share';
+import { withSubjects } from '../../services/activities/copy-activities';
 
 interface ImportStructureModalProps {
   isOpen: boolean;
@@ -142,6 +143,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
           id: generateUUID(),
           name: name.trim(),
           academicYear: academicYear.trim() || currentAcademicYear(),
+          ...(getStoredAppSettings().defaultSchoolName.trim() ? { schoolName: getStoredAppSettings().defaultSchoolName.trim() } : {}),
           ...settings,
           createdAt: now,
           updatedAt: now,
@@ -168,7 +170,7 @@ export const ImportStructureModal: React.FC<ImportStructureModalProps> = ({
         const plan = planStructureImport({ file: structure, targetGroup: target, targetActivities: fresh, now, newId: generateUUID });
         await nativeDb.bulkPut('activities', plan.toCreate);
         if (plan.subjectsToAdd.length > 0) {
-          await nativeDb.put('groups', { ...target, customSubjects: [...(target.customSubjects ?? []), ...plan.subjectsToAdd], updatedAt: now });
+          await nativeDb.update<Group>('groups', target.id, g => withSubjects(g, plan.subjectsToAdd));
         }
         onImported(target, plan.toCreate.length, false);
       }

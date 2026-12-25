@@ -17,8 +17,10 @@
  */
 
 import React, { useMemo } from 'react';
-import { Student, Activity } from '../../../types/models';
+import { Student, Activity, QualitativeLevelOption } from '../../../types/models';
+import { countByLevel, levelTone } from '../../../services/grades/level-tones';
 import { formatNota } from '../../../services/calculations/format';
+import { isPass } from '../../../services/calculations/round';
 import { AlertTriangle } from '../../icons/Icons';
 
 export interface ClassKpiBarProps {
@@ -26,27 +28,20 @@ export interface ClassKpiBarProps {
   filteredActivities: Activity[];
   getStudentScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string } | null;
   getActivityAverage: (activity: Activity) => number | null;
-  /** false en grups numèrics: es mostra «aprovats» en lloc de la distribució AE/AN/AS/NA */
-  withLevels?: boolean;
+  /** Els nivells de la classe, per a la distribució; en grups numèrics, null (es mostra «aprovats»). */
+  levels: QualitativeLevelOption[] | null;
   /** Alumnes amb algun avís (student-risk.ts) i què fer en clicar-hi. */
   riskCount?: number;
   onShowRisks?: () => void;
   className?: string;
 }
 
-const LEVELS: Array<{ code: 'AE' | 'AN' | 'AS' | 'NA'; bar: string; text: string }> = [
-  { code: 'AE', bar: 'bg-emerald-500', text: 'text-emerald-700' },
-  { code: 'AN', bar: 'bg-sky-500', text: 'text-sky-700' },
-  { code: 'AS', bar: 'bg-[#fbbf24]', text: 'text-amber-700' },
-  { code: 'NA', bar: 'bg-rose-500', text: 'text-rose-700' },
-];
-
 export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
   students,
   filteredActivities,
   getStudentScore,
   getActivityAverage,
-  withLevels = true,
+  levels,
   riskCount = 0,
   onShowRisks,
   className = '',
@@ -54,25 +49,25 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
   const stats = useMemo(() => {
     let totalScore = 0;
     let graded = 0;
-    const counts = { AE: 0, AN: 0, AS: 0, NA: 0 };
-
-    let passedNumeric = 0;
+    let passed = 0;
+    const codes: string[] = [];
 
     students.forEach(s => {
       const res = getStudentScore(s.id);
       if (res !== null && !isNaN(res.score)) {
         totalScore += res.score;
         graded++;
-        if (res.score >= 5) passedNumeric++;
-        const code = (['AE', 'AN', 'AS'].includes(res.levelCode) ? res.levelCode : 'NA') as keyof typeof counts;
-        counts[code]++;
+        if (isPass(res.score)) passed++;
+        codes.push(res.levelCode);
       }
     });
 
     const average = graded > 0 ? totalScore / graded : null;
-    const passed = withLevels ? counts.AE + counts.AN + counts.AS : passedNumeric;
-    return { average, graded, counts, passed };
-  }, [students, getStudentScore, withLevels]);
+    // Amb una escala pròpia («A, B, C…»), abans tothom es comptava com a NA
+    const counts = levels ? countByLevel(levels, codes) : null;
+    const distribution = (levels ?? []).map(l => ({ code: l.code, name: l.shortLabel || l.code, label: l.label, count: counts!.get(l.code) ?? 0, ...levelTone(l) }));
+    return { average, graded, distribution, passed };
+  }, [students, getStudentScore, levels]);
 
   const sparkline = useMemo(() => {
     const points = filteredActivities
@@ -108,21 +103,21 @@ export const ClassKpiBar: React.FC<ClassKpiBarProps> = ({
 
       {/* Assoliment: barra i recompte en una línia */}
       <div className="hidden sm:flex items-center gap-3 min-w-[18rem] flex-1">
-        <span className="text-xs text-slate-600 shrink-0">{withLevels ? 'Assoliment' : 'Aprovats'}</span>
-        <div className="h-2 flex-1 min-w-16 max-w-72 bg-slate-100 rounded-full overflow-hidden flex" role="img" aria-label={withLevels ? `Distribució: ${LEVELS.map(l => `${l.code} ${stats.counts[l.code]}`).join(', ')}` : `${stats.passed} de ${stats.graded} aproven`}>
-          {stats.graded > 0 && !withLevels && (
+        <span className="text-xs text-slate-600 shrink-0">{levels ? 'Assoliment' : 'Aprovats'}</span>
+        <div className="h-2 flex-1 min-w-16 max-w-72 bg-slate-100 rounded-full overflow-hidden flex" role="img" aria-label={levels ? `Distribució: ${stats.distribution.map(l => `${l.name} ${l.count}`).join(', ')}` : `${stats.passed} de ${stats.graded} aproven`}>
+          {stats.graded > 0 && !levels && (
             <div style={{ width: `${(stats.passed / stats.graded) * 100}%` }} className="bg-sky-500 transition-all duration-500" />
           )}
-          {stats.graded > 0 && withLevels &&
-            LEVELS.map(l => (
-              <div key={l.code} style={{ width: `${(stats.counts[l.code] / stats.graded) * 100}%` }} className={`${l.bar} transition-all duration-500`} title={`${l.code}: ${stats.counts[l.code]}`} />
+          {stats.graded > 0 &&
+            stats.distribution.map(l => (
+              <div key={l.code} style={{ width: `${(l.count / stats.graded) * 100}%` }} className={`${l.bar} transition-all duration-500`} title={`${l.label}: ${l.count}`} />
             ))}
         </div>
-        {withLevels ? (
-          <span className="flex items-center gap-2.5 text-xs font-medium shrink-0">
-            {LEVELS.map(l => (
-              <span key={l.code} className={`${l.text} flex items-center gap-1 tabular-nums`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${l.bar}`} aria-hidden="true" />{l.code} {stats.counts[l.code]}
+        {levels ? (
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-medium shrink-0" data-testid="kpi-levels">
+            {stats.distribution.map(l => (
+              <span key={l.code} title={l.label} className={`${l.text} flex items-center gap-1 tabular-nums`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${l.bar}`} aria-hidden="true" />{l.name} {l.count}
               </span>
             ))}
           </span>

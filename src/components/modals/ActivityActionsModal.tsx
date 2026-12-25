@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { Edit, Zap, Hash, Tag, ChevronLeft, ChevronRight, Clipboard, Users, BarChart2, CheckSquare } from '../icons/Icons';
-import { Activity, GradeValue, QualitativeLevelOption, Group, getGroupQualitativeLevels } from '../../types/models';
+import { Activity, GradeValue, QualitativeLevelOption, Group, getActivityLevels } from '../../types/models';
 import type { BulkGradeMode } from '../../services/grades/bulk-grade';
+import { parseGradeInput } from '../../services/grades/parse-grade-input';
+import { numberText } from '../../services/calculations/parse-number';
 
 interface ActivityActionsModalProps {
   isOpen: boolean;
@@ -62,6 +64,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   
   // Form states for bulk grading
   const [numericValue, setNumericValue] = useState<string>('');
+  const [numericError, setNumericError] = useState<string | null>(null);
   const [selectedQualitative, setSelectedQualitative] = useState<string>('');
   const [overrideExisting, setOverrideExisting] = useState<boolean>(false);
 
@@ -70,6 +73,7 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
     if (isOpen) {
       setMode('MENU');
       setNumericValue('');
+      setNumericError(null);
       setSelectedQualitative('');
       setOverrideExisting(false);
     }
@@ -82,18 +86,17 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
   const isRubric = activity.evaluationType === 'RUBRIC';
   const isCalculated = activity.evaluationType === 'CALCULATED';
   
-  const qualitativeLevels = activity.config?.qualitativeConfig?.allowedLevels && activity.config.qualitativeConfig.allowedLevels.length > 0
-    ? activity.config.qualitativeConfig.allowedLevels
-    : getGroupQualitativeLevels(group);
+  const qualitativeLevels = getActivityLevels(activity, group);
+  const maxScore = activity.config?.numericConfig?.maxScore || 10;
 
   const handleBulkSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     let val: GradeValue | null = null;
     
     if (isNumeric) {
-      const num = parseFloat(numericValue);
-      if (isNaN(num)) return;
-      val = { type: 'NUMERIC', score: num };
+      const typed = parseGradeInput(numericValue, maxScore);
+      if (typed.kind !== 'VALUE') { setNumericError(typed.kind === 'INVALID' ? typed.message : 'Escriu una nota.'); return; }
+      val = typed.value;
     } else if (isQualitative) {
       if (!selectedQualitative) return;
       const lvl = qualitativeLevels.find((l: QualitativeLevelOption) => l.code === selectedQualitative);
@@ -318,22 +321,23 @@ export const ActivityActionsModal: React.FC<ActivityActionsModalProps> = ({
 
               {isNumeric && (
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center space-x-1.5">
+                  <label htmlFor="bulk-grade-value" className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center space-x-1.5">
                     <Hash className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Nota a aplicar (sobre {activity.config?.numericConfig?.maxScore || 10}):</span>
+                    <span>Nota a aplicar (sobre {numberText(maxScore)}; també NP o EX):</span>
                   </label>
                   <input
-                    type="number"
-                    min="0"
-                    max={activity.config?.numericConfig?.maxScore || 10}
-                    step="any"
-                    required
+                    id="bulk-grade-value"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
                     autoFocus
                     value={numericValue}
-                    onChange={(e) => setNumericValue(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
-                    placeholder="Ex: 8.5"
+                    onChange={(e) => { setNumericValue(e.target.value); setNumericError(null); }}
+                    aria-invalid={numericError ? true : undefined}
+                    className={`w-full px-3 py-2 border rounded-xl text-sm font-bold focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition ${numericError ? 'border-rose-500 bg-rose-50' : 'border-slate-300'}`}
+                    placeholder="Ex: 8,5"
                   />
+                  {numericError && <p role="alert" className="mt-1 text-xs text-rose-700">{numericError}</p>}
                 </div>
               )}
 

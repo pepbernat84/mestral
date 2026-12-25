@@ -15,6 +15,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import { ModalOverlay } from './ModalOverlay';
 import { Shield, X } from '../icons/Icons';
 
 export interface PasswordRequest {
@@ -51,7 +52,6 @@ export const PasswordDialogHost: React.FC = () => {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     listener = (req, resolve) => {
@@ -67,10 +67,6 @@ export const PasswordDialogHost: React.FC = () => {
       listener = null;
     };
   }, []);
-
-  useEffect(() => {
-    if (request) setTimeout(() => inputRef.current?.focus(), 0);
-  }, [request]);
 
   if (!request) return null;
 
@@ -97,13 +93,7 @@ export const PasswordDialogHost: React.FC = () => {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="password-dialog-title"
-      onKeyDown={e => { if (e.key === 'Escape') finish(null); }}
-    >
+    <ModalOverlay onClose={() => finish(null)} className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-4 text-slate-800"
@@ -123,13 +113,13 @@ export const PasswordDialogHost: React.FC = () => {
         </div>
 
         <div>
-          <h3 id="password-dialog-title" className="text-lg font-bold text-slate-900">{request.title}</h3>
+          <h3 className="text-lg font-bold text-slate-900">{request.title}</h3>
           <p className="text-xs text-slate-600 mt-2 leading-relaxed whitespace-pre-line">{request.message}</p>
         </div>
 
         <div className="space-y-2">
           <input
-            ref={inputRef}
+            data-autofocus
             type="password"
             autoComplete={request.confirmTwice ? 'new-password' : 'current-password'}
             value={password}
@@ -166,6 +156,6 @@ export const PasswordDialogHost: React.FC = () => {
           </button>
         </div>
       </form>
-    </div>
+    </ModalOverlay>
   );
 };

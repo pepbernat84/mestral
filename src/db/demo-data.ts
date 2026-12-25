@@ -1,31 +1,17 @@
 
 import { Group, Student, Activity, Grade } from '../types/models';
-import { nativeDb } from './native-db';
-import { currentAcademicYear } from '../services/academic-year';
-
-/**
- * Elimina només les entitats que pertanyen al grup de demostració.
- * Mai toca cap altre grup: recarregar la demo no ha de destruir les classes reals
- * del mestre. També evita xocs amb l'índex únic `student_activity` si el docent
- * havia posat notes pròpies als alumnes de la demo.
- */
-const resetDemoGroupData = async (groupId: string): Promise<void> => {
-  const [students, activities, grades] = await Promise.all([
-    nativeDb.queryByIndex<Student>('students', 'groupId', groupId),
-    nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId),
-    nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId),
-  ]);
-
-  for (const grade of grades) await nativeDb.delete('grades', grade.id);
-  for (const activity of activities) await nativeDb.delete('activities', activity.id);
-  for (const student of students) await nativeDb.delete('students', student.id);
-};
+import { announceDbChange, nativeDb } from './native-db';
+import { currentAcademicYear, termForDate } from '../services/academic-year';
+import { todayISO } from '../services/students/observations';
 
 export const DEMO_GROUP_ID = 'demo-group-1';
 
 export const seedCompleteDemoData = async (): Promise<string> => {
   const now = new Date().toISOString();
-  const today = now.split('T')[0]; // Activity.date és YYYY-MM-DD
+  const today = todayISO(); // Activity.date és YYYY-MM-DD
+  // El trimestre d'avui: els butlletins s'obren al trimestre actual, i amb tot al 1r sortien
+  // buits qui provàs Mestral a partir del gener
+  const term = termForDate();
   const groupId = DEMO_GROUP_ID;
 
   const group: Group = {
@@ -51,12 +37,12 @@ export const seedCompleteDemoData = async (): Promise<string> => {
   const activities: Activity[] = [
     {
       id: 'a1', groupId, code: 'A1', title: 'Control Fraccions', subject: 'MATES', date: today,
-      evaluationType: 'NUMERIC', term: 'T1', weight: 1, config: { numericConfig: { minScore: 0, maxScore: 10, step: 0.25 } },
+      evaluationType: 'NUMERIC', term, weight: 1, config: { numericConfig: { minScore: 0, maxScore: 10, step: 0.25 } },
       createdAt: now, updatedAt: now
     },
     {
       id: 'a2', groupId, code: 'A2', title: 'Expressió Escrita', subject: 'CATALA', date: today,
-      term: 'T1', weight: 1, evaluationType: 'QUALITATIVE', config: { qualitativeConfig: { allowedLevels: [
+      term, weight: 1, evaluationType: 'QUALITATIVE', config: { qualitativeConfig: { allowedLevels: [
         { code: 'AE', label: 'Assoliment excel·lent', shortLabel: 'AE', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
         { code: 'AN', label: 'Assoliment notable', shortLabel: 'AN', color: 'bg-sky-50 text-sky-700 border-sky-200' },
         { code: 'AS', label: 'Assoliment satisfactori', shortLabel: 'AS', color: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -66,13 +52,13 @@ export const seedCompleteDemoData = async (): Promise<string> => {
     },
     {
       id: 'a3', groupId, code: 'A3', title: 'Problemes', subject: 'MATES', date: today,
-      evaluationType: 'NUMERIC', term: 'T1', weight: 1, config: { numericConfig: { minScore: 0, maxScore: 10, step: 0.25 } },
+      evaluationType: 'NUMERIC', term, weight: 1, config: { numericConfig: { minScore: 0, maxScore: 10, step: 0.25 } },
       createdAt: now, updatedAt: now
     },
     {
       // Abans feia MITJANA(A1, A2) i A2 és de Català: la «Mitjana de Mates» no ho era
       id: 'a4', groupId, code: 'A4', title: 'Mitjana de Mates (calculada)', subject: 'MATES', date: today,
-      term: 'T1', weight: 0, evaluationType: 'CALCULATED', config: {
+      term, weight: 0, evaluationType: 'CALCULATED', config: {
         calculatedConfig: {
           formula: 'MITJANA(A1, A3)',
           decimalPlaces: 2
@@ -100,11 +86,25 @@ export const seedCompleteDemoData = async (): Promise<string> => {
     { id: 'g15', studentId: 's5', activityId: 'a3', groupId, value: { type: 'NUMERIC', score: 7, maxScore: 10 }, createdAt: now, updatedAt: now },
   ];
 
-  await resetDemoGroupData(groupId);
-  await nativeDb.put('groups', group);
-  await nativeDb.bulkPut('students', students);
-  await nativeDb.bulkPut('activities', activities);
-  await nativeDb.bulkPut('grades', grades);
+  // Només el grup de demostració: recarregar la demo no toca mai les classes reals. Tot en una
+  // transacció (amb l'índex únic `student_activity`, una recàrrega a mitges deixava la demo coixa)
+  const [oldStudents, oldActivities, oldGrades] = await Promise.all([
+    nativeDb.queryByIndex<Student>('students', 'groupId', groupId),
+    nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId),
+    nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId),
+  ]);
+  const replace: [string, { id: string }[], { id: string }[]][] = [
+    ['groups', [], [group]], ['students', oldStudents, students], ['activities', oldActivities, activities], ['grades', oldGrades, grades],
+  ];
+  await nativeDb.transaction(replace.map(([store]) => store), 'readwrite', tx => {
+    for (const [name, old, next] of replace) {
+      const store = tx.objectStore(name);
+      for (const item of old) store.delete(item.id);
+      for (const item of next) store.put(item);
+    }
+    return () => undefined;
+  });
+  for (const [store] of replace) announceDbChange({ store, groupIds: [groupId], origin: 'user' });
 
   return groupId;
 };

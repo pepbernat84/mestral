@@ -28,9 +28,7 @@ export async function updateStudentObservations(
   studentId: string,
   change: (current: Student) => Partial<Student>
 ): Promise<void> {
-  const current = await nativeDb.get<Student>('students', studentId);
-  if (!current) throw new Error("No s'ha trobat l'alumne.");
-  await nativeDb.put('students', { ...current, ...change(current), updatedAt: new Date().toISOString() });
+  await nativeDb.update<Student>('students', studentId, current => ({ ...current, ...change(current) }));
 }
 
 export const TagChip: React.FC<{ tag: string | undefined; className?: string }> = ({ tag, className = '' }) => {

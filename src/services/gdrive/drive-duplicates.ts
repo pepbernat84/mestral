@@ -195,6 +195,15 @@ export function writeFileGroups(map: Record<string, string>, storage: KeyValueSt
   } catch { /* sense emmagatzematge: es tornarà a llegir la propera vegada */ }
 }
 
+/** Marca d'un fitxer que s'ha llegit i no és cap classe (notes d'àrea, estructures, rúbriques): no cal tornar-lo a llegir. */
+export const NOT_A_CLASS = '-';
+
+/** Altres fitxers de Mestral que no són classes (`kind`: AREA_GRADES, CLASS_STRUCTURE, RUBRIC…). */
+export function isOtherMestralFile(raw: unknown): boolean {
+  const o = raw as { kind?: unknown; groupId?: unknown } | null;
+  return typeof o?.kind === 'string' && o.kind !== '' && !groupIdOfPayload(raw);
+}
+
 /** El `groupId` d'un fitxer de classe (sense validar la resta: només per saber de qui és). */
 export function groupIdOfPayload(raw: unknown): string | null {
   const g = (raw as { groupId?: unknown } | null)?.groupId;

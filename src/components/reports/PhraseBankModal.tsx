@@ -58,7 +58,7 @@ export const PhraseBankModal: React.FC<PhraseBankModalProps> = ({ isOpen, onClos
     const ok = await requestConfirm({ title: 'Esborrar aquesta frase?', message: p.text, confirmLabel: 'Esborrar', danger: true });
     if (!ok) return;
     // Marcada com a esborrada: així també s'esborra als altres ordinadors
-    await nativeDb.put('comment_phrases', { ...p, isDeleted: true, updatedAt: new Date().toISOString() });
+    await nativeDb.update<CommentPhrase>('comment_phrases', p.id, latest => ({ ...latest, isDeleted: true }));
   };
 
   const addExamples = async () => {

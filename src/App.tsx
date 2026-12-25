@@ -10,7 +10,7 @@ import { studentNamingFor } from './services/students/student-names';
 import { StudentNamingProvider } from './components/common/StudentNaming';
 import { seedCompleteDemoData, DEMO_GROUP_ID } from './db/demo-data';
 import { ensureActivityCodes, saveGrade } from './db/operations';
-import { Group, Student, Activity, Grade } from './types/models';
+import { Group, Student, Activity, Grade, getStoredAppSettings } from './types/models';
 import { GoogleAuthService, GoogleUserInfo } from './services/gdrive/auth';
 import { usesAppSignIn } from './services/gdrive/native-auth';
 import { SYNC_NOTICE_EVENT, SyncNotice, describeSyncNotice } from './services/gdrive/sync-notices';
@@ -18,9 +18,14 @@ import { ensureDailySnapshotsForAll } from './services/safety/class-snapshots';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ensurePersistentStorage } from './services/safety/storage-persist';
 import { BackupService, RESTORE_CONFIRM, restoreSummary } from './services/backup/backup-service';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastProvider, useToast } from './components/common/Toast';
 import { Sidebar } from './components/layout/Sidebar';
-import { GradingGrid } from './components/grading/GradingGrid';
+import { GradingGrid, GridMemory } from './components/grading/GradingGrid';
+import { gradeFitsActivity } from './services/calculations/grade-normalization';
+import { GroupScorer } from './services/calculations/group-scoring';
+import { studentsFor } from './services/activities/activity-students';
+import { gradeLabel } from './services/grades/bulk-grade';
 import { GestibImportModal } from './components/gestib/GestibImportModal';
 import { NewGroupModal } from './components/modals/NewGroupModal';
 import { NewActivityModal } from './components/modals/NewActivityModal';
@@ -52,6 +57,8 @@ import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 import { PasswordDialogHost } from './components/common/PasswordDialog';
 import { DialogHost, requestConfirm } from './components/common/ConfirmDialog';
 import { placeTeamsOnDesks } from './services/seating/team-placement';
+import { liveAssignments } from './services/seating/seat-students';
+import { DEFAULT_SEATING } from './services/seating/seating-templates';
 import { autoSync } from './services/gdrive/auto-sync-instance';
 import { installAutoSync } from './services/gdrive/auto-sync';
 import { forgetSyncAccounts } from './services/gdrive/pending-sync';
@@ -91,6 +98,10 @@ function rememberLocalMode(on: boolean): void {
     sessionStorage.removeItem('nc_local_mode');
   } catch { /* sense emmagatzematge: només aquesta vegada */ }
 }
+
+// (sempre la mateixa llista buida: una de nova a cada pintada faria recalcular la graella)
+const NO_ACTIVITIES: Activity[] = [];
+const NO_GRADES: Grade[] = [];
 
 const AppInner: React.FC = () => {
   const { success, error: toastError, info, toast } = useToast();
@@ -182,8 +193,7 @@ const AppInner: React.FC = () => {
     const allGroups = await nativeDb.getAll<Group>('groups');
     for (const g of allGroups) {
       if (!g.driveFileId && !g.lastSyncedAt) continue;
-      const { driveFileId, lastSyncedAt, ...rest } = g;
-      await nativeDb.put('groups', { ...rest, updatedAt: new Date().toISOString() } as Group);
+      await nativeDb.update<Group>('groups', g.id, ({ driveFileId, lastSyncedAt, ...rest }) => rest);
     }
 
     try {
@@ -273,6 +283,12 @@ const AppInner: React.FC = () => {
     window.addEventListener(DISPLAY_EVENT, onDisplay);
     return () => window.removeEventListener(DISPLAY_EVENT, onDisplay);
   }, []);
+  /**
+   * El que es conserva en canviar de classe: el trimestre, les àrees i la setmana del
+   * planificador. La resta de la graella neix de nou (vegeu la `key` de GradingGrid).
+   */
+  const [gridMemory, setGridMemory] = useState<GridMemory>(() => ({ term: getStoredAppSettings().defaultTerm ?? 'ALL', areas: [] }));
+  const patchGridMemory = useCallback((patch: Partial<GridMemory>) => setGridMemory(prev => ({ ...prev, ...patch })), []);
   const [activeSection, setActiveSection] = useState<'GRID' | 'SEATING' | 'CARDS' | 'OBSERVATIONS' | 'ATTENDANCE' | 'SUBJECTS' | 'ACTIVITY' | 'PLANNER'>(() => {
     try {
       const saved = localStorage.getItem(LAST_VIEW_KEY);
@@ -334,11 +350,8 @@ const AppInner: React.FC = () => {
     return () => { window.clearTimeout(first); window.clearInterval(hourly); };
   }, []);
 
-  useEffect(() => {
-    GoogleAuthService.initGoogleClient().catch(err => {
-      console.warn('[Auth] Google client init failed:', err);
-    });
-  }, []);
+  // Només qui té la sessió iniciada: en mode local, Mestral no contacta amb Google
+  useEffect(() => { if (GoogleAuthService.getStoredUser()) GoogleAuthService.prepare(); }, []);
 
   /**
    * Avís si Mestral no s'està servint de manera segura.
@@ -374,6 +387,7 @@ const AppInner: React.FC = () => {
   const handleRestoreBackup = useCallback(async (file: File) => {
     try {
       const res = await BackupService.restoreBackupFromFile(file);
+      if (!res) return;
       success('Còpia de seguretat restaurada', restoreSummary(res));
     } catch (err: any) {
       toastError('Error en restaurar la còpia', err?.message);
@@ -481,33 +495,44 @@ const AppInner: React.FC = () => {
     });
   }, [selectedGroupId]);
 
-  const studentsRaw = useNativeLiveQuery(async () => {
-    if (!selectedGroupId) return [];
-    const list = await nativeDb.queryByIndex<Student>('students', 'groupId', selectedGroupId);
-    return list.filter(s => !s.isDeleted);
-  }, [selectedGroupId]);
-
-  const activities = useNativeLiveQuery(async () => {
-    if (!selectedGroupId) return [];
-    const list = await nativeDb.queryByIndex<Activity>('activities', 'groupId', selectedGroupId);
+  /**
+   * L'alumnat, les activitats i les notes, amb la classe de qui són. Es mostra sempre la
+   * classe de les dades carregades: abans eren tres consultes a part i, en canviar de
+   * classe, durant un instant hi havia el nom i els ajustos d'una amb els alumnes de
+   * l'altra (una finestra oberta podia desar a la classe equivocada).
+   */
+  const classData = useNativeLiveQuery(async () => {
+    if (!selectedGroupId) return null;
+    const [students, activities, grades] = await Promise.all([
+      nativeDb.queryByIndex<Student>('students', 'groupId', selectedGroupId),
+      nativeDb.queryByIndex<Activity>('activities', 'groupId', selectedGroupId),
+      nativeDb.queryByIndex<Grade>('grades', 'groupId', selectedGroupId),
+    ]);
     // Ordre de columnes: el que hagi triat el docent o, si no, per data i codi
-    return sortActivityColumns(list.filter(a => !a.isDeleted));
-  }, [selectedGroupId]) || [];
+    const live = sortActivityColumns(activities.filter(a => !a.isDeleted));
+    const byId = new Map(live.map(a => [a.id, a]));
+    return {
+      groupId: selectedGroupId,
+      students: students.filter(s => !s.isDeleted),
+      activities: live,
+      // Una nota d'un tipus que l'activitat ja no té es conserva desada, però ni es veu ni compta
+      grades: grades.filter(g => !g.isDeleted).map(g => (gradeFitsActivity(g.value, byId.get(g.activityId)) ? g : { ...g, value: null })),
+    };
+  }, [selectedGroupId]);
+  const activities = classData?.activities ?? NO_ACTIVITIES;
+  const grades = classData?.grades ?? NO_GRADES;
 
-  const grades = useNativeLiveQuery(async () => {
-    if (!selectedGroupId) return [];
-    const list = await nativeDb.queryByIndex<Grade>('grades', 'groupId', selectedGroupId);
-    return list.filter(g => !g.isDeleted);
-  }, [selectedGroupId]) || [];
-
-  const currentGroup = groups.find(g => g.id === selectedGroupId);
+  const currentGroup = classData ? groups.find(g => g.id === classData.groupId) : undefined;
 
   // Format i ordre dels noms segons els ajustos de la classe (per llinatges o per nom)
   const studentNaming = React.useMemo(
     () => studentNamingFor(currentGroup),
     [currentGroup?.studentNameFormat, currentGroup?.studentSortBy] // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const studentsRaw = classData?.students;
   const students = React.useMemo(() => studentNaming.sort(studentsRaw || []), [studentsRaw, studentNaming]);
+  const gradeByCell = React.useMemo(() => new Map(grades.map(g => [`${g.studentId}_${g.activityId}`, g])), [grades]);
+  const gradeValueOf = useCallback((studentId: string, activityId: string) => gradeByCell.get(`${studentId}_${activityId}`)?.value ?? null, [gradeByCell]);
 
   // Migració única per grup: congela els codis de fórmula (A1, A2...) de les
   // activitats que encara no en tenen, respectant la numeració que tenien fins ara.
@@ -552,61 +577,102 @@ const AppInner: React.FC = () => {
     }
   };
 
-  const handleUpdateGroupCooperativeSets = async (sets: CooperativeGroupSet[]) => {
+  /** Canvia els equips a partir de com són ara (el co-tutor n'hi pot haver afegit uns altres). */
+  const handleChangeCooperativeSets = async (change: (sets: CooperativeGroupSet[]) => CooperativeGroupSet[]) => {
     if (!currentGroup) return;
-    const updatedGroup: Group = {
-      ...((await nativeDb.get<Group>('groups', currentGroup.id)) ?? currentGroup),
-      cooperativeSets: sets,
-      updatedAt: new Date().toISOString(),
-    };
-    await nativeDb.put('groups', updatedGroup);
+    try {
+      await nativeDb.update<Group>('groups', currentGroup.id, g => ({ ...g, cooperativeSets: change(g.cooperativeSets ?? []) }));
+    } catch (err: any) {
+      toastError('Els equips NO s\'han desat', err?.message);
+    }
   };
 
-  const handleSaveGradeFromCooperative = async (studentId: string, activityId: string, val: GradeValue | null) => {
-    if (!currentGroup) return;
-    // Passa pel mateix camí transaccional que la graella: abans duplicava la lògica
-    // amb ids generats a mà i podia crear dos registres per a la mateixa cel·la.
-    try {
-      await saveGrade(
-        studentId,
-        activityId,
-        currentGroup.id,
-        val,
-        undefined,
-        GoogleAuthService.getStoredUser()?.email
-      );
-    } catch (err: any) {
-      toastError('La nota NO s\'ha desat', err?.message ?? 'Error desconegut en desar la nota.');
+  /**
+   * La mateixa nota a tots els membres d'un equip, pel mateix camí que la graella: respecta
+   * la columna bloquejada i qui no fa l'activitat, i es pot desfer.
+   */
+  const handleGradeTeam = async (teamName: string, memberIds: string[], activity: Activity, value: GradeValue): Promise<boolean> => {
+    if (!currentGroup) return false;
+    if (activity.locked) {
+      info(`«${activity.title}» està bloquejada`, 'Per canviar-hi notes, desbloqueja-la al menú de la columna.');
+      return false;
     }
+    const members = new Set(memberIds);
+    const who = studentsFor(activity, students.filter(s => members.has(s.id)));
+    if (who.length === 0) {
+      info('No s\'ha posat cap nota', `Ningú de «${teamName}» no fa aquesta activitat.`);
+      return false;
+    }
+    const groupId = currentGroup.id;
+    const email = GoogleAuthService.getStoredUser()?.email;
+    const before = who.map(s => ({ id: s.id, value: gradeValueOf(s.id, activity.id) }));
+    const replaced = before.filter(b => b.value !== null && JSON.stringify(b.value) !== JSON.stringify(value)).length;
+    const setAll = async (items: { id: string; value: GradeValue | null }[]) => {
+      for (const i of items) await saveGrade(i.id, activity.id, groupId, i.value, undefined, email);
+    };
+    try {
+      await setAll(before.map(b => ({ id: b.id, value })));
+    } catch (err: any) {
+      toastError('Alguna nota de l\'equip NO s\'ha desat', `${err?.message ?? 'Error desconegut'}. Torna-ho a provar.`);
+      return false;
+    }
+    const absent = memberIds.length - who.length;
+    success(
+      `«${gradeLabel(value)}» a ${who.length === 1 ? '1 alumne' : `${who.length} alumnes`} de ${teamName}`,
+      [
+        replaced > 0 ? (replaced === 1 ? 'S\'ha substituït 1 nota que ja hi era.' : `S'han substituït ${replaced} notes que ja hi eren.`) : '',
+        absent > 0 ? (absent === 1 ? '1 membre no la fa.' : `${absent} membres no la fan.`) : '',
+      ].filter(Boolean).join(' ') || undefined,
+      { label: 'Desfer', onClick: () => { setAll(before).catch(err => toastError('No s\'ha pogut desfer', err?.message)); } }
+    );
+    return true;
   };
 
   const handleApplyCooperativeToSeating = async (teams: CooperativeTeam[]) => {
     if (!currentGroup) return;
-    const currentSeating = currentGroup.seatingChart || {
-      rows: 5,
-      cols: 6,
-      activeDesks: [],
-      assignments: {},
-    };
+    const inClass = new Set(students.map(s => s.id));
+    const members = teams.flatMap(t => t.members.map(m => m.studentId)).filter(id => inClass.has(id));
+    let before: Group['seatingChart'];
+    try {
+      const saved = await nativeDb.update<Group>('groups', currentGroup.id, g => {
+        before = g.seatingChart;
+        // (una classe sense plànol: el de per defecte. Abans es desava un plànol sense cap taula)
+        const seating = g.seatingChart?.activeDesks?.length ? g.seatingChart : DEFAULT_SEATING;
+        // Cada equip a una illa de taules que es toquin (abans s'omplien en fila
+        // índia, i un equip de 4 quedava repartit per mitja classe).
+        return {
+          ...g,
+          seatingChart: {
+            ...seating,
+            assignments: placeTeamsOnDesks(
+              seating.activeDesks,
+              liveAssignments(seating.assignments ?? {}, inClass),
+              teams.map(t => ({ id: t.id, memberIds: t.members.map(m => m.studentId).filter(id => inClass.has(id)) }))
+            ),
+          },
+        };
+      });
+      const seated = new Set(Object.values(saved.seatingChart?.assignments ?? {}));
+      const left = members.filter(id => !seated.has(id)).length;
+      success('Plànol actualitzat', left === 0
+        ? 'Els equips s\'han distribuït a les taules de l\'aula.'
+        : `No hi ha prou taules: ${left === 1 ? '1 alumne queda' : `${left} alumnes queden`} a la safata de pendents del plànol.`, {
+        label: 'Desfer',
+        onClick: () => {
+          nativeDb.update<Group>('groups', currentGroup.id, g => ({ ...g, seatingChart: before }))
+            .catch(err => toastError('No s\'ha pogut desfer', err?.message));
+        },
+      });
+    } catch (err: any) {
+      toastError('El plànol NO s\'ha desat', err?.message);
+    }
+  };
 
-    // Cada equip a una illa de taules que es toquin (abans s'omplien en fila
-    // índia, i un equip de 4 quedava repartit per mitja classe).
-    const newAssignments = placeTeamsOnDesks(
-      currentSeating.activeDesks ?? [],
-      currentSeating.assignments ?? {},
-      teams.map(t => ({ id: t.id, memberIds: t.members.map(m => m.studentId) }))
-    );
-
-    const updatedGroup: Group = {
-      ...((await nativeDb.get<Group>('groups', currentGroup.id)) ?? currentGroup),
-      seatingChart: {
-        ...currentSeating,
-        assignments: newAssignments,
-      },
-      updatedAt: new Date().toISOString(),
-    };
-    await nativeDb.put('groups', updatedGroup);
-    success('Plànol actualitzat', 'Els equips cooperatius s\'han distribuït a les taules de l\'aula.');
+  /** Nota de cada alumne per equilibrar els equips: la d'una activitat o la final de tot el curs. */
+  const teamScores = (activity?: Activity): Record<string, number | null> => {
+    if (!currentGroup) return {};
+    const scorer = new GroupScorer({ group: currentGroup, activities, resolveGradeValue: gradeValueOf });
+    return Object.fromEntries(students.map(s => [s.id, activity ? scorer.normalizedScore(s.id, activity) : scorer.finalScore(s.id, activities)?.score ?? null]));
   };
 
   // AUTH GUARD: If not logged in and not in explicit offline mode, show Login Screen
@@ -869,7 +935,13 @@ const AppInner: React.FC = () => {
                 </div>
               </div>
 
+              <ErrorBoundary area="aquesta classe" resetKey={currentGroup.id}>
               <GradingGrid
+                // Cada classe, la seva graella: res del que hi havia obert, escrit o triat
+                // a l'anterior (alumne, activitat, cerca, plànol…) no passa a la nova
+                key={currentGroup.id}
+                memory={gridMemory}
+                onMemoryChange={patchGridMemory}
                 group={currentGroup}
                 students={students}
                 activities={activities}
@@ -884,24 +956,35 @@ const AppInner: React.FC = () => {
                 externalViewMode={activeSection}
                 onViewModeChange={setActiveSection}
               />
+              </ErrorBoundary>
             </div>
           )}
         </main>
       </div>
 
-      <GroupSettingsModal
-        isOpen={isGroupSettingsOpen}
-        onClose={() => { setIsGroupSettingsOpen(false); setGroupSettingsFocus(undefined); }}
-        group={currentGroup}
-        focusSection={groupSettingsFocus}
-      />
-      <StudentListModal
-        isOpen={isStudentListOpen}
-        onClose={() => setIsStudentListOpen(false)}
-        groupId={selectedGroupId!}
-        students={students}
-      />
+      {/* Les finestres d'una classe es munten en obrir-se i amb la `key` de la classe: si no,
+          recordaven el que s'hi havia obert o escrit abans, encara que fos d'una altra classe */}
+      {isGroupSettingsOpen && currentGroup && (
+        <GroupSettingsModal
+          key={currentGroup.id}
+          onClose={() => { setIsGroupSettingsOpen(false); setGroupSettingsFocus(undefined); }}
+          group={currentGroup}
+          focusSection={groupSettingsFocus}
+        />
+      )}
+      {isStudentListOpen && currentGroup && (
+        <StudentListModal
+          key={currentGroup.id}
+          onClose={() => setIsStudentListOpen(false)}
+          groupId={currentGroup.id}
+          students={students}
+        />
+      )}
 
+      {/* La Paperera també s'ha de poder obrir sense cap classe: és d'on es recupera l'última eliminada */}
+      {isTrashOpen && (
+        <TrashModal currentGroup={currentGroup ?? null} onClose={() => setIsTrashOpen(false)} onOpenGroup={id => { openNewGroup(id); setIsTrashOpen(false); }} />
+      )}
 
       {/* Classes al Drive: FORA del bloc de sota. S'obre sobretot quan encara no
           hi ha cap classe (dispositiu nou), i dins el bloc no es mostrava mai. */}
@@ -933,48 +1016,53 @@ const AppInner: React.FC = () => {
       />
 
       {/* Modals */}
-      {selectedGroupId && currentGroup && (
+      {currentGroup && (
         <>
-          <GestibImportModal
-            isOpen={isGestibImportModalOpen}
-            onClose={() => setIsGestibImportModalOpen(false)}
-            groupId={currentGroup.id}
-            groupName={currentGroup.name}
-            existingStudents={students}
-            onImportSuccess={({ added, updated }) => {
-              success(
-                'Importació GestIB completada',
-                `${added} alumnes nous afegits${updated > 0 ? `, ${updated} actualitzats` : ''}.`
-              );
-            }}
-          />
+          {isGestibImportModalOpen && (
+            <GestibImportModal
+              key={currentGroup.id}
+              isOpen
+              onClose={() => setIsGestibImportModalOpen(false)}
+              groupId={currentGroup.id}
+              groupName={currentGroup.name}
+              existingStudents={students}
+              onImportSuccess={({ added, updated }) => {
+                success(
+                  'Importació GestIB completada',
+                  `${added === 1 ? '1 alumne nou' : `${added} alumnes nous`}${updated > 0 ? `, ${updated === 1 ? '1 actualitzat' : `${updated} actualitzats`}` : ''}.`
+                );
+              }}
+            />
+          )}
 
-          <NewActivityModal
-            isOpen={isNewActivityModalOpen}
-            onClose={() => setIsNewActivityModalOpen(false)}
-            group={currentGroup!}
-            existingActivities={activities}
-            onCreated={() => {
-              success('Activitat creada', 'La nova activitat d\'avaluació s\'ha afegit correctament.');
-            }}
-          />
+          {isNewActivityModalOpen && (
+            <NewActivityModal
+              key={currentGroup.id}
+              onClose={() => setIsNewActivityModalOpen(false)}
+              group={currentGroup}
+              existingActivities={activities}
+              defaultTerm={gridMemory.term === 'ALL' ? undefined : gridMemory.term}
+              defaultSubject={gridMemory.areas.length === 1 ? gridMemory.areas[0] : undefined}
+              onCreated={() => {
+                success('Activitat creada', 'La nova activitat d\'avaluació s\'ha afegit correctament.');
+              }}
+            />
+          )}
 
-          {isToolsOpen && currentGroup && (
+          {isToolsOpen && (
             <ClassroomTools
+              key={currentGroup.id}
               groupId={currentGroup.id}
               students={students}
               activities={activities}
-              resolveGradeValue={(sid, aid) => grades.find(g => g.studentId === sid && g.activityId === aid && !g.isDeleted)?.value}
+              resolveGradeValue={gradeValueOf}
               onClose={() => setIsToolsOpen(false)}
             />
           )}
 
-          {isTrashOpen && (
-            <TrashModal currentGroup={currentGroup ?? null} onClose={() => setIsTrashOpen(false)} onOpenGroup={id => { setSelectedGroupId(id); setIsTrashOpen(false); }} />
-          )}
-
-          <CopyActivitiesModal
-            isOpen={isCopyActivitiesOpen}
+          {isCopyActivitiesOpen && <CopyActivitiesModal
+            key={currentGroup.id}
+            isOpen
             onClose={() => setIsCopyActivitiesOpen(false)}
             sourceGroup={currentGroup}
             groups={groups}
@@ -991,48 +1079,58 @@ const AppInner: React.FC = () => {
                 ...(single ? { action: { label: `Anar a ${single.name}`, onClick: () => setSelectedGroupId(single.id) } } : {}),
               });
             }}
-          />
+          />}
 
-          <ShareStructureModal
-            isOpen={isShareStructureOpen}
-            onClose={() => setIsShareStructureOpen(false)}
-            group={currentGroup}
-            currentUserEmail={currentUser?.email}
-          />
+          {isShareStructureOpen && (
+            <ShareStructureModal
+              key={currentGroup.id}
+              isOpen
+              onClose={() => setIsShareStructureOpen(false)}
+              group={currentGroup}
+              currentUserEmail={currentUser?.email}
+            />
+          )}
 
-          <ShareGroupModal
-            isOpen={isShareModalOpen}
-            onClose={() => setIsShareModalOpen(false)}
-            group={currentGroup}
-            onShared={() => {
-              success('Co-tutoria configurada', 'El mestre convidat pot ara accedir a la classe.');
-            }}
-          />
+          {isShareModalOpen && (
+            <ShareGroupModal
+              key={currentGroup.id}
+              isOpen
+              onClose={() => setIsShareModalOpen(false)}
+              group={currentGroup}
+              onShared={() => {
+                success('Co-tutoria configurada', 'El docent convidat ja pot accedir a la classe.');
+              }}
+            />
+          )}
 
-          <StudentReportModal
-            isOpen={isReportsModalOpen}
-            onClose={() => setIsReportsModalOpen(false)}
-            group={currentGroup}
-            students={students}
-            activities={activities}
-            grades={grades}
-            initialStudentId="ALL"
-          />
+          {isReportsModalOpen && (
+            <StudentReportModal
+              key={currentGroup.id}
+              isOpen
+              onClose={() => setIsReportsModalOpen(false)}
+              group={currentGroup}
+              students={students}
+              activities={activities}
+              grades={grades}
+              initialStudentId="ALL"
+              initialTerm={gridMemory.term === 'ALL' ? undefined : gridMemory.term}
+            />
+          )}
 
-          <CooperativeGroupsModal
-            isOpen={isCooperativeModalOpen}
-            onClose={() => setIsCooperativeModalOpen(false)}
-            group={currentGroup}
-            students={students}
-            activities={activities}
-            resolveGradeValue={(studentId, activityId) => {
-              const g = grades.find(gr => gr.studentId === studentId && gr.activityId === activityId && !gr.isDeleted);
-              return g ? g.value : null;
-            }}
-            onSaveGrade={handleSaveGradeFromCooperative}
-            onUpdateGroupCooperativeSets={handleUpdateGroupCooperativeSets}
-            onApplyToSeatingChart={handleApplyCooperativeToSeating}
-          />
+          {isCooperativeModalOpen && (
+            <CooperativeGroupsModal
+              key={currentGroup.id}
+              onClose={() => setIsCooperativeModalOpen(false)}
+              group={currentGroup}
+              students={students}
+              activities={activities}
+              resolveGradeValue={gradeValueOf}
+              scoresFor={teamScores}
+              onGradeTeam={handleGradeTeam}
+              onChangeSets={handleChangeCooperativeSets}
+              onApplyToSeatingChart={handleApplyCooperativeToSeating}
+            />
+          )}
         </>
       )}
 

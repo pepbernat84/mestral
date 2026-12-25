@@ -110,3 +110,16 @@ check('detecta duplicats pel títol i el trimestre',
   });
   check('sense saltar duplicades, es copia igualment', all[0].plan.toCreate.length === 1 && all[0].skipped.length === 0);
 }
+
+// Categories (exàmens, treballs…): la referència és de cada classe
+{
+  const cat = (id: string, name: string, area = 'MATES') => ({ id, name, percent: 50, area });
+  const from = { ...sourceGroup, gradeCategories: [cat('c1', 'Exàmens'), cat('c2', 'Treballs')] } as any;
+  const src = [act('e', 'A1', { categoryByArea: { MATES: 'c1' } }), act('t', 'A2', { categoryByArea: { MATES: 'c2' } }), act('x', 'A3')];
+  const plan = (target: any) => { let k = 0; return planActivityCopy({ sourceGroup: from, sourceActivities: src, selectedIds: ['e', 't', 'x'], targetGroup: target, targetActivities: [], now: '2026-10-05T00:00:00Z', newId: () => `c${++k}` }).toCreate; };
+  const byName = plan({ ...targetGroup, gradeCategories: [cat('z9', ' exàmens '), cat('z8', 'Actitud')] });
+  check('la categoria passa a la del mateix nom i àrea de l\'altra classe', byName[0].categoryByArea?.MATES === 'z9');
+  check('…i si no n\'hi ha cap d\'igual, queda sense (abans hi arribava la referència de l\'altra classe)', byName[1].categoryByArea === undefined && byName[2].categoryByArea === undefined);
+  check('a una classe sense categories, cap', plan(targetGroup).every(a => a.categoryByArea === undefined));
+  check('amb les mateixes categories (estructura compartida), les mateixes', plan({ ...targetGroup, gradeCategories: from.gradeCategories }).map(a => a.categoryByArea?.MATES).join() === 'c1,c2,');
+}

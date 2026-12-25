@@ -26,6 +26,7 @@
  */
 
 import type { Activity, Group } from '../../types/models';
+import { clean } from './round';
 
 export interface GradeCategory {
   id: string;
@@ -121,12 +122,12 @@ export function combineByCategory(categories: GradeCategory[], items: ScoredItem
 
   const scored = categories.map(category => {
     const acc = sums.get(category.id);
-    return { category, score: acc && acc.weight > 0 ? acc.weighted / acc.weight : null, graded: acc?.graded ?? 0 };
+    return { category, score: acc && acc.weight > 0 ? clean(acc.weighted / acc.weight) : null, graded: acc?.graded ?? 0 };
   });
   const present = scored.filter(p => p.score !== null);
   const presentPercent = present.reduce((s, p) => s + p.category.percent, 0);
   const score = presentPercent > 0
-    ? present.reduce((s, p) => s + (p.score as number) * p.category.percent, 0) / presentPercent
+    ? clean(present.reduce((s, p) => s + (p.score as number) * p.category.percent, 0) / presentPercent)
     : null;
   return {
     score,

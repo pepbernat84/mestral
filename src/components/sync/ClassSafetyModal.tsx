@@ -361,7 +361,7 @@ export const ClassSafetyModal: React.FC<ClassSafetyModalProps> = ({ groupId, gro
               </button>
             </div>
             <p className="text-xs text-slate-500">
-              Mestral en fa una cada dia (es guarden 30 dies) i una abans de rebre canvis d'un altre dispositiu o docent.
+              Mestral en fa una cada dia que hi ha canvis (es guarden les 30 darreres) i una abans de rebre canvis d'un altre dispositiu o docent.
               Són en aquest dispositiu: serveixen per desfer un error, no substitueixen la còpia a Drive.
             </p>
             {snapshots === null && <p className="text-slate-500">Carregant…</p>}

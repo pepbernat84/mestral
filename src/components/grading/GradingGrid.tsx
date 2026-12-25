@@ -4,6 +4,7 @@ import { studentRisks, describeRisks, resolveRiskRules, RiskReason } from '../..
 import { RiskListModal } from './analytics/RiskListModal';
 import { attendanceSummary, describeAttendance } from '../../services/attendance/attendance-summary';
 import { formatNota, formatDateCa } from '../../services/calculations/format';
+import { isPass } from '../../services/calculations/round';
 
 /**
  * src/components/grading/GradingGrid.tsx
@@ -12,7 +13,7 @@ import { formatNota, formatDateCa } from '../../services/calculations/format';
 
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { Plus, Hash, Tag, Award, FileText, Users, User, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload, AlertTriangle } from '../icons/Icons';
-import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
+import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getActivityLevels, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
 import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
 import { GradeNoteDialog } from './GradeNoteDialog';
@@ -52,9 +53,12 @@ import { FinalScoreExplanationModal } from './FinalScoreExplanationModal';
 import { SeatingChart } from '../seating/SeatingChart';
 import { SeatingChartConfig } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
+import { DEFAULT_SEATING } from '../../services/seating/seating-templates';
+import { todayISO } from '../../services/students/observations';
 import { moveActivityColumn, clearActivityOrder, hasManualOrder } from '../../services/activities/column-order';
 import { requestConfirm } from '../common/ConfirmDialog';
 import { ClassKpiBar } from './analytics/ClassKpiBar';
+import { ErrorBoundary } from '../common/ErrorBoundary';
 import { StudentInspectorDrawer } from './inspector/StudentInspectorDrawer';
 import { useToast } from '../common/Toast';
 import { DISPLAY_EVENT, textScale } from '../../services/a11y/display';
@@ -64,7 +68,19 @@ import { activityAreas, isInAnyArea } from '../../services/calculations/activity
 
 import { useStudentNaming } from '../common/StudentNaming';
 import { columnColor, DEFAULT_AVERAGE_COLOR } from '../../services/activities/column-colors';
+
+/** El que es conserva en canviar de classe (la resta de la graella neix de nou). */
+export interface GridMemory {
+  term: 'ALL' | 'T1' | 'T2' | 'T3';
+  /** Àrees triades al filtre (buit = totes). Les que la classe no té no es fan servir. */
+  areas: string[];
+  /** Setmana i dia que es miren al planificador. */
+  planner?: { monday: string; day: number };
+}
+
 interface GradingGridProps {
+  memory: GridMemory;
+  onMemoryChange: (patch: Partial<GridMemory>) => void;
   group: Group;
   students: Student[];
   activities: Activity[];
@@ -84,6 +100,8 @@ interface GradingGridProps {
 }
 
 export const GradingGrid: React.FC<GradingGridProps> = ({
+  memory,
+  onMemoryChange,
   group,
   students,
   activities,
@@ -102,9 +120,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   // Color de la columna de mitjana (ajustos de la classe); per defecte, el blau de sempre
   const avgColor = columnColor(group.averageColumnColor) ?? columnColor(DEFAULT_AVERAGE_COLOR)!;
   const { toast, error: toastError } = useToast();
-  const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>('ALL');
-  /** Àrees triades al filtre (buit = totes). */
-  const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
+  const selectedTerm = memory.term;
+  const setSelectedTerm = (term: GridMemory['term']) => onMemoryChange({ term });
+  /** Àrees triades al filtre (buit = totes), sense les que aquesta classe no té. */
+  const selectedSubjects = useMemo(() => {
+    const codes = new Set(getGroupSubjects(group).map(s => s.code as string));
+    return memory.areas.filter(a => codes.has(a));
+  }, [memory.areas, group]);
+  const setSelectedSubjects = (areas: string[]) => onMemoryChange({ areas });
   const selectedSubject = selectedSubjects.length === 1 ? selectedSubjects[0] : 'ALL';
   /** Amb dues o més àrees, una columna de nota per àrea a més de la conjunta. */
   const areaColumns = selectedSubjects.length >= 2 ? selectedSubjects : [];
@@ -265,8 +288,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   useEffect(() => { rowVirtualizer.measure(); }, [rowHeight]);
 
   // Track active cell for seamless Excel-like keyboard navigation (Enter, Arrows, Tab)
+  // Per alumne i no per número de fila: si la llista canvia mentre s'escriu (arriba un alumne
+  // nou del co-tutor), la cel·la oberta passava a ser la d'un altre i la nota hi anava a parar.
   const [editingCell, setEditingCell] = useState<{
-    studentIndex: number;
+    studentId: string;
     activityId: string;
   } | null>(null);
 
@@ -277,49 +302,31 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
    * mai de la graella: trampa de teclat).
    */
   const handleCellNavigate = (
-    currentStudentIdx: number,
+    currentStudentId: string,
     currentActivityId: string,
     direction: GridDirection
   ): boolean => {
     const editable = filteredActivities.filter(a => a.evaluationType !== 'CALCULATED');
-    const goTo = (studentIndex: number, activityId: string | undefined) => {
-      if (activityId === undefined || studentIndex < 0 || studentIndex >= filteredStudents.length) return false;
-      rowVirtualizer.scrollToIndex(studentIndex, { align: 'auto' });
-      setEditingCell({ studentIndex, activityId });
+    const row = filteredStudents.findIndex(s => s.id === currentStudentId);
+    const goTo = (index: number, activityId: string | undefined) => {
+      const student = filteredStudents[index];
+      if (activityId === undefined || !student) return false;
+      rowVirtualizer.scrollToIndex(index, { align: 'auto' });
+      setEditingCell({ studentId: student.id, activityId });
       return true;
     };
-    if (direction === 'home') return goTo(currentStudentIdx, editable[0]?.id);
-    if (direction === 'end') return goTo(currentStudentIdx, editable[editable.length - 1]?.id);
+    if (row < 0) { setEditingCell(null); return false; }
+    if (direction === 'home') return goTo(row, editable[0]?.id);
+    if (direction === 'end') return goTo(row, editable[editable.length - 1]?.id);
     if (direction === 'top') return goTo(0, currentActivityId);
     if (direction === 'bottom') return goTo(filteredStudents.length - 1, currentActivityId);
-    if (direction === 'down') {
-      const nextIdx = currentStudentIdx + 1;
-      if (nextIdx < filteredStudents.length) {
-        rowVirtualizer.scrollToIndex(nextIdx, { align: 'auto' });
-        setEditingCell({ studentIndex: nextIdx, activityId: currentActivityId });
-        return true;
-      }
-      setEditingCell(null);
-      return false;
-    }
-    if (direction === 'up') {
-      const prevIdx = currentStudentIdx - 1;
-      if (prevIdx >= 0) {
-        rowVirtualizer.scrollToIndex(prevIdx, { align: 'auto' });
-        setEditingCell({ studentIndex: prevIdx, activityId: currentActivityId });
-        return true;
-      }
-      setEditingCell(null);
-      return false;
-    }
-    const actIdx = editable.findIndex(a => a.id === currentActivityId);
-    const target = direction === 'right' ? editable[actIdx + 1] : editable[actIdx - 1];
-    if (actIdx >= 0 && target) {
-      setEditingCell({ studentIndex: currentStudentIdx, activityId: target.id });
-      return true;
-    }
-    setEditingCell(null);
-    return false;
+    const column = editable.findIndex(a => a.id === currentActivityId);
+    const moved =
+      direction === 'down' ? goTo(row + 1, currentActivityId)
+      : direction === 'up' ? goTo(row - 1, currentActivityId)
+      : column >= 0 && goTo(row, editable[direction === 'right' ? column + 1 : column - 1]?.id);
+    if (!moved) setEditingCell(null);
+    return moved;
   };
 
   // Dreceres globals (Alt+N nova activitat, Alt+F cercar, Alt+M canviar de vista).
@@ -336,6 +343,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         document.getElementById('student-search-input')?.focus();
       } else if (key === 'm') {
         e.preventDefault();
+        // El que s'està escrivint es desa en sortir del quadre: canviar de vista el treia abans
+        (document.activeElement as HTMLElement | null)?.blur?.();
         const order: Array<typeof viewMode> = ['GRID', 'SUBJECTS', 'CARDS', 'ACTIVITY', 'SEATING', 'OBSERVATIONS', 'ATTENDANCE', 'PLANNER'];
         handleSetViewMode(order[(order.indexOf(viewMode) + 1) % order.length]);
       }
@@ -344,7 +353,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [onAddActivity, viewMode]);
 
-  const activeRowStudentId = editingCell !== null ? filteredStudents[editingCell.studentIndex]?.id : null;
+  const activeRowStudentId = editingCell?.studentId ?? null;
   const activeColActivityId = editingCell !== null ? editingCell.activityId : null;
   useLayoutEffect(() => {
     const el = activeStyleRef.current;
@@ -365,18 +374,19 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     return gradeMap.get(key)?.value;
   };
 
-  const handleUpdateGroupSeating = async (seating: SeatingChartConfig) => {
+  /** Canvia el plànol a partir de com és ara. Retorna si s'ha desat. */
+  const handleChangeSeating = async (change: (current: SeatingChartConfig) => SeatingChartConfig): Promise<boolean> => {
     try {
-      const latest = (await nativeDb.get<Group>('groups', group.id)) ?? group;
-      await nativeDb.put('groups', {
-        ...latest,
-        seatingChart: seating,
-        updatedAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      console.error('Error saving seating chart to group:', err);
+      await nativeDb.update<Group>('groups', group.id, g => ({ ...g, seatingChart: change(g.seatingChart ?? DEFAULT_SEATING) }));
+      return true;
+    } catch (err: any) {
+      toastError('El plànol NO s\'ha desat', err?.message);
+      return false;
     }
   };
+  /** Canvia una activitat a partir de com és ara (el co-tutor en pot haver canviat una altra cosa). */
+  const changeActivity = (id: string, change: (latest: Activity) => Activity) =>
+    nativeDb.update<Activity>('activities', id, latest => ({ ...change(latest), ...(userEmail ? { updatedBy: userEmail } : {}) }));
 
   /**
    * Els valors optimistes només han de viure mentre la nota viatja cap a
@@ -448,7 +458,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       const failing = new Map<string, number | null>();
       for (const st of students) {
         const sc = scorer.areaScore(st.id, others, area)?.score;
-        if (sc !== undefined && sc < 5) failing.set(st.id, sc);
+        if (sc !== undefined && !isPass(sc)) failing.set(st.id, sc);
       }
       options.push({ key: `area:${area}`, label: `Suspesos a ${getSubjectInfo(area as SubjectType).label} (nota de l'àrea, ${termLabel})`, failing });
     }
@@ -468,7 +478,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       const failing = new Map<string, number | null>();
       for (const st of students) {
         const sc = scorer.normalizedScore(st.id, a);
-        if (sc !== null && sc < 5) failing.set(st.id, sc);
+        if (sc !== null && !isPass(sc)) failing.set(st.id, sc);
       }
       options.push({ key: a.id, label: `Suspesos a ${activityCodeMap.get(a.id) ?? ''} · ${a.title}`, failing });
     }
@@ -481,10 +491,13 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
   /** Bloqueja o desbloqueja una columna. */
   const toggleLocked = async (activity: Activity) => {
-    const latest = (await nativeDb.get<Activity>('activities', activity.id)) ?? activity;
-    const locked = !latest.locked;
-    await nativeDb.put('activities', { ...latest, locked: locked || undefined, updatedAt: new Date().toISOString(), ...(userEmail ? { updatedBy: userEmail } : {}) });
-    toast({ variant: 'success', title: locked ? `«${latest.title}» bloquejada` : `«${latest.title}» desbloquejada`, description: locked ? 'Les notes ja no es poden canviar per error.' : undefined, key: 'column-locked' });
+    const locked = !activity.locked;
+    try {
+      await changeActivity(activity.id, ({ locked: _was, ...latest }) => (locked ? { ...latest, locked } : latest));
+      toast({ variant: 'success', title: locked ? `«${activity.title}» bloquejada` : `«${activity.title}» desbloquejada`, description: locked ? 'Les notes ja no es poden canviar per error.' : undefined, key: 'column-locked' });
+    } catch (err: any) {
+      toastError(locked ? 'No s\'ha pogut bloquejar' : 'No s\'ha pogut desbloquejar', err?.message);
+    }
   };
 
   /** Desa només l'observació d'una nota, sense tocar-ne el valor (pot no tenir-ne). */
@@ -493,6 +506,13 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     if (text === current) return;
     await handleSaveGrade(studentId, activityId, resolveGradeValue(studentId, activityId) ?? null, false, text);
   };
+
+  /**
+   * L'última versió de `handleSaveGrade`, per al «Desfer» dels avisos. L'avís guardava la
+   * versió de quan es va posar la nota, que encara veia la nota d'abans: en prémer «Desfer»
+   * creia que no hi havia res a canviar i no feia res.
+   */
+  const saveGradeRef = useRef<typeof handleSaveGrade | null>(null);
 
   const handleSaveGrade = async (
     studentId: string,
@@ -527,7 +547,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           title: value === null ? 'Nota esborrada'
             : JSON.stringify(previousValue) === JSON.stringify(value) ? 'Observació desada'
             : 'Nota substituïda',
-          action: { label: 'Desfer', onClick: () => handleSaveGrade(studentId, activityId, previousValue, true, feedback !== undefined ? previousFeedback : undefined) },
+          action: {
+            label: 'Desfer',
+            onClick: () => { void saveGradeRef.current?.(studentId, activityId, previousValue, true, feedback !== undefined ? previousFeedback : undefined); },
+          },
           key: 'grade-undo', // un sol avís encara que es canviïn diverses notes seguides
         });
       } else if (!isUndo) {
@@ -558,6 +581,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     }
   };
 
+  saveGradeRef.current = handleSaveGrade;
+
   // ==========================================
   // Ordre de les columnes (arrossegar i deixar anar, o «Moure» al menú)
   // ==========================================
@@ -567,13 +592,16 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   /** Desa un canvi d'ordre i ofereix desfer-lo. */
   const saveColumnOrder = async (changed: Activity[], message: string) => {
     if (changed.length === 0) return;
-    const previous = changed.map(c => activities.find(a => a.id === c.id)!).filter(Boolean);
-    const stamp = (list: Activity[]) => {
-      const now = new Date().toISOString();
-      return list.map(a => ({ ...a, updatedAt: now, ...(userEmail ? { updatedBy: userEmail } : {}) }));
-    };
+    // Només es toca el lloc de cada columna: la resta de l'activitat pot haver canviat mentrestant
+    const placesOf = (list: Activity[]) => new Map(list.map(a => [a.id, a.position]));
+    const place = (places: Map<string, number | undefined>) =>
+      nativeDb.updateMany<Activity>('activities', [...places.keys()], ({ position: _old, ...a }) => {
+        const position = places.get(a.id);
+        return { ...a, ...(position !== undefined ? { position } : {}), ...(userEmail ? { updatedBy: userEmail } : {}) };
+      });
+    const previous = placesOf(activities.filter(a => changed.some(c => c.id === a.id)));
     try {
-      await nativeDb.bulkPut('activities', stamp(changed));
+      await place(placesOf(changed));
       toast({
         variant: 'success',
         title: message,
@@ -581,9 +609,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         action: {
           label: 'Desfer',
           onClick: () => {
-            nativeDb.bulkPut('activities', stamp(previous)).catch(err =>
-              toastError("No s'ha pogut desfer", err?.message)
-            );
+            place(previous).catch(err => toastError("No s'ha pogut desfer", err?.message));
           },
         },
       });
@@ -784,11 +810,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const cellActionsRef = useRef<GradeCellActions | null>(null);
   cellActionsRef.current = {
     save: (studentId, activityId, value) => { handleSaveGrade(studentId, activityId, value); },
-    startEdit: (studentIndex, activityId) => setEditingCell({ studentIndex, activityId }),
-    closeEdit: (studentIndex, activityId) =>
-      setEditingCell(prev => (prev && prev.studentIndex === studentIndex && prev.activityId === activityId ? null : prev)),
-    navigate: (studentIndex, activityId, direction) => handleCellNavigate(studentIndex, activityId, direction),
-    invalid: message => toastError('Nota no vàlida', message),
+    startEdit: (studentId, activityId) => setEditingCell({ studentId, activityId }),
+    closeEdit: (studentId, activityId) =>
+      setEditingCell(prev => (prev && prev.studentId === studentId && prev.activityId === activityId ? null : prev)),
+    navigate: (studentId, activityId, direction) => handleCellNavigate(studentId, activityId, direction),
     openRubric: (student, activity) => {
       const grade = gradeMap.get(`${student.id}_${activity.id}`);
       const val = resolveGradeValue(student.id, activity.id);
@@ -813,7 +838,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     startEdit: (...a) => cellActionsRef.current!.startEdit(...a),
     closeEdit: (...a) => cellActionsRef.current!.closeEdit(...a),
     navigate: (...a) => cellActionsRef.current!.navigate(...a),
-    invalid: (...a) => cellActionsRef.current!.invalid(...a),
     openRubric: (...a) => cellActionsRef.current!.openRubric(...a),
     openNote: (...a) => cellActionsRef.current!.openNote(...a),
     openIcons: (...a) => cellActionsRef.current!.openIcons(...a),
@@ -828,9 +852,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   const calcLevels = useMemo(() => (showsQualitativeLevels(group) ? groupLevels : null), [group, groupLevels]);
   const allowedLevelsByActivity = useMemo(() => {
     const map = new Map<string, QualitativeLevelOption[]>();
-    for (const a of activities) map.set(a.id, a.config?.qualitativeConfig?.allowedLevels || groupLevels);
+    for (const a of activities) map.set(a.id, getActivityLevels(a, group));
     return map;
-  }, [activities, groupLevels]);
+  }, [activities, group]);
 
   const evaluateStudentCalculation = (studentId: string, activity: Activity) =>
     scorer.evaluateCalculated(studentId, activity);
@@ -872,8 +896,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       });
       const termPart = { ALL: 'curs', T1: '1r_trimestre', T2: '2n_trimestre', T3: '3r_trimestre' }[selectedTerm];
       const areaPart = selectedSubjects.length === 0 ? '' : `_${selectedSubjects.map(a => getSubjectInfo(a as SubjectType).shortLabel).join('-')}`;
-      const today = new Date().toISOString().slice(0, 10);
-      await saveTextFile(csv, `Notes_${group.name}_${termPart}${areaPart}_${today}.csv`, 'text/csv;charset=utf-8');
+      await saveTextFile(csv, `Notes_${group.name}_${termPart}${areaPart}_${todayISO()}.csv`, 'text/csv;charset=utf-8');
       toast({
         variant: 'success',
         title: 'Graella exportada',
@@ -981,7 +1004,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       {!topCollapsed && (viewMode === 'GRID' || viewMode === 'SUBJECTS') && <ClassKpiBar
         students={students}
         filteredActivities={filteredActivities}
-        withLevels={showsQualitativeLevels(group)}
+        levels={calcLevels}
         getStudentScore={calculateStudentFinalScore}
         riskCount={riskByStudent.size}
         onShowRisks={() => setIsRiskListOpen(true)}
@@ -1144,7 +1167,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         </div>
       )}
 
-      {/* View Mode Switching */}
+      {/* La vista. Si una falla, la resta de Mestral (i les altres vistes) continuen anant bé */}
+      <ErrorBoundary area="aquesta vista" resetKey={`${viewMode}|${selectedTerm}|${selectedSubjects.join()}`}>
       {viewMode === 'SEATING' ? (
         <SeatingChart
           group={group}
@@ -1152,9 +1176,10 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           activities={filteredActivities}
           resolveGradeValue={resolveGradeValue}
           onSaveGrade={handleSaveGrade}
+          onOpenRubric={(student, activity) => cellActions.openRubric(student, activity)}
           savingKeys={savingKeys}
           calculateStudentFinalScore={calculateStudentFinalScore}
-          onUpdateGroupSeating={handleUpdateGroupSeating}
+          onChangeSeating={handleChangeSeating}
         />
       ) : viewMode === 'SUBJECTS' ? (
         <SubjectSummaryView
@@ -1172,9 +1197,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       ) : viewMode === 'OBSERVATIONS' ? (
         <ObservationsView students={students} userEmail={userEmail} />
       ) : viewMode === 'ATTENDANCE' ? (
-        <AttendanceView students={students} activities={activities} group={group} resolveGradeValue={resolveGradeValue} />
+        <AttendanceView students={students} activities={activities} group={group} resolveGradeValue={resolveGradeValue} userEmail={userEmail} />
       ) : viewMode === 'PLANNER' ? (
-        <PlannerView group={group} userEmail={userEmail} />
+        <PlannerView group={group} userEmail={userEmail} at={memory.planner} onMove={planner => onMemoryChange({ planner })} />
       ) : viewMode === 'ACTIVITY' ? (
         <ActivityRollView
           group={group}
@@ -1220,7 +1245,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             setActiveRubricModal({ student, activity, currentGrade: grade });
           }}
           onOpenReport={studentId => setReportModalStudentId(studentId)}
-          onSwitchToGrid={() => setViewMode('GRID')}
+          onSwitchToGrid={() => handleSetViewMode('GRID')}
         />
       ) : filteredActivities.length === 0 ? (
         /* Empty activities state */
@@ -1547,7 +1572,6 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           key={activity.id}
                           student={student}
                           studentName={nameOf(student)}
-                          studentIndex={sIdx}
                           activity={activity}
                           value={resolveGradeValue(student.id, activity.id)}
                           feedback={gradeMap.get(`${student.id}_${activity.id}`)?.feedback}
@@ -1560,7 +1584,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                           ].filter(Boolean).join('\n') : undefined}
                           calcMissing={calc?.missing?.join(', ')}
                           isSaving={savingKeys.has(`${student.id}_${activity.id}`)}
-                          isEditing={editingCell?.studentIndex === sIdx && editingCell?.activityId === activity.id}
+                          isEditing={editingCell?.studentId === student.id && editingCell?.activityId === activity.id}
                           colorClass={columnColor(activity.color)?.cell}
                           allowedLevels={allowedLevelsByActivity.get(activity.id) ?? groupLevels}
                           calcLevels={calcLevels}
@@ -1581,7 +1605,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                         >
                           {areaGrade ? (
                             <div className="flex items-center justify-center gap-1">
-                              <span className={`font-bold text-sm tabular-nums ${areaGrade.score < 5 ? 'text-rose-700' : 'text-slate-800'}`}>
+                              <span className={`font-bold text-sm tabular-nums ${!isPass(areaGrade.score) ? 'text-rose-700' : 'text-slate-800'}`}>
                                 {formatNota(areaGrade.score, 2)}
                               </span>
                               {areaGrade.levelCode && (
@@ -1710,6 +1734,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         </div>
       </div>
       )}
+      </ErrorBoundary>
 
         {statsActivity && (
           <ColumnStatsModal
@@ -1736,14 +1761,17 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             failingOptions={failingOptionsFor(assignActivity)}
             onClose={() => setAssignActivityId(null)}
             onSave={async selected => {
-              const latest = (await nativeDb.get<Activity>('activities', assignActivity.id)) ?? assignActivity;
               const studentIds = normalizeStudentIds(selected, students.map(s => s.id));
-              await nativeDb.put('activities', { ...latest, studentIds, updatedAt: new Date().toISOString(), ...(userEmail ? { updatedBy: userEmail } : {}) });
-              toast({
-                variant: 'success',
-                title: studentIds ? `${latest.title}: només ${studentIds.length === 1 ? '1 alumne' : `${studentIds.length} alumnes`}` : `${latest.title}: tota la classe`,
-                key: 'activity-students',
-              });
+              try {
+                await changeActivity(assignActivity.id, ({ studentIds: _was, ...latest }) => (studentIds ? { ...latest, studentIds } : latest));
+                toast({
+                  variant: 'success',
+                  title: studentIds ? `${assignActivity.title}: només ${studentIds.length === 1 ? '1 alumne' : `${studentIds.length} alumnes`}` : `${assignActivity.title}: tota la classe`,
+                  key: 'activity-students',
+                });
+              } catch (err: any) {
+                toastError('No s\'ha pogut desar qui fa l\'activitat', err?.message);
+              }
             }}
           />
         )}
@@ -1840,13 +1868,14 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         {/* Edit Activity & Subject Modal */}
         {editingActivity && (
           <EditActivityModal
-            isOpen={true}
+            key={editingActivity.id}
             onClose={() => setEditingActivity(null)}
             activity={editingActivity}
             group={group}
             existingActivities={activities}
-            onUpdated={() => {}}
-            onDeleted={() => {}}
+            grades={grades}
+            students={students}
+            userEmail={userEmail}
           />
         )}
 
@@ -1860,7 +1889,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
             activities={activities}
             grades={grades}
             initialStudentId={reportModalStudentId}
-            initialTerm={selectedTerm !== 'ALL' ? selectedTerm : 'T1'}
+            initialTerm={selectedTerm !== 'ALL' ? selectedTerm : undefined}
           />
         )}
 

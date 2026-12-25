@@ -4,7 +4,7 @@
  * Afegir, obrir i treure adjunts, i posar Drive al dia després de cada sincronització.
  */
 
-import { nativeDb } from '../../db/native-db';
+import { nativeDb, RecordGoneError } from '../../db/native-db';
 import { generateUUID } from '../../db/operations';
 import { gradeCellKey } from '../gdrive/grade-dedupe';
 import type { AttachmentMeta, Grade, Group, Student } from '../../types/models';
@@ -13,7 +13,7 @@ import { usesAppSignIn } from '../gdrive/native-auth';
 import { isCloudSyncEnabled } from '../gdrive/sync-policy';
 import { withClassLock } from '../gdrive/sync-lock';
 import { MAX_FILE_BYTES, MAX_PER_OWNER, cleanName, planQueue, referencedIds, sniffMime, withAttachment, withoutAttachment } from './attachments';
-import { filesOfGroup, getFile, patchFile, putFile, removeFile } from './attachment-store';
+import { fileInfos, getFile, patchFile, putFile, removeFile } from './attachment-store';
 import { deleteAttachment, downloadAttachment, uploadAttachment } from './drive-attachments';
 
 /** D'una nota (alumne + activitat) o de l'alumne en general. */
@@ -71,9 +71,10 @@ async function updateOwner(owner: AttachmentOwner, change: (list: AttachmentMeta
     });
     return;
   }
-  const student = await nativeDb.get<Student>('students', owner.studentId);
-  if (!student || student.erased) throw new Error('Aquest alumne ja no hi és.');
-  await nativeDb.put('students', apply({ ...student, updatedAt: now, updatedBy: userEmail }));
+  await nativeDb.update<Student>('students', owner.studentId, student => {
+    if (student.erased) throw new RecordGoneError();
+    return apply({ ...student, updatedBy: userEmail });
+  });
 }
 
 export async function addAttachment(owner: AttachmentOwner, file: File, currentCount: number, userEmail?: string): Promise<void> {
@@ -132,7 +133,7 @@ export async function eraseStudentAttachments(groupId: string, studentIds: Reado
   const [students, grades, files] = await Promise.all([
     nativeDb.queryByIndex<Student>('students', 'groupId', groupId),
     nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId),
-    filesOfGroup(groupId),
+    fileInfos(groupId),
   ]);
   const ids = referencedIds(students, grades, studentIds);
   for (const f of files) if (studentIds.has(f.studentId) && !f.deleteFrom) ids.add(f.id);
@@ -160,35 +161,59 @@ export async function openAttachment(meta: AttachmentMeta, owner: AttachmentOwne
   return { status: 'OK', data };
 }
 
+/**
+ * Què hi havia la darrera vegada que es va mirar cada classe sense quedar-hi res pendent. Si
+ * no ha canviat res, no es torna a llegir (es crida després de cada sincronització).
+ */
+const settled = new Map<string, string>();
+let localChanges = 0;
+if (typeof window !== 'undefined') window.addEventListener(ATTACHMENTS_CHANGED_EVENT, () => { localChanges++; });
+
 /** Puja els adjunts nous i treu de Drive els esborrats. Es crida després de sincronitzar la classe; mai llança. */
 export async function syncAttachments(groupId: string): Promise<void> {
   try {
     await withClassLock(`adjunts-${groupId}`, async () => {
       const group = await nativeDb.get<Group>('groups', groupId);
       if (!group || !isCloudSyncEnabled(group) || !canUseDrive()) return;
-      const files = await filesOfGroup(groupId);
-      if (files.length === 0) return;
       const [students, grades] = await Promise.all([
         nativeDb.queryByIndex<Student>('students', 'groupId', groupId),
         nativeDb.queryByIndex<Grade>('grades', 'groupId', groupId),
       ]);
       const account = accountNow();
-      const plan = planQueue(files, referencedIds(students, grades), account, new Date().toISOString());
+      const referenced = referencedIds(students, grades);
+      // (el dia hi és perquè els fitxers que ja no surten enlloc s'esborren passats uns dies)
+      const signature = [account, localChanges, new Date().toDateString(), ...[...referenced].sort()].join('|');
+      if (settled.get(groupId) === signature) return;
+      const files = await fileInfos(groupId);
+      const plan = planQueue(files, referenced, account, new Date().toISOString());
       for (const o of plan.orphan) await patchFile(o.id, { orphanSince: o.since });
-      for (const id of plan.remove) {
+      // Si un falla, es continua amb els altres (abans, un fitxer que Drive no volia deixava
+      // tots els de darrere sense pujar); però amb dos errors seguits, ja es provarà després
+      let failed = 0, inARow = 0;
+      const each = async (ids: string[], work: (id: string) => Promise<void>) => {
+        for (const id of ids) {
+          if (inARow >= 2) { failed++; continue; }
+          try { await work(id); inARow = 0; } catch (err) {
+            failed++; inARow++;
+            console.warn('[Adjunts] Un fitxer no s\'ha pogut posar al dia a Drive:', (err as Error)?.message);
+          }
+        }
+      };
+      await each(plan.remove, async id => {
         await deleteAttachment(id);
         const file = await getFile(id);
         const left = (file?.deleteFrom ?? file?.uploadedTo ?? []).filter(a => a && a !== account);
         if (left.length > 0) await patchFile(id, { data: null, size: 0, deleteFrom: left });
         else await removeFile(id);
-      }
-      for (const id of plan.upload) {
+      });
+      await each(plan.upload, async id => {
         const file = await getFile(id);
-        if (!file?.data || file.deleteFrom) continue;
+        if (!file?.data || file.deleteFrom) return;
         await uploadAttachment(id, file.mime, file.data, group.name);
         await patchFile(id, { uploadedTo: [...(file.uploadedTo ?? []), account] });
         announce();
-      }
+      });
+      if (failed === 0 && plan.upload.length + plan.remove.length === 0) settled.set(groupId, signature);
     });
   } catch (err) {
     // Es tornarà a provar a la propera sincronització; mentrestant, l'adjunt diu que encara no és a Drive

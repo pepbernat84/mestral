@@ -22,6 +22,7 @@
  */
 
 import { gradeMark } from '../grades/grade-marks';
+import { clean, reaches } from './round';
 import {
   Activity,
   GradeValue,
@@ -109,13 +110,25 @@ export function scoreToQualitativeLevel(
   const sorted = [...resolved].sort((a, b) => (b.minScoreThreshold ?? 0) - (a.minScoreThreshold ?? 0));
 
   for (const lvl of sorted) {
-    if (score >= (lvl.minScoreThreshold ?? 0)) {
+    if (reaches(score, lvl.minScoreThreshold ?? 0)) {
       return lvl;
     }
   }
 
   // Si la nota és inferior a tots els llindars, retorna el darrer (el més baix, e.g. NA)
   return sorted[sorted.length - 1];
+}
+
+const GRADED_TYPES = ['NUMERIC', 'QUALITATIVE', 'RUBRIC'];
+
+/**
+ * La nota és del tipus que té ara l'activitat (o és NP o exempta, que valen per a tots)?
+ * Si se n'ha canviat el tipus sense convertir les notes, les velles es conserven però no
+ * surten a la graella i, per tant, no han de comptar: el que es veu és el que compta.
+ */
+export function gradeFitsActivity(value: GradeValue | null | undefined, activity: Pick<Activity, 'evaluationType'> | undefined): boolean {
+  if (!value || !activity || gradeMark(value)) return true;
+  return !(GRADED_TYPES.includes(activity.evaluationType) && GRADED_TYPES.includes(value.type) && activity.evaluationType !== value.type);
 }
 
 /**
@@ -132,20 +145,22 @@ export function normalizeGradeScore(
   const mark = gradeMark(value);
   if (mark === 'NP') return 0;
   if (mark === 'EXEMPT') return null;
+  if (!gradeFitsActivity(value, activity)) return null;
 
   switch (value.type) {
     case 'NUMERIC': {
       if (value.score === undefined || value.score === null) return null;
-      const maxScore = value.maxScore || activity?.config?.numericConfig?.maxScore || 10;
-      if (!maxScore) return null;
-      return (value.score / maxScore) * 10;
+      // L'escala és la de l'activitat (la que es veu al costat de la nota: «8/20»), no la que
+      // tenia quan es va posar. I mai més d'un 10, encara que n'hi hagi quedat alguna per damunt.
+      const maxScore = activity?.config?.numericConfig?.maxScore || value.maxScore || 10;
+      return clean(Math.min(10, Math.max(0, (value.score / maxScore) * 10)));
     }
 
     case 'RUBRIC':
       // Exacte a partir dels punts: el percentatge desat va arrodonit a l'enter
       // (25/30 = 83 %) i feia sortir un 8,3 en lloc d'un 8,33.
       if (typeof value.totalScore === 'number' && typeof value.maxTotalScore === 'number' && value.maxTotalScore > 0) {
-        return (value.totalScore / value.maxTotalScore) * 10;
+        return clean((value.totalScore / value.maxTotalScore) * 10);
       }
       return value.percentage !== undefined ? value.percentage / 10 : null;
 

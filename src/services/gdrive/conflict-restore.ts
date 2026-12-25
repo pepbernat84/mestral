@@ -40,6 +40,19 @@ export function differingFields(a: Item, b: Item): string[] {
 }
 
 /**
+ * El que es guarda al registre de la versió descartada d'una classe: només els camps
+ * que s'han perdut. La configuració sencera (logotip, programació, equips…) pot fer
+ * centenars de KB i uns quants conflictes omplien l'espai del navegador.
+ */
+export function discardedPart(entityType: ConflictEntityType, kept: Item, discarded: Item, fields: string[] | undefined): { item: Item; fields?: string[] } {
+  if (entityType !== 'group') return { item: discarded, fields };
+  const lost = fields && fields.length > 0 ? fields : differingFields(kept, discarded);
+  const item: Item = {};
+  for (const key of [...META, ...lost]) if (discarded[key] !== undefined) item[key] = discarded[key];
+  return { item, fields: lost };
+}
+
+/**
  * L'element que cal escriure per recuperar la versió descartada.
  *
  * @param current   l'element tal com és ara en aquest ordinador (si encara hi és)
@@ -48,6 +61,8 @@ export function differingFields(a: Item, b: Item): string[] {
  */
 export function restoredEntity(entityType: ConflictEntityType, current: Item | undefined, discarded: Item, fields: string[] | undefined, now: string): Item {
   const keep = DEVICE_ONLY[entityType] ?? new Set<string>();
+  // (d'una classe només se'n guarden els camps perduts: no se'n pot fer una de sencera)
+  if (!current && entityType === 'group') throw new Error('Aquesta classe ja no és en aquest ordinador.');
   if (!current) {
     const { ...copy } = discarded;
     keep.forEach(k => delete copy[k]);

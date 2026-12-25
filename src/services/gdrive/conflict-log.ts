@@ -66,15 +66,29 @@ function readAll(): ConflictLogEntry[] {
   }
 }
 
+/**
+ * El navegador només dona uns 5 MB a tot el localStorage. Si el registre no hi cap,
+ * se'n van primer els conflictes ja revisats i després els més antics. (Abans no
+ * s'escrivia res: els conflictes nous es perdien en silenci fins que se'n buidava el registre.)
+ */
+export function fitEntries(entries: ConflictLogEntry[], tryWrite: (list: ConflictLogEntry[]) => boolean): ConflictLogEntry[] | null {
+  let list = entries.slice(0, MAX_ENTRIES);
+  if (tryWrite(list)) return list;
+  list = list.filter(e => !e.resolved);
+  while (list.length > 0) {
+    if (tryWrite(list)) return list;
+    list = list.slice(0, list.length > 4 ? Math.ceil(list.length / 2) : list.length - 1);
+  }
+  return null;
+}
+
 function writeAll(entries: ConflictLogEntry[]): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_ENTRIES)));
-    window.dispatchEvent(new CustomEvent(CONFLICTS_CHANGED_EVENT));
-  } catch {
-    // Quota exhaurida o emmagatzematge bloquejat: el conflicte ja s'ha resolt
-    // per LWW, així que no volem fer caure la sincronització per això.
-  }
+  const written = fitEntries(entries, list => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return true; } catch { return false; }
+  });
+  // (emmagatzematge bloquejat: el conflicte ja s'ha resolt, no ha de fer caure la sincronització)
+  if (written) window.dispatchEvent(new CustomEvent(CONFLICTS_CHANGED_EVENT));
 }
 
 /** Afegeix conflictes nous al principi del registre, sense duplicar-ne cap. */

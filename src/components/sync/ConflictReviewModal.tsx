@@ -12,7 +12,7 @@ import React, { useState } from 'react';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { AlertTriangle, RefreshCw, CheckCircle } from '../icons/Icons';
-import { nativeDb } from '../../db/native-db';
+import { nativeDb, RecordGoneError } from '../../db/native-db';
 import { Grade } from '../../types/models';
 import { restoredEntity } from '../../services/gdrive/conflict-restore';
 import {
@@ -85,8 +85,9 @@ export const ConflictReviewModal: React.FC<ConflictReviewModalProps> = ({
         // alguna cosa (conflict-restore.ts): no es toca la foto de l'alumne, ni
         // l'enllaç de la classe amb Drive, ni el que l'altre docent ha canviat a part.
         const store = STORE_BY_ENTITY_TYPE[entry.entityType];
-        const current = await nativeDb.get<Record<string, unknown>>(store, item.id);
-        await nativeDb.put(store, restoredEntity(entry.entityType, current, item, entry.fields, restoredAt) as { id: string });
+        const apply = (current: Record<string, unknown> | undefined) => restoredEntity(entry.entityType, current, item, entry.fields, restoredAt) as { id: string };
+        await nativeDb.update<{ id: string }>(store, item.id, current => apply(current as unknown as Record<string, unknown>))
+          .catch(err => { if (err instanceof RecordGoneError) return nativeDb.put(store, apply(undefined)); throw err; });
       }
       markConflictResolved(entry.id);
     } catch (err: any) {

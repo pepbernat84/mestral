@@ -14,6 +14,18 @@
 
 const FIRST_MONTH_OF_COURSE = 8; // setembre (mesos de 0 a 11)
 
+/**
+ * Trimestre d'una data: setembre-desembre T1, gener-març T2, abril-agost T3.
+ *
+ * L'assistència i les activitats noves el calculaven cadascuna a la seva manera (l'abril
+ * era T2 o T3 segons la pantalla, i el gener encara T1). El docent sempre el pot canviar.
+ */
+export function termForDate(date: Date | string = new Date()): 'T1' | 'T2' | 'T3' {
+  const month = typeof date === 'string' ? Number(date.slice(5, 7)) - 1 : date.getMonth();
+  if (month >= FIRST_MONTH_OF_COURSE) return 'T1';
+  return month <= 2 ? 'T2' : 'T3';
+}
+
 export function currentAcademicYear(today: Date = new Date()): string {
   const year = today.getFullYear();
   const startYear = today.getMonth() >= FIRST_MONTH_OF_COURSE ? year : year - 1;

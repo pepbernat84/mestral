@@ -3,7 +3,7 @@
  * Interactive Classroom Seating Chart Canvas with Custom Templates and In-Place Grading
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { requestConfirm } from '../common/ConfirmDialog';
 import {
   Student,
@@ -12,18 +12,18 @@ import {
   GradeValue,
   ClassroomTemplate,
   SeatingChartConfig,
+  getActivityLevels,
 } from '../../types/models';
 import { DeskCard } from './DeskCard';
 import { CustomTemplateModal } from './CustomTemplateModal';
 import { ClassroomDecorModal } from './ClassroomDecorModal';
-import {
-  getAllClassroomTemplates,
-  generatePresetDesks,
-} from '../../services/seating/seating-templates';
+import { DEFAULT_SEATING, getAllClassroomTemplates } from '../../services/seating/seating-templates';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { Settings, Edit, EyeOff, Eye, Shuffle, ArrowDownAZ, Eraser } from '../icons/Icons';
 import { useToast } from '../common/Toast';
 import { reseatOnTemplateChange } from '../../services/seating/team-placement';
+import { liveAssignments, reseatAll, seatInOrder, shuffled } from '../../services/seating/seat-students';
+import { numberText } from '../../services/calculations/parse-number';
 
 import { useStudentNaming } from '../common/StudentNaming';
 interface SeatingChartProps {
@@ -32,9 +32,11 @@ interface SeatingChartProps {
   activities: Activity[];
   resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
   onSaveGrade: (studentId: string, activityId: string, val: GradeValue | null) => Promise<void>;
+  onOpenRubric: (student: Student, activity: Activity) => void;
   savingKeys: Set<string>;
   calculateStudentFinalScore: (studentId: string) => { score: number; levelCode: string; color: string } | null;
-  onUpdateGroupSeating: (seating: SeatingChartConfig) => void;
+  /** Canvia el plànol a partir de com és ara a la base de dades (el co-tutor el pot haver tocat). */
+  onChangeSeating: (change: (current: SeatingChartConfig) => SeatingChartConfig) => Promise<boolean>;
 }
 
 export const SeatingChart: React.FC<SeatingChartProps> = ({
@@ -43,39 +45,13 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   activities,
   resolveGradeValue,
   onSaveGrade,
+  onOpenRubric,
   savingKeys,
   calculateStudentFinalScore,
-  onUpdateGroupSeating,
+  onChangeSeating,
 }) => {
   const { display: nameOf, compare: compareStudentNames } = useStudentNaming();
   const { success: toastSuccess } = useToast();
-  
-  // Initialize seating chart from group or fallback default
-  const [seatingConfig, setSeatingConfig] = useState<SeatingChartConfig>(() => {
-    if (group.seatingChart) {
-      return group.seatingChart;
-    }
-    const defaultRows = 5;
-    const defaultCols = 6;
-    return {
-      rows: defaultRows,
-      cols: defaultCols,
-      activeDesks: generatePresetDesks('GRID', defaultRows, defaultCols),
-      assignments: {},
-      templateName: 'Files Tradicionals (5x6)',
-      decorations: { doorPosition: 'right-bottom', windowPosition: 'left' }
-    };
-  });
-
-  // Si el plànol del grup canvia des de fora (equips enviats al plànol, una
-  // sincronització amb el co-tutor), l'estat local s'hi posa al dia. Abans es
-  // quedava amb la còpia inicial i les taules semblaven buides fins a recarregar.
-  useEffect(() => {
-    if (group.seatingChart && group.seatingChart !== seatingConfig) {
-      setSeatingConfig(group.seatingChart);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group.seatingChart]);
 
   const [selectedActivityId, setSelectedActivityId] = useState<string>('FINAL');
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
@@ -83,150 +59,95 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
   const [privacyMode, setPrivacyMode] = useState(false);
   const [availableTemplates, setAvailableTemplates] = useState<ClassroomTemplate[]>(getAllClassroomTemplates());
 
-  const selectedActivity = activities.find(a => a.id === selectedActivityId);
-
   // Student lookups
-  const studentMap = new Map<string, Student>();
-  students.forEach(s => studentMap.set(s.id, s));
+  const studentMap = useMemo(() => new Map(students.map(s => [s.id, s])), [students]);
+  const inClass = useMemo(() => new Set(students.map(s => s.id)), [students]);
+  /** El plànol tal com es veu: sense els alumnes que ja no són a la classe (la seva taula és lliure). */
+  const withLiveDesks = (config: SeatingChartConfig | undefined): SeatingChartConfig => {
+    const base = config ?? DEFAULT_SEATING;
+    return { ...base, activeDesks: base.activeDesks ?? [], assignments: liveAssignments(base.assignments ?? {}, inClass) };
+  };
+  const seatingConfig = withLiveDesks(group.seatingChart);
 
-  // Find students that have been assigned
+  // (les notes combinades es calculen soles i la llista d'assistència no és cap nota)
+  const gradable = activities.filter(a => a.evaluationType !== 'CALCULATED' && a.evaluationType !== 'ATTENDANCE');
+  const selectedActivity = gradable.find(a => a.id === selectedActivityId);
+  const levels = getActivityLevels(selectedActivity, group);
+
   const assignedStudentIds = new Set<string>(Object.values(seatingConfig.assignments));
   const unassignedStudents = students.filter(s => !assignedStudentIds.has(s.id));
 
-  const updateAndSaveSeating = (newConfig: SeatingChartConfig) => {
-    setSeatingConfig(newConfig);
-    onUpdateGroupSeating(newConfig);
-  };
-
-  // 1. Assign student to desk (via select)
-  const handleAssignStudent = (deskKey: string, studentId: string) => {
-    const updatedAssignments = { ...seatingConfig.assignments, [deskKey]: studentId };
-    updateAndSaveSeating({
-      ...seatingConfig,
-      assignments: updatedAssignments,
+  /** Desa un canvi al plànol; amb `undo`, es pot desfer (tornar a seure tothom on era). */
+  const changeSeating = async (change: (current: SeatingChartConfig) => SeatingChartConfig, undo?: { title: string; description?: string }) => {
+    const before = seatingConfig;
+    const saved = await onChangeSeating(current => change(withLiveDesks(current)));
+    if (!saved || !undo) return;
+    toastSuccess(undo.title, undo.description, {
+      label: 'Desfer',
+      onClick: () => {
+        void onChangeSeating(current => ({
+          ...withLiveDesks(current),
+          rows: before.rows, cols: before.cols, activeDesks: before.activeDesks,
+          assignments: before.assignments, templateId: before.templateId, templateName: before.templateName,
+        }));
+      },
     });
   };
-
-  // 1.b Drag & Drop student
-  const handleDropStudent = (sourceStudentId: string, targetDeskKey: string, isUndo = false) => {
-    const updatedAssignments = { ...seatingConfig.assignments };
-    const originalAssignments = { ...seatingConfig.assignments };
-    
-    const sourceDeskKey = Object.keys(updatedAssignments).find(
-      key => updatedAssignments[key] === sourceStudentId
+  const seatAll = (seated: { assignments: Record<string, string>; unseated: string[] }, title: string) =>
+    changeSeating(
+      current => ({ ...current, assignments: seated.assignments }),
+      { title, description: seated.unseated.length > 0 ? leftOut(seated.unseated.length) : undefined }
     );
-    
-    const targetStudentId = updatedAssignments[targetDeskKey];
-    
-    if (sourceDeskKey) {
-      if (sourceDeskKey === targetDeskKey) return; 
-      if (targetStudentId) {
-        updatedAssignments[sourceDeskKey] = targetStudentId;
-        updatedAssignments[targetDeskKey] = sourceStudentId;
-      } else {
-        delete updatedAssignments[sourceDeskKey];
-        updatedAssignments[targetDeskKey] = sourceStudentId;
-      }
-    } else {
-      updatedAssignments[targetDeskKey] = sourceStudentId;
-    }
-    
-    updateAndSaveSeating({
-      ...seatingConfig,
-      assignments: updatedAssignments,
-    });
+  const leftOut = (n: number) => `${n === 1 ? '1 alumne no té taula i queda' : `${n} alumnes no tenen taula i queden`} a la safata de pendents.`;
 
-    if (!isUndo) {
-      toastSuccess(
-        'Alumnes moguts',
-        'S\'han actualitzat les posicions a l\'aula.',
-        {
-          label: 'Desfer',
-          onClick: () => {
-            updateAndSaveSeating({
-              ...seatingConfig,
-              assignments: originalAssignments,
-            });
-          }
-        }
-      );
-    }
+  // 1. Assign student to desk (via select). Si ja seia en un altre lloc, s'aixeca d'allà.
+  const handleAssignStudent = (deskKey: string, studentId: string) => {
+    void changeSeating(current => ({
+      ...current,
+      assignments: { ...Object.fromEntries(Object.entries(current.assignments).filter(([, id]) => id !== studentId)), [deskKey]: studentId },
+    }));
+  };
+
+  // 1.b Drag & Drop student: si la taula és ocupada, es canvien els llocs
+  const handleDropStudent = (sourceStudentId: string, targetDeskKey: string) => {
+    if (!inClass.has(sourceStudentId) || seatingConfig.assignments[targetDeskKey] === sourceStudentId) return;
+    void changeSeating(current => {
+      const assignments = { ...current.assignments };
+      const from = Object.keys(assignments).find(key => assignments[key] === sourceStudentId);
+      const displaced = assignments[targetDeskKey];
+      if (from) { if (displaced) assignments[from] = displaced; else delete assignments[from]; }
+      assignments[targetDeskKey] = sourceStudentId;
+      return { ...current, assignments };
+    }, { title: 'Alumnes moguts', description: 'S\'han actualitzat les posicions a l\'aula.' });
   };
 
   // 2. Unassign desk
   const handleUnassignStudent = (deskKey: string) => {
-    const originalAssignments = { ...seatingConfig.assignments };
-    const updatedAssignments = { ...seatingConfig.assignments };
-    delete updatedAssignments[deskKey];
-    updateAndSaveSeating({
-      ...seatingConfig,
-      assignments: updatedAssignments,
-    });
-    toastSuccess(
-      'Alumne desassignat',
-      'L\'alumne ha tornat a la safata de pendents.',
-      {
-        label: 'Desfer',
-        onClick: () => {
-          updateAndSaveSeating({
-            ...seatingConfig,
-            assignments: originalAssignments,
-          });
-        }
-      }
-    );
+    void changeSeating(current => {
+      const { [deskKey]: _gone, ...assignments } = current.assignments;
+      return { ...current, assignments };
+    }, { title: 'Taula alliberada', description: 'L\'alumne ha tornat a la safata de pendents.' });
   };
 
   // 3. Clear all desks
   const handleClearAllDesks = async () => {
     const ok = await requestConfirm({ title: 'Buidar totes les taules?', message: 'Tots els alumnes passaran a la safata de pendents.', confirmLabel: 'Buidar', danger: true });
-    if (ok) {
-      updateAndSaveSeating({
-        ...seatingConfig,
-        assignments: {},
-      });
-    }
+    if (ok) void changeSeating(current => ({ ...current, assignments: {} }), { title: 'Taules buides' });
   };
 
-  // 4. Shuffle at random (Atzar)
+  // 4. Tothom de lloc, a l'atzar o per ordre. (Abans només s'asseien els pendents: amb tota la
+  //    classe asseguda, «Barrejar» demanava confirmació i no feia res.)
   const handleShuffleRandom = async () => {
-    if (!(await requestConfirm({ title: 'Asseure els alumnes pendents a l\'atzar?', confirmLabel: 'Barrejar' }))) return;
-    const shuffledStudents = [...unassignedStudents].sort(() => Math.random() - 0.5);
-    const newAssignments = { ...seatingConfig.assignments };
-    let studentIndex = 0;
-
-    seatingConfig.activeDesks.forEach((deskKey) => {
-      if (!newAssignments[deskKey] && studentIndex < shuffledStudents.length) {
-        newAssignments[deskKey] = shuffledStudents[studentIndex].id;
-        studentIndex++;
-      }
-    });
-
-    updateAndSaveSeating({
-      ...seatingConfig,
-      assignments: newAssignments,
-    });
+    if (!(await requestConfirm({ title: 'Canviar tothom de lloc a l\'atzar?', message: 'Després ho podràs desfer.', confirmLabel: 'Barrejar' }))) return;
+    void seatAll(reseatAll(seatingConfig.activeDesks, seatingConfig.assignments, shuffled(students.map(s => s.id))), 'Classe barrejada');
   };
-
-  // 5. Fill alphabetically (Ordre alfabètic)
   const handleFillAlphabetical = async () => {
-    if (!(await requestConfirm({ title: 'Asseure els alumnes pendents per ordre alfabètic?', confirmLabel: 'Ordenar' }))) return;
-    const sortedStudents = [...unassignedStudents].sort(compareStudentNames);
-    const newAssignments = { ...seatingConfig.assignments };
-    let studentIndex = 0;
-
-    seatingConfig.activeDesks.forEach((deskKey) => {
-      if (!newAssignments[deskKey] && studentIndex < sortedStudents.length) {
-        newAssignments[deskKey] = sortedStudents[studentIndex].id;
-        studentIndex++;
-      }
-    });
-
-    updateAndSaveSeating({
-      ...seatingConfig,
-      assignments: newAssignments,
-    });
+    if (!(await requestConfirm({ title: 'Asseure tothom per ordre alfabètic?', message: 'De davant cap enrere. Després ho podràs desfer.', confirmLabel: 'Ordenar' }))) return;
+    void seatAll(seatInOrder(seatingConfig.activeDesks, {}, [...students].sort(compareStudentNames).map(s => s.id)), 'Classe ordenada');
   };
+  // 5. Només els pendents, a les taules lliures
+  const seatPending = (order: Student[]) =>
+    void seatAll(seatInOrder(seatingConfig.activeDesks, seatingConfig.assignments, order.map(s => s.id)), order.length === 1 ? '1 alumne assegut' : 'Alumnes pendents asseguts');
 
   // 6. Apply a template
   const handleApplyTemplate = (tmpl: ClassroomTemplate) => {
@@ -234,24 +155,17 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
     // Abans, qui seia en una taula que la plantilla nova no tenia desapareixia
     // del plànol sense avisar. Ara es reubica a les primeres taules lliures.
     const { assignments, unseated } = reseatOnTemplateChange(tmpl.activeDesks, seatingConfig.assignments);
-
-    updateAndSaveSeating({
-      ...seatingConfig,
+    void changeSeating(current => ({
+      ...current,
       rows: tmpl.rows,
       cols: tmpl.cols,
       activeDesks: tmpl.activeDesks,
       assignments,
       templateId: tmpl.id,
       templateName: tmpl.name,
-    });
-
-    if (unseated.length > 0) {
-      toastSuccess(
-        'Plantilla aplicada',
-        `${unseated.length} alumne${unseated.length === 1 ? '' : 's'} no ha${unseated.length === 1 ? '' : 'n'} cabut a les taules noves i ${unseated.length === 1 ? 'queda' : 'queden'} a la safata de pendents.`
-      );
-    }
+    }), { title: 'Disposició canviada', description: unseated.length > 0 ? leftOut(unseated.length) : undefined });
   };
+  const knownTemplate = availableTemplates.some(t => t.id === seatingConfig.templateId);
 
   return (
     <div className="flex flex-col space-y-4 pb-20 font-sans text-slate-800">
@@ -262,13 +176,16 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
           <div className="flex items-center space-x-1.5">
             <span className="text-xs font-bold text-slate-600">Plantilla:</span>
             <select
-              value={seatingConfig.templateId || ''}
+              aria-label="Plantilla de l'aula"
+              value={knownTemplate ? seatingConfig.templateId : ''}
               onChange={e => {
                 const tmpl = availableTemplates.find(t => t.id === e.target.value);
                 if (tmpl) handleApplyTemplate(tmpl);
               }}
               className="text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl px-3 py-2 outline-none cursor-pointer max-w-[220px] truncate"
             >
+              {/* (una disposició feta a mida: abans hi sortia el nom de la primera plantilla) */}
+              {!knownTemplate && <option value="" disabled>{seatingConfig.templateName || 'Disposició feta a mida'}</option>}
               {availableTemplates.map(t => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -323,14 +240,15 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
         <div className="flex items-center space-x-2">
           <span className="text-xs font-bold text-slate-600">Avaluar a l'aula:</span>
           <select
-            value={selectedActivityId}
+            aria-label="Activitat que s'avalua"
+            value={selectedActivity ? selectedActivityId : 'FINAL'}
             onChange={e => setSelectedActivityId(e.target.value)}
             className="text-xs font-bold bg-sky-50 hover:bg-sky-100/80 text-sky-950 border border-sky-200 rounded-xl px-3 py-2 outline-none cursor-pointer max-w-[240px] truncate shadow-2xs focus:ring-2 focus:ring-sky-500/20"
           >
             <option value="FINAL">Nota final ponderada</option>
-            {activities.map(a => (
+            {gradable.map(a => (
               <option key={a.id} value={a.id}>
-                {a.title} ({a.term} · x{a.weight ?? 1})
+                {a.title} ({a.term} · x{numberText(a.weight ?? 1)})
               </option>
             ))}
           </select>
@@ -566,11 +484,13 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
                       student={student}
                       unassignedStudents={unassignedStudents}
                       selectedActivity={privacyMode ? undefined : selectedActivity}
+                      levels={levels}
                       gradeValue={privacyMode ? null : gradeVal}
                       finalScore={privacyMode ? null : finalGrade}
                       onAssignStudent={handleAssignStudent}
                       onUnassignStudent={handleUnassignStudent}
                       onSaveGrade={onSaveGrade}
+                      onOpenRubric={onOpenRubric}
                       isSaving={isSaving}
                     />
                   </div>
@@ -616,22 +536,27 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
               Toca o arrossega per assignar
             </span>
             <button
-              onClick={handleShuffleRandom}
+              type="button"
+              onClick={() => seatPending(shuffled(unassignedStudents))}
+              title="Asseure els pendents a l'atzar, a les taules lliures"
               className="flex items-center space-x-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition"
             >
               <Shuffle className="w-3 h-3" /><span>Atzar</span>
             </button>
             <button
-              onClick={handleFillAlphabetical}
+              type="button"
+              onClick={() => seatPending([...unassignedStudents].sort(compareStudentNames))}
+              title="Asseure els pendents per ordre alfabètic, a les taules lliures"
               className="flex items-center space-x-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition"
             >
               <ArrowDownAZ className="w-3 h-3" /><span>A-Z</span>
             </button>
             <button
+              type="button"
               onClick={handleClearAllDesks}
               className="flex items-center space-x-1 px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold transition ml-2"
             >
-              <span>Buidar Aula</span>
+              <span>Buidar l'aula</span>
             </button>
           </div>
         </div>
@@ -655,27 +580,24 @@ export const SeatingChart: React.FC<SeatingChartProps> = ({
       </div>
 
       {/* Modal to build custom layout & templates */}
-      <CustomTemplateModal
-        isOpen={isTemplateModalOpen}
-        onClose={() => setIsTemplateModalOpen(false)}
-        onApplyTemplate={handleApplyTemplate}
-        initialRows={seatingConfig.rows}
-        initialCols={seatingConfig.cols}
-        initialActiveDesks={seatingConfig.activeDesks}
-      />
+      {isTemplateModalOpen && (
+        <CustomTemplateModal
+          onClose={() => setIsTemplateModalOpen(false)}
+          onApplyTemplate={handleApplyTemplate}
+          initialRows={seatingConfig.rows}
+          initialCols={seatingConfig.cols}
+          initialActiveDesks={seatingConfig.activeDesks}
+        />
+      )}
 
       {/* Modal for Classroom Decor / Orientation */}
-      <ClassroomDecorModal
-        isOpen={isDecorModalOpen}
-        onClose={() => setIsDecorModalOpen(false)}
-        decorations={seatingConfig.decorations}
-        onSave={(newDecorations) => {
-          updateAndSaveSeating({
-            ...seatingConfig,
-            decorations: newDecorations
-          });
-        }}
-      />
+      {isDecorModalOpen && (
+        <ClassroomDecorModal
+          onClose={() => setIsDecorModalOpen(false)}
+          decorations={seatingConfig.decorations}
+          onSave={decorations => { void changeSeating(current => ({ ...current, decorations })); }}
+        />
+      )}
     </div>
   );
 };

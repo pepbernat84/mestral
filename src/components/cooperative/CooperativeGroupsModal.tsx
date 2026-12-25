@@ -5,7 +5,7 @@
  * cooperative role assignments, in-place group evaluation, and classroom projector mode.
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { requestConfirm, showNotice } from '../common/ConfirmDialog';
 import { ModalOverlay } from '../common/ModalOverlay';
 import {
@@ -16,10 +16,13 @@ import {
   CooperativeGroupSet,
   CooperativeTeam,
   CooperativeRole,
+  getActivityLevels,
 } from '../../types/models';
 import {
   generateCooperativeTeams,
   assignRolesToTeams,
+  getRoleOption,
+  TEAM_COLOR_PALETTES,
   GroupDivisionMode,
   GroupingStrategy,
 } from '../../services/cooperative/cooperative-generator';
@@ -35,54 +38,55 @@ import {
   Armchair,
   AlertTriangle,
 } from '../icons/Icons';
-import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
+import { NumberField } from '../common/NumberField';
+import { useToast } from '../common/Toast';
 
 import { useStudentNaming } from '../common/StudentNaming';
 interface CooperativeGroupsModalProps {
-  isOpen: boolean;
   onClose: () => void;
   group: Group;
   students: Student[];
   activities: Activity[];
-  resolveGradeValue?: (studentId: string, activityId: string) => GradeValue | null | undefined;
-  calculateStudentFinalScore?: (studentId: string) => { score: number; levelCode: string; color: string } | null;
-  onSaveGrade: (studentId: string, activityId: string, val: GradeValue | null) => Promise<void>;
-  onUpdateGroupCooperativeSets: (sets: CooperativeGroupSet[]) => void;
+  resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
+  /** Nota sobre 10 de cada alumne: d'una activitat o, sense, la nota final (per equilibrar els equips). */
+  scoresFor: (activity?: Activity) => Record<string, number | null>;
+  /** Posa la nota als membres (App.handleGradeTeam). Retorna si s'ha desat. */
+  onGradeTeam: (teamName: string, memberIds: string[], activity: Activity, value: GradeValue) => Promise<boolean>;
+  /** Canvia els equips a partir de com són ara a la base de dades. */
+  onChangeSets: (change: (sets: CooperativeGroupSet[]) => CooperativeGroupSet[]) => Promise<void>;
   onApplyToSeatingChart?: (teams: CooperativeTeam[]) => void;
 }
 
+const now = () => new Date().toISOString();
+
 export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
-  isOpen,
   onClose,
   group,
   students,
   activities,
   resolveGradeValue,
-  calculateStudentFinalScore,
-  onSaveGrade,
-  onUpdateGroupCooperativeSets,
+  scoresFor,
+  onGradeTeam,
+  onChangeSets,
   onApplyToSeatingChart,
 }) => {
   const { display: nameOf } = useStudentNaming();
-  // Sets management (Local state for instant UI updates + background persistence)
-  const [cooperativeSets, setCooperativeSets] = useState<CooperativeGroupSet[]>(() => {
-    if (group.cooperativeSets && group.cooperativeSets.length > 0) {
-      return group.cooperativeSets;
-    }
-    // Default initial set
-    return [
-      {
-        id: `set_default_${group.id}`,
-        groupId: group.id,
-        title: 'Equips cooperatius de la classe',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        teams: [],
-      },
-    ];
-  });
+  const { success } = useToast();
 
-  const [activeSetId, setActiveSetId] = useState<string>(() => cooperativeSets[0]?.id || '');
+  // Els equips són sempre els de la classe (Group.cooperativeSets). Abans la finestra en
+  // guardava una còpia des del primer cop que s'obria: en canviar de classe hi continuaven
+  // els de l'altra, i en tocar-hi res es desaven a la classe equivocada.
+  const [emptySet] = useState<CooperativeGroupSet>(() => ({
+    id: `set_default_${group.id}`, groupId: group.id, title: 'Equips cooperatius de la classe', createdAt: now(), updatedAt: now(), teams: [],
+  }));
+  const studentsMap = useMemo(() => new Map(students.map(s => [s.id, s])), [students]);
+  const cooperativeSets = useMemo(() => {
+    const saved = group.cooperativeSets?.length ? group.cooperativeSets : [emptySet];
+    // Un alumne que ja no és a la classe no compta com a membre
+    return saved.map(set => ({ ...set, teams: (set.teams ?? []).map(t => ({ ...t, members: t.members.filter(m => studentsMap.has(m.studentId)) })) }));
+  }, [group.cooperativeSets, emptySet, studentsMap]);
+
+  const [activeSetId, setActiveSetId] = useState<string>(() => cooperativeSets[0].id);
   const activeSet = cooperativeSets.find(s => s.id === activeSetId) || cooperativeSets[0];
 
   // Generator form controls
@@ -95,186 +99,79 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
   const [isNewSetModalOpen, setIsNewSetModalOpen] = useState(false);
   const [newSetTitle, setNewSetTitle] = useState('');
 
-  if (!isOpen) return null;
-
-  const selectedActivity = activities.find(a => a.id === selectedActivityId);
-
-  // Student map
-  const studentsMap = new Map<string, Student>();
-  students.forEach(s => studentsMap.set(s.id, s));
+  const usable = activities.filter(a => a.evaluationType !== 'ATTENDANCE');
+  const selectedActivity = usable.find(a => a.id === selectedActivityId);
 
   // Find unassigned students
-  const assignedStudentIds = new Set<string>();
-  activeSet.teams.forEach(t => {
-    t.members.forEach(m => assignedStudentIds.add(m.studentId));
-  });
+  const assignedStudentIds = new Set(activeSet.teams.flatMap(t => t.members.map(m => m.studentId)));
   const unassignedStudents = students.filter(s => !assignedStudentIds.has(s.id));
 
-  // Update current set in parent and local state
-  const updateActiveSet = (updatedSet: CooperativeGroupSet) => {
-    const updatedSets = cooperativeSets.map(s => (s.id === updatedSet.id ? updatedSet : s));
-    setCooperativeSets(updatedSets);
-    onUpdateGroupCooperativeSets(updatedSets);
-  };
+  /** Canvia els equips del projecte obert (el crea si encara és el que ve per defecte). */
+  const changeTeams = (change: (teams: CooperativeTeam[]) => CooperativeTeam[]) =>
+    onChangeSets(sets => {
+      const current = sets.find(s => s.id === activeSet.id) ?? { ...emptySet, id: activeSet.id, title: activeSet.title };
+      const next = { ...current, teams: change(current.teams ?? []), updatedAt: now() };
+      return sets.some(s => s.id === next.id) ? sets.map(s => (s.id === next.id ? next : s)) : [...sets, next];
+    });
+  const changeTeam = (teamId: string, change: (team: CooperativeTeam) => CooperativeTeam) =>
+    changeTeams(teams => teams.map(t => (t.id === teamId ? change(t) : t)));
 
   // 1. Generate Teams
-  const handleGenerate = () => {
-    // Build student score map for balanced/homogeneous strategies
-    const scoreMap: Record<string, number | null> = {};
-    students.forEach(s => {
-      if (selectedActivity && resolveGradeValue) {
-        const gVal = resolveGradeValue(s.id, selectedActivity.id);
-        // Abans, la cadena de ternaris acabava amb un 3.5 implícit: qualsevol
-        // nivell fora d'AE/AN/AS/NA es comptava com a "No Assolit" en repartir equips.
-        scoreMap[s.id] = normalizeGradeScore(gVal, selectedActivity);
-      } else if (calculateStudentFinalScore) {
-        const finalObj = calculateStudentFinalScore(s.id);
-        scoreMap[s.id] = finalObj ? finalObj.score : null;
-      } else {
-        scoreMap[s.id] = null;
-      }
-    });
-
-    const generatedTeams = generateCooperativeTeams(
+  const handleGenerate = async () => {
+    const generated = generateCooperativeTeams(
       students,
       strategy,
       divisionMode,
       targetValue,
-      scoreMap,
+      // Sense activitat triada, la nota final (abans, cap: els equips «equilibrats» sortien per ordre de llista)
+      strategy === 'BALANCED_KAGAN' || strategy === 'HOMOGENEOUS' ? scoresFor(selectedActivity) : {},
       true // auto-assign roles
     );
-
-    updateActiveSet({
-      ...activeSet,
-      teams: generatedTeams,
-      updatedAt: new Date().toISOString(),
-    });
+    const before = activeSet.teams;
+    await changeTeams(() => generated);
+    if (before.length > 0) {
+      success('Equips nous', 'Han substituït els que hi havia.', { label: 'Desfer', onClick: () => { void changeTeams(() => before); } });
+    }
   };
 
-  // 2. Assign Roles to Existing Teams
+  // 2. Assign Roles to Existing Teams (el sorteig es fa abans de desar: el canvi ha de donar sempre el mateix)
   const handleAssignRoles = () => {
-    const updatedTeams = assignRolesToTeams(activeSet.teams);
-    updateActiveSet({
-      ...activeSet,
-      teams: updatedTeams,
-      updatedAt: new Date().toISOString(),
-    });
+    const roles = new Map(assignRolesToTeams(activeSet.teams).flatMap(t => t.members.map(m => [m.studentId, m.role] as const)));
+    void changeTeams(teams => teams.map(t => ({ ...t, members: t.members.map(m => (roles.has(m.studentId) ? { ...m, role: roles.get(m.studentId) } : m)) })));
   };
 
   // 3. Add Empty Team
   const handleAddTeam = () => {
-    const newIdx = activeSet.teams.length + 1;
-    const newTeam: CooperativeTeam = {
-      id: `team_${Date.now()}_${newIdx}`,
-      name: `Equip ${newIdx}`,
-      color: 'indigo',
-      members: [],
-    };
-    updateActiveSet({
-      ...activeSet,
-      teams: [...activeSet.teams, newTeam],
-      updatedAt: new Date().toISOString(),
+    const id = `team_${Date.now()}_${activeSet.teams.length + 1}`;
+    void changeTeams(teams => {
+      // Número i color que no tingui cap altre equip
+      let n = teams.length + 1;
+      while (teams.some(t => t.name === `Equip ${n}` || t.name.startsWith(`Equip ${n}:`))) n++;
+      const color = TEAM_COLOR_PALETTES.find(p => !teams.some(t => t.color === p.id))?.id ?? TEAM_COLOR_PALETTES[teams.length % TEAM_COLOR_PALETTES.length].id;
+      return [...teams, { id, name: `Equip ${n}`, color, members: [] }];
     });
   };
 
-  // 4. Update Team
-  const handleUpdateTeam = (updated: CooperativeTeam) => {
-    const updatedTeams = activeSet.teams.map(t => (t.id === updated.id ? updated : t));
-    updateActiveSet({
-      ...activeSet,
-      teams: updatedTeams,
-      updatedAt: new Date().toISOString(),
-    });
-  };
+  // 4. Nom i color
+  const handleUpdateTeam = (teamId: string, patch: Partial<Pick<CooperativeTeam, 'name' | 'color'>>) => { void changeTeam(teamId, t => ({ ...t, ...patch })); };
 
   // 5. Delete Team
-  const handleDeleteTeam = (teamId: string) => {
-    const updatedTeams = activeSet.teams.filter(t => t.id !== teamId);
-    updateActiveSet({
-      ...activeSet,
-      teams: updatedTeams,
-      updatedAt: new Date().toISOString(),
-    });
-  };
+  const handleDeleteTeam = (teamId: string) => { void changeTeams(teams => teams.filter(t => t.id !== teamId)); };
 
-  // 6. Move Student
-  const handleMoveStudent = (studentId: string, fromTeamId: string, toTeamId: string | null) => {
-    let targetMember: { studentId: string; role?: CooperativeRole } | null = null;
-
-    // Remove from source
-    const updatedTeams = activeSet.teams.map(t => {
-      if (t.id === fromTeamId) {
-        const member = t.members.find(m => m.studentId === studentId);
-        if (member) targetMember = member;
-        return {
-          ...t,
-          members: t.members.filter(m => m.studentId !== studentId),
-        };
-      }
-      return t;
-    });
-
-    // Add to destination if not unassigned
-    if (toTeamId && targetMember) {
-      const finalTeams = updatedTeams.map(t => {
-        if (t.id === toTeamId) {
-          return {
-            ...t,
-            members: [...t.members, targetMember!],
-          };
-        }
-        return t;
+  // 6. Move Student (toTeamId null: a la safata de pendents)
+  const handleMoveStudent = (studentId: string, toTeamId: string | null) => {
+    void changeTeams(teams => {
+      const member = teams.flatMap(t => t.members).find(m => m.studentId === studentId) ?? { studentId };
+      return teams.map(t => {
+        const members = t.members.filter(m => m.studentId !== studentId);
+        return { ...t, members: t.id === toTeamId ? [...members, member] : members };
       });
-      updateActiveSet({ ...activeSet, teams: finalTeams, updatedAt: new Date().toISOString() });
-    } else {
-      updateActiveSet({ ...activeSet, teams: updatedTeams, updatedAt: new Date().toISOString() });
-    }
-  };
-
-  // 7. Assign Unassigned Student to a Team
-  const handleAssignToTeam = (studentId: string, teamId: string) => {
-    const updatedTeams = activeSet.teams.map(t => {
-      if (t.id === teamId) {
-        return {
-          ...t,
-          members: [...t.members, { studentId }],
-        };
-      }
-      return t;
-    });
-    updateActiveSet({
-      ...activeSet,
-      teams: updatedTeams,
-      updatedAt: new Date().toISOString(),
     });
   };
 
-  // 8. Change Individual Member Role
+  // 7. Change Individual Member Role
   const handleChangeRole = (teamId: string, studentId: string, newRole?: CooperativeRole) => {
-    const updatedTeams = activeSet.teams.map(t => {
-      if (t.id === teamId) {
-        return {
-          ...t,
-          members: t.members.map(m => (m.studentId === studentId ? { ...m, role: newRole || undefined } : m)),
-        };
-      }
-      return t;
-    });
-    updateActiveSet({
-      ...activeSet,
-      teams: updatedTeams,
-      updatedAt: new Date().toISOString(),
-    });
-  };
-
-  // 9. Batch Save Grade for all Team Members
-  const handleSaveGroupGrade = async (teamId: string, activityId: string, val: GradeValue | null) => {
-    const team = activeSet.teams.find(t => t.id === teamId);
-    if (!team || team.members.length === 0) return;
-
-    for (const member of team.members) {
-      await onSaveGrade(member.studentId, activityId, val);
-    }
+    void changeTeam(teamId, t => ({ ...t, members: t.members.map(m => (m.studentId === studentId ? { ...m, role: newRole || undefined } : m)) }));
   };
 
   // 10. Copy Teams to Clipboard
@@ -285,7 +182,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
       t.members.forEach(m => {
         const s = studentsMap.get(m.studentId);
         if (s) {
-          const roleLabel = m.role ? ` [${m.role}]` : '';
+          const roleLabel = m.role ? ` [${getRoleOption(m.role)?.label}]` : '';
           text += `  • ${nameOf(s)}${roleLabel}\n`;
         }
       });
@@ -297,48 +194,39 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
       setCopyFeedback(true);
       setTimeout(() => setCopyFeedback(false), 2500);
     } catch {
-      // fallback
+      showNotice({ title: 'El navegador no deixa copiar', message: 'Selecciona i copia el text a mà:\n\n' + text, tone: 'warning' });
     }
   };
 
   // 11. Create New Set
   const handleCreateNewSet = (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = newSetTitle.trim() || `Projecte cooperatiu ${cooperativeSets.length + 1}`;
     const newSet: CooperativeGroupSet = {
       id: `set_${Date.now()}`,
       groupId: group.id,
-      title: clean,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      title: newSetTitle.trim() || `Projecte cooperatiu ${cooperativeSets.length + 1}`,
+      createdAt: now(),
+      updatedAt: now(),
       teams: [],
     };
-    const updatedSets = [...cooperativeSets, newSet];
-    setCooperativeSets(updatedSets);
-    onUpdateGroupCooperativeSets(updatedSets);
+    // (si només hi havia el projecte per defecte, encara sense desar, també es conserva)
+    void onChangeSets(sets => [...(sets.length > 0 ? sets : [emptySet]), newSet]);
     setActiveSetId(newSet.id);
     setIsNewSetModalOpen(false);
     setNewSetTitle('');
   };
 
   // 12. Delete Set
-  const handleDeleteSet = async (setId: string) => {
-    if (cooperativeSets.length <= 1) {
-      showNotice({ title: 'Cal mantenir com a mínim un conjunt d\'equips', tone: 'warning' });
-      return;
-    }
+  const handleDeleteSet = async (set: CooperativeGroupSet) => {
     const ok = await requestConfirm({
-      title: 'Esborrar aquest projecte d\'equips?',
+      title: `Esborrar el projecte «${set.title}»?`,
       message: 'Els equips i els rols d\'aquest projecte es perdran.',
       confirmLabel: 'Esborrar el projecte',
       danger: true,
     });
-    if (ok) {
-      const filtered = cooperativeSets.filter(s => s.id !== setId);
-      setCooperativeSets(filtered);
-      onUpdateGroupCooperativeSets(filtered);
-      setActiveSetId(filtered[0].id);
-    }
+    if (!ok) return;
+    void onChangeSets(sets => sets.filter(s => s.id !== set.id));
+    setActiveSetId(cooperativeSets.find(s => s.id !== set.id)?.id ?? '');
   };
 
   return (
@@ -421,7 +309,8 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
             <div className="flex items-center space-x-2 flex-wrap gap-y-2">
               <span className="font-bold text-slate-600">Projecte o conjunt:</span>
               <select
-                value={activeSetId}
+                aria-label="Projecte o conjunt d'equips"
+                value={activeSet.id}
                 onChange={e => setActiveSetId(e.target.value)}
                 className="font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 outline-none cursor-pointer max-w-[220px] truncate"
               >
@@ -444,7 +333,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               {cooperativeSets.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => handleDeleteSet(activeSet.id)}
+                  onClick={() => handleDeleteSet(activeSet)}
                   className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
                   title="Eliminar aquest projecte de grups"
                 >
@@ -496,13 +385,13 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                   <option value="BY_TEAM_SIZE">Alumnes per equip:</option>
                   <option value="BY_TEAM_COUNT">Nombre total d'equips:</option>
                 </select>
-                <input
-                  type="number"
+                <NumberField
+                  integer
                   aria-label={divisionMode === 'BY_TEAM_SIZE' ? 'Alumnes per equip' : 'Nombre d\'equips'}
-                  min="2"
-                  max="12"
+                  min={2}
+                  max={divisionMode === 'BY_TEAM_SIZE' ? 12 : 30}
                   value={targetValue}
-                  onChange={e => setTargetValue(Math.max(2, parseInt(e.target.value) || 2))}
+                  onChange={setTargetValue}
                   className="w-12 text-center font-bold bg-slate-100 rounded-lg py-1 border border-slate-200 outline-none"
                 />
               </div>
@@ -552,12 +441,13 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
               <span className="font-bold text-slate-600">Avaluar tasca:</span>
               <select
                 data-testid="coop-activity-select"
-                value={selectedActivityId}
+                aria-label="Activitat per avaluar els equips"
+                value={selectedActivity ? selectedActivityId : ''}
                 onChange={e => setSelectedActivityId(e.target.value)}
                 className="font-bold bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 rounded-xl px-3 py-1.5 outline-none cursor-pointer max-w-[210px] truncate shadow-2xs focus:ring-2 focus:ring-sky-500/20"
               >
                 <option value="">-- Sense activitat --</option>
-                {activities.map(a => (
+                {usable.map(a => (
                   <option key={a.id} value={a.id}>
                     {a.title} ({a.term})
                   </option>
@@ -601,12 +491,13 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                     allTeams={activeSet.teams}
                     studentsMap={studentsMap}
                     selectedActivity={selectedActivity}
+                    levels={getActivityLevels(selectedActivity, group)}
                     resolveGradeValue={resolveGradeValue}
                     onUpdateTeam={handleUpdateTeam}
                     onDeleteTeam={handleDeleteTeam}
                     onMoveStudent={handleMoveStudent}
                     onChangeRole={handleChangeRole}
-                    onSaveGroupGrade={handleSaveGroupGrade}
+                    onGradeTeam={onGradeTeam}
                     isPresentationMode={isPresentationMode}
                   />
                 ))}
@@ -622,7 +513,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                       <Plus className="w-5 h-5" />
                     </div>
                     <span className="font-bold text-xs text-slate-700 group-hover:text-sky-900">
-                      + Afegir Equip Nou
+                      + Afegir un equip
                     </span>
                     <span className="text-xs text-slate-500 mt-0.5">
                       Crea un equip buit per afegir-hi alumnes
@@ -656,7 +547,7 @@ export const CooperativeGroupsModal: React.FC<CooperativeGroupsModalProps> = ({
                           aria-label={`Assignar ${nameOf(student)} a un equip`}
                           value=""
                           onChange={e => {
-                            if (e.target.value) handleAssignToTeam(student.id, e.target.value);
+                            if (e.target.value) handleMoveStudent(student.id, e.target.value);
                           }}
                           className="text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg px-2 py-0.5 cursor-pointer outline-none"
                         >

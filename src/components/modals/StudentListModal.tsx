@@ -4,6 +4,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
+import { applyEdits } from '../../services/forms/apply-edits';
 import { useToast } from '../common/Toast';
 import { Check, Plus, Trash2, Edit, Users, Camera } from '../icons/Icons';
 import { GestibPhotoImportModal } from '../gestib/GestibPhotoImportModal';
@@ -11,73 +12,72 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { useStudentNaming } from '../common/StudentNaming';
 interface StudentListModalProps {
-  isOpen: boolean;
   onClose: () => void;
   groupId: string;
   students: Student[];
 }
 
-export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onClose, groupId, students }) => {
+/** El que es pot editar aquí d'un alumne. */
+interface StudentForm { name: string; firstSurname: string; secondSurname: string; gestibId: string }
+const formOf = (s?: Student): StudentForm => ({ name: s?.name ?? '', firstSurname: s?.firstSurname ?? '', secondSurname: s?.secondSurname ?? '', gestibId: s?.gestibId ?? '' });
+const fieldsOf = (f: StudentForm) => {
+  const name = f.name.trim(), firstSurname = f.firstSurname.trim(), secondSurname = f.secondSurname.trim();
+  return {
+    name,
+    firstSurname,
+    secondSurname: secondSurname || undefined,
+    fullName: `${[firstSurname, secondSurname].filter(Boolean).join(' ')}, ${name}`,
+    gestibId: f.gestibId.trim() || undefined,
+  };
+};
+
+export const StudentListModal: React.FC<StudentListModalProps> = ({ onClose, groupId, students }) => {
   const { display: nameOf, compare: compareStudentNames } = useStudentNaming();
   const { success, error } = useToast();
-  
-  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
-  
-  // For the edit form
-  const [name, setName] = useState('');
-  const [firstSurname, setFirstSurname] = useState('');
-  const [secondSurname, setSecondSurname] = useState('');
-  const [gestibId, setGestibId] = useState('');
+
+  /** `id: null` és un alumne nou. `opened`: el formulari tal com era en obrir-lo. */
+  const [editing, setEditing] = useState<{ id: string | null; opened: StudentForm } | null>(null);
+  const [form, setForm] = useState<StudentForm>(formOf);
   const [isPhotoImportOpen, setIsPhotoImportOpen] = useState(false);
+  const field = (key: keyof StudentForm) => ({ value: form[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [key]: e.target.value })) });
+  const canSave = !!form.name.trim() && !!form.firstSurname.trim();
 
-  if (!isOpen) return null;
-
-  const handleEditClick = (student: Student) => {
-    setEditingStudent(student);
-    setName(student.name);
-    setFirstSurname(student.firstSurname);
-    setSecondSurname(student.secondSurname || '');
-    setGestibId(student.gestibId || '');
+  /** Canviar d'alumne amb canvis a mitges els perdia sense dir res. */
+  const open = async (student?: Student) => {
+    if (editing && JSON.stringify(form) !== JSON.stringify(editing.opened)) {
+      const ok = await requestConfirm({
+        title: 'Hi ha canvis sense desar',
+        message: 'Si continues, el que has escrit en aquest alumne es perdrà.',
+        confirmLabel: 'Descartar els canvis',
+        cancelLabel: 'Continuar editant',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    const opened = formOf(student);
+    setEditing({ id: student?.id ?? null, opened });
+    setForm(opened);
   };
 
-  const handleAddNewClick = () => {
-    setEditingStudent({
-      id: uuidv4(),
-      groupId,
-      name: '',
-      firstSurname: '',
-      secondSurname: '',
-      fullName: '',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-    setName('');
-    setFirstSurname('');
-    setSecondSurname('');
-    setGestibId('');
-  };
-
-  const handleSaveStudent = async () => {
-    if (!editingStudent || !name.trim() || !firstSurname.trim()) return;
+  const handleSaveStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || !canSave) return;
+    const next = fieldsOf(form);
+    // Dos alumnes amb el mateix codi del GestIB: en passar-hi les notes, o en tornar a
+    // importar la llista, anirien a l'alumne equivocat
+    const twin = next.gestibId && students.find(s => s.id !== editing.id && s.gestibId === next.gestibId);
+    if (twin) { error('Aquest codi del GestIB ja és d\'un altre alumne', nameOf(twin)); return; }
 
     try {
-      const fullName = secondSurname.trim() 
-        ? `${firstSurname.trim()} ${secondSurname.trim()}, ${name.trim()}`
-        : `${firstSurname.trim()}, ${name.trim()}`;
-
-      const updated: Student = {
-        ...editingStudent,
-        name: name.trim(),
-        firstSurname: firstSurname.trim(),
-        secondSurname: secondSurname.trim() || undefined,
-        fullName,
-        gestibId: gestibId.trim() || undefined,
-        updatedAt: new Date().toISOString(),
-      };
-
-      await nativeDb.put('students', updated);
-      success('Alumne desat', `S'ha desat la informació de ${fullName}.`);
-      setEditingStudent(null);
+      if (editing.id) {
+        // Només el que ha canviat aquí, damunt de la versió d'ara (apply-edits.ts)
+        await nativeDb.update<Student>('students', editing.id, latest => applyEdits(latest, fieldsOf(editing.opened) as Student, next as Student));
+      } else {
+        const now = new Date().toISOString();
+        await nativeDb.put<Student>('students', { id: uuidv4(), groupId, ...next, createdAt: now, updatedAt: now, isDeleted: false });
+      }
+      success('Alumne desat', `S'ha desat la informació de ${next.fullName}.`);
+      setEditing(null);
     } catch (err: any) {
       error('Error en desar l\'alumne', err?.message);
     }
@@ -93,22 +93,16 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
     if (!ok) return;
 
     try {
-      // Get the student and mark as soft-deleted for CRDT sync
-      const st = await nativeDb.get<Student>('students', id);
-      if (st) {
-        st.isDeleted = true;
-        st.avatarUrl = undefined; // RGPD: Purgar la imatge immediatament
-        st.updatedAt = new Date().toISOString();
-        await nativeDb.put('students', st);
-        success('Alumne eliminat', `${fullName} s'ha eliminat de la classe.`, {
-          label: 'Desfer',
-          onClick: () => {
-            void nativeDb.get<Student>('students', id).then(current => {
-              if (current && !current.erased) return nativeDb.put('students', { ...current, isDeleted: false, updatedAt: new Date().toISOString() });
-            });
-          },
-        });
-      }
+      // RGPD: la foto s'esborra de seguida. La resta es pot recuperar.
+      await nativeDb.update<Student>('students', id, ({ avatarUrl, ...st }) => ({ ...st, isDeleted: true }));
+      if (editing?.id === id) setEditing(null); // el seu formulari ja no té sentit
+      success('Alumne eliminat', `${fullName} s'ha eliminat de la classe.`, {
+        label: 'Desfer',
+        onClick: () => {
+          nativeDb.update<Student>('students', id, st => (st.erased ? null : { ...st, isDeleted: false }))
+            .catch(err => error('No s\'ha pogut desfer', err?.message));
+        },
+      });
     } catch (err: any) {
       error('Error en eliminar l\'alumne', err?.message);
     }
@@ -139,7 +133,8 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                 </button>
               )}
               <button
-                onClick={handleAddNewClick}
+                type="button"
+                onClick={() => open()}
                 className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition cursor-pointer shadow-2xs"
               >
                 <Plus size={14} />
@@ -149,16 +144,18 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {[...students].sort(compareStudentNames).map(st => (
-                <div key={st.id} className={`flex items-center justify-between p-3 rounded-lg border transition cursor-pointer ${editingStudent?.id === st.id ? 'bg-white border-sky-300 shadow-xs' : 'border-transparent hover:bg-slate-100'}`} onClick={() => handleEditClick(st)}>
-                  <div className="truncate pr-4">
-                    <div className="font-semibold text-sm text-slate-800 truncate">{nameOf(st)}</div>
-                    {st.gestibId && <div className="text-xs text-slate-500 tabular-nums">{st.gestibId}</div>}
-                  </div>
-                  <div className="flex items-center space-x-1 shrink-0">
+                <div key={st.id} className={`flex items-center justify-between rounded-lg border transition ${editing?.id === st.id ? 'bg-white border-sky-300 shadow-xs' : 'border-transparent hover:bg-slate-100'}`}>
+                  <button type="button" onClick={() => open(st)} aria-current={editing?.id === st.id ? true : undefined} className="flex-1 min-w-0 p-3 text-left cursor-pointer rounded-lg">
+                    <span className="block font-semibold text-sm text-slate-800 truncate">{nameOf(st)}</span>
+                    {st.gestibId && <span className="block text-xs text-slate-500 tabular-nums">{st.gestibId}</span>}
+                  </button>
+                  <div className="flex items-center space-x-1 shrink-0 pr-2">
                     <button
-                      onClick={(e) => { e.stopPropagation(); handleDeleteStudent(st.id, st.fullName); }}
+                      type="button"
+                      onClick={() => handleDeleteStudent(st.id, st.fullName)}
                       className="p-1.5 text-slate-500 hover:text-rose-500 hover:bg-rose-50 rounded-md transition"
                       title="Eliminar alumne"
+                      aria-label={`Eliminar ${nameOf(st)}`}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -175,49 +172,49 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
 
           {/* Edit Form */}
           <div className="w-1/2 flex flex-col bg-white">
-            {editingStudent ? (
-              <>
+            {editing ? (
+              <form onSubmit={handleSaveStudent} className="flex-1 min-h-0 flex flex-col">
                 <div className="p-6 flex-1 overflow-y-auto space-y-5">
                   <h3 className="text-lg font-bold text-slate-800 border-b border-slate-100 pb-2 mb-4">
-                    {editingStudent.createdAt === editingStudent.updatedAt && !editingStudent.fullName ? 'Nou alumne' : "Editar l'alumne"}
+                    {editing.id === null ? 'Nou alumne' : "Editar l'alumne"}
                   </h3>
                   
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Nom *</label>
+                    <label htmlFor="student-name" className="block text-sm font-semibold text-slate-700 mb-1">Nom *</label>
                     <input
+                      id="student-name"
                       type="text"
-                      value={name}
-                      onChange={e => setName(e.target.value)}
+                      {...field('name')}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">1r Cognom *</label>
+                    <label htmlFor="student-surname-1" className="block text-sm font-semibold text-slate-700 mb-1">Primer llinatge *</label>
                     <input
+                      id="student-surname-1"
                       type="text"
-                      value={firstSurname}
-                      onChange={e => setFirstSurname(e.target.value)}
+                      {...field('firstSurname')}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">2n Cognom</label>
+                    <label htmlFor="student-surname-2" className="block text-sm font-semibold text-slate-700 mb-1">Segon llinatge</label>
                     <input
+                      id="student-surname-2"
                       type="text"
-                      value={secondSurname}
-                      onChange={e => setSecondSurname(e.target.value)}
+                      {...field('secondSurname')}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Codi GestIB (Opcional)</label>
+                    <label htmlFor="student-gestib" className="block text-sm font-semibold text-slate-700 mb-1">Codi GestIB (opcional)</label>
                     <input
+                      id="student-gestib"
                       type="text"
-                      value={gestibId}
-                      onChange={e => setGestibId(e.target.value)}
+                      {...field('gestibId')}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg tabular-nums focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
                     />
                   </div>
@@ -225,21 +222,22 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ isOpen, onCl
                 
                 <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end space-x-3 shrink-0">
                   <button
-                    onClick={() => setEditingStudent(null)}
+                    type="button"
+                    onClick={() => setEditing(null)}
                     className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200/50 rounded-lg transition cursor-pointer"
                   >
                     Cancel·lar
                   </button>
                   <button
-                    onClick={handleSaveStudent}
-                    disabled={!name.trim() || !firstSurname.trim()}
+                    type="submit"
+                    disabled={!canSave}
                     className="btn btn-primary"
                   >
                     <Check size={16} />
                     <span>Desar l'alumne</span>
                   </button>
                 </div>
-              </>
+              </form>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
                 <div className="w-16 h-16 bg-slate-50 text-slate-500 rounded-full flex items-center justify-center mb-4">

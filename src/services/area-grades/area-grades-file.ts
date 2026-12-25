@@ -13,6 +13,8 @@
 
 import { z } from 'zod';
 import type { Group, ReceivedAreaGrades, Student } from '../../types/models';
+import { roundTo } from '../calculations/round';
+import { matchStudentList } from '../students/match-students';
 
 export type TermKey = 'ALL' | 'T1' | 'T2' | 'T3';
 
@@ -64,10 +66,13 @@ export function parseAreaGradesFile(raw: unknown): AreaGradesFile | null {
 
 export const TERM_LABEL: Record<TermKey, string> = { ALL: 'tot el curs', T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' };
 
+/** (No «Notes_», que és el dels fitxers de classe: s'haurien de descarregar a cada sincronització per saber que no ho són.) */
+export const AREA_GRADES_FILE_PREFIX = 'NotesArea_';
+
 export function areaGradesFileName(file: Pick<AreaGradesFile, 'sourceGroupName' | 'term' | 'areas'>): string {
   const clean = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
   const areas = file.areas.map(a => a.label.split(/\s+/)[0]).join('-');
-  return `Notes_${clean(areas)}_${clean(file.sourceGroupName)}_${clean(TERM_LABEL[file.term])}.json`;
+  return `${AREA_GRADES_FILE_PREFIX}${clean(areas)}_${clean(file.sourceGroupName)}_${clean(TERM_LABEL[file.term])}.json`;
 }
 
 /** El fitxer a partir de la nota de cada àrea (la que veu l'especialista a «Per àrea»). */
@@ -94,7 +99,7 @@ export function buildAreaGradesFile(options: {
       const grades: AreaGradesFile['students'][number]['grades'] = {};
       for (const a of areas) {
         const sc = areaScore(s.id, a.code);
-        if (sc) grades[a.code] = { score: Math.round(sc.score * 100) / 100, ...(sc.levelCode ? { level: sc.levelCode } : {}) };
+        if (sc) grades[a.code] = { score: roundTo(sc.score, 2), ...(sc.levelCode ? { level: sc.levelCode } : {}) };
       }
       return {
         fullName: s.fullName,
@@ -108,27 +113,13 @@ export function buildAreaGradesFile(options: {
   };
 }
 
-const norm = (s: string | undefined) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('ca').replace(/[^a-z0-9]+/g, ' ').trim();
-
-/** Aparella els alumnes del fitxer amb els de la classe: codi GestIB, nom complet, o nom + primer llinatge. */
+/** Aparella els alumnes del fitxer amb els de la classe (services/students/match-students.ts). */
 export function matchStudents(file: AreaGradesFile, students: Student[]): { matched: { index: number; student: Student }[]; unmatched: AreaGradesFile['students'] } {
-  const used = new Set<string>();
-  const matched: { index: number; student: Student }[] = [];
-  const unmatched: AreaGradesFile['students'] = [];
-  file.students.forEach((fs, index) => {
-    const free = students.filter(s => !used.has(s.id));
-    const found =
-      (fs.gestibId && free.find(s => s.gestibId && s.gestibId.trim() === fs.gestibId!.trim())) ||
-      free.find(s => norm(s.fullName) === norm(fs.fullName)) ||
-      (fs.name && fs.firstSurname ? free.find(s => norm(s.name) === norm(fs.name) && norm(s.firstSurname) === norm(fs.firstSurname)) : undefined);
-    if (found) {
-      used.add(found.id);
-      matched.push({ index, student: found });
-    } else {
-      unmatched.push(fs);
-    }
-  });
-  return { matched, unmatched };
+  const found = matchStudentList(file.students, students);
+  return {
+    matched: found.flatMap((student, index) => (student ? [{ index, student }] : [])),
+    unmatched: file.students.filter((_, i) => !found[i]),
+  };
 }
 
 /** Les notes rebudes, una entrada per àrea (substitueix la mateixa àrea i període). */

@@ -19,7 +19,8 @@ import { validateSyncPayload } from '../backup/backup-schema';
 import { dedupeGradesByCell } from './grade-dedupe';
 import { RUBRIC_FILE_PREFIX } from '../rubrics/rubric-share-format';
 import { BANK_FILE_NAME } from '../rubrics/rubric-bank-sync';
-import { MERGED_FILE_PREFIX, rememberSharedFile } from './drive-duplicates';
+import { AREA_GRADES_FILE_PREFIX } from '../area-grades/area-grades-file';
+import { isOtherMestralFile, MERGED_FILE_PREFIX, rememberSharedFile } from './drive-duplicates';
 
 export interface DriveClassCandidate {
   file: DriveFileInfo;
@@ -58,10 +59,12 @@ export async function findImportableDriveClasses(): Promise<DriveDiscoveryResult
     if (file.name.startsWith(RUBRIC_FILE_PREFIX)) continue; // rúbriques compartides, no classes
     if (file.name.startsWith(MERGED_FILE_PREFIX)) continue; // còpies ja fusionades en una altra
     if (file.name === BANK_FILE_NAME) continue; // el banc de rúbriques
+    if (file.name.startsWith(AREA_GRADES_FILE_PREFIX)) continue; // notes d'àrea per al tutor
     try {
       const raw = await GoogleDriveClient.readJsonFile<unknown>(file.id);
       const validation = validateSyncPayload(raw);
       if (!validation.success) {
+        if (isOtherMestralFile(raw)) continue; // una estructura de classe, notes d'àrea…
         skipped.push({ name: file.name, reason: 'No té el format de Mestral' });
         continue;
       }
@@ -71,7 +74,7 @@ export async function findImportableDriveClasses(): Promise<DriveDiscoveryResult
         // al fitxer: l'enllaçam perquè la sincronització la trobi.
         const local = localGroups.find(g => g.id === payload.groupId)!;
         if (!local.driveFileId) {
-          await nativeDb.put('groups', { ...local, driveFileId: file.id, syncEnabled: true }, SYNC_WRITE);
+          await nativeDb.update<Group>('groups', local.id, g => ({ ...g, driveFileId: file.id, syncEnabled: true }), SYNC_WRITE);
         }
         continue;
       }
@@ -111,8 +114,7 @@ export async function readDriveClassFromFile(
   if (local && !local.isDeleted) {
     // La classe ja és aquí: s'enllaça al fitxer triat (el compartit). Abans de la
     // propera sincronització, la feina d'aquí s'hi afegeix (drive-duplicates.ts)
-    const linked = { ...local, driveFileId: fileId, syncEnabled: true };
-    if (local.driveFileId !== fileId || !local.syncEnabled) await nativeDb.put('groups', linked, SYNC_WRITE);
+    const linked = await nativeDb.update<Group>('groups', local.id, g => ({ ...g, driveFileId: fileId, syncEnabled: true }), SYNC_WRITE);
     // (només si és d'un altre docent: el selector ara també mostra els fitxers propis)
     const me = GoogleAuthService.getStoredUser()?.email?.toLowerCase();
     const details = await GoogleDriveClient.getFileDetails(fileId).catch(() => null);
@@ -134,9 +136,17 @@ export async function readDriveClassFromFile(
 /**
  * Escriu la classe del fitxer a IndexedDB, enllaçada al fitxer de Drive i amb
  * la sincronització activada (el docent ja l'ha triada explícitament).
+ *
+ * Si la classe és a la Paperera d'aquest dispositiu, es treu d'allà tal com era i la
+ * sincronització hi afegeix el que hi ha a Drive. Abans se substituïa pel fitxer: es
+ * perdien les fotos (mai pugen a Drive) i el que encara no s'hi havia pujat.
  */
 export async function importDriveClass(candidate: DriveClassCandidate): Promise<void> {
   const { payload, file } = candidate;
+  if (await nativeDb.get<Group>('groups', payload.groupId)) {
+    await nativeDb.update<Group>('groups', payload.groupId, g => ({ ...g, isDeleted: false, driveFileId: file.id, syncEnabled: true }));
+    return;
+  }
   const now = new Date().toISOString();
 
   const group: Group = {

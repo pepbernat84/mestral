@@ -23,9 +23,7 @@ export const StudentSupportSection: React.FC<Props> = ({ student, areas }) => {
   useEffect(() => { setOpen(!!student.support); }, [student.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (change: (s: StudentSupport) => StudentSupport) => {
-    const current = (await nativeDb.get<Student>('students', student.id)) ?? student;
-    const next = normalizeSupport(change(current.support ?? {}));
-    await nativeDb.put('students', { ...current, support: next, updatedAt: new Date().toISOString() });
+    await nativeDb.update<Student>('students', student.id, current => ({ ...current, support: normalizeSupport(change(current.support ?? {})) }));
   };
   const toggleIn = (list: string[] | undefined, code: string) =>
     list?.includes(code) ? list.filter(x => x !== code) : [...(list ?? []), code];

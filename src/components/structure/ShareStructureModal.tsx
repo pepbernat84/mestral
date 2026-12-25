@@ -18,7 +18,7 @@ import { copyableActivities } from '../../services/activities/copy-activities';
 import { buildClassStructure } from '../../services/structure/class-structure';
 import { downloadStructure, shareStructure } from '../../services/structure/structure-share';
 import { isValidEmail } from '../../services/rubrics/rubric-share-format';
-import { explainSyncError } from '../../services/gdrive/sync-errors';
+import { errorInWords } from '../../services/gdrive/sync-errors';
 
 interface ShareStructureModalProps {
   isOpen: boolean;
@@ -95,8 +95,7 @@ export const ShareStructureModal: React.FC<ShareStructureModalProps> = ({ isOpen
       setEmail('');
       onClose();
     } catch (err) {
-      const ex = explainSyncError(err, navigator.onLine);
-      setError(ex.kind === 'UNKNOWN' ? (err as Error)?.message || 'Error desconegut.' : `${ex.title}. ${ex.hint}`);
+      setError(errorInWords(err, 'No s\'ha pogut compartir l\'estructura.'));
     } finally {
       setBusy(null);
     }

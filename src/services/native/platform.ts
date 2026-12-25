@@ -57,7 +57,8 @@ export async function saveTextFile(content: string, fileName: string, mimeType: 
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // (de seguida, algun navegador encara no ha llegit el fitxer i la descàrrega surt buida)
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
     return;
   }
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');

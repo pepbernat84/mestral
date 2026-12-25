@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { QualitativeLevelOption } from '../../types/models';
+import { NumberField } from '../common/NumberField';
 
 interface YesNoConfigPanelProps {
   levels: QualitativeLevelOption[];
@@ -27,15 +28,13 @@ export const YesNoConfigPanel: React.FC<YesNoConfigPanelProps> = ({ levels, onCh
           <span className={`px-2 py-0.5 rounded text-xs font-bold border ${lvl.color}`}>{lvl.label}</span>
           <span className="flex items-center gap-1 text-xs text-slate-500">
             Val
-            <input
-              type="number"
-              min="0"
-              max="10"
-              step="0.5"
-              value={lvl.numericalEquivalent ?? ''}
-              onChange={e => {
+            <NumberField
+              min={0}
+              max={10}
+              step={0.5}
+              value={lvl.numericalEquivalent}
+              onChange={v => {
                 const next = [...levels];
-                const v = Math.max(0, Math.min(10, parseFloat(e.target.value) || 0));
                 next[idx] = { ...next[idx], numericalEquivalent: v };
                 onChange(next);
               }}

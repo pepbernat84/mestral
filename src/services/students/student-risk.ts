@@ -13,6 +13,7 @@
  */
 
 import type { AttendanceSummary } from '../attendance/attendance-summary';
+import { reaches, roundTo } from '../calculations/round';
 
 /** Llindars per defecte (els de cada classe es poden canviar als ajustos: Group.riskRules). */
 export const RISK_RULES = {
@@ -56,13 +57,13 @@ export interface AreaScoreInput {
   score: number | null;
 }
 
-const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace('.', ',');
+const fmt = (n: number) => String(roundTo(n, 2)).replace('.', ',');
 
 export function studentRisks(areaScores: AreaScoreInput[], attendance: AttendanceSummary | null, rules: RiskRules = RISK_RULES): RiskReason[] {
   const out: RiskReason[] = [];
   if (!rules.enabled) return out;
   for (const a of areaScores) {
-    if (rules.passScore > 0 && a.score !== null && Number.isFinite(a.score) && a.score < rules.passScore) {
+    if (rules.passScore > 0 && a.score !== null && Number.isFinite(a.score) && !reaches(a.score, rules.passScore)) {
       out.push({ kind: 'AREA', area: a.area, score: a.score, text: `${a.label}: ${fmt(a.score)}` });
     }
   }
@@ -73,9 +74,9 @@ export function studentRisks(areaScores: AreaScoreInput[], attendance: Attendanc
     const byRate = rules.absenceRate > 0 && attendance.days >= rules.minDaysForRate && rate >= rules.absenceRate;
     if (byCount || byRate) {
       const just = attendance.excused > 0 ? `, ${attendance.excused} ${attendance.excused === 1 ? 'justificada' : 'justificades'}` : '';
-      out.push({ kind: 'ABSENCES', text: `${attendance.absences} faltes de ${attendance.days} dies${just}` });
+      out.push({ kind: 'ABSENCES', text: `${attendance.absences} ${attendance.absences === 1 ? 'falta' : 'faltes'} de ${attendance.days} ${attendance.days === 1 ? 'dia' : 'dies'}${just}` });
     }
-    if (rules.lates > 0 && attendance.lates >= rules.lates) out.push({ kind: 'LATES', text: `${attendance.lates} retards` });
+    if (rules.lates > 0 && attendance.lates >= rules.lates) out.push({ kind: 'LATES', text: `${attendance.lates} ${attendance.lates === 1 ? 'retard' : 'retards'}` });
   }
   return out;
 }

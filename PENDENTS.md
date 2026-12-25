@@ -39,7 +39,7 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
     (ha de preguntar si vols sortir), tornar-lo a obrir, obrir la classe a l'altre ordinador
     (ha de portar la feina en segons), i deixar caducar la sessió (franja vermella i «Reprendre»).
 - [ ] **Estadístiques d'ús** (`stats.mestral.online`), passos a DESPLEGAMENT.md:
-  1. DNS: registre `A` `stats` → `84.120.90.205` a Spaceship (o, amb el túnel, el
+  1. DNS: registre `A` `stats` → la IP pública, a Spaceship (o, amb el túnel, el
      *public hostname* `stats.mestral.online` a Cloudflare).
   2. `docker run --rm caddy:2-alpine caddy hash-password --plaintext 'CONTRASENYA'` i crear
      `stats.env` (a partir de `stats.env.example`, hash entre cometes simples).
@@ -193,7 +193,8 @@ Queda obert de l'auditoria:
 - [ ] Entre «comprovar la versió» i «escriure» a Drive queda una finestra d'uns mil·lisegons en
       què un altre docent pot desar. Es corregeix sol a la sincronització següent (el seu
       dispositiu torna a fusionar i pujar), però amb `If-Match`/ETag no existiria.
-- [ ] El registre de conflictes guarda els 50 darrers.
+- [ ] El registre de conflictes guarda els 50 darrers. (Si no hi caben, se'n van primer els revisats i després
+      els més antics; v1.70.0.)
 - [ ] Versions 1.29 i anteriors pugen el fitxer cada 3 minuts: mentre un co-tutor no
       s'actualitzi, l'historial de Drive d'aquella classe es continua omplint.
 
@@ -209,6 +210,28 @@ Queda obert de l'auditoria:
   - Canvis de sincronització primer a un dispositiu de prova una setmana.
 - [ ] Les versions 1.26.x i anteriors no saben que una còpia «Fusionada_…» ja no és la bona:
       si algun dispositiu no s'actualitza, hi continuaria desant. Comprovar-ho al panell.
+
+## Auditoria de tota l'aplicació (feta, v1.70.0, desembre de 2026)
+
+Regla que en surt: **el que es veu és el que compta**, i cap pantalla escriu un element sencer: només el que el
+docent hi ha canviat, damunt de com és en aquell moment (`nativeDb.update`).
+
+- *Càlculs:* el soroll dels decimals binaris feia que un 5 just pogués sortir com a NA o suspès
+  (`services/calculations/round.ts`); fórmules amb coma decimal i comparacions; comprovat amb milers de classes a
+  l'atzar contra un càlcul fet a part (`tests/calculation-differential.test.ts`).
+- *Canviar l'escala o el tipus d'una activitat amb notes:* es pregunta què se'n fa, es passen i es pot desfer.
+- *Formularis:* un canvi que arriba (co-tutor, una altra pestanya) ja no esborra el que s'està escrivint, ni a l'inrevés.
+- *Canviar de classe:* cada classe neix de nou; res de l'anterior hi passa.
+- *Còpies:* restaurar no fa perdre el que s'ha fet després; una dada estranya no invalida tota la còpia; prova de cap a
+  cap (exportar, esborrar-ho tot i restaurar) a la prova de fum.
+- *Llistes del GestIB:* el primer alumne ja no es pot perdre; columnes separades, fitxers de l'Excel, repetits.
+- *iPad:* la base de dades es torna a obrir sola si el sistema en talla la connexió.
+- *Errors:* si una vista falla, la resta continua funcionant; els desats que fallen ho diuen.
+
+Queda obert:
+
+- [ ] «Passar al GestIB»: avisar si una nota ha canviat després de marcar l'alumne com a «fet».
+- [ ] Provar en un iPad de veritat la reconnexió de la base de dades i l'avís sonor del temporitzador (aquí s'han simulat).
 
 ## Exportar les notes al GestIB (en espera del servei tècnic)
 
@@ -340,7 +363,7 @@ amb docents reals.
 - [ ] **Inici de sessió amb Microsoft (OneDrive)**, com a alternativa a Google. Avantatge:
       Microsoft dona a les webs sessions de 24 h renovades en silenci (Google, 1 h).
   - Prova feta el 19-09-2026: app de prova registrada al directori propi d'Azure
-    (compte pepbernat@gmail.com), **Application (client) ID `7f550929-7e46-4246-9d6f-1578395e5a86`**,
+    (compte personal), **Application (client) ID `7f550929-7e46-4246-9d6f-1578395e5a86`**,
     SPA, redirect `https://mestral.online`, multitenant + comptes personals.
     Entrant amb el compte de la Conselleria (`ibeducacio.eu`) → **«Need admin approval»**:
     el tenant no permet que els docents autoritzin apps externes; cal que un

@@ -15,11 +15,13 @@ import { printCurrentPage } from '../../../services/native/platform';
 import { Activity, Group, Student, getGroupSubjects, showsQualitativeLevels } from '../../../types/models';
 import { GroupScorer } from '../../../services/calculations/group-scoring';
 import { formatNota } from '../../../services/calculations/format';
+import { isPass } from '../../../services/calculations/round';
 import { Clipboard, Check, Printer } from '../../icons/Icons';
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { activityAreas } from '../../../services/calculations/activity-areas';
 
 import { useStudentNaming } from '../../common/StudentNaming';
+import { useToast } from '../../common/Toast';
 import { GestibTransferModal } from '../../gestib/GestibTransferModal';
 import { SendAreaGradesModal } from '../../area-grades/SendAreaGradesModal';
 import { ReceiveAreaGradesModal } from '../../area-grades/ReceiveAreaGradesModal';
@@ -84,6 +86,7 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
     return values.reduce((a, b) => a + b, 0) / values.length;
   };
 
+  const { error: toastError } = useToast();
   const handleCopy = async () => {
     // TSV: s'enganxa directament a un full de càlcul (i al GestIB, cel·la a cel·la).
     const header = ['Alumne/a', ...subjects.map(s => s.label), 'Global'].join('\t');
@@ -99,14 +102,14 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* el navegador ha denegat el porta-retalls: el botó simplement no canvia */
+      toastError('No s\'ha pogut copiar', 'El navegador no ha deixat copiar al porta-retalls. També pots exportar la graella a un full de càlcul.');
     }
   };
 
   const cell = (v: ReturnType<GroupScorer['finalScore']>) =>
     v ? (
       <span className="inline-flex items-center gap-1.5 tabular-nums">
-        <span className={`font-semibold ${v.score < 5 ? 'text-rose-700' : 'text-slate-900'}`}>{formatNota(v.score, 2)}</span>
+        <span className={`font-semibold ${!isPass(v.score) ? 'text-rose-700' : 'text-slate-900'}`}>{formatNota(v.score, 2)}</span>
         {withLevels && v.levelCode && (
           <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${v.color}`}>{v.levelCode}</span>
         )}

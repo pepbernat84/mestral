@@ -18,7 +18,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Activity, GradeValue, Group, QualitativeLevelOption, Student } from '../../../types/models';
 import { useStudentNaming } from '../../common/StudentNaming';
 import { formatNota } from '../../../services/calculations/format';
-import { gradeMark, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
+import { gradeMark, markLabel, markValue } from '../../../services/grades/grade-marks';
+import { parseGradeInput } from '../../../services/grades/parse-grade-input';
+import { numberText } from '../../../services/calculations/parse-number';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 import { Check, CheckSquare, Paperclip, PenLine } from '../../icons/Icons';
 import { GradeIconCode } from '../../../services/grades/grade-icons';
@@ -165,6 +167,7 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
 
               {activity.evaluationType === 'NUMERIC' && (
                 <NumericRow
+                  key={activity.id}
                   value={value}
                   maxScore={activity.config?.numericConfig?.maxScore || 10}
                   label={`Nota de ${nameOf(student)}`}
@@ -193,6 +196,11 @@ export const ActivityRollView: React.FC<ActivityRollViewProps> = ({
                       </button>
                     );
                   })}
+                  {!mark && value?.type === 'QUALITATIVE' && !levelsFor(activity).some(l => l.code === value.level) && (
+                    <span className="h-11 px-3 inline-flex items-center rounded-lg border border-dashed border-slate-400 bg-slate-50 text-sm font-semibold text-slate-600" title="Aquesta categoria ja no és a l'escala de l'activitat">
+                      {value.level}
+                    </span>
+                  )}
                   {(['NP', 'EXEMPT'] as const).map(m => (
                     <button
                       key={m}
@@ -233,20 +241,19 @@ const NumericRow: React.FC<{
   disabled?: boolean;
 }> = ({ value, maxScore, label, inputRef, onSave, onNext, disabled }) => {
   const mark = gradeMark(value);
-  const initial = mark ? (mark === 'NP' ? 'NP' : 'EX') : value?.type === 'NUMERIC' ? String(value.score).replace('.', ',') : '';
+  const initial = mark ? (mark === 'NP' ? 'NP' : 'EX') : value?.type === 'NUMERIC' ? numberText(value.score) : '';
   const [text, setText] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { setText(initial); }, [initial]);
+  /** S'hi està escrivint: un canvi que arribi del co-tutor no ho ha d'esborrar. */
+  const typing = useRef(false);
+  useEffect(() => { if (!typing.current) setText(initial); }, [initial]);
 
   const commit = (): boolean => {
-    const t = text.trim();
-    if (t === initial.trim()) return true;
-    if (t === '') { onSave(null); setError(null); return true; }
-    const m = parseMarkInput(t);
-    if (m) { onSave(markValue(m)); setError(null); return true; }
-    const n = parseFloat(t.replace(',', '.'));
-    if (isNaN(n) || n < 0 || n > maxScore) { setError(`Ha d'estar entre 0 i ${maxScore} (o NP, EX).`); return false; }
-    onSave({ type: 'NUMERIC', score: Math.round(n * 100) / 100, maxScore });
+    typing.current = false;
+    if (text.trim() === initial) return true;
+    const typed = parseGradeInput(text, maxScore);
+    if (typed.kind === 'INVALID') { setError(typed.message); return false; }
+    onSave(typed.kind === 'EMPTY' ? null : typed.value);
     setError(null);
     return true;
   };
@@ -261,7 +268,7 @@ const NumericRow: React.FC<{
           enterKeyHint="next"
           value={text}
           readOnly={disabled}
-          onChange={e => { setText(e.target.value); if (error) setError(null); }}
+          onChange={e => { typing.current = true; setText(e.target.value); if (error) setError(null); }}
           onBlur={() => { if (!commit()) setText(initial); }}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (commit()) onNext(); } }}
           aria-label={label}
@@ -269,7 +276,7 @@ const NumericRow: React.FC<{
           placeholder="—"
           className={`w-24 h-11 px-3 rounded-lg border text-lg font-semibold text-center tabular-nums ${error ? 'border-rose-500 bg-rose-50' : 'border-slate-300'}`}
         />
-        <span className="text-xs text-slate-600">sobre {maxScore} · NP o EX</span>
+        <span className="text-xs text-slate-600">sobre {numberText(maxScore)} · NP o EX</span>
       </div>
       {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>

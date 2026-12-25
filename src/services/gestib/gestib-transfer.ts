@@ -15,6 +15,7 @@
 
 import type { Student } from '../../types/models';
 import type { KeyValueStorage } from '../gdrive/pending-sync';
+import { roundTo } from '../calculations/round';
 
 /** Ordre del GestIB: primer llinatge, segon llinatge, nom (com a la llista oficial). */
 export function gestibOrder<T extends Pick<Student, 'firstSurname' | 'secondSurname' | 'name' | 'fullName'>>(students: T[]): T[] {
@@ -36,9 +37,9 @@ export function gestibName(s: Pick<Student, 'firstSurname' | 'secondSurname' | '
   return surnames && s.name ? `${surnames}, ${s.name}` : s.fullName;
 }
 
-/** Nota arrodonida a l'enter (secundària: el GestIB demana una nota entera). */
+/** Nota arrodonida a l'enter (secundària: el GestIB demana una nota entera), a partir de la de dos decimals que es veu. */
 export function roundForGestib(score: number): number {
-  return Math.round(score + 1e-9);
+  return roundTo(roundTo(score, 2), 0);
 }
 
 // ---------------------------------------------------------------- progrés («fet»)

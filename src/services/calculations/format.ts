@@ -9,6 +9,8 @@
  * no «9.00».
  */
 
+import { roundTo } from './round';
+
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function formatter(maxDecimals: number, minDecimals: number): Intl.NumberFormat {
@@ -31,7 +33,8 @@ function formatter(maxDecimals: number, minDecimals: number): Intl.NumberFormat 
  */
 export function formatNota(value: number | null | undefined, maxDecimals = 2, fixed = false): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
-  return formatter(maxDecimals, fixed ? maxDecimals : 0).format(value);
+  // Primer s'arrodoneix igual que als càlculs: el que es veu i el que compta són el mateix nombre
+  return formatter(maxDecimals, fixed ? maxDecimals : 0).format(roundTo(value, maxDecimals));
 }
 
 /**

@@ -135,6 +135,19 @@ function mergeCollection(base: unknown, local: unknown, remote: unknown, remoteI
   return undefined;
 }
 
+/** D'una col·lecció, els elements de totes dues versions; on hi és a totes dues, el d'`incoming`. */
+export function unionCollection(current: unknown, incoming: unknown): unknown {
+  if (current === undefined || current === null) return incoming;
+  if (incoming === undefined || incoming === null) return current;
+  if (isRecord(current) && isRecord(incoming)) return { ...current, ...incoming };
+  if (isIdList(current) && isIdList(incoming)) {
+    const ids = new Set(incoming.map(x => x.id));
+    const others = current.filter(x => !ids.has(x.id));
+    return others.length > 0 ? [...incoming, ...others] : incoming;
+  }
+  return incoming;
+}
+
 const emptyLike = (v: unknown): unknown => (Array.isArray(v) ? [] : isRecord(v) ? {} : undefined);
 
 /**

@@ -12,6 +12,7 @@ import { Group } from '../../types/models';
 import { GoogleDriveClient, DrivePermission } from '../../services/gdrive/client';
 import { SyncEngine } from '../../services/gdrive/synchronizer';
 import { isCloudSyncEnabled } from '../../services/gdrive/sync-policy';
+import { errorInWords } from '../../services/gdrive/sync-errors';
 import { nativeDb } from '../../db/native-db';
 import { CloudConsentDialog } from '../sync/CloudConsentDialog';
 
@@ -32,6 +33,8 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
   const [role, setRole] = useState<'writer' | 'reader'>('writer');
   const [permissions, setPermissions] = useState<DrivePermission[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  /** Per què no s'ha pogut saber qui hi té accés (no és el mateix que «no n'hi ha cap»). */
+  const [listError, setListError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   // Convidar algú és pujar la classe a Drive: si el docent encara no ho ha
@@ -41,11 +44,13 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
   const loadPermissions = async () => {
     if (!group.driveFileId) return;
     setIsLoading(true);
+    setListError(null);
     try {
       const list = await GoogleDriveClient.listFilePermissions(group.driveFileId);
       setPermissions(list);
     } catch (err: any) {
       console.error('Error loading permissions:', err);
+      setListError(errorInWords(err, 'No s\'ha pogut consultar Google Drive.'));
     } finally {
       setIsLoading(false);
     }
@@ -75,11 +80,12 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
 
   const handleConsentConfirmed = async () => {
     setIsConsentOpen(false);
-    await nativeDb.put('groups', {
-      ...group,
-      syncEnabled: true,
-      updatedAt: new Date().toISOString(),
-    });
+    try {
+      await nativeDb.update<Group>('groups', group.id, g => ({ ...g, syncEnabled: true }));
+    } catch (err: any) {
+      setMessage({ text: err?.message ?? 'No s\'ha pogut activar la còpia a Drive.', type: 'error' });
+      return;
+    }
     await inviteAfterConsent(email.trim());
   };
 
@@ -100,14 +106,14 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
 
       setEmail('');
       setMessage({
-        text: `S'ha enviat la invitació de co-tutoria a ${cleanEmail} amb èxit!`,
+        text: `S'ha enviat la invitació de co-tutoria a ${cleanEmail}.`,
         type: 'success',
       });
       await loadPermissions();
       if (onShared) onShared();
     } catch (err: any) {
       console.error('Error sharing with co-teacher:', err);
-      setMessage({ text: err.message || 'Error en compartir la classe.', type: 'error' });
+      setMessage({ text: errorInWords(err, 'No s\'ha pogut compartir la classe.'), type: 'error' });
     } finally {
       setIsSubmitting(false);
     }
@@ -128,7 +134,7 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
       setPermissions(prev => prev.filter(p => p.id !== permId));
       setMessage({ text: `S'ha revocat l'accés a ${emailAddr}.`, type: 'success' });
     } catch (err: any) {
-      setMessage({ text: 'Error en revocar permís: ' + err.message, type: 'error' });
+      setMessage({ text: `No s'ha pogut treure l'accés a ${emailAddr}: encara el té. ${errorInWords(err, '')}`, type: 'error' });
     }
   };
 
@@ -213,13 +219,18 @@ export const ShareGroupModal: React.FC<ShareGroupModalProps> = ({
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <h4 className="font-bold text-slate-700 uppercase tracking-wider text-xs">
-                Docents amb accés a la classe ({permissions.length})
+                Docents amb accés a la classe{listError ? '' : ` (${permissions.length})`}
               </h4>
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin text-slate-500" />}
             </div>
 
             <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden max-h-48 overflow-y-auto">
-              {permissions.length === 0 ? (
+              {listError ? (
+                <div role="alert" className="p-4 text-xs text-rose-800 bg-rose-50 space-y-2">
+                  <p>No s'ha pogut saber qui té accés a la classe. {listError}</p>
+                  <button type="button" onClick={() => void loadPermissions()} disabled={isLoading} className="btn btn-secondary btn-sm">Tornar-ho a provar</button>
+                </div>
+              ) : permissions.length === 0 ? (
                 <div className="p-4 text-center text-slate-500 text-xs">
                   {group.driveFileId ? 'No hi ha cap co-tutor afegit encara.' : 'Sincronitza la classe amb Drive per veure els permisos.'}
                 </div>

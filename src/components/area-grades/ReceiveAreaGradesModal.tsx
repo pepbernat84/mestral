@@ -58,9 +58,8 @@ export const ReceiveAreaGradesModal: React.FC<Props> = ({ group, students, canUs
     if (!file || !match) return;
     setBusy('save'); setError(null);
     try {
-      const latest = (await nativeDb.get<Group>('groups', group.id)) ?? group;
       const incoming = receivedFromFile(file, match.matched, new Date().toISOString());
-      await nativeDb.put('groups', { ...latest, receivedAreaGrades: mergeReceived(latest.receivedAreaGrades, incoming), updatedAt: new Date().toISOString() });
+      await nativeDb.update<Group>('groups', group.id, g => ({ ...g, receivedAreaGrades: mergeReceived(g.receivedAreaGrades, incoming) }));
       success('Notes rebudes', `${file.areas.map(a => a.label).join(', ')} (${TERM_LABEL[file.term]}): ${match.matched.length} alumnes. Ja surten a «Per àrea» i al butlletí.`);
       onClose();
     } catch (err) {
@@ -71,8 +70,8 @@ export const ReceiveAreaGradesModal: React.FC<Props> = ({ group, students, canUs
   const remove = async (r: ReceivedAreaGrades) => {
     const ok = await requestConfirm({ title: `Treure les notes de ${r.areaLabel} (${TERM_LABEL[r.term]})?`, message: 'La nota d\'aquesta àrea tornarà a ser la de les activitats de la classe (si n\'hi ha).', confirmLabel: 'Treure', danger: true });
     if (!ok) return;
-    const latest = (await nativeDb.get<Group>('groups', group.id)) ?? group;
-    await nativeDb.put('groups', { ...latest, receivedAreaGrades: (latest.receivedAreaGrades ?? []).filter(x => x.id !== r.id), updatedAt: new Date().toISOString() });
+    await nativeDb.update<Group>('groups', group.id, g => ({ ...g, receivedAreaGrades: (g.receivedAreaGrades ?? []).filter(x => x.id !== r.id) }))
+      .catch((err: Error) => setError(err?.message ?? 'No s\'han pogut treure.'));
   };
 
   const nameOfFile = (i: number) => file!.students[i].fullName;

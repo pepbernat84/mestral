@@ -12,44 +12,26 @@
 
 import { eraseFromClass } from './erase-student';
 import { nativeDb, announceDbChange } from '../../db/native-db';
+import { DbConnection } from '../../db/open-db';
 import { Activity, Grade, Group, Student } from '../../types/models';
 import {
-  ClassData, ClassSnapshot, SnapshotKind, countLive, planRestore, snapshotId, snapshotsToPrune,
+  ClassData, ClassSnapshot, SnapshotKind, countLive, planRestore, parseSnapshotId, sameClassData, snapshotId, snapshotsToPrune,
 } from './snapshot-plan';
 
 export const SNAPSHOT_DB_NAME = 'Mestral_Copies';
 const STORE = 'snapshots';
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-
-function openDb(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(SNAPSHOT_DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: 'id' }).createIndex('groupId', 'groupId', { unique: false });
-      }
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      db.onversionchange = () => { db.close(); dbPromise = null; };
-      resolve(db);
-    };
-    req.onerror = () => { dbPromise = null; reject(req.error); };
-  });
-  return dbPromise;
-}
+const connection = new DbConnection(SNAPSHOT_DB_NAME, 1, db => {
+  if (!db.objectStoreNames.contains(STORE)) {
+    db.createObjectStore(STORE, { keyPath: 'id' }).createIndex('groupId', 'groupId', { unique: false });
+  }
+});
 
 function request<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return openDb().then(db => new Promise<T>((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
+  return connection.run(STORE, mode, tx => {
     const req = run(tx.objectStore(STORE));
-    tx.oncomplete = () => resolve(req.result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('Transacció avortada'));
-  }));
+    return () => req.result;
+  });
 }
 
 async function readClass(groupId: string): Promise<ClassData | null> {
@@ -71,8 +53,9 @@ export async function listSnapshots(groupId: string): Promise<ClassSnapshot[]> {
 }
 
 async function prune(groupId: string): Promise<void> {
-  const ids = snapshotsToPrune(await listSnapshots(groupId));
-  for (const id of ids) await request('readwrite', s => s.delete(id));
+  // Només les claus (hi va tot el que cal): llegir 50 còpies senceres d'una classe gran ocupava desenes de MB
+  const keys = (await request<IDBValidKey[]>('readonly', s => s.index('groupId').getAllKeys(groupId))) as string[];
+  for (const id of snapshotsToPrune(keys.map(parseSnapshotId))) await request('readwrite', s => s.delete(id));
 }
 
 /** Fa una còpia de la classe tal com és ara. Null si la classe és buida o no existeix. */
@@ -95,11 +78,28 @@ export async function takeSnapshot(groupId: string, kind: SnapshotKind, at = new
   return snap;
 }
 
-/** La còpia diària, si avui encara no se n'ha fet (la primera del dia guarda com era la classe en començar). */
+/** La darrera còpia diària de la classe, sense llegir les altres. */
+function lastDaily(groupId: string): Promise<ClassSnapshot | undefined> {
+  const prefix = `${groupId}__DAILY__`;
+  return connection.run(STORE, 'readonly', tx => {
+    const req = tx.objectStore(STORE).openCursor(IDBKeyRange.bound(prefix, `${prefix}\uffff`), 'prev');
+    return () => req.result?.value as ClassSnapshot | undefined;
+  });
+}
+
+/**
+ * La còpia diària, si avui encara no se n'ha fet (la primera del dia guarda com era la classe
+ * en començar) i si la classe ha canviat des de la darrera. Una classe d'un altre curs no en
+ * guarda 30 d'iguals, i les d'una classe en marxa arriben més enrere.
+ */
 export async function ensureDailySnapshot(groupId: string, at = new Date()): Promise<void> {
-  const id = snapshotId(groupId, 'DAILY', at);
-  const existing = await request<ClassSnapshot | undefined>('readonly', s => s.get(id) as IDBRequest<ClassSnapshot | undefined>);
-  if (!existing) await takeSnapshot(groupId, 'DAILY', at);
+  const last = await lastDaily(groupId);
+  if (last?.id === snapshotId(groupId, 'DAILY', at)) return;
+  if (last) {
+    const now = await readClass(groupId);
+    if (now && sameClassData(now, last.data)) return;
+  }
+  await takeSnapshot(groupId, 'DAILY', at);
 }
 
 /** Còpia «abans de sincronitzar» (com a màxim una per hora i classe). */
@@ -155,16 +155,12 @@ export async function restoreClassData(groupId: string, data: ClassData): Promis
   const avatars = new Map((await nativeDb.queryByIndex<Student>('students', 'groupId', groupId)).filter(s => s.avatarUrl).map(s => [s.id, s.avatarUrl]));
   const students = plan.students.map(s => (avatars.has(s.id) ? { ...s, avatarUrl: avatars.get(s.id) } : s));
 
-  const db = await nativeDb.getDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(['groups', 'students', 'activities', 'grades'], 'readwrite');
+  await nativeDb.transaction(['groups', 'students', 'activities', 'grades'], 'readwrite', tx => {
     tx.objectStore('groups').put(plan.group);
     students.forEach(s => tx.objectStore('students').put(s));
     plan.activities.forEach(a => tx.objectStore('activities').put(a));
     plan.grades.forEach(g => tx.objectStore('grades').put(g));
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('No s\'ha pogut recuperar la còpia'));
+    return () => undefined;
   });
   for (const store of ['groups', 'students', 'activities', 'grades']) {
     announceDbChange({ store, groupIds: [groupId], origin: 'user' });

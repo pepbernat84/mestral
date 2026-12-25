@@ -3,20 +3,19 @@
  * Individual Classroom Desk with Student Avatar, In-place Quick Grading, and Seat Management
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { formatNota } from '../../services/calculations/format';
-import {
-  Student,
-  Activity,
-  GradeValue,
-  DEFAULT_QUALITATIVE_LEVELS,
-  QualitativeLevelOption,
-} from '../../types/models';
+import { isPass } from '../../services/calculations/round';
+import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
+import { Student, Activity, GradeValue, QualitativeLevelOption } from '../../types/models';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { Check, Edit, X } from '../icons/Icons';
-
 import { useStudentNaming } from '../common/StudentNaming';
 import { gradeMark, markLabel } from '../../services/grades/grade-marks';
+import { appliesTo } from '../../services/activities/activity-students';
+import { QuickGradeForm } from '../grading/QuickGradeForm';
+import { useDismiss } from '../../hooks/useDismiss';
+
 interface DeskCardProps {
   deskKey: string; // "row_col"
   row: number;
@@ -25,11 +24,14 @@ interface DeskCardProps {
   student?: Student;
   unassignedStudents: Student[];
   selectedActivity?: Activity;
+  /** Nivells de l'activitat triada (els seus o els de la classe). */
+  levels: QualitativeLevelOption[];
   gradeValue?: GradeValue | null;
   finalScore?: { score: number; levelCode: string; color: string } | null;
   onAssignStudent: (deskKey: string, studentId: string) => void;
   onUnassignStudent: (deskKey: string) => void;
   onSaveGrade: (studentId: string, activityId: string, val: GradeValue | null) => Promise<void>;
+  onOpenRubric: (student: Student, activity: Activity) => void;
   isSaving?: boolean;
 }
 
@@ -41,19 +43,20 @@ export const DeskCard: React.FC<DeskCardProps> = ({
   student,
   unassignedStudents,
   selectedActivity,
+  levels,
   gradeValue,
   finalScore,
   onAssignStudent,
   onUnassignStudent,
   onSaveGrade,
+  onOpenRubric,
   isSaving,
 }) => {
   const { display: nameOf } = useStudentNaming();
   const [isAssignMenuOpen, setIsAssignMenuOpen] = useState(false);
   const [isGradingMenuOpen, setIsGradingMenuOpen] = useState(false);
-  const [numericInput, setNumericInput] = useState<string>(
-    gradeValue?.type === 'NUMERIC' && !gradeMark(gradeValue) ? String(gradeValue.score) : ''
-  );
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDismiss(cardRef, () => { setIsAssignMenuOpen(false); setIsGradingMenuOpen(false); }, isAssignMenuOpen || isGradingMenuOpen);
 
   // If this position is an empty aisle / inactive cell
   if (!isActive) {
@@ -71,6 +74,7 @@ export const DeskCard: React.FC<DeskCardProps> = ({
   if (!student) {
     return (
       <div
+        ref={cardRef}
         data-testid="empty-desk"
         className="relative w-full min-h-[105px] rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-400 bg-white/70 hover:bg-sky-50/40 transition p-2.5 flex flex-col items-center justify-center text-center group"
       >
@@ -122,9 +126,21 @@ export const DeskCard: React.FC<DeskCardProps> = ({
     );
   }
 
+  // La nota tal com es veu a la graella: el nivell amb el nom curt, o el número (sobre quant, si no és sobre 10)
+  const mark = gradeMark(gradeValue);
+  const maxScore = selectedActivity?.config?.numericConfig?.maxScore || 10;
+  const score10 = normalizeGradeScore(gradeValue, selectedActivity);
+  const gradeText = mark ? markLabel(mark)
+    : gradeValue?.type === 'QUALITATIVE' ? levels.find(l => l.code === gradeValue.level)?.shortLabel || gradeValue.level
+    : gradeValue?.type === 'NUMERIC' ? `${formatNota(gradeValue.score)}${maxScore !== 10 ? `/${formatNota(maxScore)}` : ''}`
+    : gradeValue?.type === 'RUBRIC' ? formatNota(score10)
+    : '';
+  const failing = mark === 'NP' || (score10 !== null && !isPass(score10));
+
   // The desk is occupied by an assigned student
   return (
     <div
+      ref={cardRef}
       data-testid="occupied-desk"
       className="relative w-full min-h-[105px] bg-white rounded-2xl border border-slate-200 hover:border-slate-300 shadow-2xs hover:shadow transition p-2.5 flex flex-col justify-between group"
     >
@@ -156,40 +172,26 @@ export const DeskCard: React.FC<DeskCardProps> = ({
 
       {/* Bottom Area: Grade Indicator or Quick Grade Trigger */}
       <div className="pt-1 border-t border-slate-100 flex items-center justify-between">
-        {selectedActivity ? (
+        {selectedActivity && !appliesTo(selectedActivity, student.id) ? (
+          <span className="w-full px-2 py-1 text-xs text-slate-500" title="Aquest alumne no fa l'activitat triada">No la fa</span>
+        ) : selectedActivity ? (
           /* Show grade for selected activity */
           <div className="w-full flex items-center justify-between">
             <button
               type="button"
               data-testid="desk-grade-trigger"
-              title="Clic per avaluar"
-              onClick={() => setIsGradingMenuOpen(!isGradingMenuOpen)}
-              className="flex-1 flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 transition cursor-pointer border border-slate-200/70 text-xs font-bold touch-manipulation"
+              disabled={!!selectedActivity.locked}
+              title={selectedActivity.locked ? 'Columna bloquejada: les notes no es poden canviar' : 'Tocar per avaluar'}
+              aria-label={`${nameOf(student)}, ${selectedActivity.title}: ${gradeText || 'sense nota'}`}
+              aria-expanded={isGradingMenuOpen}
+              onClick={() => {
+                if (selectedActivity.evaluationType === 'RUBRIC') onOpenRubric(student, selectedActivity);
+                else setIsGradingMenuOpen(open => !open);
+              }}
+              className="flex-1 flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 transition cursor-pointer border border-slate-200/70 text-xs font-bold touch-manipulation disabled:cursor-default"
             >
-              {gradeMark(gradeValue) && (
-                <span className={gradeMark(gradeValue) === 'NP' ? 'text-rose-700 font-bold' : 'text-slate-600 font-bold'}>
-                  {markLabel(gradeMark(gradeValue)!)}
-                </span>
-              )}
-              {gradeValue?.type === 'NUMERIC' && !gradeMark(gradeValue) && (
-                <span className="text-blue-900 tabular-nums">
-                  {gradeValue.score} pts
-                </span>
-              )}
-              {gradeValue?.type === 'QUALITATIVE' && !gradeMark(gradeValue) && (
-                <span className="text-emerald-800 font-bold">
-                  {gradeValue.level}
-                </span>
-              )}
-              {gradeValue?.type === 'RUBRIC' && (
-                <span className="text-sky-900 tabular-nums font-bold">
-                  {formatNota(gradeValue.totalScore, 1)}p
-                </span>
-              )}
-              {!gradeValue && (
-                <span className="text-slate-500 font-normal text-xs">Sense nota</span>
-              )}
-              <Edit className="w-3 h-3 text-slate-500" />
+              <span className={gradeText ? `tabular-nums ${failing ? 'text-rose-700' : 'text-slate-800'}` : 'text-slate-500 font-normal'}>{gradeText || 'Sense nota'}</span>
+              {!selectedActivity.locked && <Edit className="w-3 h-3 text-slate-500" />}
             </button>
 
             {isSaving && (
@@ -213,93 +215,29 @@ export const DeskCard: React.FC<DeskCardProps> = ({
         )}
       </div>
 
-      {/* Quick Grading Popover for Selected Activity */}
+      {/* La nota, sense sortir del plànol. A la primera fila s'obre cap avall (cap amunt quedava tallada). */}
       {isGradingMenuOpen && selectedActivity && (
-        <div className="absolute z-30 bottom-full mb-1.5 left-1/2 -translate-x-1/2 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 text-xs animate-fadeIn font-sans">
+        <div
+          data-testid="desk-grade-popover"
+          draggable={false}
+          className={`absolute z-30 left-1/2 -translate-x-1/2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 text-xs animate-fadeIn ${row === 0 ? 'top-full mt-1.5' : 'bottom-full mb-1.5'}`}
+        >
           <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 font-bold text-xs text-slate-700">
-            <span className="truncate">Avaluar: {selectedActivity.title}</span>
-            <button
-              type="button"
-              onClick={() => setIsGradingMenuOpen(false)}
-              className="text-slate-500 hover:text-slate-700"
-            >
-              ✕
-            </button>
+            <span className="truncate" title={selectedActivity.title}>{selectedActivity.title}</span>
+            <button type="button" onClick={() => setIsGradingMenuOpen(false)} aria-label="Tancar" className="text-slate-500 hover:text-slate-700">✕</button>
           </div>
-
-          {/* If QUALITATIVE activity: quick buttons */}
-          {selectedActivity.evaluationType === 'QUALITATIVE' && (
-            <div className="grid grid-cols-2 gap-1">
-              {(selectedActivity.config?.qualitativeConfig?.allowedLevels || DEFAULT_QUALITATIVE_LEVELS).map((lvl: QualitativeLevelOption) => (
-                <button
-                  key={lvl.code}
-                  type="button"
-                  onClick={() => {
-                    onSaveGrade(student.id, selectedActivity.id, {
-                      type: 'QUALITATIVE',
-                      level: lvl.code,
-                      label: lvl.label,
-                    });
-                    setIsGradingMenuOpen(false);
-                  }}
-                  className={`py-1.5 px-2 rounded-lg font-bold text-xs border transition cursor-pointer ${lvl.color} hover:opacity-90 active:scale-95 touch-manipulation`}
-                >
-                  {lvl.shortLabel} ({lvl.code})
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  onSaveGrade(student.id, selectedActivity.id, null);
-                  setIsGradingMenuOpen(false);
-                }}
-                className="col-span-2 py-1 text-xs text-slate-500 hover:text-rose-600 transition cursor-pointer text-center"
-              >
-                Esborrar nota
-              </button>
-            </div>
-          )}
-
-          {/* If NUMERIC activity: quick number input */}
-          {selectedActivity.evaluationType === 'NUMERIC' && (
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                const score = parseFloat(numericInput.replace(',', '.'));
-                if (!isNaN(score)) {
-                  onSaveGrade(student.id, selectedActivity.id, {
-                    type: 'NUMERIC',
-                    score: Math.round(score * 100) / 100,
-                    maxScore: selectedActivity.config?.numericConfig?.maxScore || 10,
-                  });
-                }
-                setIsGradingMenuOpen(false);
-              }}
-              className="space-y-2"
-            >
-              <input
-                type="text"
-                inputMode="decimal"
-                value={numericInput}
-                onChange={e => setNumericInput(e.target.value)}
-                placeholder="0 - 10"
-                autoFocus
-                className="w-full text-center font-bold text-sm py-1.5 bg-slate-50 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
-              />
-              <button
-                type="submit"
-                className="btn btn-primary btn-sm w-full"
-              >
-                Desar Nota
-              </button>
-            </form>
-          )}
-
-          {selectedActivity.evaluationType === 'CALCULATED' && (
-            <div className="text-xs text-slate-500 p-1 text-center">
-              Aquesta activitat es calcula automàticament per fórmula.
-            </div>
-          )}
+          <QuickGradeForm
+            key={`${student.id}_${selectedActivity.id}`}
+            activity={selectedActivity}
+            levels={levels}
+            value={gradeValue}
+            who={nameOf(student)}
+            canClear
+            onSave={value => {
+              void onSaveGrade(student.id, selectedActivity.id, value);
+              setIsGradingMenuOpen(false);
+            }}
+          />
         </div>
       )}
     </div>

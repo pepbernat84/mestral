@@ -20,6 +20,7 @@
 
 import type { ClassState } from './class-merge';
 import { eraseFromClass } from '../safety/erase-student';
+import { DbConnection } from '../../db/open-db';
 
 export const SYNC_BASE_DB_NAME = 'Mestral_SyncBase';
 const STORE = 'bases';
@@ -35,38 +36,16 @@ export interface SyncBase {
   state: ClassState;
 }
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-
-function openDb(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      reject(new Error('Sense IndexedDB'));
-      return;
-    }
-    const req = indexedDB.open(SYNC_BASE_DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'groupId' });
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      db.onversionchange = () => { db.close(); dbPromise = null; };
-      resolve(db);
-    };
-    req.onerror = () => { dbPromise = null; reject(req.error); };
-  });
-  dbPromise.catch(() => { dbPromise = null; });
-  return dbPromise;
-}
+const connection = new DbConnection(SYNC_BASE_DB_NAME, 1, db => {
+  if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'groupId' });
+});
 
 /** La referència de la classe, si n'hi ha i és de la sincronització `stamp`. Mai llança. */
 export async function loadSyncBase(groupId: string, stamp: string | undefined): Promise<ClassState | null> {
   try {
-    const db = await openDb();
-    const record = await new Promise<SyncBase | undefined>((resolve, reject) => {
-      const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(groupId);
-      req.onsuccess = () => resolve(req.result as SyncBase | undefined);
-      req.onerror = () => reject(req.error);
+    const record = await connection.run<SyncBase | undefined>(STORE, 'readonly', tx => {
+      const req = tx.objectStore(STORE).get(groupId);
+      return () => req.result as SyncBase | undefined;
     });
     return record && record.stamp === (stamp ?? '') ? record.state : null;
   } catch {
@@ -77,13 +56,9 @@ export async function loadSyncBase(groupId: string, stamp: string | undefined): 
 /** Desa la referència. Mai llança (si falla, la propera fusió es farà només amb les dates). */
 export async function saveSyncBase(groupId: string, stamp: string | undefined, state: ClassState): Promise<void> {
   try {
-    const db = await openDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
+    await connection.run(STORE, 'readwrite', tx => {
       tx.objectStore(STORE).put({ groupId, stamp: stamp ?? '', state } satisfies SyncBase);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error ?? new Error('Transacció avortada'));
+      return () => undefined;
     });
   } catch (err) {
     console.warn('[SyncBase] No s\'ha pogut desar la referència de la classe:', (err as Error)?.message);
@@ -92,18 +67,14 @@ export async function saveSyncBase(groupId: string, stamp: string | undefined, s
 
 /** Alumnes esborrats definitivament: fora també de la referència. */
 export async function eraseFromSyncBase(groupId: string, ids: ReadonlySet<string>): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
+  await connection.run(STORE, 'readwrite', (tx, guard) => {
     const store = tx.objectStore(STORE);
     const req = store.get(groupId);
-    req.onsuccess = () => {
+    req.onsuccess = guard(() => {
       const record = req.result as SyncBase | undefined;
       if (record) store.put({ ...record, state: eraseFromClass(record.state, ids) });
-    };
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('Transacció avortada'));
+    });
+    return () => undefined;
   });
 }
 

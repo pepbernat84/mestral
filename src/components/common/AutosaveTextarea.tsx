@@ -7,10 +7,12 @@
  * PER QUÈ: les observacions només es desaven en sortir del quadre (onBlur). Tancar
  * els butlletins amb Esc o recarregar la pàgina perdia el que s'acabava d'escriure,
  * sense cap avís. Ara cada canvi es desa als ~0,8 s i, si el quadre desapareix amb
- * text pendent, es desa en aquell moment.
+ * text pendent, es desa en aquell moment. Si no s'ha pogut desar, ho diu (abans hi
+ * quedava «Desant…» per sempre) i ho torna a provar amb el canvi següent o en sortir-ne.
  */
 
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useToast } from './Toast';
 
 interface AutosaveTextareaProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'defaultValue' | 'onChange'> {
   /** Valor desat. Si canvia des de fora (sincronització) i no hi ha res pendent, s'actualitza. */
@@ -28,10 +30,13 @@ export interface AutosaveTextareaHandle {
 }
 
 export const AutosaveTextarea = forwardRef<AutosaveTextareaHandle, AutosaveTextareaProps>(({ value, onSave, delayMs = 800, showStatus = true, onBlur, ...rest }, ref) => {
+  const { toast } = useToast();
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [text, setText] = useState(value);
   const textRef = useRef(value);
   textRef.current = text;
-  const [status, setStatus] = useState<'idle' | 'pending' | 'saved'>('idle');
+  const [status, setStatus] = useState<'idle' | 'pending' | 'saved' | 'failed'>('idle');
   const pending = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveRef = useRef(onSave);
@@ -48,9 +53,16 @@ export const AutosaveTextarea = forwardRef<AutosaveTextareaHandle, AutosaveTexta
     if (pending.current === null) return;
     const toSave = pending.current;
     pending.current = null;
-    Promise.resolve(saveRef.current(toSave))
+    // (dins una promesa: `onSave` també pot fallar abans de tornar-ne cap)
+    Promise.resolve().then(() => saveRef.current(toSave))
       .then(() => setStatus(s => (pending.current === null ? 'saved' : s)))
-      .catch(err => console.error('[Autosave] No s\'ha pogut desar:', err));
+      .catch(err => {
+        console.error('[Autosave] No s\'ha pogut desar:', err);
+        if (pending.current === null) pending.current = toSave;
+        if (mounted.current) { setStatus('failed'); return; }
+        // El quadre ja no hi és: el text s'ha de poder recuperar d'alguna manera
+        toast({ variant: 'error', title: 'No s\'ha pogut desar el que havies escrit', description: `Copia-ho abans de tancar l'avís: «${toSave}»`, durationMs: 120_000 });
+      });
   };
 
   const change = (next: string) => {
@@ -85,7 +97,12 @@ export const AutosaveTextarea = forwardRef<AutosaveTextareaHandle, AutosaveTexta
           onBlur?.(e);
         }}
       />
-      {showStatus && status !== 'idle' && (
+      {status === 'failed' ? (
+        <span role="alert" className="print:hidden text-xs font-semibold text-rose-700">
+          No s'ha pogut desar.{' '}
+          <button type="button" className="underline cursor-pointer" onClick={flush}>Tornar-ho a provar</button>
+        </span>
+      ) : showStatus && status !== 'idle' && (
         <span className="print:hidden text-xs text-slate-500" aria-live="polite">
           {status === 'pending' ? 'Desant…' : 'Desat ✓'}
         </span>

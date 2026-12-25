@@ -23,6 +23,7 @@ import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
 import { gradeMark } from '../grades/grade-marks';
+import { clean, isPass } from './round';
 import { appliesTo } from '../activities/activity-students';
 import { activeCategories, categoriesForArea, CategoryBreakdown, categoryOf, combineByCategory, GradeCategory } from './grade-categories';
 
@@ -356,7 +357,7 @@ export class GroupScorer {
         return { area, score: detail.score, detail };
       });
       const scored = parts.filter(p => p.score !== null).map(p => p.score as number);
-      return { kind: 'areas', score: scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null, areas: parts };
+      return { kind: 'areas', score: scored.length ? clean(scored.reduce((a, b) => a + b, 0) / scored.length) : null, areas: parts };
     }
     const rows = this.explainActivities(studentId, activities, undefined);
     return { kind: 'weighted', score: this.finalScore(studentId, activities)?.score ?? null, activities: rows };
@@ -435,14 +436,15 @@ export class GroupScorer {
     return this.toFinalScore(score);
   }
 
-  private toFinalScore(score: number): FinalScore {
+  private toFinalScore(raw: number): FinalScore {
+    const score = clean(raw);
     if (!this.withLevels) {
       // Grup numèric: cap xip AE/AN/AS/NA; el color només distingeix aprovat/suspès.
       return {
         score,
         levelCode: '',
         levelLabel: '',
-        color: score >= 5 ? 'bg-slate-100 text-slate-800 border-slate-300' : 'bg-rose-50 text-rose-800 border-rose-200',
+        color: isPass(score) ? 'bg-slate-100 text-slate-800 border-slate-300' : 'bg-rose-50 text-rose-800 border-rose-200',
       };
     }
     const lvl = scoreToQualitativeLevel(score, this.levels);
@@ -465,7 +467,7 @@ export class GroupScorer {
         count++;
       }
     }
-    return count === 0 ? null : sum / count;
+    return count === 0 ? null : clean(sum / count);
   }
 
   activity(id: string): Activity | undefined {

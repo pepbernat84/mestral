@@ -40,9 +40,11 @@ export const GradeIconsEditor: React.FC<Props> = ({ group, otherGroups, userEmai
     try {
       const targets = [group.id, ...(everywhere ? otherGroups.map(g => g.id) : [])];
       for (const id of targets) {
-        const latest = await nativeDb.get<Group>('groups', id);
-        if (!latest || (onlyIfThere && !groupIcons(latest).some(i => i.code === def.id))) continue;
-        await nativeDb.put('groups', { ...latest, gradeIcons: withIconDef(latest.gradeIcons, def), updatedAt: new Date().toISOString(), ...(userEmail ? { updatedBy: userEmail } : {}) });
+        await nativeDb.update<Group>('groups', id, g => (
+          onlyIfThere && !groupIcons(g).some(i => i.code === def.id)
+            ? null
+            : { ...g, gradeIcons: withIconDef(g.gradeIcons, def), ...(userEmail ? { updatedBy: userEmail } : {}) }
+        ));
       }
       return true;
     } catch (err: any) {

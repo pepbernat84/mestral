@@ -3,8 +3,8 @@
  *
  * «Estructura» d'una classe per compartir-la amb un altre docent: activitats
  * (amb rúbriques, fórmules, pesos, colors, títols abreujats) i els ajustos de
- * la classe (matèries pròpies, barem qualitatiu, color de la mitjana, format
- * dels noms). SENSE cap dada d'alumnat: ni alumnes, ni notes, ni observacions,
+ * la classe (matèries pròpies, barem qualitatiu, categories amb percentatge, color
+ * de la mitjana, format dels noms). SENSE cap dada d'alumnat: ni alumnes, ni notes, ni observacions,
  * ni assistència, ni plànol, ni equips.
  *
  * Es comparteix com a fitxer JSON: per Google Drive (com les rúbriques) o
@@ -51,6 +51,8 @@ const SETTINGS_KEYS = [
   'showGlobalAverageInReport',
   'studentNameFormat',
   'studentSortBy',
+  // (sense les categories, les activitats arribaven sense i la nota de l'àrea sortia diferent)
+  'gradeCategories',
 ] as const;
 
 export type StructureSettings = Partial<Pick<Group, typeof SETTINGS_KEYS[number]>>;
@@ -133,6 +135,7 @@ const settingsSchema = groupSchema
     showGlobalAverageInReport: true,
     studentNameFormat: true,
     studentSortBy: true,
+    gradeCategories: true,
   })
   .partial();
 

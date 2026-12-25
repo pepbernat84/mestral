@@ -7,13 +7,18 @@ import React, { useRef, useState } from 'react';
 import { Camera } from '../icons/Icons';
 import { nativeDb } from '../../db/native-db';
 import { Student } from '../../types/models';
+import { useToast } from './Toast';
 
 interface StudentAvatarProps {
   student: Student;
   size?: 'xs' | 'sm' | 'md' | 'lg';
+  /**
+   * Tocar la foto obre el selector per canviar-la. Només a la fitxa de l'alumne: abans ho
+   * feia a tot arreu, i en passar llista, posar una nota al plànol o obrir la fitxa des de
+   * la graella s'obria el selector de fotos.
+   */
   editable?: boolean;
   className?: string;
-  onAvatarUpdated?: (newUrl: string | undefined) => void;
 }
 
 // Un sol color per a totes les inicials (blau/turquesa de la marca). Abans cada
@@ -39,11 +44,10 @@ function getInitials(fullName: string): string {
 export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   student,
   size = 'md',
-  editable = true,
+  editable = false,
   className = '',
-  onAvatarUpdated,
 }) => {
-  const [isHovered, setIsHovered] = useState(false);
+  const { error } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -60,71 +64,53 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   // Compress image on client-side before saving to IndexedDB
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = ''; // que es pugui tornar a triar la mateixa foto
     if (!file) return;
 
     setIsUploading(true);
     try {
-      const compressedDataUri = await compressImage(file, 200, 200, 0.85);
-      const updatedStudent: Student = {
-        ...student,
-        avatarUrl: compressedDataUri,
-        updatedAt: new Date().toISOString(),
-      };
-
-      await nativeDb.put('students', updatedStudent);
-      if (onAvatarUpdated) onAvatarUpdated(compressedDataUri);
+      const avatarUrl = await compressImage(file, 200, 200, 0.85);
+      await nativeDb.update<Student>('students', student.id, s => ({ ...s, avatarUrl }));
     } catch (err) {
       console.error('Error compressing avatar:', err);
+      error('No s\'ha pogut desar la foto', 'Comprova que és una imatge (JPG o PNG) i torna-ho a provar.');
     } finally {
       setIsUploading(false);
     }
   };
 
+  const circle = `${sizeClasses} ${className} rounded-full overflow-hidden flex items-center justify-center font-bold border shadow-2xs ${
+    student.avatarUrl ? 'border-slate-200 bg-slate-100' : `bg-gradient-to-tr ${gradient.bg} ${gradient.text}`
+  }`;
+  const picture = isUploading
+    ? <span className="animate-spin text-sky-600 text-xs">⏳</span>
+    : student.avatarUrl
+    ? <img src={student.avatarUrl} alt={student.fullName} className="w-full h-full object-cover" />
+    : <span>{initials}</span>;
+
+  const label = `${student.avatarUrl ? 'Canviar' : 'Posar'} la foto de ${student.fullName}`;
   return (
-    <div
-      className="relative shrink-0 select-none group"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div
-        onClick={() => editable && fileInputRef.current?.click()}
-        className={`${sizeClasses} ${className} rounded-full overflow-hidden flex items-center justify-center font-bold border shadow-2xs transition-all ${
-          editable ? 'cursor-pointer group-hover:ring-2 group-hover:ring-sky-500/50' : ''
-        } ${
-          student.avatarUrl
-            ? 'border-slate-200 bg-slate-100'
-            : `bg-gradient-to-tr ${gradient.bg} ${gradient.text}`
-        }`}
-        title={editable ? `Canviar foto de ${student.fullName}` : student.fullName}
-      >
-        {isUploading ? (
-          <div className="animate-spin text-sky-600 text-xs">⏳</div>
-        ) : student.avatarUrl ? (
-          <img
-            src={student.avatarUrl}
-            alt={student.fullName}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <span>{initials}</span>
-        )}
-
-        {/* Hover overlay for camera upload icon */}
-        {editable && isHovered && (
-          <div className="absolute inset-0 bg-slate-900/40 rounded-full flex items-center justify-center text-white transition-opacity">
-            <Camera className="w-3.5 h-3.5" />
-          </div>
-        )}
-      </div>
-
+    <div className="relative shrink-0 select-none">
+      <div className={circle} title={student.fullName} aria-hidden={editable ? true : undefined}>{picture}</div>
       {editable && (
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png, image/jpeg, image/webp"
-          className="hidden"
-          onChange={handleFileChange}
-        />
+        <>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label={label}
+            title={label}
+            className="absolute inset-0 rounded-full bg-slate-900/40 flex items-center justify-center text-white cursor-pointer opacity-0 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-opacity"
+          >
+            <Camera className="w-3.5 h-3.5" />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png, image/jpeg, image/webp"
+            className="hidden"
+            onChange={handleFileChange}
+          />
+        </>
       )}
     </div>
   );
@@ -184,7 +170,7 @@ function compressImage(
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         resolve(dataUrl);
       };
-      img.onerror = (error) => reject(error);
+      img.onerror = () => reject(new Error('No és una imatge que es pugui obrir'));
     };
     reader.onerror = (error) => reject(error);
   });

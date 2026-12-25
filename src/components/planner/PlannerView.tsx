@@ -38,12 +38,20 @@ export function sessionTitle(group: Group | undefined, s: Pick<Session, 'subject
   return [subject, s.label].filter(Boolean).join(' · ') || 'Sessió';
 }
 
-interface Props { group: Group; userEmail?: string }
+interface Place { monday: string; day: number }
+interface Props {
+  group: Group;
+  userEmail?: string;
+  /** Setmana i dia que es miraven (es conserven en canviar de classe). */
+  at?: Place;
+  onMove?: (place: Place) => void;
+}
 
-export const PlannerView: React.FC<Props> = ({ group, userEmail }) => {
+export const PlannerView: React.FC<Props> = ({ group, userEmail, at, onMove }) => {
   const today = todayISO();
-  const [monday, setMonday] = useState(() => weekToShow(today));
-  const [day, setDay] = useState(() => (weekday(today) <= 5 ? weekday(today) : 1));
+  const [monday, setMonday] = useState(() => at?.monday ?? weekToShow(today));
+  const [day, setDay] = useState(() => at?.day ?? (weekday(today) <= 5 ? weekday(today) : 1));
+  useEffect(() => { onMove?.({ monday, day }); }, [monday, day]); // eslint-disable-line react-hooks/exhaustive-deps
   const [scope, setScopeState] = useState(readScope);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<Session | null>(null);

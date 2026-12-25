@@ -3,6 +3,7 @@
  * Pedagogical Cooperative Group Generator with Kagan Balancing, Role Assignment, and Team Management
  */
 
+import { shuffled } from '../seating/seat-students';
 import { Student, CooperativeTeam, CooperativeTeamMember, CooperativeRole, DEFAULT_COOPERATIVE_ROLES } from '../../types/models';
 
 export type GroupDivisionMode = 'BY_TEAM_COUNT' | 'BY_TEAM_SIZE';
@@ -94,13 +95,8 @@ export function generateCooperativeTeams(
 
   switch (strategy) {
     case 'RANDOM': {
-      // Fisher-Yates random shuffle
-      for (let i = studentsCopy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [studentsCopy[i], studentsCopy[j]] = [studentsCopy[j], studentsCopy[i]];
-      }
       // Deal like cards across teams
-      studentsCopy.forEach((s, idx) => {
+      shuffled(studentsCopy).forEach((s, idx) => {
         teams[idx % teamCount].members.push({ studentId: s.id });
       });
       break;
@@ -186,7 +182,7 @@ export function assignRolesToTeams(teams: CooperativeTeam[]): CooperativeTeam[] 
 
   return teams.map(team => {
     // Shuffle the available roles for variety
-    const shuffledRoles = [...roleCodes].sort(() => Math.random() - 0.5);
+    const shuffledRoles = shuffled(roleCodes);
 
     const updatedMembers: CooperativeTeamMember[] = team.members.map((member, idx) => {
       // Assign unique role for up to 4 members; if team has 5+ members, wrap around

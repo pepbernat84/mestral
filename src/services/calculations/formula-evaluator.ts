@@ -1,13 +1,16 @@
 /**
  * src/services/calculations/formula-evaluator.ts
  * Safe, sandboxed mathematical formula parser and evaluator for calculated grade columns.
- * Supports standard arithmetic, percentages, parentheses, and spreadsheet functions (MITJANA, MAX, MIN, SUMA, ROUND).
+ * Supports standard arithmetic, percentages, parentheses, comparisons and spreadsheet functions
+ * (MITJANA, MAX, MIN, SUMA, ROUND, SI).
  * Completely injection-proof: does not use eval() or Function().
  */
 
-/** Un nombre per al desglossament que veu el docent: coma decimal (8,75). */
+import { clean, roundTo } from './round';
+
+/** Un nombre per al desglossament que veu el docent: coma decimal (8,75) i sense soroll binari. */
 function caNumber(n: number): string {
-  return String(n).replace('.', ',');
+  return String(clean(n)).replace('.', ',');
 }
 
 export interface FormulaEvaluationResult {
@@ -19,8 +22,24 @@ export interface FormulaEvaluationResult {
 export interface FormulaValidationResult {
   isValid: boolean;
   error?: string;
+  /** La fórmula és correcta, però potser no diu el que el docent es pensa. */
+  warning?: string;
   referencedVars: string[];
 }
+
+const FUNCTION_NAMES = new Set([
+  'MITJANA', 'AVERAGE', 'AVG',
+  'MAX', 'MIN',
+  'SUMA', 'SUM',
+  'ARRODONIR', 'ROUND',
+  'SI', 'IF',
+  'SQRT', 'ABS'
+]);
+
+/** Quants valors admet cada funció (mínim i màxim). */
+const ARITY: Record<string, [number, number]> = {
+  ARRODONIR: [1, 2], ROUND: [1, 2], SI: [2, 3], IF: [2, 3], SQRT: [1, 1], ABS: [1, 1],
+};
 
 /**
  * Extract all referenced variables (e.g. ['A1', 'A2']) from a formula string.
@@ -34,19 +53,10 @@ export function extractVariables(formula: string): string[] {
   // Matches tokens starting with letter followed by letters/digits, excluding known function names
   const tokens = cleaned.match(/\b[A-Za-z][A-Za-z0-9_]*\b/g) || [];
   
-  const functionNames = new Set([
-    'MITJANA', 'AVERAGE', 'AVG',
-    'MAX', 'MIN',
-    'SUMA', 'SUM',
-    'ARRODONIR', 'ROUND',
-    'SI', 'IF',
-    'SQRT', 'ABS'
-  ]);
-  
   const vars = new Set<string>();
   for (const token of tokens) {
     const upper = token.toUpperCase();
-    if (!functionNames.has(upper)) {
+    if (!FUNCTION_NAMES.has(upper)) {
       vars.add(upper);
     }
   }
@@ -55,11 +65,40 @@ export function extractVariables(formula: string): string[] {
 }
 
 /**
+ * Coma decimal: «0,4*A1 + 0,6*A2» és com escriu un docent, i donava «Símbol inesperat: ','».
+ *
+ * Dins d'una funció la coma també separa els valors (MITJANA(A1, A2)), així que:
+ *  - fora de les funcions, «dígit,dígit» és sempre un decimal;
+ *  - dins d'una funció ho és si la fórmula separa els valors amb punt i coma
+ *    (MITJANA(A1*0,4; A2)); si no, es queda com a separador, que és el que volia dir
+ *    fins ara, i s'avisa (`ambiguous`).
+ */
+function normalizeDecimalCommas(formula: string): { text: string; ambiguous: boolean } {
+  const usesSemicolon = formula.includes(';');
+  /** Parèntesis oberts: true si són els d'una funció. */
+  const stack: boolean[] = [];
+  let out = '';
+  let ambiguous = false;
+  for (let i = 0; i < formula.length; i++) {
+    const ch = formula[i];
+    if (ch === '(') stack.push(/[A-Za-z]\s*$/.test(formula.slice(0, i)));
+    else if (ch === ')') stack.pop();
+    else if (ch === ',' && /\d/.test(formula[i + 1] ?? '') && /(?:^|[^A-Za-z0-9_.])\d+$/.test(formula.slice(0, i))) {
+      if (!stack[stack.length - 1] || usesSemicolon) { out += '.'; continue; }
+      ambiguous = true;
+    }
+    out += ch;
+  }
+  return { text: out, ambiguous };
+}
+
+/**
  * Preprocess formula: handles percentages (e.g. "40% * A1" -> "(0.4 * A1)" or "40% A1" -> "(0.4 * A1)")
  * and normalizes brackets [A1] -> A1.
  */
 function preprocessFormula(formula: string): string {
-  let res = formula.trim();
+  let res = normalizeDecimalCommas(formula.trim()).text
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=');
   
   // Replace brackets [A1] -> A1
   res = res.replace(/\[([a-zA-Z0-9_]+)\]/g, '$1');
@@ -68,19 +107,19 @@ function preprocessFormula(formula: string): string {
   // El lookahead deixa intacte el token següent i NO obre cap parèntesi: la multiplicació
   // ja té més prioritat que la suma al parser, així que "40% * A1 + 60% * A2" s'avalua bé.
   res = res.replace(/(\d+(?:\.\d+)?)\s*%\s*\*?\s*(?=[a-zA-Z0-9_(])/g, (_, num) => {
-    const decimal = parseFloat(num) / 100;
+    const decimal = clean(parseFloat(num) / 100);
     return `${decimal} * `;
   });
 
   // Replace standalone percentage: 40% -> 0.4
   res = res.replace(/(\d+(?:\.\d+)?)\s*%/g, (_, num) => {
-    return String(parseFloat(num) / 100);
+    return String(clean(parseFloat(num) / 100));
   });
   
   return res;
 }
 
-type TokenType = 'NUMBER' | 'VAR' | 'FUNC' | 'OP' | 'LPAREN' | 'RPAREN' | 'COMMA';
+type TokenType = 'NUMBER' | 'VAR' | 'FUNC' | 'OP' | 'CMP' | 'LPAREN' | 'RPAREN' | 'COMMA';
 
 interface Token {
   type: TokenType;
@@ -97,15 +136,6 @@ function tokenize(expr: string): Token[] {
   const isDigit = (c: string) => (c >= '0' && c <= '9') || c === '.';
   const isAlpha = (c: string) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_';
   
-  const funcs = new Set([
-    'MITJANA', 'AVERAGE', 'AVG',
-    'MAX', 'MIN',
-    'SUMA', 'SUM',
-    'ARRODONIR', 'ROUND',
-    'SI', 'IF',
-    'SQRT', 'ABS'
-  ]);
-  
   while (i < expr.length) {
     const ch = expr[i];
     
@@ -120,6 +150,7 @@ function tokenize(expr: string): Token[] {
         num += expr[i];
         i++;
       }
+      if (!/^(\d+\.?\d*|\.\d+)$/.test(num)) throw new Error(`«${num}» no és un nombre vàlid`);
       tokens.push({ type: 'NUMBER', value: num });
       continue;
     }
@@ -131,7 +162,7 @@ function tokenize(expr: string): Token[] {
         i++;
       }
       const upper = ident.toUpperCase();
-      if (funcs.has(upper)) {
+      if (FUNCTION_NAMES.has(upper)) {
         tokens.push({ type: 'FUNC', value: upper });
       } else {
         tokens.push({ type: 'VAR', value: upper });
@@ -145,6 +176,14 @@ function tokenize(expr: string): Token[] {
       continue;
     }
     
+    // Comparacions, per a SI(A1 >= 5; A1; A2)
+    const cmp = /^(>=|<=|<>|!=|==|=|>|<)/.exec(expr.slice(i, i + 2))?.[0];
+    if (cmp) {
+      tokens.push({ type: 'CMP', value: cmp === '==' ? '=' : cmp === '!=' ? '<>' : cmp });
+      i += cmp.length;
+      continue;
+    }
+
     if (ch === '(') {
       tokens.push({ type: 'LPAREN', value: ch });
       i++;
@@ -177,6 +216,8 @@ class FormulaParser {
   private pos = 0;
   private vars: Record<string, number | null>;
   public breakdownTokens: string[] = [];
+  /** Funció amb massa o massa pocs valors (només es diu en validar: les fórmules desades continuen igual). */
+  public arityProblem: string | null = null;
 
   constructor(tokens: Token[], vars: Record<string, number | null>) {
     this.tokens = tokens;
@@ -200,8 +241,24 @@ class FormulaParser {
     return val;
   }
 
-  // Expression = Term (('+' | '-') Term)*
+  // Expression = Sum (('>=' | '<=' | '>' | '<' | '=' | '<>') Sum)?   → 1 (es compleix) o 0
   private parseExpression(): number | null {
+    const left = this.parseSum();
+    const tok = this.peek();
+    if (!tok || tok.type !== 'CMP') return left;
+    this.consume();
+    this.breakdownTokens.push(` ${tok.value} `);
+    const right = this.parseSum();
+    if (left === null || right === null) return null;
+    // Es comparen les notes que es veuen (dos decimals), com a la resta de l'app
+    const a = roundTo(left, 2), b = roundTo(right, 2);
+    const ok = tok.value === '>=' ? a >= b : tok.value === '<=' ? a <= b : tok.value === '>' ? a > b
+      : tok.value === '<' ? a < b : tok.value === '=' ? a === b : a !== b;
+    return ok ? 1 : 0;
+  }
+
+  // Sum = Term (('+' | '-') Term)*
+  private parseSum(): number | null {
     let left = this.parseTerm();
     
     while (this.pos < this.tokens.length) {
@@ -301,7 +358,7 @@ class FormulaParser {
       this.consume();
       const varName = tok.value.toUpperCase();
       const val = this.vars[varName] !== undefined ? this.vars[varName] : null;
-      this.breakdownTokens.push(val !== null && val !== undefined ? caNumber(Math.round(val * 100) / 100) : '-');
+      this.breakdownTokens.push(val !== null && val !== undefined ? caNumber(roundTo(val, 2)) : '-');
       return val;
     }
     
@@ -334,6 +391,8 @@ class FormulaParser {
       }
       this.consume(); // consume ')'
       this.breakdownTokens.push(')');
+      const [min, max] = ARITY[funcName] ?? [1, Infinity];
+      if (args.length < min || args.length > max) this.arityProblem ??= `${funcName} necessita ${min === max ? (min === 1 ? '1 valor' : `${min} valors`) : max === Infinity ? 'almenys 1 valor' : `${min} o ${max} valors`}`;
       
       return this.evaluateFunction(funcName, args);
     }
@@ -384,14 +443,13 @@ class FormulaParser {
         const val = args[0];
         if (val === null || val === undefined) return null;
         const decimals = args[1] !== null && args[1] !== undefined ? Math.max(0, Math.floor(args[1])) : 2;
-        const factor = Math.pow(10, decimals);
-        return Math.round(val * factor) / factor;
+        return roundTo(val, decimals);
       }
       case 'SI':
       case 'IF': {
         const cond = args[0];
         if (cond === null || cond === undefined) return null;
-        return cond !== 0 ? args[1] : (args.length > 2 ? args[2] : null);
+        return cond !== 0 ? args[1] ?? null : args[2] ?? null;
       }
       case 'SQRT': {
         const val = args[0];
@@ -436,14 +494,21 @@ export function validateFormula(formula: string, availableVars?: string[]): Form
       }
     }
     
-    // Test evaluation with dummy 5s to check syntax integrity
+    // Prova amb notes inventades, totes diferents (amb totes iguals, «10/(A1-A2)» semblava una divisió per zero)
     const testVars: Record<string, number> = {};
-    referencedVars.forEach(v => { testVars[v] = 5; });
+    referencedVars.forEach((v, i) => { testVars[v] = 6.31 + i * 0.37; });
     
     const parser = new FormulaParser(tokens, testVars);
     parser.parse();
+    if (parser.arityProblem) return { isValid: false, error: parser.arityProblem, referencedVars };
     
-    return { isValid: true, referencedVars };
+    return {
+      isValid: true,
+      referencedVars,
+      ...(normalizeDecimalCommas(formula).ambiguous
+        ? { warning: 'Dins d\'una funció, la coma separa els valors. Si volies un decimal, escriu-lo amb punt (0.4) o separa els valors amb punt i coma: MITJANA(A1*0,4; A2).' }
+        : {}),
+    };
   } catch (err: any) {
     return { isValid: false, error: err?.message || "Error sint\xe0ctic a la f\xf3rmula", referencedVars: [] };
   }
@@ -478,9 +543,7 @@ export function evaluateFormula(
       return { value: null, breakdown: parser.breakdownTokens.join('') };
     }
     
-    // Round to decimalPlaces
-    const factor = Math.pow(10, decimalPlaces);
-    const rounded = Math.round(rawVal * factor) / factor;
+    const rounded = roundTo(rawVal, decimalPlaces);
     
     // En català i com a la resta de l'app: coma decimal i sense zeros sobrers («= 8,75», no «= 8.75»)
     const breakdown = `${parser.breakdownTokens.join('')} = ${caNumber(rounded)}`;

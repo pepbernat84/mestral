@@ -35,15 +35,13 @@ export function eraseStudentForever(groupId: string, studentId: string): Promise
     // Primer les còpies: si això falla, l'alumne continua a la Paperera i es pot tornar a provar
     await eraseLocalTraces(groupId, ids);
 
-    const db = await nativeDb.getDb();
-    await new Promise<void>((resolve, reject) => {
-      // Llegir i escriure en una sola transacció: o s'esborra tot o res
-      const tx = db.transaction(['groups', 'students', 'grades'], 'readwrite');
+    // Llegir i escriure en una sola transacció: o s'esborra tot o res
+    await nativeDb.transaction(['groups', 'students', 'grades'], 'readwrite', (tx, guard) => {
       const now = new Date().toISOString();
       const groupReq = tx.objectStore('groups').get(groupId);
       const studentReq = tx.objectStore('students').get(studentId);
       const gradesReq = tx.objectStore('grades').index('groupId').getAll(groupId);
-      gradesReq.onsuccess = () => {
+      gradesReq.onsuccess = guard(() => {
         const group = groupReq.result as Group;
         const before = {
           group,
@@ -55,10 +53,8 @@ export function eraseStudentForever(groupId: string, studentId: string): Promise
         if (after.group !== group) tx.objectStore('groups').put(after.group);
         after.students.forEach(s => tx.objectStore('students').put(s));
         after.grades.forEach(g => tx.objectStore('grades').put(g));
-      };
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error ?? new Error('No s\'ha pogut esborrar: no s\'ha canviat res.'));
+      });
+      return () => undefined;
     });
     // Una còpia automàtica feta just mentrestant encara el podia dur
     await eraseLocalTraces(groupId, ids);

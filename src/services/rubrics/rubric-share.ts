@@ -51,7 +51,7 @@ export async function shareRubric(template: RubricTemplate, email: string): Prom
 
   // Les rúbriques oficials (isDefault) no es desen a IndexedDB: no hi guardem l'enllaç.
   if (!template.isDefault) {
-    await nativeDb.put('rubric_templates', { ...template, driveFileId: fileId, updatedAt: new Date().toISOString() });
+    await nativeDb.update<RubricTemplate>('rubric_templates', template.id, latest => ({ ...latest, driveFileId: fileId }));
   }
 
   await GoogleDriveClient.shareFileWithUser(fileId, email.trim(), 'reader', true);

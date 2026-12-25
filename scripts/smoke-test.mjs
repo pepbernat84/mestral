@@ -2,16 +2,25 @@
  * scripts/smoke-test.mjs
  *
  * Prova de fum: obre l'app compilada (dist/) en un Chromium de veritat i hi fa
- * un recorregut curt, com un docent nou. Falla si hi ha cap error de
+ * uns recorreguts curts, com un docent nou. Falla si hi ha cap error de
  * JavaScript, si una vista no es pinta o si falta alguna cosa bàsica.
  *
  * No toca cap servei extern: mode local i la classe de demostració (alumnes
  * inventats). La fa servir GitHub Actions (.github/workflows/ci.yml).
  *
  *   npm run build && npm run smoke
+ *
+ * Són diversos recorreguts independents (RECORREGUTS, al final), cadascun amb la seva
+ * base de dades, i es fan alhora: en fila tardava més de tres minuts.
+ *   SMOKE_ONLY=teclat,auditoria   només aquests
+ *   SMOKE_JOBS=1                  d'un en un
+ *   SMOKE_SLOW=6                  simula un ordinador 6 vegades més lent
+ *   SMOKE_DATE=2027-01-15         fa veure que és un altre dia (els trimestres en depenen)
+ *   SMOKE_DEBUG=carpeta           captura de cada fallada
  */
 
 import http from 'node:http';
+import os from 'node:os';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -19,6 +28,17 @@ import { chromium } from 'playwright';
 
 const PORT = 4319;
 const URL = `http://localhost:${PORT}/`;
+
+// SMOKE_DATE: tant aquí com a les pàgines (vegeu `start`)
+const dayOffset = process.env.SMOKE_DATE ? new Date(`${process.env.SMOKE_DATE}T10:00:00`).getTime() - Date.now() : 0;
+const shiftDate = offset => {
+  const Real = Date;
+  globalThis.Date = class extends Real {
+    constructor(...args) { if (args.length > 0) super(...args); else super(Real.now() + offset); }
+    static now() { return Real.now() + offset; }
+  };
+};
+if (dayOffset) shiftDate(dayOffset);
 
 // Errors de la consola que no són de Mestral: recursos de Google que fora
 // d'internet (o en un entorn amb intermediari) no es poden carregar.
@@ -40,19 +60,22 @@ async function waitForServer() {
 }
 
 const failures = [];
-const step = async (name, fn) => {
+/** Els passos d'un recorregut: cadascun diu ✓ o ✗ i el següent es fa igualment. */
+const stepsOf = (route, page) => async (name, fn) => {
   try {
     await fn();
-    console.log(`  ✓ ${name}`);
+    console.log(`  ✓ [${route}] ${name}`);
   } catch (err) {
     failures.push(`${name}: ${err.message.split('\n')[0]}`);
     if (process.env.SMOKE_DEBUG) {
       console.log(err.message.split('\n').slice(0, 6).join('\n'));
-      await globalThis.__smokePage?.screenshot({ path: `${process.env.SMOKE_DEBUG}/fallada-${name.replace(/[^a-z0-9]+/gi, '_')}.png` }).catch(() => {});
+      await page.screenshot({ path: `${process.env.SMOKE_DEBUG}/fallada-${name.replace(/[^a-z0-9]+/gi, '_')}.png` }).catch(() => {});
     }
-    console.log(`  ✗ ${name}\n      ${err.message.split('\n')[0]}`);
+    console.log(`  ✗ [${route}] ${name}\n      ${err.message.split('\n')[0]}`);
     // A GitHub Actions surt com a avís al resum (es veu sense obrir el registre)
     if (process.env.GITHUB_ACTIONS) console.log(`::error title=Prova de fum::${name}: ${err.message.split('\n')[0]}`);
+    // Que una finestra que ha quedat oberta no faci fallar també els passos següents
+    for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape').catch(() => {}); await sleep(150); }
   }
 };
 /** Espera que una condició es compleixi (les màquines de GitHub són més lentes). */
@@ -80,50 +103,18 @@ const focusOn = async loc => {
 
 const expect = (cond, message) => { if (!cond) throw new Error(message); };
 
-let browser;
-try {
-  await waitForServer();
-  browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
-  globalThis.__smokePage = page;
-  // SMOKE_SLOW=6 simula un ordinador 6 vegades més lent (com les màquines de GitHub)
-  if (process.env.SMOKE_SLOW) {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_SLOW) || 4 });
-  }
-  const jsErrors = [];
-  page.on('pageerror', e => jsErrors.push(e.message));
-  page.on('console', msg => {
-    if (msg.type() !== 'error') return;
-    const text = msg.text();
-    if (!IGNORED_CONSOLE.some(re => re.test(text))) jsErrors.push(`console: ${text}`);
-  });
+// ============================================================================
+// Recorreguts. Cadascun comença a la graella de la classe de demostració, acabada de crear.
+// ============================================================================
 
-  console.log('Prova de fum de Mestral');
-
-  await step('pantalla d\'accés', async () => {
-    await page.goto(URL);
-    await page.getByRole('button', { name: /Inicia sessió amb Google/ }).waitFor({ timeout: 15_000 });
-    expect(/Mestral/.test(await page.title()), 'el títol de la pàgina no diu Mestral');
-  });
-
-  await step('mode local i classe de demostració', async () => {
-    await page.getByText('Continuar en mode local / fora de línia').click();
-    await page.getByRole('button', { name: /Carregar la classe de demostració/ }).click();
-    await page.locator('tbody tr').first().waitFor({ timeout: 15_000 });
-    const rows = await page.locator('tbody tr').count();
-    expect(rows >= 5, `la graella només té ${rows} files`);
-    const headers = await page.locator('thead th').count();
-    expect(headers >= 3, 'la graella no té columnes d\'activitats');
-  });
-
+/** Posar notes amb el teclat (errors trobats pel panell de docents, v1.24.0: que no tornin). */
+async function teclat(page, step) {
   await step('menú d\'una columna', async () => {
     await page.locator('thead th[draggable]').first().click();
     await page.getByRole('button', { name: /Editar configuració/ }).waitFor({ timeout: 5_000 });
     await page.getByRole('button', { name: 'Tancar', exact: true }).click();
   });
 
-  // Errors trobats pel panell de docents (v1.24.0): que no tornin
   await step('escriure «AE» en una cel·la qualitativa no toca l\'alumne següent', async () => {
     const cell = r => page.locator('tbody tr').nth(r).locator('td').nth(2).locator('button').first();
     await focusOn(cell(5));
@@ -225,6 +216,57 @@ try {
     expect(/Bernat|activitat Control Fraccions/.test(first), `focus: ${first}`);
   });
 
+  await step('menú qualitatiu amb teclat: Alt+fletxa avall, fletxes i Enter', async () => {
+    const trigger = page.locator('tbody tr').nth(5).locator('td').nth(2).locator('button').first();
+    const name = () => trigger.getAttribute('aria-label');
+    const before = await name();
+    await focusOn(trigger);
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.getByRole('menuitemradio').first().waitFor({ timeout: 5_000 });
+    await until(() => page.evaluate(() => document.activeElement?.getAttribute('role') === 'menuitemradio'));
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    const saved = await until(async () => /: AS$/.test((await name()) ?? ''));
+    const focusBack = await until(() => trigger.evaluate(el => el === document.activeElement));
+    // Deixar-ho com estava
+    const original = /: (\S+)$/.exec(before ?? '')?.[1];
+    if (/sense nota$/.test(before ?? '')) await page.keyboard.press('Delete');
+    else { await page.keyboard.press('Alt+ArrowDown'); await page.getByRole('menuitemradio', { name: new RegExp(original) }).first().click(); }
+    const restored = await until(async () => (await name()) === before);
+    await page.keyboard.press('Escape');
+    expect(saved && focusBack && restored, JSON.stringify({ before, after: await name(), saved, focusBack, restored }));
+  });
+
+  await step('teclat: «Saltar al contingut» du a la zona principal', async () => {
+    const link = page.getByRole('link', { name: 'Saltar al contingut' });
+    await link.focus();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => document.activeElement?.id) === 'contingut', 'el focus no és al contingut');
+  });
+
+  await step('observació a una nota numèrica: Maj+F2, indicador «i» i treure-la', async () => {
+    const cell = page.locator('tbody tr').nth(4).locator('td').nth(1);
+    await focusOn(cell.locator('[role=button]').first());
+    await page.keyboard.press('Shift+F2');
+    const dialog = page.getByTestId('grade-note-dialog');
+    await dialog.waitFor({ timeout: 5_000 });
+    await dialog.getByRole('button', { name: 'Ha fet la prova amb més temps' }).click();
+    await dialog.getByRole('button', { name: 'Desar', exact: true }).click();
+    const flagged = await until(async () => (await cell.getByTestId('grade-note-flag').count()) === 1);
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const all = await new Promise(res => { const q = db.transaction('grades').objectStore('grades').getAll(); q.onsuccess = () => res(q.result); });
+      return all.filter(g => !g.isDeleted && g.feedback).map(g => g.feedback);
+    });
+    // Treure-la des del mateix indicador
+    await cell.getByTestId('grade-note-flag').click();
+    await dialog.getByRole('button', { name: "Treure l'observació" }).click();
+    const gone = await until(async () => (await cell.getByTestId('grade-note-flag').count()) === 0);
+    expect(flagged && stored.includes('Ha fet la prova amb més temps') && gone, `indicador: ${flagged} · desada: ${JSON.stringify(stored)} · treta: ${gone}`);
+  });
+
   await step('mòbil: el menú lateral es tanca en triar i el menú Vista cap a la pantalla', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     try {
@@ -288,11 +330,14 @@ try {
     await page.getByRole('button', { name: 'Desar els canvis' }).waitFor({ state: 'hidden' });
     await until(async () => (await page.locator('[data-testid="final-breakdown"]').count()) === 0);
   });
+}
 
+/** Crear activitats, ajustos de la classe, assistència i butlletins. */
+async function formularis(page, step) {
   await step('la puntuació màxima no passa a l\'activitat següent', async () => {
     await page.getByText('Nova activitat', { exact: true }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').fill('Projecte sobre 20');
-    const max = page.locator('input[type=number][max="100"]');
+    const max = page.getByLabel('Puntuació màxima:');
     await max.fill('20');
     await page.getByRole('button', { name: "Crear l'activitat" }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden' });
@@ -324,7 +369,7 @@ try {
     await page.getByText('Nova activitat', { exact: true }).click();
     await page.getByPlaceholder('Ex: Control de Fraccions').fill('Prova de pes');
     const weight = page.locator('label', { hasText: 'Pes (quant compta a la nota final)' }).locator('xpath=following-sibling::div//input');
-    await weight.fill('0.25');
+    await weight.fill('0,25'); // (amb el navegador en anglès, un camp de número en feia 25)
     await page.getByRole('button', { name: "Crear l'activitat" }).click();
     // Si el navegador no accepta el valor, el formulari no s'envia i la finestra es queda oberta
     const closed = await page.getByPlaceholder('Ex: Control de Fraccions').waitFor({ state: 'hidden', timeout: 4000 }).then(() => true, () => false);
@@ -473,6 +518,59 @@ try {
     expect(moved, 'Retorn no ha passat a l\'alumne següent');
   });
 
+  await step('eines d\'aula: alumne a l\'atzar sense repetir, temporitzador i sonòmetre', async () => {
+    await page.locator('aside').getByRole('button', { name: /Eines d'aula/ }).first().click();
+    const tools = page.getByTestId('classroom-tools');
+    await tools.waitFor({ timeout: 5_000 });
+    const names = [];
+    for (let i = 0; i < 3; i++) {
+      await tools.getByTestId('pick-button').click();
+      await until(async () => !(await tools.getByTestId('pick-button').isDisabled()));
+      names.push((await tools.getByTestId('picked-name').innerText()).trim());
+    }
+    const status = await tools.getByTestId('picker-status').innerText();
+    // Temporitzador: 1 minut, començar, passa el temps, reiniciar
+    await tools.getByRole('tab', { name: /Temporitzador/ }).click();
+    await tools.getByRole('button', { name: '1 min' }).click();
+    const startText = await tools.getByTestId('clock-display').innerText();
+    await tools.getByTestId('clock-start').click();
+    const ticking = await until(async () => (await tools.getByTestId('clock-display').innerText()) === '00:59', 4000);
+    await tools.getByRole('button', { name: 'Reiniciar' }).click();
+    const resetText = await tools.getByTestId('clock-display').innerText();
+    // Sonòmetre: en lloc del micròfon, un to fort i constant → passa del límit i compta un avís;
+    // en canviar de pestanya, el «micròfon» s'atura
+    await tools.getByRole('tab', { name: /Sonòmetre/ }).click();
+    await page.evaluate(() => {
+      window.__tracks = [];
+      navigator.mediaDevices.getUserMedia = async () => {
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        gain.gain.value = 0.3;
+        const out = ctx.createMediaStreamDestination();
+        osc.connect(gain).connect(out);
+        osc.start();
+        window.__tracks.push(...out.stream.getTracks());
+        return out.stream;
+      };
+    });
+    const tracks = () => page.evaluate(() => window.__tracks.filter(t => t.readyState === 'live').length);
+    await tools.getByTestId('noise-start').click();
+    const moved = await until(async () => Number(await tools.getByTestId('noise-level').getAttribute('data-level')) > 70, 8000);
+    const loud = await until(async () => (await tools.getByTestId('noise-zone').innerText()).trim() === 'Massa renou');
+    const alerted = await until(async () => /passat: 1/.test((await tools.getByTestId('noise-alerts').innerText()).replace(/\s+/g, ' ')), 6000);
+    const live = await tracks();
+    await tools.getByRole('tab', { name: /Temporitzador/ }).click();
+    const released = await until(async () => (await tracks()) === 0);
+    await page.keyboard.press('Escape');
+    await tools.waitFor({ state: 'detached', timeout: 5_000 });
+    expect(new Set(names).size === 3 && /Han sortit 3 de \d+/.test(status) && /falta avui/.test(status) && startText === '01:00' && ticking && resetText === '01:00' && moved && loud && alerted && live === 1 && released,
+      `sonòmetre: nivell ${moved} · massa renou ${loud} · avís ${alerted} · ${live} micròfon → alliberat ${released} · noms: ${names.join(', ')} · ${status} · rellotge: ${startText} → ${ticking} → ${resetText}`);
+  });
+}
+
+/** Totes les vistes, aspecte, horari, guia i mòbil. */
+async function vistes(page, step) {
   for (const view of ["Plànol d'aula", "Diari d'aula", 'Assistència', 'Butlletins', 'Graella de notes']) {
     await step(`vista «${view}»`, async () => {
       await page.locator('aside').getByRole('button', { name: new RegExp(view) }).first().click();
@@ -534,29 +632,6 @@ try {
     await page.keyboard.press('Escape');
     const back = await until(async () => (await rowHeight()) === before && (await root()) === '|');
     expect(linked === 'SELECT' && grown && chosen === '125%|more' && kept === '125%|more' && keptHeight > before && back, JSON.stringify({ linked, before, grown, chosen, kept, keptHeight, back }));
-  });
-
-  await step('menú qualitatiu amb teclat: Alt+fletxa avall, fletxes i Enter', async () => {
-    const trigger = page.locator('tbody tr').nth(5).locator('td').nth(2).locator('button').first();
-    const name = () => trigger.getAttribute('aria-label');
-    const before = await name();
-    await focusOn(trigger);
-    await page.keyboard.press('Alt+ArrowDown');
-    await page.getByRole('menuitemradio').first().waitFor({ timeout: 5_000 });
-    await until(() => page.evaluate(() => document.activeElement?.getAttribute('role') === 'menuitemradio'));
-    await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
-    const saved = await until(async () => /: AS$/.test((await name()) ?? ''));
-    const focusBack = await until(() => trigger.evaluate(el => el === document.activeElement));
-    // Deixar-ho com estava
-    const original = /: (\S+)$/.exec(before ?? '')?.[1];
-    if (/sense nota$/.test(before ?? '')) await page.keyboard.press('Delete');
-    else { await page.keyboard.press('Alt+ArrowDown'); await page.getByRole('menuitemradio', { name: new RegExp(original) }).first().click(); }
-    const restored = await until(async () => (await name()) === before);
-    await page.keyboard.press('Escape');
-    expect(saved && focusBack && restored, JSON.stringify({ before, after: await name(), saved, focusBack, restored }));
   });
 
   await step('horari i programació: horari, escriure una sessió, a mitges i passar-ho a la següent', async () => {
@@ -625,34 +700,65 @@ try {
     expect(slots && carried && /A mitges/.test(first) && kept && off && printed && orphan, JSON.stringify({ slots, carried, first, kept, off, printed, box: box?.[0], orphan }));
   });
 
-  await step('teclat: «Saltar al contingut» du a la zona principal', async () => {
-    const link = page.getByRole('link', { name: 'Saltar al contingut' });
-    await link.focus();
-    await page.keyboard.press('Enter');
-    expect(await page.evaluate(() => document.activeElement?.id) === 'contingut', 'el focus no és al contingut');
+  await step('guia', async () => {
+    await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
+    await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });
   });
 
-  await step('observació a una nota numèrica: Maj+F2, indicador «i» i treure-la', async () => {
-    const cell = page.locator('tbody tr').nth(4).locator('td').nth(1);
-    await focusOn(cell.locator('[role=button]').first());
-    await page.keyboard.press('Shift+F2');
-    const dialog = page.getByTestId('grade-note-dialog');
-    await dialog.waitFor({ timeout: 5_000 });
-    await dialog.getByRole('button', { name: 'Ha fet la prova amb més temps' }).click();
-    await dialog.getByRole('button', { name: 'Desar', exact: true }).click();
-    const flagged = await until(async () => (await cell.getByTestId('grade-note-flag').count()) === 1);
-    const stored = await page.evaluate(async () => {
-      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
-      const all = await new Promise(res => { const q = db.transaction('grades').objectStore('grades').getAll(); q.onsuccess = () => res(q.result); });
-      return all.filter(g => !g.isDeleted && g.feedback).map(g => g.feedback);
-    });
-    // Treure-la des del mateix indicador
-    await cell.getByTestId('grade-note-flag').click();
-    await dialog.getByRole('button', { name: "Treure l'observació" }).click();
-    const gone = await until(async () => (await cell.getByTestId('grade-note-flag').count()) === 0);
-    expect(flagged && stored.includes('Ha fet la prova amb més temps') && gone, `indicador: ${flagged} · desada: ${JSON.stringify(stored)} · treta: ${gone}`);
+  await step('mòbil: «Per activitat» posa la nota a tota la classe', async () => {
+    // El pas anterior deixa la Guia oberta: primer, tornar a la graella
+    const back = page.getByRole('button', { name: /Graella de notes/ }).first();
+    if (await back.isVisible().catch(() => false)) await back.click();
+    await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().waitFor({ timeout: 5_000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+      await page.getByRole('menuitemradio', { name: /Per activitat/ }).first().click();
+      const roll = page.getByTestId('activity-roll');
+      await roll.waitFor({ timeout: 5_000 });
+      // Numèrica (A3, Problemes): la primera fila buida, nota i Enter → passa a la següent
+      await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A3 · Problemes' });
+      // Abans de llegir el comptador, que la llista ja sigui la d'A3 (en una màquina
+      // lenta, «abans» podia ser encara el de l'activitat anterior)
+      await until(async () => (await roll.getAttribute('data-activity')) === 'Problemes');
+      const count = async () => parseInt((await roll.innerText()).match(/(\d+) de \d+\s*amb nota/)[1], 10);
+      const before = await count();
+      const inputs = roll.getByRole('textbox', { name: /^Nota de / });
+      const n = await inputs.count();
+      let empty = -1;
+      for (let i = 0; i < n; i++) if ((await inputs.nth(i).inputValue()) === '') { empty = i; break; }
+      await inputs.nth(empty).fill('7,5');
+      await page.keyboard.press('Enter');
+      const moved = await until(async () => inputs.nth(empty + 1).evaluate(el => el === document.activeElement));
+      const counted = await until(async () => (await count()) === before + 1);
+      // Qualitativa (A2): un nivell amb un toc
+      await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A2 · Expressió Escrita' });
+      await until(async () => (await roll.getAttribute('data-activity')) === 'Expressió Escrita');
+      const row = roll.getByTestId('activity-roll-row').nth(empty);
+      await row.getByRole('button', { name: 'AN', exact: true }).click();
+      const pressed = await until(async () => (await row.getByRole('button', { name: 'AN', exact: true }).getAttribute('aria-pressed')) === 'true');
+      expect(moved && counted && pressed, `passa al següent: ${moved} · comptador +1: ${counted} · AN marcat: ${pressed}`);
+    } finally {
+      await page.setViewportSize({ width: 1300, height: 900 });
+      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+      await page.getByRole('menuitemradio', { name: /^Graella/ }).first().click();
+    }
   });
 
+  await step('sense connexió es diu, i en tornar també', async () => {
+    await page.context().setOffline(true);
+    try {
+      await page.getByTestId('offline-banner').waitFor({ timeout: 5_000 });
+    } finally {
+      await page.context().setOffline(false);
+    }
+    await page.getByTestId('online-again').waitFor({ timeout: 5_000 });
+    expect(await page.getByTestId('offline-banner').count() === 0, 'l\'avís de sense connexió no ha marxat');
+  });
+}
+
+/** El que es fa amb una classe: icones, adjunts, diari, copiar, NESE, paperera… */
+async function classe(page, step) {
   await step('icones: a tota la columna, a una cel·la, recompte i fitxa, sense tocar la nota', async () => {
     const cellOf = i => page.locator('tbody tr').nth(i).locator('td').nth(1);
     const average = () => page.locator('tfoot').getByTestId('column-average').first().innerText();
@@ -865,52 +971,6 @@ try {
     expect(hasShortcut && shown && closed && back, `drecera: ${hasShortcut} · marca: ${shown} · 5 tancades: ${closed} · tornada: ${back}`);
   });
 
-  await step('canviador de classe: des del títol, recents a dalt, i al mòbil', async () => {
-    const idb = fn => page.evaluate(fn);
-    await idb(async () => {
-      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
-      const now = new Date().toISOString();
-      const tx = db.transaction('groups', 'readwrite');
-      for (const [id, name] of [['smoke-sw-5b', '5è B'], ['smoke-sw-6b', '6è B']]) tx.objectStore('groups').put({ id, name, academicYear: '2026-2027', createdAt: now, updatedAt: now, isDeleted: false });
-      await new Promise(res => { tx.oncomplete = res; });
-    });
-    const reload = async () => { await page.reload(); await page.locator('tbody tr').first().waitFor({ timeout: 15_000 }); };
-    await reload();
-    const demoName = (await page.getByTestId('class-switcher-title').innerText()).trim();
-    try {
-      await page.getByTestId('class-switcher-title').click();
-      const menu = page.getByTestId('class-switcher-menu');
-      await menu.getByRole('menuitemradio', { name: /5è B/ }).click();
-      const switched = await until(async () => (await page.getByTestId('class-switcher-title').innerText()).includes('5è B'));
-      // La classe d'abans, la primera de les «Darreres» (amb el teclat)
-      await page.getByTestId('class-switcher-title').click();
-      const items = await menu.getByRole('menuitemradio').allInnerTexts();
-      const recentFirst = items[0].includes('5è B') && items[1].includes(demoName.split('\n')[0]);
-      await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Enter');
-      const back = await until(async () => (await page.locator('tbody tr').count()) >= 5);
-      // Al mòbil, des de la barra de dalt
-      await page.setViewportSize({ width: 390, height: 844 });
-      let mobile = false;
-      try {
-        await page.getByTestId('class-switcher-mobile').click();
-        mobile = (await menu.getByRole('menuitemradio').count()) === 3;
-        await page.keyboard.press('Escape');
-      } finally {
-        await page.setViewportSize({ width: 1300, height: 900 });
-      }
-      expect(switched && recentFirst && back && mobile, `canvi: ${switched} · recents: ${recentFirst} (${items.join(' | ')}) · tornada: ${back} · mòbil: ${mobile}`);
-    } finally {
-      await idb(async () => {
-        const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
-        const tx = db.transaction('groups', 'readwrite');
-        for (const id of ['smoke-sw-5b', 'smoke-sw-6b']) tx.objectStore('groups').delete(id);
-        await new Promise(res => { tx.oncomplete = res; });
-      });
-      await reload();
-    }
-  });
-
   await step('alumnat NESE: ACS a la fitxa, marca, filtre i drecera a «Qui la fa»', async () => {
     const openFitxa = async () => {
       await page.locator('tbody tr').nth(0).locator('td').first().click();
@@ -1016,6 +1076,52 @@ try {
     expect(warned && same && cannotDelete && unlocked, `avís: ${warned} · igual: ${same} (${before}) · no s'elimina: ${cannotDelete} · desbloquejada: ${unlocked}`);
   });
 
+  await step('canviador de classe: des del títol, recents a dalt, i al mòbil', async () => {
+    const idb = fn => page.evaluate(fn);
+    await idb(async () => {
+      const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+      const now = new Date().toISOString();
+      const tx = db.transaction('groups', 'readwrite');
+      for (const [id, name] of [['smoke-sw-5b', '5è B'], ['smoke-sw-6b', '6è B']]) tx.objectStore('groups').put({ id, name, academicYear: '2026-2027', createdAt: now, updatedAt: now, isDeleted: false });
+      await new Promise(res => { tx.oncomplete = res; });
+    });
+    const reload = async () => { await page.reload(); await page.locator('tbody tr').first().waitFor({ timeout: 15_000 }); };
+    await reload();
+    const demoName = (await page.getByTestId('class-switcher-title').innerText()).trim();
+    try {
+      await page.getByTestId('class-switcher-title').click();
+      const menu = page.getByTestId('class-switcher-menu');
+      await menu.getByRole('menuitemradio', { name: /5è B/ }).click();
+      const switched = await until(async () => (await page.getByTestId('class-switcher-title').innerText()).includes('5è B'));
+      // La classe d'abans, la primera de les «Darreres» (amb el teclat)
+      await page.getByTestId('class-switcher-title').click();
+      const items = await menu.getByRole('menuitemradio').allInnerTexts();
+      const recentFirst = items[0].includes('5è B') && items[1].includes(demoName.split('\n')[0]);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      const back = await until(async () => (await page.locator('tbody tr').count()) >= 5);
+      // Al mòbil, des de la barra de dalt
+      await page.setViewportSize({ width: 390, height: 844 });
+      let mobile = false;
+      try {
+        await page.getByTestId('class-switcher-mobile').click();
+        mobile = (await menu.getByRole('menuitemradio').count()) === 3;
+        await page.keyboard.press('Escape');
+      } finally {
+        await page.setViewportSize({ width: 1300, height: 900 });
+      }
+      expect(switched && recentFirst && back && mobile, `canvi: ${switched} · recents: ${recentFirst} (${items.join(' | ')}) · tornada: ${back} · mòbil: ${mobile}`);
+    } finally {
+      await idb(async () => {
+        const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+        const tx = db.transaction('groups', 'readwrite');
+        for (const id of ['smoke-sw-5b', 'smoke-sw-6b']) tx.objectStore('groups').delete(id);
+        await new Promise(res => { tx.oncomplete = res; });
+      });
+      await reload();
+    }
+  });
+
   await step('paperera: recuperar una activitat i un alumne esborrats', async () => {
     const headers = page.locator('thead th[draggable]');
     const n = await headers.count();
@@ -1078,115 +1184,473 @@ try {
     await page.keyboard.press('Escape');
     expect(blocked && gone && left.erased && !JSON.stringify(left).match(/Definitiva|xxx/) && (await page.locator('tbody tr').count()) === rows, `bloquejat: ${blocked} · fora de la llista: ${gone} · queda: ${JSON.stringify(left)}`);
   });
+}
 
-  await step('eines d\'aula: alumne a l\'atzar sense repetir, temporitzador i sonòmetre', async () => {
-    await page.locator('aside').getByRole('button', { name: /Eines d'aula/ }).first().click();
-    const tools = page.getByTestId('classroom-tools');
-    await tools.waitFor({ timeout: 5_000 });
-    const names = [];
-    for (let i = 0; i < 3; i++) {
-      await tools.getByTestId('pick-button').click();
-      await until(async () => !(await tools.getByTestId('pick-button').isDisabled()));
-      names.push((await tools.getByTestId('picked-name').innerText()).trim());
-    }
-    const status = await tools.getByTestId('picker-status').innerText();
-    // Temporitzador: 1 minut, començar, passa el temps, reiniciar
-    await tools.getByRole('tab', { name: /Temporitzador/ }).click();
-    await tools.getByRole('button', { name: '1 min' }).click();
-    const startText = await tools.getByTestId('clock-display').innerText();
-    await tools.getByTestId('clock-start').click();
-    const ticking = await until(async () => (await tools.getByTestId('clock-display').innerText()) === '00:59', 4000);
-    await tools.getByRole('button', { name: 'Reiniciar' }).click();
-    const resetText = await tools.getByTestId('clock-display').innerText();
-    // Sonòmetre: en lloc del micròfon, un to fort i constant → passa del límit i compta un avís;
-    // en canviar de pestanya, el «micròfon» s'atura
-    await tools.getByRole('tab', { name: /Sonòmetre/ }).click();
-    await page.evaluate(() => {
-      window.__tracks = [];
-      navigator.mediaDevices.getUserMedia = async () => {
-        const ctx = new AudioContext();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        gain.gain.value = 0.3;
-        const out = ctx.createMediaStreamDestination();
-        osc.connect(gain).connect(out);
-        osc.start();
-        window.__tracks.push(...out.stream.getTracks());
-        return out.stream;
-      };
-    });
-    const tracks = () => page.evaluate(() => window.__tracks.filter(t => t.readyState === 'live').length);
-    await tools.getByTestId('noise-start').click();
-    const moved = await until(async () => Number(await tools.getByTestId('noise-level').getAttribute('data-level')) > 70, 8000);
-    const loud = await until(async () => (await tools.getByTestId('noise-zone').innerText()).trim() === 'Massa renou');
-    const alerted = await until(async () => /passat: 1/.test((await tools.getByTestId('noise-alerts').innerText()).replace(/\s+/g, ' ')), 6000);
-    const live = await tracks();
-    await tools.getByRole('tab', { name: /Temporitzador/ }).click();
-    const released = await until(async () => (await tracks()) === 0);
+/** Escriu a la base de dades per fora de l'app (com ho faria un altre dispositiu) i ho anuncia. */
+const writeOutside = (page, store, items) => page.evaluate(async ([store, items]) => {
+  const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+  await new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); for (const i of items) tx.objectStore(store).put(i); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  db.close();
+  const channel = new BroadcastChannel('mestral-db-v1');
+  channel.postMessage({ store, groupIds: [], origin: 'sync' });
+  setTimeout(() => channel.close(), 500);
+}, [store, items]);
+const readAll = (page, store) => page.evaluate(async store => {
+  const db = await new Promise(res => { const r = indexedDB.open('NotesCatilena_NativeDB'); r.onsuccess = () => res(r.result); });
+  const all = await new Promise(res => { const q = db.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result); });
+  db.close();
+  return all;
+}, store);
+
+/** Errors trobats a l'auditoria de desembre de 2026: que no tornin. */
+async function auditoria(page, step) {
+  const cell = (r, c) => page.locator('tbody tr').nth(r).locator('td').nth(c);
+  const text = async (r, c) => (await cell(r, c).innerText()).replace(/\s+/g, ' ').trim();
+  const typeIn = async (r, c, value) => {
+    await cell(r, c).locator('[role=button]').first().click();
+    const input = page.locator('input[aria-label^="Nota numèrica"]').first();
+    await input.fill(value);
+    await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  };
+  const undo = () => page.getByRole('button', { name: 'Desfer', exact: true }).last().click();
+  const view = async name => {
+    await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+    await page.getByRole('menuitemradio', { name: new RegExp(name) }).first().click();
+  };
+  const openEditor = async n => {
+    await page.locator('thead th[draggable]').nth(n).click();
+    await page.getByRole('button', { name: /Editar configuració/ }).click();
+    await page.getByLabel("Títol de l'activitat *").waitFor();
+  };
+  const switchTo = async name => {
+    await page.getByTestId('class-switcher-title').click();
+    await page.getByTestId('class-switcher-menu').getByRole('menuitemradio', { name }).click();
+    await until(async () => name.test(await page.getByTestId('class-switcher-title').innerText()));
+  };
+
+  await step('«Desfer» torna la nota d\'abans (substituïda i esborrada)', async () => {
+    await until(async () => (await text(0, 1)) !== '-'); // que ja hi siguin les notes de la demo
+    const before = await text(0, 1);
+    await typeIn(0, 1, '3');
+    const changed = await until(async () => (await text(0, 1)) === '3');
+    await undo();
+    const back = await until(async () => (await text(0, 1)) === before);
+    await typeIn(0, 1, '');
+    const erased = await until(async () => (await text(0, 1)) === '-');
+    await undo();
+    const again = await until(async () => (await text(0, 1)) === before);
+    expect(changed && back && erased && again, JSON.stringify({ before, changed, back, erased, again, now: await text(0, 1) }));
+  });
+
+  await step('«6\'5» és un 6,5 i «8abc» no és cap nota', async () => {
+    const before = await text(1, 1);
+    await typeIn(1, 1, "6'5");
+    const half = await until(async () => (await text(1, 1)) === '6,5');
+    await cell(1, 1).locator('[role=button]').first().click();
+    await page.locator('input[aria-label^="Nota numèrica"]').first().fill('8abc');
+    await page.keyboard.press('Enter');
+    const message = await page.getByTestId('grade-error').innerText();
     await page.keyboard.press('Escape');
-    await tools.waitFor({ state: 'detached', timeout: 5_000 });
-    expect(new Set(names).size === 3 && /Han sortit 3 de \d+/.test(status) && /falta avui/.test(status) && startText === '01:00' && ticking && resetText === '01:00' && moved && loud && alerted && live === 1 && released,
-      `sonòmetre: nivell ${moved} · massa renou ${loud} · avís ${alerted} · ${live} micròfon → alliberat ${released} · noms: ${names.join(', ')} · ${status} · rellotge: ${startText} → ${ticking} → ${resetText}`);
+    const kept = await until(async () => (await text(1, 1)) === '6,5');
+    await page.waitForTimeout(300);
+    await typeIn(1, 1, before);
+    expect(half && /no és un nombre/.test(message) && kept, JSON.stringify({ half, message, kept }));
   });
 
-  await step('guia', async () => {
-    await page.locator('aside').getByRole('button', { name: /Guia/ }).first().click();
-    await page.getByText(/Co-tutories i Treball Compartit/).first().waitFor({ timeout: 5_000 });
+  await step('un canvi que arriba d\'un altre dispositiu no esborra el formulari obert, ni a l\'inrevés', async () => {
+    await openEditor(2); // A3 · Problemes
+    const title = page.getByLabel("Títol de l'activitat *");
+    await title.fill('Problemes de fraccions');
+    // Mentrestant, el co-tutor li canvia el pes i la classe el nom del centre
+    const activity = (await readAll(page, 'activities')).find(a => a.title === 'Problemes');
+    const group = (await readAll(page, 'groups')).find(g => g.id === activity.groupId);
+    const later = new Date(Date.now() + 1000).toISOString();
+    await writeOutside(page, 'activities', [{ ...activity, weight: 3, updatedAt: later }]);
+    await writeOutside(page, 'groups', [{ ...group, schoolName: 'CEIP Prova', updatedAt: later }]);
+    await until(async () => /x3/.test(await page.locator('thead').innerText()));
+    const typed = await title.inputValue();
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    await title.waitFor({ state: 'hidden' });
+    const saved = (await readAll(page, 'activities')).find(a => a.id === activity.id);
+    // El mateix amb els ajustos de la classe
+    await page.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
+    const settings = page.getByPlaceholder('Ex: Butlletí de notes');
+    await settings.fill('Capçalera nova');
+    const now = (await readAll(page, 'groups')).find(g => g.id === group.id);
+    await writeOutside(page, 'groups', [{ ...now, academicYear: '2030-2031', updatedAt: new Date(Date.now() + 2000).toISOString() }]);
+    await until(async () => /2030-2031/.test(await page.locator('main').innerText()));
+    const settingsTyped = await settings.inputValue();
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    await settings.waitFor({ state: 'hidden' });
+    const g = (await readAll(page, 'groups')).find(x => x.id === group.id);
+    // Deixar-ho com estava
+    await writeOutside(page, 'activities', [{ ...activity, updatedAt: new Date(Date.now() + 4000).toISOString() }]);
+    await writeOutside(page, 'groups', [{ ...group, updatedAt: new Date(Date.now() + 4000).toISOString() }]);
+    expect(typed === 'Problemes de fraccions' && saved.title === 'Problemes de fraccions' && saved.weight === 3 &&
+      settingsTyped === 'Capçalera nova' && g.reportHeader === 'Capçalera nova' && g.academicYear === '2030-2031',
+      JSON.stringify({ typed, title: saved.title, weight: saved.weight, settingsTyped, header: g.reportHeader, year: g.academicYear }));
   });
 
+  await step('canviar l\'escala d\'una activitat amb notes: es pregunta, es passen i es desfà', async () => {
+    const before = await text(0, 1);
+    await openEditor(0); // A1 · Control Fraccions
+    const max = page.getByLabel('Puntuació màxima:');
+    await max.fill('20');
+    const box = page.getByTestId('grade-conversion');
+    await box.waitFor({ timeout: 5_000 });
+    const asked = await box.innerText();
+    await box.getByRole('radio', { name: /Passar-les a la nova escala/ }).check();
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    const scaled = await until(async () => (await text(0, 1)) === '17/20');
+    await undo();
+    const back = await until(async () => (await text(0, 1)) === before);
+    // A nivells i sense passar-les: ni es veuen ni compten; en tornar al tipus d'abans, hi són
+    await openEditor(0);
+    await page.getByRole('button', { name: /Qualitativa/ }).first().click();
+    await box.getByRole('radio', { name: /No passar-les/ }).check();
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    const hidden = await until(async () => (await text(0, 1)) === '-');
+    const average = await page.locator('tfoot td').nth(1).innerText();
+    await openEditor(0);
+    await page.getByRole('button', { name: /Numèrica/ }).first().click();
+    await page.getByRole('button', { name: 'Desar els canvis' }).click();
+    const returned = await until(async () => (await text(0, 1)) === before);
+    expect(/Què fer amb/.test(asked) && scaled && back && hidden && average.trim() === '-' && returned, JSON.stringify({ asked: asked.slice(0, 80), scaled, back, hidden, average, returned, before }));
+  });
+
+  await step('plànol: una nota fora d\'escala no es desa, NP sí, i «Barrejar» mou tota la classe', async () => {
+    await view("Plànol");
+    const desks = page.getByTestId('occupied-desk');
+    await page.getByRole('button', { name: 'Alfabètic' }).click();
+    await page.getByRole('button', { name: 'Ordenar', exact: true }).click();
+    const seated = await until(async () => (await desks.count()) === 7);
+    await page.getByLabel("Activitat que s'avalua").selectOption({ label: /Control Fraccions/ }).catch(async () => {
+      const label = (await page.getByLabel("Activitat que s'avalua").locator('option').allInnerTexts()).find(o => /Control Fraccions/.test(o));
+      await page.getByLabel("Activitat que s'avalua").selectOption({ label });
+    });
+    const desk = desks.filter({ hasText: 'Sense nota' }).first();
+    const who = await desk.getByTestId('desk-grade-trigger').getAttribute('aria-label');
+    const mine = desks.filter({ has: page.locator(`[aria-label^="${who.split(':')[0]}"]`) });
+    await mine.getByTestId('desk-grade-trigger').click();
+    const popover = page.getByTestId('desk-grade-popover');
+    await popover.getByRole('textbox').fill('85');
+    await popover.getByRole('button', { name: 'Desar' }).click();
+    const refused = await popover.getByRole('alert').innerText();
+    await popover.getByRole('button', { name: 'NP', exact: true }).click();
+    const np = await until(async () => /: NP$/.test((await mine.getByTestId('desk-grade-trigger').getAttribute('aria-label')) ?? ''));
+    const order = async () => (await desks.allInnerTexts()).map(t => t.split('\n')[1]).join('|');
+    // Amb tota la classe asseguda, abans no feia res (es prova un parell de vegades: a l'atzar pot sortir igual)
+    const first = await order();
+    let moved = false;
+    for (let i = 0; i < 4 && !moved; i++) {
+      await page.getByRole('button', { name: 'Barrejar' }).first().click();
+      await page.getByRole('button', { name: 'Barrejar', exact: true }).last().click();
+      moved = !!(await until(async () => (await order()) !== first, 1500));
+    }
+    const all = (await desks.count()) === 7;
+    await mine.getByTestId('desk-grade-trigger').click();
+    await popover.getByRole('button', { name: 'Esborrar la nota' }).click();
+    expect(seated && /entre 0 i 10/.test(refused) && np && moved && all, JSON.stringify({ seated, refused, np, moved, all }));
+  });
+
+  await step('equips: nota a tots els membres, amb «Desfer», i cap nota fora d\'escala', async () => {
+    await page.locator('aside').getByRole('button', { name: /Equips/ }).first().click();
+    await page.getByTestId('generate-coop-teams-btn').click();
+    const cards = page.getByTestId('cooperative-team-card');
+    await until(async () => (await cards.count()) === 2);
+    const select = page.getByTestId('coop-activity-select');
+    await select.selectOption({ label: (await select.locator('option').allInnerTexts()).find(o => /Control Fraccions/.test(o)) });
+    const graded = async () => (await readAll(page, 'grades')).filter(g => !g.isDeleted && g.value?.type === 'NUMERIC' && !g.value.mark).length;
+    const before = await graded();
+    const old = (await readAll(page, 'grades')).map(g => `${g.id}:${JSON.stringify(g.value)}`).sort().join();
+    await cards.first().getByTestId('team-grade-btn').click();
+    await cards.first().getByRole('textbox').fill('12');
+    await cards.first().getByRole('button', { name: 'Desar' }).click();
+    const refused = await cards.first().getByRole('alert').innerText();
+    await cards.first().getByRole('textbox').fill('7,25');
+    await cards.first().getByRole('button', { name: 'Desar' }).click();
+    const shown = await until(async () => ((await cards.first().innerText()).match(/7,25/g) ?? []).length >= 3);
+    await undo();
+    const back = await until(async () => (await graded()) === before);
+    const same = await until(async () => { const now = (await readAll(page, 'grades')).filter(g => old.includes(g.id)).map(g => `${g.id}:${JSON.stringify(g.value)}`).sort().join(); return now === old; });
+    await page.getByRole('button', { name: 'Fet', exact: true }).last().click();
+    expect(/entre 0 i 10/.test(refused) && shown && back && same, JSON.stringify({ refused, shown, back, same }));
+  });
+
+  await step('en canviar de classe no hi passa res de l\'anterior: equips, plànol, fitxa i diari', async () => {
+    const stamp = new Date().toISOString();
+    const meta = { createdAt: stamp, updatedAt: stamp, isDeleted: false };
+    await writeOutside(page, 'groups', [{ id: 'aud-b', name: '5è Prova', academicYear: '2026-2027', ...meta }]);
+    await writeOutside(page, 'students', ['Zeta', 'Omega'].map((n, i) => ({ id: `aud-s${i}`, groupId: 'aud-b', name: n, firstSurname: 'Prova', fullName: `Prova, ${n}`, ...meta })));
+    // Fitxa de l'alumne 7 → una classe de 2 (abans, pantalla d'error)
+    await view('alumne|Alumne');
+    await page.getByLabel('Alumne', { exact: true }).selectOption({ index: 6 });
+    await switchTo(/5è Prova/);
+    const card = await until(async () => /Prova, (Zeta|Omega)/.test(await page.getByLabel('Alumne', { exact: true }).locator('option').first().innerText()));
+    // El plànol i els equips de l'altra classe no hi són
+    await view('Plànol');
+    const desks = await page.getByTestId('occupied-desk').count();
+    await page.locator('aside').getByRole('button', { name: /Equips/ }).first().click();
+    await page.getByTestId('generate-coop-teams-btn').waitFor();
+    const teams = await page.getByTestId('cooperative-team-card').count();
+    await page.getByRole('button', { name: 'Fet', exact: true }).last().click();
+    // Al diari, un alumne triat a la classe d'abans no rep l'observació de la nova
+    await switchTo(/6è/);
+    await view('Diari');
+    const chips = page.getByTestId('observations-view').getByRole('group', { name: "Alumnes de l'observació" }).getByRole('button');
+    await chips.nth(0).click();
+    await switchTo(/5è Prova/);
+    const picked = await until(async () => (await chips.count()) === 2) && await chips.evaluateAll(els => els.filter(e => e.getAttribute('aria-pressed') === 'true').length);
+    await view('^Graella');
+    await switchTo(/6è/);
+    const mine = (await readAll(page, 'groups')).find(g => g.id === 'aud-b');
+    expect(card && desks === 0 && teams === 0 && picked === 0 && !mine.cooperativeSets && !mine.seatingChart, JSON.stringify({ card, desks, teams, picked, sets: mine.cooperativeSets?.length }));
+  });
+
+  await step('importar una llista enganxada: el primer alumne no es perd, i els repetits no es dupliquen', async () => {
+    await switchTo(/5è Prova/);
+    await page.locator('aside').getByRole('button', { name: /Importar GestIB/ }).first().click();
+    await page.getByRole('button', { name: 'Enganxar una llista' }).click();
+    // («Daniel» duia «nie» a dins: es prenia per la capçalera del NIE i aquell alumne desapareixia)
+    await page.locator('#gestib-paste').fill('GARCIA PONS, DANIEL\nPROVA, ZETA\nNomdedéu Roig, Anna\nGarcia Pons, Daniel\nSobra, Aquest');
+    await page.getByRole('button', { name: 'Llegir la llista' }).click();
+    const states = await until(async () => { const t = await page.locator('table tbody tr td:nth-child(2)').allInnerTexts(); return t.length === 5 && t.map(s => s.trim()).join(); });
+    await page.getByLabel('Importar Sobra, Aquest').uncheck();
+    await page.getByRole('button', { name: 'Importar (3)' }).click();
+    const names = async () => (await readAll(page, 'students')).filter(s => s.groupId === 'aud-b' && !s.isDeleted).map(s => s.fullName).sort().join(' · ');
+    const added = await until(async () => (await names()) === 'GARCIA PONS, DANIEL · Nomdedéu Roig, Anna · Prova, Omega · Prova, Zeta');
+    await switchTo(/6è/);
+    expect(states === 'Nou,Ja hi és,Nou,Repetit,Nou' && added, JSON.stringify({ states, names: await names() }));
+  });
+
+  await step('amb una escala pròpia, el resum de la classe compta cada nivell', async () => {
+    const group = (await readAll(page, 'groups')).find(g => /6è/.test(g.name));
+    const later = ms => new Date(Date.now() + ms).toISOString();
+    const levels = [['A', 8, 'emerald'], ['B', 5, 'amber'], ['C', 0, 'rose']].map(([code, min, color]) =>
+      ({ code, label: `Nivell ${code}`, shortLabel: code, color: `bg-${color}-50 text-${color}-800`, numericalEquivalent: min + 1, minScoreThreshold: min }));
+    await writeOutside(page, 'groups', [{ ...group, customQualitativeLevels: levels, updatedAt: later(1000) }]);
+    const counts = await until(async () => { const t = (await page.getByTestId('kpi-levels').innerText()).replace(/\s+/g, ' ').trim(); return /^A \d/.test(t) && t; });
+    await writeOutside(page, 'groups', [{ ...group, updatedAt: later(3000) }]);
+    await until(async () => /^AE/.test((await page.getByTestId('kpi-levels').innerText()).trim()));
+    expect(/^A [1-9] B [1-9] C [1-9]$/.test(String(counts)), String(counts));
+  });
+
+  await step('si una vista falla, la resta de Mestral continua funcionant', async () => {
+    const student = (await readAll(page, 'students')).find(s => /^Alcover/.test(s.fullName));
+    expectedErrors.add('auditoria');
+    await writeOutside(page, 'students', [{ ...student, observations: 'malmès' }]);
+    await view('Diari');
+    const shown = await page.getByTestId('area-error').innerText().catch(() => 'cap error');
+    await view('^Graella');
+    const back = await until(async () => (await page.locator('tbody tr').count()) >= 5);
+    await writeOutside(page, 'students', [student]);
+    await view('Diari');
+    const fine = await until(async () => (await page.getByTestId('observations-view').count()) === 1);
+    await view('^Graella');
+    expectedErrors.delete('auditoria');
+    expect(fine && /No s'ha pogut mostrar aquesta vista/.test(shown) && back, JSON.stringify({ shown: shown.slice(0, 80), back, fine }));
+  });
+
+  await step('mòbil: la rúbrica triada al banc es veu sencera, i res surt de la pantalla als ajustos', async () => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    const open = async name => {
+      await page.getByRole('button', { name: /menú/i }).first().click();
+      await page.locator('aside').getByRole('button', { name }).first().click();
+    };
+    try {
+      await open(/Banc de r/);
+      const list = page.getByRole('group', { name: 'Plantilles de rúbrica' });
+      await list.getByRole('button', { name: /Treball Cooperatiu/ }).click();
+      // (abans la rúbrica quedava en una columna de 50 px, tallada, al costat de la llista)
+      const box = await page.getByRole('heading', { name: 'Treball Cooperatiu i en Equip' }).boundingBox();
+      const wide = !!box && box.x >= 0 && box.x + box.width <= 390 && box.width > 150 && !(await list.isVisible());
+      await page.getByRole('button', { name: 'Totes les rúbriques' }).click();
+      const back = await list.isVisible();
+      await page.keyboard.press('Escape');
+      await open(/Ajustos de la classe/);
+      const remove = await page.getByRole('button', { name: 'Eliminar aquesta classe' }).boundingBox();
+      await page.keyboard.press('Escape');
+      expect(wide && back && remove.x >= 0 && remove.x + remove.width <= 390, JSON.stringify({ box, wide, back, remove }));
+    } finally { await page.setViewportSize({ width: 1300, height: 900 }); }
+  });
+
+  await step('sense cap classe, la Paperera s\'obre i se\'n recupera una', async () => {
+    const remove = async () => {
+      await page.getByTitle('Ajustos de la classe (àrees, centre, capçalera)').click();
+      await page.getByRole('button', { name: 'Eliminar aquesta classe' }).click();
+      await page.getByRole('button', { name: 'Eliminar la classe', exact: true }).click();
+      await page.getByRole('button', { name: 'Eliminar aquesta classe' }).waitFor({ state: 'hidden' });
+    };
+    await remove();
+    await until(async () => /5è Prova/.test(await page.getByTestId('class-switcher-title').innerText()));
+    await remove();
+    await page.getByRole('heading', { name: /Benvingut\/da a Mestral/ }).waitFor({ timeout: 5_000 });
+    await page.locator('aside').getByRole('button', { name: /Paperera/ }).first().click();
+    const trash = page.getByTestId('trash');
+    await trash.getByRole('button', { name: /^Recuperar 6è/ }).click();
+    await page.getByRole('button', { name: 'Anar-hi' }).click();
+    const back = await until(async () => (await page.locator('tbody tr').count()) >= 5);
+    expect(back, 'la classe no ha tornat');
+  });
+}
+
+/** Còpia de seguretat de cap a cap: exportar, esborrar-ho tot de l'ordinador i restaurar. */
+async function copies(page, step) {
+  const settings = async () => {
+    await page.locator('aside').getByTitle('Ajustos generals').click();
+    await page.getByTestId('auto-backup').waitFor();
+  };
+  const accept = () => page.getByRole('button', { name: /^(D'acord|Entesos)$/ }).last().click();
+  const STORES = ['groups', 'students', 'activities', 'grades', 'comment_phrases'];
+  const everything = async () => {
+    const out = {};
+    for (const s of STORES) out[s] = (await readAll(page, s)).sort((a, b) => (a.id < b.id ? -1 : 1));
+    // (amb les claus en ordre: en llegir la còpia es posen d'una altra manera)
+    return JSON.stringify(out, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+  };
+  const attached = () => page.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('Mestral_Adjunts'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const all = db.objectStoreNames.contains('files') ? await new Promise(res => { const q = db.transaction('files').objectStore('files').getAll(); q.onsuccess = () => res(q.result); }) : [];
+    db.close();
+    return all.map(f => `${f.id}:${f.size}:${f.data?.byteLength ?? f.data?.size ?? 0}`).join();
+  });
+  let file, before, files;
+
+  await step('còpia xifrada: exportar-la, amb un adjunt', async () => {
+    const cell = page.locator('tbody tr').nth(0).locator('td').nth(1);
+    await focusOn(cell.locator('[role=button]').first());
+    await page.keyboard.press('Shift+F2');
+    const dialog = page.getByTestId('grade-note-dialog');
+    await dialog.getByTestId('attachment-input').setInputFiles([{ name: 'guia.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n' + 'x'.repeat(5000)) }]);
+    await until(async () => (await dialog.getByTestId('attachment').count()) === 1);
+    await dialog.getByRole('button', { name: 'Cancel·lar' }).click();
+    before = await everything();
+    files = await attached();
+    await settings();
+    await page.getByRole('button', { name: /Exportar una còpia/ }).last().click();
+    const passwords = page.locator('input[type=password]');
+    await passwords.nth(0).fill('segura1');
+    await passwords.nth(1).fill('segura1');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Xifrar i descarregar' }).click()]);
+    file = await download.path();
+    const text = readFileSync(file, 'utf8');
+    expect(/^[^:]+:5009:5009$/.test(files) && !/Alcover|Fraccions/.test(text) && /encrypted\.json$/.test(download.suggestedFilename()),
+      JSON.stringify({ files, name: download.suggestedFilename(), clear: /Alcover/.test(text) }));
+  });
+
+  await step('esborrar-ho tot: no queda res al navegador', async () => {
+    await page.getByRole('button', { name: /Esborrar totes les dades/ }).click();
+    await page.keyboard.type('ELIMINAR');
+    await page.getByRole('button', { name: 'Esborrar-ho tot' }).click();
+    await page.getByText('Dades esborrades').waitFor();
+    const left = await page.evaluate(async () => ({ dbs: (await indexedDB.databases()).map(d => d.name).filter(n => n !== 'NotesCatilena_NativeDB').join(), keys: Object.keys(localStorage).join() }));
+    const records = JSON.parse(await everything());
+    await Promise.all([page.waitForEvent('load'), accept()]);
+    await page.getByText('Continuar en mode local / fora de línia').waitFor();
+    expect(left.dbs === '' && left.keys === '' && Object.values(records).every(l => l.length === 0), JSON.stringify({ left, records: Object.values(records).map(l => l.length) }));
+  });
+
+  await step('restaurar-la: contrasenya dolenta, cancel·lar i la bona; torna exactament el mateix', async () => {
+    await page.getByText('Continuar en mode local / fora de línia').click();
+    const failed = page.getByText("No s'ha pogut restaurar la còpia");
+    const pick = async password => {
+      await page.locator('input[type=file][accept=".json"]').last().setInputFiles(file);
+      await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
+      await page.locator('input[type=password]').first().waitFor();
+      if (password === null) { await page.keyboard.press('Escape'); return; }
+      await page.locator('input[type=password]').first().fill(password);
+      await page.getByRole('button', { name: 'Desxifrar i restaurar' }).click();
+    };
+    await settings();
+    await pick('dolenta1');
+    await failed.waitFor();
+    await accept();
+    await pick(null);
+    await page.waitForTimeout(300);
+    const quiet = (await failed.count()) === 0;
+    await pick('segura1');
+    await page.getByText('Còpia restaurada').waitFor();
+    await Promise.all([page.waitForEvent('load'), accept()]);
+    const same = await until(async () => (await everything()) === before, 8000);
+    const rows = await until(async () => (await page.locator('tbody tr').count()) >= 5);
+    const again = await attached();
+    const now = await everything();
+    const at = [...before].findIndex((c, i) => c !== now[i]);
+    expect(quiet && same && rows && again === files, JSON.stringify({ quiet, rows, files, again, ...(same ? {} : { before: before.slice(Math.max(0, at - 80), at + 80), now: now.slice(Math.max(0, at - 80), at + 80) }) }));
+  });
+}
+
+const RECORREGUTS = { teclat, formularis, vistes, classe, auditoria, copies };
+
+const jsErrors = [];
+/** Recorreguts que ara mateix fan fallar una vista a posta. */
+const expectedErrors = new Set();
+
+/** Una pestanya amb la seva base de dades, a la graella de la classe de demostració. */
+async function start(browser, route) {
+  const context = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  if (dayOffset) await context.addInitScript(shiftDate, dayOffset);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000); // (amb els 30 s de Playwright, un pas que falla n'aturava uns quants més)
+  // SMOKE_SLOW=6 simula un ordinador 6 vegades més lent (com les màquines de GitHub)
+  if (process.env.SMOKE_SLOW) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_SLOW) || 4 });
+  }
+  page.on('pageerror', e => { if (!expectedErrors.has(route)) jsErrors.push(`[${route}] ${e.message}`); });
+  page.on('console', msg => {
+    if (msg.type() !== 'error' || expectedErrors.has(route)) return;
+    const text = msg.text();
+    if (!IGNORED_CONSOLE.some(re => re.test(text))) jsErrors.push(`[${route}] console: ${text}`);
+  });
+  const step = stepsOf(route, page);
+
+  await step('pantalla d\'accés', async () => {
+    await page.goto(URL);
+    await page.getByRole('button', { name: /Inicia sessió amb Google/ }).waitFor({ timeout: 15_000 });
+    expect(/Mestral/.test(await page.title()), 'el títol de la pàgina no diu Mestral');
+  });
+
+  await step('mode local i classe de demostració', async () => {
+    await page.getByText('Continuar en mode local / fora de línia').click();
+    await page.getByRole('button', { name: /Carregar la classe de demostració/ }).click();
+    await page.locator('tbody tr').first().waitFor({ timeout: 15_000 });
+    const rows = await page.locator('tbody tr').count();
+    expect(rows >= 5, `la graella només té ${rows} files`);
+    const headers = await page.locator('thead th').count();
+    expect(headers >= 3, 'la graella no té columnes d\'activitats');
+  });
+
+  return { page, step };
+}
+
+let browser;
+try {
+  await waitForServer();
+  browser = await chromium.launch();
+  const only = process.env.SMOKE_ONLY?.split(',').map(s => s.trim()).filter(Boolean);
+  const routes = Object.entries(RECORREGUTS).filter(([name]) => !only || only.includes(name));
+  const jobs = Math.max(1, Number(process.env.SMOKE_JOBS) || Math.min(routes.length, os.cpus().length));
+  console.log(`Prova de fum de Mestral (${routes.map(([n]) => n).join(', ')}; ${jobs} alhora)`);
+
+  const queue = [...routes];
+  let lastPage = null;
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [name, run] = next;
+      const t = Date.now();
+      const { page, step } = await start(browser, name);
+      await run(page, step);
+      console.log(`  · ${name}: ${Math.round((Date.now() - t) / 1000)} s`);
+      if (lastPage) await page.context().close(); else lastPage = page;
+    }
+  }));
+
+  // Al final, sols: aquests aturen el servidor
+  const page = lastPage;
+  const step = stepsOf('final', page);
   // La web caiguda (Cloudflare torna 530 quan el Mac mini no respon): qui ja
   // havia obert Mestral l'ha de poder continuar fent servir des de la còpia desada.
-  await step('mòbil: «Per activitat» posa la nota a tota la classe', async () => {
-    // El pas anterior deixa la Guia oberta: primer, tornar a la graella
-    const back = page.getByRole('button', { name: /Graella de notes/ }).first();
-    if (await back.isVisible().catch(() => false)) await back.click();
-    await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().waitFor({ timeout: 5_000 });
-    await page.setViewportSize({ width: 390, height: 844 });
-    try {
-      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
-      await page.getByRole('menuitemradio', { name: /Per activitat/ }).first().click();
-      const roll = page.getByTestId('activity-roll');
-      await roll.waitFor({ timeout: 5_000 });
-      // Numèrica (A3, Problemes): la primera fila buida, nota i Enter → passa a la següent
-      await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A3 · Problemes' });
-      // Abans de llegir el comptador, que la llista ja sigui la d'A3 (en una màquina
-      // lenta, «abans» podia ser encara el de l'activitat anterior)
-      await until(async () => (await roll.getAttribute('data-activity')) === 'Problemes');
-      const count = async () => parseInt((await roll.innerText()).match(/(\d+) de \d+\s*amb nota/)[1], 10);
-      const before = await count();
-      const inputs = roll.getByRole('textbox', { name: /^Nota de / });
-      const n = await inputs.count();
-      let empty = -1;
-      for (let i = 0; i < n; i++) if ((await inputs.nth(i).inputValue()) === '') { empty = i; break; }
-      await inputs.nth(empty).fill('7,5');
-      await page.keyboard.press('Enter');
-      const moved = await until(async () => inputs.nth(empty + 1).evaluate(el => el === document.activeElement));
-      const counted = await until(async () => (await count()) === before + 1);
-      // Qualitativa (A2): un nivell amb un toc
-      await page.getByLabel("Activitat que s'avalua").selectOption({ label: 'A2 · Expressió Escrita' });
-      await until(async () => (await roll.getAttribute('data-activity')) === 'Expressió Escrita');
-      const row = roll.getByTestId('activity-roll-row').nth(empty);
-      await row.getByRole('button', { name: 'AN', exact: true }).click();
-      const pressed = await until(async () => (await row.getByRole('button', { name: 'AN', exact: true }).getAttribute('aria-pressed')) === 'true');
-      expect(moved && counted && pressed, `passa al següent: ${moved} · comptador +1: ${counted} · AN marcat: ${pressed}`);
-    } finally {
-      await page.setViewportSize({ width: 1300, height: 900 });
-      await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
-      await page.getByRole('menuitemradio', { name: /^Graella/ }).first().click();
-    }
-  });
-
-  await step('sense connexió es diu, i en tornar també', async () => {
-    await page.context().setOffline(true);
-    try {
-      await page.getByTestId('offline-banner').waitFor({ timeout: 5_000 });
-    } finally {
-      await page.context().setOffline(false);
-    }
-    await page.getByTestId('online-again').waitFor({ timeout: 5_000 });
-    expect(await page.getByTestId('offline-banner').count() === 0, 'l\'avís de sense connexió no ha marxat');
-  });
-
   await step('amb el servidor caigut, s\'obre la còpia desada', async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload(); // ara la pàgina ja la controla el service worker

@@ -3,7 +3,7 @@
  * Default presets and custom classroom template persistence
  */
 
-import { ClassroomTemplate } from '../../types/models';
+import { ClassroomTemplate, SeatingChartConfig } from '../../types/models';
 
 const STORAGE_KEY = 'nc_custom_classroom_templates';
 
@@ -83,11 +83,22 @@ export const DEFAULT_PRESET_TEMPLATES: ClassroomTemplate[] = [
   },
 ];
 
+/** Plànol d'una classe que encara no en té cap de desat. */
+export const DEFAULT_SEATING: SeatingChartConfig = {
+  rows: 5,
+  cols: 6,
+  activeDesks: generatePresetDesks('GRID', 5, 6),
+  assignments: {},
+  templateId: 'preset_grid_5x6',
+  templateName: 'Files Tradicionals (5x6)',
+  decorations: { doorPosition: 'right-bottom', windowPosition: 'left' },
+};
+
 export function getCustomClassroomTemplates(): ClassroomTemplate[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    return Array.isArray(saved) ? saved.filter(t => t && typeof t.id === 'string' && Array.isArray(t.activeDesks)) : [];
   } catch (err) {
     console.warn('[SeatingTemplates] Error loading custom templates:', err);
     return [];

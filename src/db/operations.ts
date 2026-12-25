@@ -4,9 +4,10 @@
  */
 
 import { GradeIconCode, withIcons } from '../services/grades/grade-icons';
-import { nativeDb } from './native-db';
-import { Group, Student, Activity, Grade, GradeValue, EducationStage, GradingMode } from '../types/models';
+import { announceDbChange, monotonicStamp, nativeDb, RecordGoneError } from './native-db';
+import { Group, Student, Activity, Grade, GradeValue, EducationStage, GradingMode, getStoredAppSettings } from '../types/models';
 import { GestibParsedStudent } from '../types/gestib';
+import { importedFields } from '../services/gestib/native-parser';
 import { nextActivityCode, activitiesNeedingCode } from '../services/calculations/activity-codes';
 import { gradeCellKey } from '../services/gdrive/grade-dedupe';
 import { sortActivityColumns } from '../services/activities/column-order';
@@ -36,11 +37,13 @@ export async function createGroup(
   description?: string,
   options: { stage?: EducationStage; gradingMode?: GradingMode } = {}
 ): Promise<Group> {
+  const schoolName = getStoredAppSettings().defaultSchoolName.trim();
   const group: Group = {
     id: generateUUID(),
     name,
     academicYear,
     description,
+    ...(schoolName ? { schoolName } : {}),
     stage: options.stage,
     gradingMode: options.gradingMode,
     createdAt: nowISO(),
@@ -66,55 +69,32 @@ export async function upsertGestibStudents(
   parsedStudents: GestibParsedStudent[],
   userEmail?: string
 ): Promise<{ added: number; updated: number }> {
-  let added = 0;
-  let updated = 0;
   const timestamp = nowISO();
-  const studentsToPut: Student[] = [];
+  const existing = parsedStudents.filter(item => item.isExisting && item.matchedStudentId);
+  const byId = new Map(existing.map(item => [item.matchedStudentId!, item]));
+  // El que la llista no duu (el codi, el correu, el segon llinatge) es queda com és:
+  // tornar a importar una llista de només noms els esborrava a tota la classe
+  const updated = await nativeDb.updateMany<Student>('students', [...byId.keys()], student => {
+    const next = { ...student, ...importedFields(student, byId.get(student.id)!), ...(student.isDeleted ? { isDeleted: false } : {}) };
+    return userEmail ? { ...next, updatedBy: userEmail } : next;
+  });
 
-  for (const item of parsedStudents) {
-    if (item.isExisting && item.matchedStudentId) {
-      const existing = await nativeDb.get<Student>('students', item.matchedStudentId);
-      const updatedStudent: Student = {
-        ...(existing || {}),
-        id: item.matchedStudentId,
-        groupId,
-        firstSurname: item.firstSurname,
-        secondSurname: item.secondSurname,
-        name: item.name,
-        fullName: item.fullName,
-        gestibId: item.gestibId,
-        email: item.email,
-        createdAt: existing?.createdAt || timestamp,
-        updatedAt: timestamp,
-        updatedBy: userEmail,
-        isDeleted: false,
-      };
-
-      studentsToPut.push(updatedStudent);
-      updated++;
-    } else {
-      const newStudent: Student = {
-        id: generateUUID(),
-        groupId,
-        gestibId: item.gestibId,
-        name: item.name,
-        firstSurname: item.firstSurname,
-        secondSurname: item.secondSurname,
-        fullName: item.fullName,
-        email: item.email,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        updatedBy: userEmail,
-        isDeleted: false,
-      };
-
-      studentsToPut.push(newStudent);
-      added++;
-    }
-  }
-
-  await nativeDb.bulkPut('students', studentsToPut);
-  return { added, updated };
+  const newStudents = parsedStudents.filter(item => !existing.includes(item)).map((item): Student => ({
+    id: generateUUID(),
+    groupId,
+    gestibId: item.gestibId,
+    name: item.name,
+    firstSurname: item.firstSurname,
+    secondSurname: item.secondSurname,
+    fullName: item.fullName,
+    email: item.email,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    updatedBy: userEmail,
+    isDeleted: false,
+  }));
+  if (newStudents.length > 0) await nativeDb.bulkPut('students', newStudents);
+  return { added: newStudents.length, updated };
 }
 
 export async function getGroupStudents(groupId: string): Promise<Student[]> {
@@ -169,6 +149,50 @@ export async function ensureActivityCodes(groupId: string): Promise<number> {
   return pending.length;
 }
 
+/**
+ * Desa una activitat i, alhora, les notes que en depenen (canvi d'escala o de tipus).
+ * O es desa tot o no es desa res: a mitges, les notes es llegirien amb una escala que no
+ * és la seva. `changeGrade` rep cada nota tal com és ara (null: deixar-la).
+ */
+export async function updateActivityAndGrades(
+  activityId: string,
+  changeActivity: (latest: Activity) => Activity,
+  gradeIds: string[],
+  changeGrade: (latest: Grade) => Grade | null,
+  userEmail?: string
+): Promise<{ activity: Activity; grades: Grade[] }> {
+  const timestamp = nowISO();
+  const by = userEmail ? { updatedBy: userEmail } : {};
+  const result = await nativeDb.transaction(['activities', 'grades'], 'readwrite', (tx, guard) => {
+    let activity: Activity;
+    const grades: Grade[] = [];
+    const activities = tx.objectStore('activities');
+    const lookup = activities.get(activityId);
+    lookup.onsuccess = guard(() => {
+      const latest = lookup.result as Activity | undefined;
+      if (!latest || latest.isDeleted) throw new RecordGoneError();
+      activity = monotonicStamp({ ...changeActivity(latest), updatedAt: timestamp, ...by }, latest);
+      activities.put(activity);
+    });
+    const store = tx.objectStore('grades');
+    for (const id of gradeIds) {
+      const req = store.get(id);
+      req.onsuccess = guard(() => {
+        const latest = req.result as Grade | undefined;
+        const next = latest && !latest.isDeleted ? changeGrade(latest) : null;
+        if (!latest || !next) return;
+        const stored = monotonicStamp({ ...next, updatedAt: timestamp, ...by }, latest);
+        store.put(stored);
+        grades.push(stored);
+      });
+    }
+    return () => ({ activity, grades });
+  });
+  announceDbChange({ store: 'activities', groupIds: [result.activity.groupId], origin: 'user' });
+  if (result.grades.length > 0) announceDbChange({ store: 'grades', groupIds: [result.activity.groupId], origin: 'user' });
+  return result;
+}
+
 export async function getGroupActivities(groupId: string): Promise<Activity[]> {
   const list = await nativeDb.queryByIndex<Activity>('activities', 'groupId', groupId);
   return sortActivityColumns(list.filter(a => !a.isDeleted));
@@ -191,7 +215,8 @@ export async function saveGrade(
   // Llegir i escriure en una sola transacció: dues desades ràpides sobre la
   // mateixa cel·la ja no poden crear dos registres duplicats.
   return nativeDb.upsertGrade(studentId, activityId, existingGrade =>
-    existingGrade
+    // (d'un registre esborrat no se'n recuperen l'observació, les icones ni els adjunts vells)
+    existingGrade && !existingGrade.isDeleted
       ? {
           ...existingGrade,
           value,
@@ -204,13 +229,13 @@ export async function saveGrade(
           // Id determinista per cel·la: si dos dispositius creen la mateixa nota
           // abans de sincronitzar, el motor de fusió la veu com UNA entitat i
           // aplica LWW en lloc de xocar amb l'índex únic `student_activity`.
-          id: gradeCellKey(studentId, activityId),
+          id: existingGrade?.id ?? gradeCellKey(studentId, activityId),
           studentId,
           activityId,
           groupId,
           value,
           feedback,
-          createdAt: timestamp,
+          createdAt: existingGrade?.createdAt ?? timestamp,
           updatedAt: timestamp,
           updatedBy: userEmail,
           isDeleted: false,

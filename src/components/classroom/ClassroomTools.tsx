@@ -127,10 +127,25 @@ const Picker: React.FC<Omit<Props, 'onClose'>> = ({ groupId, students, activitie
 
 const PRESETS = [1, 2, 3, 5, 10, 15];
 
-function beep() {
+/**
+ * L'avís sonor en acabar el temps. A l'iPhone i l'iPad només sona si l'àudio s'ha
+ * preparat amb un toc (`prepare`, en prémer «Començar»): creat en acabar, no sonava mai.
+ */
+function useBeep() {
+  const ctxRef = useRef<AudioContext | null>(null);
+  useEffect(() => () => { void ctxRef.current?.close().catch(() => { /* ja tancat */ }); ctxRef.current = null; }, []);
+  const prepare = () => {
+    try {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+      ctxRef.current ??= new Ctx() as AudioContext;
+      void ctxRef.current.resume().catch(() => { /* sense so */ });
+    } catch { /* sense so */ }
+  };
+  return { prepare, play: () => { prepare(); if (ctxRef.current) beep(ctxRef.current); } };
+}
+
+function beep(ctx: AudioContext) {
   try {
-    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-    const ctx = new Ctx();
     [0, 0.35, 0.7].forEach(t => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
@@ -142,7 +157,6 @@ function beep() {
       o.start(ctx.currentTime + t);
       o.stop(ctx.currentTime + t + 0.3);
     });
-    setTimeout(() => ctx.close(), 1500);
   } catch { /* sense so */ }
   try { navigator.vibrate?.([200, 100, 200]); } catch { /* sense vibració */ }
 }
@@ -157,6 +171,7 @@ const Clock: React.FC = () => {
   const [now, setNow] = useState(Date.now());
   const [done, setDone] = useState(false);
   const [sound, setSound] = useState(true);
+  const { prepare, play } = useBeep();
 
   useEffect(() => {
     if (anchor === null) return;
@@ -172,11 +187,11 @@ const Clock: React.FC = () => {
       setAnchor(null);
       setStored(0);
       setDone(true);
-      if (sound) beep();
+      if (sound) play();
     }
   }, [mode, running, value, sound]);
 
-  const start = () => { setDone(false); const t = Date.now(); setNow(t); setAnchor(mode === 'TIMER' ? t + (stored > 0 ? stored : duration) : t - stored); if (mode === 'TIMER' && stored <= 0) setStored(duration); };
+  const start = () => { if (mode === 'TIMER' && sound) prepare(); setDone(false); const t = Date.now(); setNow(t); setAnchor(mode === 'TIMER' ? t + (stored > 0 ? stored : duration) : t - stored); if (mode === 'TIMER' && stored <= 0) setStored(duration); };
   const pause = () => { setStored(Math.max(0, value)); setAnchor(null); };
   const reset = () => { setAnchor(null); setDone(false); setStored(mode === 'TIMER' ? duration : 0); };
   const choose = (min: number) => { setDuration(min * 60_000); setStored(min * 60_000); setAnchor(null); setDone(false); };
@@ -231,7 +246,7 @@ const Clock: React.FC = () => {
             <button type="button" onClick={() => adjust(1)} className="h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold" aria-label="+1: un minut més">+1</button>
           </div>
           <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" checked={sound} onChange={e => setSound(e.target.checked)} /> Avís sonor en acabar
+            <input type="checkbox" checked={sound} onChange={e => { setSound(e.target.checked); if (e.target.checked) prepare(); }} /> Avís sonor en acabar
           </label>
         </>
       )}

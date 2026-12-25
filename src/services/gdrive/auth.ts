@@ -57,6 +57,37 @@ const TOKEN_REQUEST_TIMEOUT_MS = 120_000;
 // GOOGLE IDENTITY SERVICES INTEGRATION
 // ==========================================
 
+const GOOGLE_LIBRARY = 'https://accounts.google.com/gsi/client';
+const googleReady = (): boolean => typeof google !== 'undefined' && !!google.accounts?.oauth2;
+let libraryLoading: Promise<void> | null = null;
+
+/**
+ * La llibreria de Google, només quan fa falta: a la pantalla d'inici de sessió, qui ja la
+ * té iniciada, o en prémer un botó que en necessita. Abans era a l'index.html i Mestral
+ * contactava amb Google cada vegada que s'obria, també en mode local.
+ * Si no es pot carregar, es treu l'etiqueta: si no, tornar-ho a provar no la tornava a
+ * demanar mai i calia recarregar la pàgina.
+ */
+function loadGoogleLibrary(): Promise<void> {
+  if (googleReady()) return Promise.resolve();
+  libraryLoading ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    const done = () => {
+      clearTimeout(timer);
+      if (googleReady()) { resolve(); return; }
+      script.remove();
+      reject(new Error("No s'ha pogut carregar la llibreria d'inici de sessió de Google. Comprova la teva connexió a internet o desactiva possibles bloquejadors d'anuncis/rastrejadors."));
+    };
+    const timer = setTimeout(done, 15_000);
+    script.src = GOOGLE_LIBRARY;
+    script.async = true;
+    script.onload = done;
+    script.onerror = done;
+    document.head.appendChild(script);
+  }).finally(() => { libraryLoading = null; });
+  return libraryLoading;
+}
+
 const DEFAULT_CLIENT_ID = '1090189907149-k71bd6ur8catooqbktn3kidqlbsms7ju.apps.googleusercontent.com';
 
 export class GoogleAuthService {
@@ -91,6 +122,16 @@ export class GoogleAuthService {
     return !!GoogleAuthService.getClientId();
   }
 
+  /**
+   * Deixa a punt la finestra de Google abans que el docent hi premi: si s'ha de carregar
+   * després del clic, alguns navegadors la bloquegen.
+   */
+  static prepare(): void {
+    GoogleAuthService.initGoogleClient().catch(err => {
+      console.warn('[Auth] No s\'ha pogut preparar l\'inici de sessió de Google:', (err as Error)?.message);
+    });
+  }
+
   static async initGoogleClient(forceReinit = false): Promise<void> {
     if (usesAppSignIn()) {
       await nativeInit();
@@ -106,40 +147,7 @@ export class GoogleAuthService {
       return;
     }
 
-    await new Promise<void>((resolve) => {
-      const checkGoogle = () => {
-        if (typeof google !== 'undefined' && google.accounts?.oauth2) {
-          resolve();
-          return true;
-        }
-        return false;
-      };
-
-      if (checkGoogle()) return;
-
-      const timer = setInterval(() => {
-        if (checkGoogle()) {
-          clearInterval(timer);
-        }
-      }, 100);
-
-      setTimeout(() => {
-        clearInterval(timer);
-        resolve();
-      }, 4000);
-
-      const existingScript = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
-      if (!existingScript) {
-        const script = document.createElement('script');
-        script.src = 'https://accounts.google.com/gsi/client';
-        script.onload = () => { checkGoogle(); };
-        document.head.appendChild(script);
-      }
-    });
-
-    if (typeof google === 'undefined' || !google.accounts?.oauth2) {
-      throw new Error("No s'ha pogut carregar la llibreria d'inici de sessió de Google. Comprova la teva connexió a internet o desactiva possibles bloquejadors d'anuncis/rastrejadors.");
-    }
+    await loadGoogleLibrary();
 
     GoogleAuthService.tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: clientId,

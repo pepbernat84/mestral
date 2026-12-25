@@ -32,6 +32,8 @@ export type SyncErrorKind =
   | 'DRIVE_PERMISSION_MISSING'
   /** La classe es desa al Drive d'un altre compte (ordinador compartit). */
   | 'OTHER_ACCOUNT'
+  /** No queda espai per desar en aquest dispositiu. */
+  | 'DEVICE_FULL'
   | 'UNKNOWN';
 
 export interface SyncErrorExplanation {
@@ -82,6 +84,40 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
     return make('POPUP_BLOCKED', 'Cal iniciar sessió', "Cal tornar a iniciar sessió amb Google",
       "La sessió de Google ha caducat i el navegador no ha deixat obrir la finestra per renovar-la. Prem «Iniciar sessió» i, si el navegador bloqueja finestres emergents, permet-les per a mestral.online.", true);
   }
+  if (name === 'QuotaExceededError' || m.includes('quotaexceedederror')) {
+    return { kind: 'DEVICE_FULL', short: 'Dispositiu ple', title: 'No queda espai en aquest dispositiu', technical, needsLogin: false,
+      hint: "El navegador no pot desar més dades en aquest ordinador o telèfon. Allibera espai de disc i torna-ho a provar. Mentrestant, fes una còpia de seguretat des de «Còpies i dades»." };
+  }
+  if (m.includes("llibreria d'inici de sessió de google")) {
+    return make('OFFLINE', 'Google no respon', "No s'ha pogut obrir l'inici de sessió de Google",
+      "Potser no hi ha internet, o un bloquejador d'anuncis (o la xarxa del centre) atura accounts.google.com. Quan torni a funcionar, la sincronització continuarà.");
+  }
+  // Els límits de Google també arriben com a 403: abans es deia que el propietari de la
+  // classe havia tret el permís d'edició, quan el que passava és que el Drive era ple
+  if (m.includes('storagequotaexceeded') || m.includes('storage quota')) {
+    return make('QUOTA', 'Drive ple', 'El Google Drive és ple',
+      "Google no deixa desar res més al compte on hi ha el fitxer de la classe (el teu, o el de qui te la va compartir). Allibereu-hi espai —també hi compten el correu, les fotos i la paperera— i torna-ho a provar.");
+  }
+  if (m.includes('ratelimitexceeded') || m.includes('dailylimitexceeded') || m.includes('rate limit') || m.includes(' 429') || m.includes('quota')) {
+    return make('QUOTA', 'Es tornarà a provar', 'Google ha limitat les peticions una estona',
+      "S'han fet moltes consultes seguides a Google Drive. No cal fer res: es tornarà a provar sol d'aquí a uns minuts.");
+  }
+  if (m.includes('invalidsharingrequest')) {
+    return make('NO_PERMISSION', 'Correu no vàlid', 'Google no ha pogut convidar aquest correu',
+      "Comprova que està ben escrit i que és d'un compte de Google (de vegades el centre no deixa compartir amb comptes de fora).");
+  }
+  if (m.includes('domainpolicy') || m.includes('domain administrators')) {
+    return make('ACCESS_DENIED', 'Bloquejat pel centre', 'El centre no deixa que Mestral desi a Drive',
+      "L'administració de Google del teu centre té tancades les aplicacions de Drive. Demana-li que autoritzi Mestral (a la pantalla d'inici de sessió hi ha el missatge per enviar-li), o fes servir un altre compte.");
+  }
+  if (m.includes('appnotauthorizedtofile') || m.includes('has not granted the app')) {
+    return pickable('FILE_MISSING', 'Cal triar el fitxer', 'Google demana que tornis a triar el fitxer de la classe',
+      "Aquest compte encara no ha donat accés a Mestral a aquest fitxer. Prem «Triar el fitxer ara» i, a la finestra de Google, tria el fitxer «Notes_…» d'aquesta classe.");
+  }
+  if (/ 50[0-4]\b/.test(m) || m.includes('backenderror') || m.includes('internal error')) {
+    return make('OFFLINE', 'Google no respon', 'Google Drive té problemes ara mateix',
+      "El servei de Google no contesta bé. No cal fer res: es tornarà a provar sol d'aquí a un moment.");
+  }
   if (m.includes('insufficient authentication scopes') || m.includes('access_token_scope_insufficient') || m.includes('insufficientpermissions')) {
     return make('DRIVE_PERMISSION_MISSING', 'Falta permís de Drive', "Google no ha donat permís a Mestral per desar a Drive",
       "En iniciar la sessió, a la pantalla de Google no es va marcar el permís de Google Drive. Prem «Iniciar sessió» i, a la pantalla de Google, marca la casella «Veure, editar, crear i suprimir només els fitxers específics de Google Drive que utilitzes amb aquesta aplicació».", true);
@@ -117,10 +153,6 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
     return make('NO_PERMISSION', 'Sense permís', "No tens permís per escriure en aquest fitxer",
       "El propietari de la classe compartida t'ha deixat només com a lector, o t'ha retirat l'accés. Demana-li que et torni a donar permís d'edició.");
   }
-  if (m.includes('quota') || m.includes('storage') || m.includes(' 429') || m.includes('rate limit')) {
-    return make('QUOTA', 'Drive ple o saturat', 'Google Drive no accepta més dades ara mateix',
-      "O bé el teu Drive és ple, o Google ha limitat temporalment les peticions. Allibera espai o torna-ho a provar d'aquí a uns minuts.");
-  }
   if (m.includes('format que mestral no reconeix') || m.includes('no reconeix')) {
     return make('INVALID_FILE', 'Fitxer no vàlid', "El fitxer de Drive té un format que no reconeixem",
       "Pot ser que l'hagi modificat una altra aplicació o una versió molt antiga de Mestral. No s'ha tocat res per no perdre dades. Escriu-nos amb el detall tècnic i ho mirem.");
@@ -139,4 +171,10 @@ export function explainSyncError(err: unknown, online: boolean = true): SyncErro
   }
   return make('UNKNOWN', 'No sincronitzat', "No s'ha pogut sincronitzar amb Google Drive",
     "Ha passat un error que no sabem interpretar. Torna-ho a provar; si continua, envia'ns el detall tècnic.");
+}
+
+/** Una frase per a un avís: l'explicació o, si l'error no és de Google (ja ve en paraules nostres), tal com ve. */
+export function errorInWords(err: unknown, fallback: string): string {
+  const ex = explainSyncError(err, typeof navigator === 'undefined' || navigator.onLine !== false);
+  return ex.kind === 'UNKNOWN' ? (err as Error)?.message || fallback : `${ex.title}. ${ex.hint}`;
 }

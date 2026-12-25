@@ -91,6 +91,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
 
     try {
       const res = await BackupService.restoreBackupFromFile(file);
+      if (!res) return;
       await showNotice({ title: 'Còpia restaurada', message: `${restoreSummary(res)} L'aplicació es recarregarà.` });
       window.location.reload();
     } catch (err: any) {
@@ -145,42 +146,35 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Nom i llinatges del mestre/a</label>
+                <label htmlFor="settings-teacher" className="block font-bold text-slate-700 mb-1">Nom i llinatges del mestre/a</label>
                 <input
+                  id="settings-teacher"
                   type="text"
                   value={settings.teacherName}
                   onChange={e => setSettings({ ...settings, teacherName: e.target.value })}
                   placeholder="Ex: Maria Pons Riera"
                   className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-sky-500 outline-none"
                 />
+                <span className="text-xs text-slate-500">Surt a la signatura dels butlletins i en enviar notes a un tutor. Si el deixes buit, no hi surt.</span>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Correu corporatiu oficial</label>
+                <label htmlFor="settings-school" className="block font-bold text-slate-700 mb-1">Nom del centre</label>
                 <input
-                  type="email"
-                  value={settings.teacherEmail}
-                  onChange={e => setSettings({ ...settings, teacherEmail: e.target.value })}
-                  placeholder="nom@educaib.eu"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nom del centre escolar predeterminat</label>
-                <input
+                  id="settings-school"
                   type="text"
                   value={settings.defaultSchoolName}
                   onChange={e => setSettings({ ...settings, defaultSchoolName: e.target.value })}
                   placeholder="Ex: CEIP Mestral, CEIP Ses Rotes Velles..."
                   className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500 outline-none"
                 />
-                <span className="text-xs text-slate-500">S'utilitzarà automàticament en crear classes noves i als butlletins.</span>
+                <span className="text-xs text-slate-500">Es posa a les classes noves, i als butlletins de les que no en tenen cap.</span>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Curs escolar per defecte</label>
+                <label htmlFor="settings-year" className="block font-bold text-slate-700 mb-1">Curs escolar de les classes noves</label>
                 <input
+                  id="settings-year"
                   type="text"
                   value={settings.defaultAcademicYear}
                   onChange={e => setSettings({ ...settings, defaultAcademicYear: e.target.value })}
@@ -266,7 +260,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-white outline-none"
                 >
                   <option value="comfortable">Còmoda (56 px)</option>
-                  <option value="compact">Compacta (46 px)</option>
+                  <option value="compact">Compacta (44 px)</option>
                 </select>
               </div>
             </div>
@@ -287,7 +281,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                 <span>On són les teves dades i qui hi accedeix</span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Mestral no empra servidors privats de tercers. Totes les dades d'alumnat i qualificacions resideixen a la base de dades local del teu navegador (IndexedDB) i, si actives la sincronització, al teu compte corporatiu oficial de Google Drive (@educaib.eu) de la Conselleria d'Educació i Universitats.
+                Mestral no empra servidors privats de tercers. Totes les dades d'alumnat i qualificacions resideixen a la base de dades local del teu navegador (IndexedDB) i, si actives la sincronització, al Google Drive del compte amb què inicies la sessió.
               </p>
             </div>
 

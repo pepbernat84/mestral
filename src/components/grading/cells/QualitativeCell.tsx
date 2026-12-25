@@ -104,6 +104,8 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
   }, [isFocused]);
 
   const currentLevel = allowedLevels.find(l => l.code === gradeValue?.level);
+  /** Un nivell que ja no és a l'escala (se n'ha canviat el codi): es veu, i no com si no hi hagués nota. */
+  const oldLevel = gradeValue && !currentLevel ? String(gradeValue.level) : null;
 
   const handleSelect = (level: QualitativeLevelOption) => {
     onSave({
@@ -320,7 +322,7 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         onKeyDown={handleKeyDown}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={`${studentName}, ${activityTitle}: ${mark ? markLabel(mark) : currentLevel ? currentLevel.shortLabel : 'sense nota'}`}
+        aria-label={`${studentName}, ${activityTitle}: ${mark ? markLabel(mark) : currentLevel ? currentLevel.shortLabel : oldLevel ? `${oldLevel} (ja no és a l'escala)` : 'sense nota'}`}
         title={`Avaluar ${studentName} a l'activitat ${activityTitle} · Escriu el codi (AE, AN, AS, NA), NP, o prem 1-4. Alt+fletxa avall: triar al menú`}
         className={`w-full h-full flex items-center justify-center cursor-pointer focus:ring-2 focus:ring-sky-500 focus:outline-none rounded-lg transition-all duration-200 px-1 touch-manipulation relative select-none ${
           isSaving
@@ -338,6 +340,10 @@ export const QualitativeCell: React.FC<QualitativeCellProps> = ({
         ) : currentLevel ? (
           <span className={`px-2 py-0.5 rounded text-xs font-bold border ${currentLevel.color}`}>
             {currentLevel.shortLabel}
+          </span>
+        ) : oldLevel ? (
+          <span className="px-2 py-0.5 rounded text-xs font-bold border border-dashed border-slate-400 bg-slate-50 text-slate-600" title="Aquesta categoria ja no és a l'escala de l'activitat">
+            {oldLevel}
           </span>
         ) : (
           <span className="text-slate-500 text-xs hover:text-slate-500">-</span>

@@ -15,7 +15,7 @@ import { Activity, Group } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { generateUUID } from '../../db/operations';
 import { sortActivityColumns } from '../../services/activities/column-order';
-import { copyableActivities, isLikelyDuplicate, planMultiClassCopy } from '../../services/activities/copy-activities';
+import { copyableActivities, isLikelyDuplicate, planMultiClassCopy, withSubjects } from '../../services/activities/copy-activities';
 
 interface CopyActivitiesModalProps {
   isOpen: boolean;
@@ -188,11 +188,7 @@ export const CopyActivitiesModal: React.FC<CopyActivitiesModalProps> = ({
         if (plan.toCreate.length === 0) continue;
         await nativeDb.bulkPut('activities', plan.toCreate);
         if (plan.subjectsToAdd.length > 0) {
-          await nativeDb.put('groups', {
-            ...latest,
-            customSubjects: [...(latest.customSubjects ?? []), ...plan.subjectsToAdd],
-            updatedAt: new Date().toISOString(),
-          });
+          await nativeDb.update<Group>('groups', latest.id, g => withSubjects(g, plan.subjectsToAdd));
         }
         results.push({ group: latest, count: plan.toCreate.length });
       }

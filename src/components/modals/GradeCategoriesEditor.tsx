@@ -11,6 +11,7 @@ import { Activity } from '../../types/models';
 import { GradeCategory, percentTotal, suggestCategory } from '../../services/calculations/grade-categories';
 import { isInArea } from '../../services/calculations/activity-areas';
 import { Plus, Trash2 } from '../icons/Icons';
+import { NumberField } from '../common/NumberField';
 
 export interface AreaOption { code: string; label: string }
 
@@ -131,7 +132,7 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
         <div className="space-y-3">
           <p className="text-[12px] text-slate-600 leading-relaxed">
             Ara la nota de <strong>{areaLabel}</strong> és la mitjana de les seves activitats segons el pes de cadascuna.
-            Si la programació diu, per exemple, <strong>exàmens 60 %, treballs 30 % i actitud 10 %</strong>, podeu fer que
+            Si la programació diu, per exemple, <strong>exàmens 60 %, treballs 30 % i actitud 10 %</strong>, pots fer que
             Mestral ho calculi així.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -165,13 +166,12 @@ export const GradeCategoriesEditor: React.FC<GradeCategoriesEditorProps> = ({ ar
                   className="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
                 />
                 <div className="flex items-center gap-1 shrink-0">
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="any"
-                    value={Number.isFinite(c.percent) ? c.percent : ''}
-                    onChange={e => update(c.id, { percent: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0 })}
+                  <NumberField
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={c.percent}
+                    onChange={percent => update(c.id, { percent })}
                     aria-label={`Percentatge de ${c.name || `la categoria ${i + 1}`}`}
                     className="w-20 px-2 py-2 border border-slate-200 rounded-lg text-sm font-bold text-right focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
                   />

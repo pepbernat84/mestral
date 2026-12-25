@@ -4,7 +4,7 @@
  * role assignments, and batch group grading.
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { requestConfirm } from '../common/ConfirmDialog';
 import {
   Student,
@@ -13,7 +13,6 @@ import {
   CooperativeTeam,
   CooperativeRole,
   DEFAULT_COOPERATIVE_ROLES,
-  DEFAULT_QUALITATIVE_LEVELS,
   QualitativeLevelOption,
 } from '../../types/models';
 import {
@@ -23,18 +22,26 @@ import {
 } from '../../services/cooperative/cooperative-generator';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { Check, Edit, Trash2, X, KeyIcon } from '../icons/Icons';
+import { QuickGradeForm } from '../grading/QuickGradeForm';
+import { useDismiss } from '../../hooks/useDismiss';
+import { gradeMark, markLabel } from '../../services/grades/grade-marks';
+import { formatNota } from '../../services/calculations/format';
+import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
+import { appliesTo } from '../../services/activities/activity-students';
 
 interface CooperativeTeamCardProps {
   team: CooperativeTeam;
   allTeams: CooperativeTeam[];
   studentsMap: Map<string, Student>;
   selectedActivity?: Activity;
-  resolveGradeValue?: (studentId: string, activityId: string) => GradeValue | null | undefined;
-  onUpdateTeam: (updated: CooperativeTeam) => void;
+  /** Nivells de l'activitat triada (els seus o els de la classe). */
+  levels: QualitativeLevelOption[];
+  resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
+  onUpdateTeam: (teamId: string, patch: Partial<Pick<CooperativeTeam, 'name' | 'color'>>) => void;
   onDeleteTeam: (teamId: string) => void;
-  onMoveStudent: (studentId: string, fromTeamId: string, toTeamId: string | null) => void;
+  onMoveStudent: (studentId: string, toTeamId: string | null) => void;
   onChangeRole: (teamId: string, studentId: string, newRole?: CooperativeRole) => void;
-  onSaveGroupGrade: (teamId: string, activityId: string, val: GradeValue | null) => Promise<void>;
+  onGradeTeam: (teamName: string, memberIds: string[], activity: Activity, value: GradeValue) => Promise<boolean>;
   isPresentationMode?: boolean;
 }
 
@@ -43,58 +50,54 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
   allTeams,
   studentsMap,
   selectedActivity,
+  levels,
   resolveGradeValue,
   onUpdateTeam,
   onDeleteTeam,
   onMoveStudent,
   onChangeRole,
-  onSaveGroupGrade,
+  onGradeTeam,
   isPresentationMode = false,
 }) => {
   const [isEditingName, setIsEditingName] = useState(false);
   const [teamName, setTeamName] = useState(team.name);
   const [isColorMenuOpen, setIsColorMenuOpen] = useState(false);
   const [isGradingPopoverOpen, setIsGradingPopoverOpen] = useState(false);
-  const [numericScore, setNumericScore] = useState('');
   const [isSavingGrade, setIsSavingGrade] = useState(false);
-  const [gradeSuccessMessage, setGradeSuccessMessage] = useState(false);
+  const colorRef = useRef<HTMLDivElement>(null);
+  const gradeRef = useRef<HTMLDivElement>(null);
+  useDismiss(colorRef, () => setIsColorMenuOpen(false), isColorMenuOpen);
+  useDismiss(gradeRef, () => setIsGradingPopoverOpen(false), isGradingPopoverOpen);
 
   const palette = getTeamColorPalette(team.color);
+  /** Es pot posar una mateixa nota a tot l'equip? (Una rúbrica es fa alumne per alumne i una fórmula es calcula sola.) */
+  const canGrade = selectedActivity?.evaluationType === 'NUMERIC' || selectedActivity?.evaluationType === 'QUALITATIVE';
 
   const handleSaveName = () => {
-    const clean = teamName.trim() || team.name;
-    onUpdateTeam({ ...team, name: clean });
+    const clean = teamName.trim();
+    if (clean && clean !== team.name) onUpdateTeam(team.id, { name: clean });
     setIsEditingName(false);
   };
 
-  const handleApplyNumericGrade = async () => {
-    if (!selectedActivity) return;
-    const num = parseFloat(numericScore.replace(',', '.'));
-    if (isNaN(num)) return;
-
+  const handleGrade = async (value: GradeValue | null) => {
+    if (!selectedActivity || !value) return;
     setIsSavingGrade(true);
-    await onSaveGroupGrade(team.id, selectedActivity.id, {
-      type: 'NUMERIC',
-      score: num,
-      maxScore: selectedActivity.config?.numericConfig?.maxScore || 10,
-    });
+    const saved = await onGradeTeam(team.name, team.members.map(m => m.studentId), selectedActivity, value);
     setIsSavingGrade(false);
-    setIsGradingPopoverOpen(false);
-    setGradeSuccessMessage(true);
-    setTimeout(() => setGradeSuccessMessage(false), 3000);
+    if (saved) setIsGradingPopoverOpen(false);
   };
 
-  const handleApplyQualitativeGrade = async (level: string) => {
-    if (!selectedActivity) return;
-    setIsSavingGrade(true);
-    await onSaveGroupGrade(team.id, selectedActivity.id, {
-      type: 'QUALITATIVE',
-      level,
-    });
-    setIsSavingGrade(false);
-    setIsGradingPopoverOpen(false);
-    setGradeSuccessMessage(true);
-    setTimeout(() => setGradeSuccessMessage(false), 3000);
+  /** La nota d'un membre a l'activitat triada, com a la graella. */
+  const gradeText = (studentId: string): { text: string; color: string } => {
+    const v = selectedActivity ? resolveGradeValue(studentId, selectedActivity.id) : null;
+    const mark = gradeMark(v);
+    if (mark) return { text: markLabel(mark), color: mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300' };
+    if (v?.type === 'QUALITATIVE') {
+      const lvl = levels.find(l => l.code === v.level);
+      return { text: lvl?.shortLabel || String(v.level), color: lvl?.color ?? 'bg-slate-50 text-slate-800 border-slate-200' };
+    }
+    const score = v?.type === 'NUMERIC' ? v.score : normalizeGradeScore(v, selectedActivity);
+    return { text: score === null ? '' : formatNota(score), color: 'bg-blue-50 text-blue-900 border-blue-200' };
   };
 
   return (
@@ -110,12 +113,13 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
           <div className="flex items-center space-x-2 flex-1 min-w-0">
             {/* Color indicator / picker button */}
             {!isPresentationMode ? (
-              <div className="relative">
+              <div className="relative" ref={colorRef}>
                 <button
                   type="button"
                   onClick={() => setIsColorMenuOpen(!isColorMenuOpen)}
                   className={`w-5 h-5 rounded-full shadow-2xs border border-white/60 cursor-pointer ${palette.headerBg}`}
-                  title="Canviar color de l'equip"
+                  title="Canviar el color de l'equip"
+                  aria-label={`Canviar el color de ${team.name}`}
                 />
                 {isColorMenuOpen && (
                   <div className="absolute top-full mt-1.5 left-0 z-20 bg-white p-2 rounded-2xl shadow-xl border border-slate-200 grid grid-cols-4 gap-1.5 w-36">
@@ -124,11 +128,12 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                         key={p.id}
                         type="button"
                         onClick={() => {
-                          onUpdateTeam({ ...team, color: p.id });
+                          onUpdateTeam(team.id, { color: p.id });
                           setIsColorMenuOpen(false);
                         }}
                         className={`w-6 h-6 rounded-full border border-white/50 cursor-pointer ${p.headerBg} hover:scale-110 transition`}
                         title={p.name}
+                        aria-label={p.name}
                       />
                     ))}
                   </div>
@@ -145,13 +150,18 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                   type="text"
                   value={teamName}
                   onChange={e => setTeamName(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleSaveName()}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') handleSaveName();
+                    if (e.key === 'Escape') { e.stopPropagation(); setIsEditingName(false); }
+                  }}
+                  aria-label="Nom de l'equip"
                   className="px-2 py-1 text-xs font-bold rounded-lg border border-sky-500 bg-white text-slate-800 outline-none w-full"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={handleSaveName}
+                  aria-label="Desar el nom"
                   className="p-1 text-emerald-600 hover:bg-emerald-50 rounded-md"
                 >
                   <Check className="w-3.5 h-3.5" />
@@ -170,9 +180,10 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                 {!isPresentationMode && (
                   <button
                     type="button"
-                    onClick={() => setIsEditingName(true)}
-                    className="opacity-0 group-hover:opacity-100 hover:opacity-100 p-0.5 text-slate-500 hover:text-slate-700 transition"
+                    onClick={() => { setTeamName(team.name); setIsEditingName(true); }}
+                    className="p-0.5 text-slate-500 hover:text-slate-700 transition"
                     title="Canviar el nom de l'equip"
+                    aria-label={`Canviar el nom de ${team.name}`}
                   >
                     <Edit className="w-3 h-3" />
                   </button>
@@ -202,7 +213,8 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                   if (ok) onDeleteTeam(team.id);
                 }}
                 className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                title="Eliminar equip"
+                title="Eliminar l'equip"
+                aria-label={`Eliminar ${team.name}`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -221,7 +233,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
               const student = studentsMap.get(member.studentId);
               if (!student) return null;
               const roleOpt = getRoleOption(member.role);
-              const gradeVal = selectedActivity && resolveGradeValue ? resolveGradeValue(student.id, selectedActivity.id) : null;
+              const grade = gradeText(student.id);
 
               return (
                 <div
@@ -250,6 +262,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                   <div className="flex items-center space-x-1.5 shrink-0">
                     {!isPresentationMode ? (
                       <select
+                        aria-label={`Rol de ${student.name}`}
                         value={member.role || ''}
                         onChange={e => onChangeRole(team.id, student.id, e.target.value as CooperativeRole)}
                         className="text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl px-2 py-1 outline-none cursor-pointer max-w-[125px] truncate transition"
@@ -277,20 +290,11 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                     {/* Member's grade for selected activity */}
                     {selectedActivity && !isPresentationMode && (
                       <div className="text-right min-w-[45px]">
-                        {gradeVal?.type === 'NUMERIC' && (
-                          <span className="text-xs font-bold tabular-nums text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded-lg border border-blue-200">
-                            {gradeVal.score}
-                          </span>
-                        )}
-                        {gradeVal?.type === 'QUALITATIVE' && (() => {
-                          const lvl = DEFAULT_QUALITATIVE_LEVELS.find(l => l.code === gradeVal.level);
-                          return (
-                            <span className={`text-xs font-bold px-1.5 py-0.5 rounded-lg border ${lvl?.color || 'bg-slate-50 text-slate-800 border-slate-200'}`}>
-                              {gradeVal.level}
-                            </span>
-                          );
-                        })()}
-                        {!gradeVal && (
+                        {!appliesTo(selectedActivity, student.id) ? (
+                          <span className="text-xs text-slate-500" title="No fa aquesta activitat">No la fa</span>
+                        ) : grade.text ? (
+                          <span className={`text-xs font-bold tabular-nums px-1.5 py-0.5 rounded-lg border ${grade.color}`}>{grade.text}</span>
+                        ) : (
                           <span className="text-xs text-slate-500 tabular-nums">-</span>
                         )}
                       </div>
@@ -303,7 +307,7 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                           value=""
                           onChange={e => {
                             const dest = e.target.value === 'UNASSIGN' ? null : e.target.value;
-                            onMoveStudent(student.id, team.id, dest);
+                            onMoveStudent(student.id, dest);
                           }}
                           className="w-5 h-5 text-xs font-bold bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer outline-none"
                           aria-label={`Moure ${student.name} a un altre equip`}
@@ -340,15 +344,21 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
               </strong>
             </div>
 
-            <div className="relative">
+            {!canGrade ? (
+              <span className="text-xs text-slate-500 text-right">
+                {selectedActivity.evaluationType === 'RUBRIC' ? 'La rúbrica es fa alumne per alumne' : 'Es calcula sola'}
+              </span>
+            ) : (
+            <div className="relative" ref={gradeRef}>
               <button
                 type="button"
+                disabled={team.members.length === 0}
                 data-testid="team-grade-btn"
                 onClick={() => setIsGradingPopoverOpen(!isGradingPopoverOpen)}
-                className="flex items-center space-x-1 px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer active:scale-95 touch-manipulation"
-                title="Posa una qualificació a tot l'equip que s'aplicarà a cadascun dels seus membres"
+                className="btn btn-primary btn-sm"
+                title="Posar la mateixa nota a tots els membres de l'equip"
               >
-                <span>⭐ Avaluar Equip</span>
+                Avaluar l'equip
               </button>
 
               {/* Group Grade Popover */}
@@ -361,65 +371,29 @@ export const CooperativeTeamCard: React.FC<CooperativeTeamCardProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsGradingPopoverOpen(false)}
+                      aria-label="Tancar"
                       className="text-slate-500 hover:text-slate-700"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  {selectedActivity.evaluationType === 'QUALITATIVE' ? (
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(selectedActivity.config?.qualitativeConfig?.allowedLevels || DEFAULT_QUALITATIVE_LEVELS).map((lvl: QualitativeLevelOption) => (
-                        <button
-                          key={lvl.code}
-                          type="button"
-                          onClick={() => handleApplyQualitativeGrade(lvl.code)}
-                          disabled={isSavingGrade}
-                          className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer text-center ${lvl.color}`}
-                        >
-                          {lvl.shortLabel}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-1.5">
-                        <input
-                          type="number"
-                          step="any"
-                          min="0"
-                          max={selectedActivity.config?.numericConfig?.maxScore || 10}
-                          value={numericScore}
-                          onChange={e => setNumericScore(e.target.value)}
-                          placeholder="Ex: 8.5"
-                          className="flex-1 px-3 py-1.5 text-xs font-bold border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
-                          autoFocus
-                        />
-                        <button
-                          type="button"
-                          onClick={handleApplyNumericGrade}
-                          disabled={isSavingGrade}
-                          className="btn btn-primary"
-                        >
-                          {isSavingGrade ? '...' : 'Desar'}
-                        </button>
-                      </div>
-                      <p className="text-xs text-slate-500 italic">
-                        La nota s'assignarà als {team.members.length} membres de l'equip.
-                      </p>
-                    </div>
-                  )}
+                  <QuickGradeForm
+                    key={selectedActivity.id}
+                    activity={selectedActivity}
+                    levels={levels}
+                    who={`tots els membres de ${team.name}`}
+                    busy={isSavingGrade}
+                    onSave={handleGrade}
+                  />
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    {team.members.length === 1 ? 'Es posarà al seu membre.' : `Es posarà als ${team.members.length} membres.`} Es pot desfer.
+                  </p>
                 </div>
               )}
             </div>
+            )}
           </div>
-
-          {gradeSuccessMessage && (
-            <div className="mt-1.5 text-xs text-emerald-700 font-bold flex items-center space-x-1 animate-fadeIn">
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Nota d'equip assignada a tots els membres!</span>
-            </div>
-          )}
         </div>
       )}
     </div>

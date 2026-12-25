@@ -16,7 +16,7 @@
  * descartin la memòria cau anterior.
  */
 
-const CACHE_NAME = 'mestral-v122';
+const CACHE_NAME = 'mestral-v123';
 
 const APP_SHELL = [
   './',
@@ -51,52 +51,57 @@ self.addEventListener('activate', event => {
   );
 });
 
+/** Si la xarxa tarda més (wifi d'aula deficient, portal captiu penjat), s'obre la còpia desada. */
+const NETWORK_TIMEOUT_MS = 2500;
+/** Adreces de l'app mateixa (l'arrel): les altres pàgines (informació, manual) no s'han de confondre amb ella. */
+const APP_PATHS = ['./', './index.html'].map(path => new URL(path, self.location.href).pathname);
+
 self.addEventListener('fetch', event => {
   const request = event.request;
+  const url = new URL(request.url);
 
   if (request.method !== 'GET') return;
 
   // Tot el que no sigui del nostre origen (Google Identity, Drive API) va
   // directe a la xarxa, sense passar pel worker ni desar-se enlloc.
-  if (new URL(request.url).origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) return;
 
-  // Si la xarxa tarda més de 2,5 s (wifi d'aula deficient o portal captiu
-  // penjat), recorrem directament a la memòria cau sense fer esperar el docent.
-  const networkTimeoutMs = 2500;
-  const timeoutPromise = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('NetworkTimeout')), networkTimeoutMs)
+  const isNavigation = request.mode === 'navigate';
+  const network = fetch(request);
+
+  // El que arriba bé es desa, també si arriba tard. Les pàgines amb paràmetres no: són
+  // adreces d'un sol ús (triar un fitxer des de l'app d'iPhone) i s'hi anaven acumulant.
+  event.waitUntil(
+    network
+      .then(response => {
+        if (!response.ok || response.status === 206 || (isNavigation && url.search)) return undefined;
+        const copy = response.clone();
+        return caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+      })
+      .catch(() => {})
   );
 
+  /** La còpia desada; per obrir l'app, sempre la pàgina principal. */
+  const saved = async () =>
+    (await caches.match(request)) || (isNavigation && APP_PATHS.includes(url.pathname) ? caches.match('./index.html') : undefined);
+
+  const slow = new Promise(resolve => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
   event.respondWith(
-    Promise.race([fetch(request), timeoutPromise])
-      .then(response => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
-          return response;
-        }
+    Promise.race([network, slow])
+      .then(async response => {
+        // La xarxa tarda: la còpia. Si no n'hi ha, s'espera el que faci falta (abans fallava:
+        // amb una wifi lenta, el manual o el lector de PDF no s'obrien mai)
+        if (response === null) return (await saved()) || network;
         // El servidor no respon bé (p. ex. Cloudflare torna 52x o 530 quan el
         // Mac mini està aturat): és com estar sense connexió. Abans es mostrava
         // la pàgina d'error en lloc de l'app desada, i Mestral «queia» per a
         // tothom encara que el tingués al navegador.
-        if (response && response.status >= 500) {
-          return caches.match(request).then(cached => {
-            if (cached) return cached;
-            if (request.mode === 'navigate') return caches.match('./index.html').then(index => index || response);
-            return response;
-          });
-        }
+        if (response.status >= 500) return (await saved()) || response;
         return response;
       })
-      .catch(() =>
-        caches.match(request).then(cached => {
-          if (cached) return cached;
-          // Sense connexió i sense còpia: només una navegació (obrir l'app) ha
-          // de rebre l'index.html. Una imatge o un PDF absents han de fallar,
-          // no rebre HTML disfressat.
-          if (request.mode === 'navigate') return caches.match('./index.html');
-          return Response.error();
-        })
-      )
+      // Sense connexió i sense còpia: només una navegació (obrir l'app) ha de
+      // rebre l'index.html. Una imatge o un PDF absents han de fallar, no rebre
+      // HTML disfressat.
+      .catch(async () => (await caches.match(request)) || (isNavigation && (await caches.match('./index.html'))) || Response.error())
   );
 });

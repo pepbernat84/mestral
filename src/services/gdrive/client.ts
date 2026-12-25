@@ -277,7 +277,8 @@ export class GoogleDriveClient {
   ): Promise<ClassFileWrite> {
     const token = await GoogleAuthService.getAccessToken();
     if (!token) throw new Error('Not authenticated with Google Drive.');
-    const jsonString = JSON.stringify(payload, null, 2);
+    // Sense sagnat: a cada canvi es puja la classe sencera, i els espais en feien gairebé la meitat
+    const jsonString = JSON.stringify(payload);
     if (token.startsWith('mock_')) {
       return { id: await this.writeJsonFile(fileName, payload, parentFolderId, existingFileId), verified: null };
     }
@@ -604,10 +605,7 @@ export class GoogleDriveClient {
       body: JSON.stringify(body),
     });
 
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(errJson?.error?.message || `Failed to share file with ${emailAddress}: ${res.statusText}`);
-    }
+    if (!res.ok) throw await driveFailure('No s\'ha pogut compartir el fitxer', res);
 
     return await res.json();
   }
@@ -617,7 +615,7 @@ export class GoogleDriveClient {
    */
   public static async listFilePermissions(fileId: string): Promise<DrivePermission[]> {
     const token = await GoogleAuthService.getAccessToken();
-    if (!token) return [];
+    if (!token) throw new Error('Not authenticated with Google Drive.');
 
     if (token.startsWith('mock_')) {
       return [
@@ -635,7 +633,8 @@ export class GoogleDriveClient {
       headers: this.getHeaders(token),
     });
 
-    if (!res.ok) return [];
+    // (abans tornava una llista buida i es llegia «No hi ha cap co-tutor»)
+    if (!res.ok) throw await driveFailure('No s\'ha pogut saber qui té accés al fitxer', res);
     const data = await res.json();
     return data.permissions || [];
   }

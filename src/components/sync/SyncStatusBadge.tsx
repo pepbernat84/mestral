@@ -228,14 +228,10 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     setIsEnablingSync(true);
     try {
       // És un canvi del docent: la classe queda pendent i es puja de seguida
-      await nativeDb.put('groups', {
-        ...currentGroup,
-        syncEnabled: true,
-        updatedAt: new Date().toISOString(),
-      });
+      await nativeDb.update<Group>('groups', currentGroup.id, g => ({ ...g, syncEnabled: true }));
       setIsConsentModalOpen(false);
     } catch (err) {
-      console.error('Error enabling cloud sync:', err);
+      toast({ variant: 'error', title: 'No s\'ha pogut activar la còpia a Drive', description: (err as Error)?.message, key: 'sync-error' });
     } finally {
       setIsEnablingSync(false);
     }
@@ -262,6 +258,8 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
       <button
         type="button"
         onClick={handleLogin}
+        onPointerEnter={GoogleAuthService.prepare}
+        onFocus={GoogleAuthService.prepare}
         disabled={isConnecting}
         className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60 transition cursor-pointer shadow-xs ${
           isCollapsed ? 'justify-center px-0 w-8 h-8' : ''

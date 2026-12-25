@@ -5,14 +5,12 @@ import { Check } from '../icons/Icons';
 import { SeatingChartDecorations } from '../../types/models';
 
 interface ClassroomDecorModalProps {
-  isOpen: boolean;
   onClose: () => void;
   decorations: SeatingChartDecorations | undefined;
   onSave: (decorations: SeatingChartDecorations) => void;
 }
 
 export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
-  isOpen,
   onClose,
   decorations,
   onSave,
@@ -21,8 +19,6 @@ export const ClassroomDecorModal: React.FC<ClassroomDecorModalProps> = ({
   const [windowPos, setWindowPos] = useState<SeatingChartDecorations['windowPosition']>(decorations?.windowPosition || 'left');
   const [boardPos, setBoardPos] = useState<SeatingChartDecorations['boardPosition']>(decorations?.boardPosition || 'top');
   const [teacherDeskPos, setTeacherDeskPos] = useState<SeatingChartDecorations['teacherDeskPosition']>(decorations?.teacherDeskPosition || 'top');
-
-  if (!isOpen) return null;
 
   return (
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">

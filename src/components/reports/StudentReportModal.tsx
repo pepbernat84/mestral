@@ -17,8 +17,9 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { GroupScorer } from '../../services/calculations/group-scoring';
 import { MestralLogo, Printer, FileText, ChevronDown } from '../icons/Icons';
-import { Student, Activity, Grade, Group, SubjectType, CommentPhrase, getGroupSubjects, getGroupQualitativeLevels, showsGlobalAverageInReport } from '../../types/models';
+import { Student, Activity, Grade, Group, SubjectType, CommentPhrase, getGroupSubjects, getActivityLevels, getStoredAppSettings, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
+import { termForDate } from '../../services/academic-year';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { activityAreas, isInArea } from '../../services/calculations/activity-areas';
 
@@ -43,9 +44,11 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   activities,
   grades,
   initialStudentId = null,
-  initialTerm = 'T1',
+  initialTerm = termForDate(),
 }) => {
   const { display: nameOf } = useStudentNaming();
+  /** Nom del docent (signatura) i del centre, si la classe no en té (Configuració de l'app). */
+  const [appSettings] = useState(getStoredAppSettings);
   const [selectedStudentId, setSelectedStudentId] = useState<string>(initialStudentId || 'ALL');
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'T1' | 'T2' | 'T3'>(initialTerm);
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
@@ -73,10 +76,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   const commentRefs = useRef<Record<string, AutosaveTextareaHandle | null>>({});
 
   const saveReportComment = async (studentId: string, term: ReportTerm, text: string) => {
-    const current = await nativeDb.get<Student>('students', studentId);
-    if (!current) return;
-    if (reportCommentFor(current, term) === text.trim()) return;
-    await nativeDb.put('students', { ...withReportComment(current, term, text.trim()), updatedAt: new Date().toISOString() });
+    await nativeDb.update<Student>('students', studentId, current =>
+      reportCommentFor(current, term) === text.trim() ? null : withReportComment(current, term, text.trim()));
   };
 
   if (!isOpen) return null;
@@ -262,7 +263,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
               <div
                 key={student.id}
                 data-theme="light"
-                className="report-sheet bg-white p-8 rounded-2xl border border-slate-200 shadow-sm max-w-3xl mx-auto space-y-6 print:border-none print:shadow-none print:p-6 print:rounded-none print:break-after-page print:break-inside-avoid print:max-w-none print:flex print:flex-col print:space-y-0 print:gap-5 print:min-h-[268mm] print:text-[10.5pt]"
+                className="report-sheet bg-white p-4 sm:p-8 rounded-2xl border border-slate-200 shadow-sm max-w-3xl mx-auto space-y-6 print:border-none print:shadow-none print:p-6 print:rounded-none print:break-after-page print:break-inside-avoid print:max-w-none print:flex print:flex-col print:space-y-0 print:gap-5 print:min-h-[268mm] print:text-[10.5pt]"
                 style={{
                   pageBreakAfter: sIdx < studentsToPrint.length - 1 ? 'always' : 'auto',
                   breakInside: 'avoid',
@@ -281,7 +282,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                         {group.reportHeader || 'Butlletí de notes'}
                       </h2>
                       <p className="text-xs text-slate-600">
-                        {group.schoolName || 'Centre educatiu'} · {group.name} · Curs {group.academicYear}
+                        {[group.schoolName || appSettings.defaultSchoolName, group.name, `Curs ${group.academicYear}`].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                   </div>
@@ -394,7 +395,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                                     {gradeMark(val) && markLabel(gradeMark(val)!)}
                                     {val?.type === 'NUMERIC' && !gradeMark(val) && formatNota(val.score, 2)}
                                     {val?.type === 'QUALITATIVE' && !gradeMark(val) && (() => {
-                                      const actLevels = act.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group);
+                                      const actLevels = getActivityLevels(act, group);
                                       const matched = actLevels.find(l => l.code === val.level);
                                       const name = val.label || matched?.label || '';
                                       // Escales pròpies (Sí / No / A vegades): només el nom
@@ -481,6 +482,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                   <div className="space-y-8 print:space-y-16">
                     <span className="font-bold text-slate-700">Signatura del Tutor / Tutora</span>
                     <div className="border-b border-dashed border-slate-400 w-3/4 mx-auto print:border-solid print:border-slate-500"></div>
+                    {appSettings.teacherName.trim() && <p className="!mt-1 text-slate-700">{appSettings.teacherName.trim()}</p>}
                   </div>
                   <div className="space-y-8 print:space-y-16">
                     <span className="font-bold text-slate-700">Signatura del Pare / Mare / Tutor Legal</span>

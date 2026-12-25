@@ -9,6 +9,7 @@
 import React from 'react';
 import { Group, getGroupSubjects, getSelectableSubjects } from '../../types/models';
 import { Plus, X } from '../icons/Icons';
+import { NumberField } from '../common/NumberField';
 
 interface AreaWeightsEditorProps {
   group: Group;
@@ -56,12 +57,11 @@ export const AreaWeightsEditor: React.FC<AreaWeightsEditorProps> = ({
   const weightInput = (code: string) => (
     <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 shrink-0">
       pes
-      <input
-        type="number"
-        min="0"
-        step="any"
+      <NumberField
+        min={0}
+        step={0.5}
         value={weightOf(code)}
-        onChange={e => setWeight(code, e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
+        onChange={n => setWeight(code, n)}
         className="w-16 px-2 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
         aria-label={`Pes a ${label(code)}`}
       />

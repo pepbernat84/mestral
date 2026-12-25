@@ -12,14 +12,13 @@
 import React, { useState } from 'react';
 import { FamilyMeeting, Student } from '../../../types/models';
 import { nativeDb } from '../../../db/native-db';
+import { todayISO } from '../../../services/students/observations';
 import { Users, Plus, Edit, Trash2, Check, X } from '../../icons/Icons';
 import { requestConfirm } from '../../common/ConfirmDialog';
 
 interface FamilyMeetingsSectionProps {
   student: Student;
 }
-
-const today = () => new Date().toISOString().split('T')[0];
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
@@ -28,7 +27,7 @@ const formatDate = (iso: string) => {
 
 const emptyDraft = (): FamilyMeeting => ({
   id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `fm_${Date.now()}`,
-  date: today(),
+  date: todayISO(),
   attendees: '',
   summary: '',
   agreements: '',
@@ -41,11 +40,12 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
 
   const meetings = [...(student.familyMeetings ?? [])].sort((a, b) => b.date.localeCompare(a.date));
 
-  const persist = async (next: FamilyMeeting[]) => {
+  /** Damunt de les entrevistes tal com són ara (el co-tutor en pot haver afegit una altra). */
+  const persist = async (change: (current: FamilyMeeting[]) => FamilyMeeting[]) => {
     setIsSaving(true);
     setError(null);
     try {
-      await nativeDb.put('students', { ...student, familyMeetings: next, updatedAt: new Date().toISOString() });
+      await nativeDb.update<Student>('students', student.id, s => ({ ...s, familyMeetings: change(s.familyMeetings ?? []) }));
       setDraft(null);
     } catch (err: any) {
       setError(err?.message ?? "No s'ha pogut desar l'entrevista.");
@@ -63,8 +63,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
       summary: draft.summary.trim(),
       agreements: draft.agreements?.trim() || undefined,
     };
-    const rest = (student.familyMeetings ?? []).filter(m => m.id !== clean.id);
-    await persist([...rest, clean]);
+    await persist(current => [...current.filter(m => m.id !== clean.id), clean]);
   };
 
   const handleDelete = async (meeting: FamilyMeeting) => {
@@ -74,7 +73,7 @@ export const FamilyMeetingsSection: React.FC<FamilyMeetingsSectionProps> = ({ st
       danger: true,
     });
     if (!ok) return;
-    await persist((student.familyMeetings ?? []).filter(m => m.id !== meeting.id));
+    await persist(current => current.filter(m => m.id !== meeting.id));
   };
 
   const inputClass =

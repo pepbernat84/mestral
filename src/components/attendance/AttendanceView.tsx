@@ -7,6 +7,9 @@ import { EmptyState } from '../common/EmptyState';
 import { formatDateCa } from '../../services/calculations/format';
 import { AttendanceDay, attendanceDayId, attendanceDays, attendanceSummary, dayStatus, describeAttendance } from '../../services/attendance/attendance-summary';
 import { createActivity, saveGrade } from '../../db/operations';
+import { termForDate } from '../../services/academic-year';
+import { todayISO } from '../../services/students/observations';
+import { useToast } from '../common/Toast';
 
 import { useStudentNaming } from '../common/StudentNaming';
 interface AttendanceViewProps {
@@ -14,6 +17,7 @@ interface AttendanceViewProps {
   activities: Activity[];
   group: Group;
   resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
+  userEmail?: string;
 }
 
 export const AttendanceView: React.FC<AttendanceViewProps> = ({
@@ -21,8 +25,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   activities,
   group,
   resolveGradeValue,
+  userEmail,
 }) => {
   const { display: nameOf } = useStudentNaming();
+  const { error: toastError } = useToast();
 
   /**
    * Un dia = una columna. Si un dia té dues llistes (creades a dos dispositius
@@ -30,8 +36,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
    */
   const days = useMemo(() => attendanceDays(activities).reverse(), [activities]);
 
-  const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const todayDay = days.find(d => d.date === localKey(new Date()));
+  const todayDay = days.find(d => d.date === todayISO());
   const hasToday = !!todayDay;
   /** Al mòbil es veu una sola llista (la taula de dies no hi cap): per defecte, la més recent. */
   const [mobileDate, setMobileDate] = useState<string | null>(null);
@@ -50,24 +55,26 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   const statusOf = (studentId: string, day: AttendanceDay) => dayStatus(studentId, day, resolveGradeValue);
 
   const handleCreateToday = async () => {
-    const today = new Date();
-    const todayStr = today.toLocaleDateString('ca-ES');
     // Data local (toISOString és UTC: de nit podia caure al dia anterior).
-    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const todayKey = todayISO();
     if (days.some(d => d.date === todayKey)) {
       setRollOpen(true);
       return;
     }
-    const term: Activity['term'] = today.getMonth() >= 8 || today.getMonth() === 0 ? 'T1' : today.getMonth() <= 3 ? 'T2' : 'T3';
     // L'assistència és una activitat amb pes 0: mai entra a la nota final ni a la graella.
-    await createActivity(group.id, {
-      title: `Assistència ${todayStr}`,
-      subject: 'ALTRES',
-      date: todayKey,
-      term,
-      weight: 0,
-      evaluationType: 'ATTENDANCE',
-    }, attendanceDayId(group.id, todayKey)); // id del dia: dos dispositius no en fan dues
+    try {
+      await createActivity(group.id, {
+        title: `Assistència ${new Date().toLocaleDateString('ca-ES')}`,
+        subject: 'ALTRES',
+        date: todayKey,
+        term: termForDate(todayKey),
+        weight: 0,
+        evaluationType: 'ATTENDANCE',
+      }, attendanceDayId(group.id, todayKey)); // id del dia: dos dispositius no en fan dues
+    } catch (err: any) {
+      toastError('No s\'ha pogut crear la llista d\'avui', err?.message);
+      return;
+    }
     // Sense avís: la pantalla completa ja ho diu (i un avís hi quedaria a sota)
     setRollOpen(true);
   };
@@ -75,7 +82,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   /** Desa l'estat d'un alumne un dia (a totes les llistes del dia, si n'hi ha de duplicades). */
   const handleSetStatus = async (studentId: string, day: AttendanceDay, status: AttendanceGradeValue['status']) => {
     const val: AttendanceGradeValue = { type: 'ATTENDANCE', status };
-    for (const list of day.lists) await saveGrade(studentId, list.id, group.id, val);
+    try {
+      for (const list of day.lists) await saveGrade(studentId, list.id, group.id, val, undefined, userEmail);
+    } catch (err: any) {
+      toastError('L\'assistència NO s\'ha desat', `${err?.message ?? 'Error desconegut'}. Torna-ho a provar.`);
+    }
   };
 
   return (

@@ -21,9 +21,18 @@
  *     còpia s'escriu damunt de la que hi ha, amb el mateix identificador.
  *  4. Es feia en sis escriptures separades: si en fallava una, la còpia quedava
  *     restaurada a mitges. Ara és una de sola (backup-service.ts).
+ *
+ * I (desembre de 2026) una còpia no fa perdre mai res del que s'ha fet després:
+ *  - de les col·leccions (observacions, entrevistes, comentaris, adjunts, icones,
+ *    sessions, equips…) hi queden els elements de totes dues bandes. Abans la còpia
+ *    substituïa la llista sencera i se n'anaven els apunts posteriors;
+ *  - el que a la còpia encara no hi era (un plànol, el codi d'una columna, una nota
+ *    en una cel·la que aleshores era buida) es queda com és ara;
+ *  - el que a la còpia era a la paperera i ara no, no hi torna.
  */
 
 import { Activity, CommentPhrase, Grade, Group, RubricTemplate, Student } from '../../types/models';
+import { COLLECTION_FIELDS, unionCollection } from '../gdrive/merge-entities';
 import { stableStringify } from '../gdrive/stable-json';
 import { eraseFromClass, eraseFromGroup, erasedStudentIds } from '../safety/erase-student';
 
@@ -65,6 +74,48 @@ const stampOver = (now: string, existing: { updatedAt?: string }): string => {
 
 const cellOf = (g: Grade) => `${g.studentId}__${g.activityId}`;
 
+type EntityType = 'student' | 'group' | 'activity' | 'grade';
+
+/** Dades que, si la còpia no en duu, es queden com són ara (no és que s'hagin buidat: no hi eren). */
+const KEEP_IF_ABSENT: Record<EntityType, readonly string[]> = {
+  student: ['avatarUrl', 'notes', 'reportComment', 'support', 'email', 'gestibId'],
+  group: ['seatingChart', 'schoolLogo', 'schoolName', 'reportHeader', 'customQualitativeLevels'],
+  activity: ['code', 'description', 'categoryByArea'],
+  grade: ['value', 'feedback'],
+};
+
+const isBlank = (v: unknown) => v === undefined || v === null || v === '';
+
+/** L'element de la còpia, amb el que s'hi ha afegit després. */
+function combine<T extends object>(type: EntityType, current: T, incoming: T): T {
+  const cur = current as Record<string, unknown>;
+  const out = { ...incoming } as Record<string, unknown>;
+  for (const key of COLLECTION_FIELDS[type] ?? []) {
+    // (l'horari és una sola cosa: barrejar-ne dos donaria hores encavalcades)
+    const value = key === 'timetable' ? (Array.isArray(out[key]) && out[key].length > 0 ? out[key] : cur[key]) : unionCollection(cur[key], out[key]);
+    if (value !== undefined) out[key] = value;
+  }
+  for (const key of KEEP_IF_ABSENT[type]) if (isBlank(out[key]) && !isBlank(cur[key])) out[key] = cur[key];
+  return out as T;
+}
+
+/** Les àrees pròpies i les categories que fan servir les activitats posteriors a la còpia no es poden perdre. */
+function combineGroup(current: Group, incoming: Group): Group {
+  const out = combine('group', current, incoming);
+  const byCode = new Set((out.customSubjects ?? []).map(s => s.code));
+  const subjects = (current.customSubjects ?? []).filter(s => !byCode.has(s.code));
+  if (subjects.length > 0) out.customSubjects = [...(out.customSubjects ?? []), ...subjects];
+  // Els percentatges d'una àrea fan 100 % entre ells: per àrees senceres
+  const areas = new Set((out.gradeCategories ?? []).map(c => c.area));
+  const categories = (current.gradeCategories ?? []).filter(c => !areas.has(c.area));
+  if (categories.length > 0) out.gradeCategories = [...(out.gradeCategories ?? []), ...categories];
+  return out;
+}
+
+/** A la còpia era a la paperera i ara no: es queda com és (tret dels alumnes esborrats definitivament). */
+const wasInTrash = (incoming: { isDeleted?: boolean; erased?: boolean }, current: { isDeleted?: boolean }) =>
+  !!incoming.isDeleted && !incoming.erased && !current.isDeleted;
+
 export function planBackupRestore(local: BackupData, saved: BackupData, now: string): BackupRestorePlan {
   // Els alumnes esborrats definitivament en aquest ordinador no tornen des d'una còpia
   const erased = erasedStudentIds(local, saved);
@@ -86,7 +137,8 @@ export function planBackupRestore(local: BackupData, saved: BackupData, now: str
     if (!current) { writes.groups.push(incoming); added++; continue; }
     // Com es connecta amb Drive és d'aquest ordinador, no de la còpia
     const { driveFileId, syncEnabled, lastSyncedAt, ...shared } = incoming;
-    const merged: Group = { ...(shared as Group) };
+    if (wasInTrash(incoming, current)) continue;
+    const merged: Group = combineGroup(current, shared as Group);
     if (current.driveFileId !== undefined) merged.driveFileId = current.driveFileId;
     if (current.syncEnabled !== undefined) merged.syncEnabled = current.syncEnabled;
     if (current.lastSyncedAt !== undefined) merged.lastSyncedAt = current.lastSyncedAt;
@@ -97,13 +149,14 @@ export function planBackupRestore(local: BackupData, saved: BackupData, now: str
   }
 
   // Elements amb identificador (alumnat, activitats, rúbriques, frases)
-  const plain = <T extends { id: string; updatedAt?: string; groupId?: string }>(cur: T[], inc: T[], keep?: (incoming: T, current: T) => T): T[] => {
+  const plain = <T extends { id: string; updatedAt?: string; groupId?: string; isDeleted?: boolean; erased?: boolean }>(cur: T[], inc: T[], type?: EntityType): T[] => {
     const curById = new Map(cur.map(x => [x.id, x]));
     const out: T[] = [];
     for (const raw of inc) {
       const current = curById.get(raw.id);
       if (!current) { out.push(raw); added++; touch(raw.groupId); continue; }
-      const incoming = keep ? keep(raw, current) : raw;
+      if (wasInTrash(raw, current)) continue;
+      const incoming = type && !raw.erased ? combine(type, current, raw) : raw;
       if (sameContent(incoming, current)) continue;
       out.push({ ...incoming, updatedAt: stampOver(now, current) });
       touch(current.groupId); touch(incoming.groupId);
@@ -112,10 +165,8 @@ export function planBackupRestore(local: BackupData, saved: BackupData, now: str
     return out;
   };
 
-  // Una còpia sense la foto d'un alumne no esborra la que hi ha ara
-  writes.students = plain(local.students, backup.students, (incoming, current) =>
-    !incoming.erased && incoming.avatarUrl === undefined && current.avatarUrl !== undefined ? { ...incoming, avatarUrl: current.avatarUrl } : incoming);
-  writes.activities = plain(local.activities, backup.activities);
+  writes.students = plain(local.students, backup.students, 'student');
+  writes.activities = plain(local.activities, backup.activities, 'activity');
   writes.rubric_templates = plain(local.rubric_templates as any[], backup.rubric_templates as any[]) as RubricTemplate[];
   writes.comment_phrases = plain(local.comment_phrases as any[], backup.comment_phrases as any[]) as CommentPhrase[];
 
@@ -137,7 +188,9 @@ export function planBackupRestore(local: BackupData, saved: BackupData, now: str
       writes.grades.push(incoming); added++; touch(incoming.groupId);
       continue;
     }
-    const target: Grade = inCell.id === incoming.id ? incoming : { ...incoming, id: inCell.id, createdAt: inCell.createdAt };
+    if (wasInTrash(incoming, inCell)) continue;
+    const combined = erased.has(incoming.studentId) || inCell.isDeleted ? incoming : combine('grade', inCell, incoming);
+    const target: Grade = inCell.id === incoming.id ? combined : { ...combined, id: inCell.id, createdAt: inCell.createdAt };
     if (sameContent(target, inCell)) continue;
     writes.grades.push({ ...target, updatedAt: stampOver(now, inCell) });
     touch(inCell.groupId);

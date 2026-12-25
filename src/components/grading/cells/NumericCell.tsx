@@ -5,7 +5,10 @@
 
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { GradeValue, NumericGradeValue } from '../../../types/models';
-import { GradeMark, markHint, markLabel, markValue, parseMarkInput } from '../../../services/grades/grade-marks';
+import { GradeMark, gradeMark, markHint, markLabel } from '../../../services/grades/grade-marks';
+import { parseGradeInput } from '../../../services/grades/parse-grade-input';
+import { numberText } from '../../../services/calculations/parse-number';
+import { isPass } from '../../../services/calculations/round';
 import { Check } from '../../icons/Icons';
 
 interface NumericCellProps {
@@ -22,8 +25,6 @@ interface NumericCellProps {
   onCloseEdit?: () => void;
   /** Retorna false si no hi ha cel·la de destí (el Tab natiu continua). */
   onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => boolean | void;
-  /** (Ja no es fa servir: l'error surt sota la casella.) Es manté per compatibilitat. */
-  onInvalid?: (message: string) => void;
 }
 
 export const NumericCell: React.FC<NumericCellProps> = ({
@@ -42,30 +43,32 @@ export const NumericCell: React.FC<NumericCellProps> = ({
   const [localIsEditing, setLocalIsEditing] = useState(false);
   const isEditing = controlledIsEditing !== undefined ? controlledIsEditing : localIsEditing;
 
-  const initialText = mark ? (mark === 'NP' ? 'NP' : 'EX') : gradeValue?.score !== undefined ? String(gradeValue.score) : '';
+  const initialText = mark ? (mark === 'NP' ? 'NP' : 'EX') : numberText(gradeValue?.score);
   const [inputValue, setInputValue] = useState<string>(initialText);
   const inputRef = useRef<HTMLInputElement>(null);
   const cellRef = useRef<HTMLDivElement>(null);
   const committedRef = useRef(false);
+  /** S'hi ha escrit res des que s'ha obert. */
+  const typedRef = useRef(false);
   const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
 
+  // La nota ha canviat des de fora (el co-tutor, una altra pestanya): es posa al dia, menys
+  // si s'hi està escrivint (abans esborrava el que ja s'havia teclejat)
   useEffect(() => {
-    setInputValue(initialText);
-  }, [gradeValue, mark]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!typedRef.current) setInputValue(initialText);
+  }, [initialText]);
 
   // El focus s'ha de donar de manera SÍNCRONA dins del mateix toc que obre
   // l'edició: iOS només mostra el teclat si el focus() arriba dins d'un gest
   // d'usuari. Amb un setTimeout (com abans), a l'iPhone apareixia la casella
   // però cap teclat, i semblava que la nota no es podia editar.
   useLayoutEffect(() => {
-    if (isEditing) {
-      setInputValue(initialText);
-      if (inputRef.current) {
-        inputRef.current.focus();
-        inputRef.current.select();
-      }
-    }
-  }, [isEditing, gradeValue, mark]); // eslint-disable-line react-hooks/exhaustive-deps
+    typedRef.current = false;
+    if (!isEditing) return;
+    setInputValue(initialText);
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [isEditing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * Desa el valor. Retorna false si NO és vàlid: la cel·la es queda oberta,
@@ -75,44 +78,22 @@ export const NumericCell: React.FC<NumericCellProps> = ({
    */
   const commitValue = (): boolean => {
     committedRef.current = true;
-    const trimmed = inputValue.trim();
-    if (trimmed === '') {
-      if (gradeValue !== null || mark) {
-        onSave(null);
-      }
-      return true;
-    }
-
-    // «NP» o «EX» (exempt) en lloc d'una nota
-    const typedMark = parseMarkInput(trimmed);
-    if (typedMark) {
-      setInvalidMessage(null);
-      if (typedMark !== mark) onSave(markValue(typedMark));
-      return true;
-    }
-
-    // Support comma or dot as decimal separator
-    const parsed = parseFloat(trimmed.replace(',', '.'));
-    if (isNaN(parsed) || parsed < 0 || parsed > maxScore) {
+    const typed = parseGradeInput(inputValue, maxScore);
+    if (typed.kind === 'INVALID') {
       committedRef.current = false;
-      const message = isNaN(parsed)
-        ? `«${trimmed}» no és un nombre (o escriu NP per a no presentat, EX per a exempt).`
-        : `La nota ha d'estar entre 0 i ${maxScore}.`;
-      setInvalidMessage(message);
+      setInvalidMessage(typed.message);
       inputRef.current?.focus();
       inputRef.current?.select();
       return false;
     }
-
     setInvalidMessage(null);
-    const newScore = Math.round(parsed * 100) / 100;
-    if (mark || gradeValue?.score !== newScore) {
-      onSave({
-        type: 'NUMERIC',
-        score: newScore,
-        maxScore,
-      });
+    if (typed.kind === 'EMPTY') {
+      if (gradeValue !== null || mark) onSave(null);
+      return true;
     }
+    const newMark = gradeMark(typed.value);
+    const same = newMark ? newMark === mark : !mark && typed.value.type === 'NUMERIC' && typed.value.score === gradeValue?.score;
+    if (!same) onSave(typed.value);
     return true;
   };
 
@@ -178,9 +159,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
 
   if (isEditing) {
     // Mentre s'escriu: un valor que no pot ser una nota es marca (sense missatge encara)
-    const typed = inputValue.trim();
-    const typedNumber = parseFloat(typed.replace(',', '.'));
-    const looksWrong = typed !== '' && !/^(n|np?|e|ex|ex[a-z]*)$/i.test(typed) && (isNaN(typedNumber) || typedNumber < 0 || typedNumber > maxScore);
+    const looksWrong = !/^(n|np?|e|ex|ex[a-z]*)$/i.test(inputValue.trim()) && parseGradeInput(inputValue, maxScore).kind === 'INVALID';
     const errorId = `nota-error-${studentName}-${activityTitle}`.replace(/\s+/g, '-');
     return (
       <div className="relative w-full h-full">
@@ -190,7 +169,7 @@ export const NumericCell: React.FC<NumericCellProps> = ({
         inputMode="decimal"
         enterKeyHint="next"
         value={inputValue}
-        onChange={e => { setInputValue(e.target.value); if (invalidMessage) setInvalidMessage(null); }}
+        onChange={e => { typedRef.current = true; setInputValue(e.target.value); if (invalidMessage) setInvalidMessage(null); }}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         aria-label={`Nota numèrica per a ${studentName} a l'activitat ${activityTitle}`}
@@ -221,7 +200,9 @@ export const NumericCell: React.FC<NumericCellProps> = ({
   }
 
   const score = gradeValue?.score;
-  const isPassing = score !== undefined && score >= maxScore / 2;
+  const isPassing = score !== undefined && isPass((score / maxScore) * 10);
+  /** Una nota vella que passa del màxim (posada quan no es comprovava): compta com un 10. */
+  const overMax = score !== undefined && score > maxScore;
 
   return (
     <div
@@ -264,8 +245,9 @@ export const NumericCell: React.FC<NumericCellProps> = ({
       ) : score !== undefined ? (
         <span
           className={`font-bold text-sm tabular-nums tracking-tight ${
-            isPassing ? 'text-slate-800' : 'text-rose-600 font-bold'
+            overMax ? 'text-amber-800 underline decoration-dotted' : isPassing ? 'text-slate-800' : 'text-rose-600 font-bold'
           }`}
+          title={overMax ? `Passa del màxim (${numberText(maxScore)}): compta com un 10. Corregeix-la.` : undefined}
         >
           {score.toLocaleString('ca-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           {/* Si no és sobre 10, es diu: un 6 sobre 20 no és un 6 */}

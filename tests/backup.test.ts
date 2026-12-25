@@ -210,11 +210,13 @@ check('un fitxer de Drive ben format es valida',
 
 check('un fitxer de Drive amb entitats malformades es rebutja',
   !validateSyncPayload({ ...syncPayload, entities: { ...syncPayload.entities, students: [{ id: 42 }] } }).success);
-check('una foto que no sigui una imatge (p. ex. javascript:) es rebutja',
-  !validateSyncPayload({
+check('una foto que no sigui una imatge (p. ex. javascript:) no hi entra, i no bloqueja la classe', (() => {
+  const v = validateSyncPayload({
     ...syncPayload,
     entities: { ...syncPayload.entities, students: [{ ...payload.data.students[0], avatarUrl: 'javascript:alert(1)' }] },
-  }).success);
+  });
+  return v.success && (v as any).data.entities.students[0].avatarUrl === undefined;
+})());
 check('un fitxer que no és de Mestral es rebutja', !validateSyncPayload({ hello: 'world' }).success);
 
 // Una rúbrica amb un criteri sense títol (o amb textos massa llargs) bloquejava
@@ -307,3 +309,33 @@ check("una còpia sense ordre de columnes continua sent vàlida",
     withNew.success && withNew.data.data.groups[0].studentNameFormat === 'NAME_FIRST' && withNew.data.data.groups[0].averageColumnColor === 'teal' &&
     withNew.data.data.activities[0].shortTitle === 'Fraccions' && withNew.data.data.activities[0].color === 'rose');
 }
+
+// --- auditoria de desembre de 2026: una dada estranya no pot deixar el docent sense la còpia
+{
+  const g = payload.data.groups[0], s = payload.data.students[0], a = payload.data.activities[0], n = payload.data.grades[0];
+  const odd = {
+    ...payload,
+    exportedAt: 'ahir',
+    data: {
+      ...payload.data,
+      students: [{ ...s, updatedAt: '', createdAt: undefined, avatarUrl: 'http://x/y.png', observations: [{ id: 'o1', date: '', tag: 'WORK', text: 'hola', createdAt: now }] }, { id: 7, name: 'Trencat' }],
+      activities: [{ ...a, date: '31/12/2026' }, { ...a, id: 'a9', evaluationType: 'INVENTAT', title: 'Rara' }],
+    },
+  };
+  const v = validateBackupPayload(odd);
+  check('una còpia amb dades estranyes es llegeix igualment', v.success, v.success ? '' : (v as any).errors.join(' | '));
+  if (v.success) {
+    check('es diu quines queden fora', v.skipped.map(x => `${x.store}:${x.name}`).join() === 'students:Trencat,activities:Rara', JSON.stringify(v.skipped));
+    const st = v.data.data.students[0] as any;
+    check('una data il·legible compta com la més antiga (no guanya a les bones)', st.updatedAt.startsWith('1970') && st.avatarUrl === undefined);
+    check('una observació o una activitat sense dia clar es conserven', st.observations[0].text === 'hola' && /^\d{4}-\d{2}-\d{2}$/.test(st.observations[0].date)
+      && /^\d{4}-\d{2}-\d{2}$/.test(v.data.data.activities[0].date));
+  }
+  check('sense cap classe llegible, es rebutja', !validateBackupPayload({ ...payload, data: { ...payload.data, groups: [{ name: 'x' }] } }).success);
+  check('un fitxer d\'una altra aplicació es rebutja', !validateBackupPayload({ data: { items: [] } }).success);
+  const categories = [{ id: 'k', name: 'Exàmens', percent: 60, area: 'MATES' }];
+  const withCategories = validateBackupPayload({ ...payload, data: { ...payload.data, groups: [{ ...g, gradeCategories: categories }] } });
+  check('les categories de la classe es conserven', withCategories.success && JSON.stringify((withCategories.data.data.groups[0] as any).gradeCategories) === JSON.stringify(categories));
+  void n;
+}
+

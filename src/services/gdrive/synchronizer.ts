@@ -3,7 +3,7 @@
  * LWW-CRDT 2-Way Synchronization Engine using Native IndexedDB
  */
 
-import { differingFields, summariseFields } from './conflict-restore';
+import { differingFields, discardedPart, summariseFields } from './conflict-restore';
 import { withClassLock } from './sync-lock';
 import { nativeDb, SYNC_WRITE } from '../../db/native-db';
 import { Group, Student, Activity, Grade, GradeValue, BaseEntity } from '../../types/models';
@@ -20,7 +20,7 @@ import { validateSyncPayload } from '../backup/backup-schema';
 import { checkLocalClass, foreignClassReason } from './class-validation';
 import { normalizeActivityRubric } from '../rubrics/rubric-normalize';
 import {
-  groupIdOfPayload, isClassFileName, mergedFileName, planDuplicates, readFileGroups, readSharedFileIds,
+  groupIdOfPayload, isClassFileName, isOtherMestralFile, mergedFileName, NOT_A_CLASS, planDuplicates, readFileGroups, readSharedFileIds,
   rememberSharedFile, trashedSharedToRestore, writeFileGroups,
 } from './drive-duplicates';
 import { SyncNotice, emitSyncNotice } from './sync-notices';
@@ -330,20 +330,23 @@ export class SyncEngine {
     const studentNameById = new Map(merged.students.map(s => [s.id, s.fullName]));
     const activityTitleById = new Map(merged.activities.map(a => [a.id, a.title]));
     appendConflicts(
-      merge.conflicts.map(c => ({
-        groupId,
-        entityType: c.entityType,
-        entityId: c.entityId,
-        entityName: describeEntity(c.entityType, c.discarded, studentNameById, activityTitleById),
-        ...conflictSummaries(c.entityType, c.kept, c.discarded, c.fields),
-        keptUpdatedAt: c.kept.updatedAt,
-        discardedUpdatedAt: c.discarded.updatedAt,
-        discardedWasLocal: c.discardedWasLocal,
-        keptBy: c.kept.updatedBy,
-        discardedItem: c.discarded,
-        ...(c.fields ? { fields: c.fields } : {}),
-        detectedAt: syncTimestamp,
-      }))
+      merge.conflicts.map(c => {
+        const lost = discardedPart(c.entityType, c.kept as any, c.discarded as any, c.fields);
+        return {
+          groupId,
+          entityType: c.entityType,
+          entityId: c.entityId,
+          entityName: describeEntity(c.entityType, c.discarded, studentNameById, activityTitleById),
+          ...conflictSummaries(c.entityType, c.kept, c.discarded, c.fields),
+          keptUpdatedAt: c.kept.updatedAt,
+          discardedUpdatedAt: c.discarded.updatedAt,
+          discardedWasLocal: c.discardedWasLocal,
+          keptBy: c.kept.updatedBy,
+          discardedItem: lost.item,
+          ...(lost.fields ? { fields: lost.fields } : {}),
+          detectedAt: syncTimestamp,
+        };
+      })
     );
 
     // 4d. Abans d'escriure-hi canvis que vénen d'un altre dispositiu o docent, una
@@ -478,8 +481,9 @@ export class SyncEngine {
     // 8. Ara sí: Drive i aquest dispositiu tenen el mateix. Es deixa constància de
     //    la sincronització, sobre el grup tal com és ara (el docent el pot haver
     //    canviat mentrestant), i es desa la referència per a la propera fusió.
-    const latestGroup = (await nativeDb.get<Group>('groups', groupId)) ?? mergedGroupLocal;
-    await nativeDb.put('groups', { ...latestGroup, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp }, SYNC_WRITE);
+    //    (si mentrestant s'han esborrat les dades d'aquest dispositiu, falla aquí: la classe
+    //    no s'ha de tornar a crear)
+    const latestGroup = await nativeDb.update<Group>('groups', groupId, g => ({ ...g, driveFileId: uploadedFileId, lastSyncedAt: syncTimestamp }), SYNC_WRITE);
     await saveSyncBase(groupId, syncTimestamp, eraseFromClass(nextSyncBase(merged, base, keptIds), erased));
 
     // 7b. Altres còpies compartides de la classe (un co-tutor hi pot estar desant):
@@ -652,8 +656,11 @@ async function resolveClassFiles(
       return;
     }
     try {
-      const g = groupIdOfPayload(await GoogleDriveClient.readJsonFile<unknown>(f.id));
+      const raw = await GoogleDriveClient.readJsonFile<unknown>(f.id);
+      const g = groupIdOfPayload(raw);
       if (g) cache[f.id] = g;
+      // (les notes d'àrea d'abans també es deien «Notes_…» i es baixaven a cada sincronització)
+      else if (f.id !== currentId && isOtherMestralFile(raw)) cache[f.id] = NOT_A_CLASS;
     } catch { /* il·legible ara: es provarà la propera vegada */ }
   };
   for (const f of files) await learnGroup(f);

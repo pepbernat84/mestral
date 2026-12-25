@@ -13,12 +13,16 @@
  *    s'afegeixen soles (si no, la fórmula quedaria trencada).
  *  - Les matèries personalitzades que facin servir les activitats s'afegeixen
  *    a la classe destí si no hi són.
+ *  - La categoria de cada activitat (exàmens, treballs…) es passa a la que es digui igual
+ *    a la mateixa àrea del destí; si no n'hi ha cap, queda sense. Abans hi arribava la
+ *    referència de l'altra classe, que allà no vol dir res.
  */
 
 import { Activity, Group, SubjectOption, getGroupSubjects } from '../../types/models';
 import { extractVariables } from '../calculations/formula-evaluator';
 import { nextActivityCode, resolveActivityCodes } from '../calculations/activity-codes';
 import { activityAreas } from '../calculations/activity-areas';
+import { activeCategories, categoryOf } from '../calculations/grade-categories';
 
 export interface ActivityCopyPlan {
   /** Activitats noves, ja amb id, codi i fórmula de la classe destí. */
@@ -56,6 +60,27 @@ export function remapFormula(formula: string, codeMap: Map<string, string>): str
     const mapped = codeMap.get(String(ident).toUpperCase());
     return mapped ? `${open}${mapped}${close}` : match;
   });
+}
+
+/** La classe amb aquestes matèries afegides (només les que encara no hi siguin). */
+export function withSubjects(group: Group, toAdd: SubjectOption[]): Group {
+  const have = new Set((group.customSubjects ?? []).map(s => s.code));
+  const missing = toAdd.filter(s => !have.has(s.code));
+  return missing.length > 0 ? { ...group, customSubjects: [...(group.customSubjects ?? []), ...missing] } : group;
+}
+
+/** Les categories d'una activitat, amb les de la classe on es copia (mateixa àrea i nom). */
+function mapCategories(activity: Activity, sourceGroup: Group, targetGroup: Group): Record<string, string> | undefined {
+  const from = activeCategories(sourceGroup);
+  const to = activeCategories(targetGroup);
+  const norm = (s: string) => s.trim().toLocaleLowerCase('ca');
+  const out: Record<string, string> = {};
+  for (const area of Object.keys(activity.categoryByArea ?? {})) {
+    const cat = categoryOf(activity, area, from);
+    const same = cat && (to.find(c => c.area === area && c.id === cat.id) ?? to.find(c => c.area === area && norm(c.name) === norm(cat.name)));
+    if (same) out[area] = same.id;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 export function planActivityCopy(options: {
@@ -133,6 +158,7 @@ export function planActivityCopy(options: {
       studentIds: undefined,
       // Una còpia nova és per posar-hi notes
       locked: undefined,
+      categoryByArea: mapCategories(a, sourceGroup, targetGroup),
     };
     occupied.push(draft);
     drafts.push(draft);

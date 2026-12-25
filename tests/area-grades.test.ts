@@ -26,13 +26,23 @@ const file = buildAreaGradesFile({
 check('el fitxer porta la nota arrodonida i el nivell', file.students[0].grades.ANGLES.score === 8.46 && file.students[0].grades.ANGLES.level === 'AN' && file.teacherName === 'Joana');
 check('qui no té nota hi surt sense nota', Object.keys(file.students[2].grades).length === 0);
 check('es pot tornar a llegir', parseAreaGradesFile(JSON.parse(JSON.stringify(file))) !== null && parseAreaGradesFile({ kind: 'CLASS_STRUCTURE' }) === null);
-check('nom del fitxer net', areaGradesFileName(file) === 'Notes_Llengua_5e_A_Angles_1r_trimestre.json', areaGradesFileName(file));
+check('nom del fitxer net', areaGradesFileName(file) === 'NotesArea_Llengua_5e_A_Angles_1r_trimestre.json', areaGradesFileName(file));
 
 // Classe del tutor: codis i noms una mica diferents
 const tutor = [st('t1', 'Marina', 'Alcover Pons', 'G1'), st('t2', 'Pau', 'BERNAT'), st('t3', 'Joan', 'Gomila')];
 const m = matchStudents(file, tutor);
 check('aparella pel codi del GestIB i pel nom (sense majúscules ni accents)', m.matched.map(x => x.student.id).join() === 't1,t2');
 check('diu qui no ha trobat', m.unmatched.map(u => u.fullName).join() === 'Ferrer, Aina');
+{
+  // Dues alumnes amb el mateix nom i primer llinatge: les notes no es poden canviar de persona
+  const two = { ...file, students: [
+    { ...file.students[0], fullName: 'Pons Coll, Maria', name: 'Maria', firstSurname: 'Pons', secondSurname: 'Coll', gestibId: undefined },
+    { ...file.students[0], fullName: 'Pons Mas, Maria', name: 'Maria', firstSurname: 'Pons', secondSurname: 'Mas', gestibId: 'G7' },
+  ] };
+  const cls = [{ ...st('t7', 'Maria', 'Pons', 'G7'), secondSurname: 'Mas', fullName: 'Pons Mas, Maria' }, { ...st('t8', 'Maria', 'Pons'), secondSurname: 'Coll', fullName: 'Pons Coll, Maria' }];
+  check('homònimes: cada una la seva', matchStudents(two as any, cls).matched.map(x => x.student.id).join() === 't8,t7');
+  check('si només hi ha l\'altra, no s\'hi posa', matchStudents({ ...two, students: [two.students[0]] } as any, [cls[0]]).matched.length === 0);
+}
 
 const received = receivedFromFile(file, m.matched, 'now');
 check('una entrada per àrea i període', received.length === 1 && received[0].id === 'ANGLES|T1' && received[0].grades.t1.score === 8.46 && !received[0].grades.t3);

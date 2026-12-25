@@ -3,7 +3,7 @@
  * Comprehensive Rubric Repository & Library: Browse pedagogical proposals, manage personal rubrics, export/import JSON
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useToast } from '../common/Toast';
 import { requestConfirm, requestText } from '../common/ConfirmDialog';
 import { GoogleAuthService } from '../../services/gdrive/auth';
@@ -17,7 +17,7 @@ import { readDocumentTables } from '../../services/import/document-tables';
 import { rubricFromDocumentTables } from '../../services/rubrics/document-rubric';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
-import { Search, Download, Upload, Trash2, Check, Users, Cloud, Award } from '../icons/Icons';
+import { Search, Download, Upload, Trash2, Check, Users, Cloud, Award, ChevronLeft } from '../icons/Icons';
 import { RubricTemplate, RubricCriterionConfig } from '../../types/models';
 import { DEFAULT_RUBRIC_TEMPLATES } from '../../services/rubrics/default-templates';
 import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
@@ -38,6 +38,11 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [isSharing, setIsSharing] = useState(false);
+  /** Al mòbil no hi caben la llista i la rúbrica: se'n veu una o l'altra. (A l'ordinador, totes dues.) */
+  const [showDetail, setShowDetail] = useState(false);
+  const backRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (showDetail) backRef.current?.focus(); }, [showDetail]);
+  const openTemplate = (id: string) => { setSelectedTemplateId(id); setShowDetail(true); };
   const isSignedIn = !!GoogleAuthService.getStoredUser();
 
   // Custom user templates from IndexedDB
@@ -81,7 +86,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
       JSON.stringify(template, null, 2),
       `Rubrica_${template.title.replace(/\s+/g, '_')}.json`,
       'application/json'
-    ).catch(err => console.error('[Rubrics] No s\'ha pogut exportar la rúbrica:', err));
+    ).catch(err => error('No s\'ha pogut desar la rúbrica en un fitxer', (err as Error)?.message));
   };
 
   /** Comparteix la rúbrica seleccionada amb un company a través de Drive. */
@@ -121,7 +126,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
       for (const f of picked) {
         try {
           const t = await importSharedRubric(f.id);
-          setSelectedTemplateId(t.id);
+          openTemplate(t.id);
           ok++;
         } catch {
           failed.push(f.name);
@@ -198,7 +203,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
     if (!ok) return;
     await nativeDb.put('rubric_templates', template);
     setActiveCategory('ALL');
-    setSelectedTemplateId(template.id);
+    openTemplate(template.id);
     success(successTitle, `«${template.title}» ja és al teu banc.`);
   };
 
@@ -251,7 +256,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
             isDeleted: false,
           };
           await nativeDb.put('rubric_templates', newTemplate);
-          setSelectedTemplateId(newTemplate.id);
+          openTemplate(newTemplate.id);
           success('Rúbrica importada', `«${newTemplate.title}» ja és al teu banc.`);
         } else {
           error('Fitxer no reconegut', 'El fitxer seleccionat no té el format de rúbrica de Mestral.');
@@ -269,9 +274,13 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
     if (!ok) return;
     // Marcada com a esborrada (no esborrada del tot): així també s'esborra
     // del banc dels altres ordinadors (rubric-bank-sync.ts)
-    const template = await nativeDb.get<RubricTemplate>('rubric_templates', templateId);
-    if (template) await nativeDb.put('rubric_templates', { ...template, isDeleted: true, updatedAt: new Date().toISOString() });
-    setSelectedTemplateId(DEFAULT_RUBRIC_TEMPLATES[0].id);
+    try {
+      await nativeDb.update<RubricTemplate>('rubric_templates', templateId, template => ({ ...template, isDeleted: true }));
+      setSelectedTemplateId(DEFAULT_RUBRIC_TEMPLATES[0].id);
+      setShowDetail(false);
+    } catch (err) {
+      error('No s\'ha pogut eliminar la rúbrica', (err as Error)?.message);
+    }
   };
 
   const handleDuplicateToPersonal = async (template: RubricTemplate) => {
@@ -332,7 +341,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
         />
 
         {/* Category Pills & Search Bar */}
-        <div className="p-3 border-b border-slate-100 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className={`p-3 border-b border-slate-100 bg-white flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:flex ${showDetail ? 'hidden' : 'flex'}`}>
           <div className="flex items-center space-x-1 overflow-x-auto pb-1 sm:pb-0 text-xs font-bold">
             {[
               { id: 'ALL', label: 'Totes' },
@@ -375,7 +384,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
         {/* Main Grid: Left Template List / Right Matrix Preview */}
         <div className="flex-1 flex overflow-hidden">
           {/* Left: Template Catalog Cards */}
-          <div className="w-full sm:w-80 border-r border-slate-200 overflow-y-auto p-3 space-y-2 bg-slate-50/50" tabIndex={0} role="group" aria-label="Plantilles de rúbrica">
+          <div className={`w-full sm:w-80 shrink-0 border-r border-slate-200 overflow-y-auto p-3 space-y-2 bg-slate-50/50 sm:block ${showDetail ? 'hidden' : ''}`} tabIndex={0} role="group" aria-label="Plantilles de rúbrica">
             {filteredTemplates.length === 0 ? (
               <div className="p-8 text-center text-slate-500 text-xs">
                 No s'ha trobat cap rúbrica amb aquest filtre.
@@ -384,19 +393,21 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
               filteredTemplates.map(tmpl => {
                 const isSelected = selectedTemplate?.id === tmpl.id;
                 return (
-                  <div
+                  <button
                     key={tmpl.id}
-                    onClick={() => setSelectedTemplateId(tmpl.id)}
-                    className={`p-3 rounded-2xl border text-left cursor-pointer transition flex flex-col justify-between space-y-1.5 ${
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => openTemplate(tmpl.id)}
+                    className={`w-full p-3 rounded-2xl border text-left cursor-pointer transition flex flex-col justify-between space-y-1.5 ${
                       isSelected
                         ? 'bg-sky-50/80 border-sky-500 shadow-2xs ring-1 ring-sky-300'
                         : 'bg-white border-slate-200/80 hover:bg-slate-100/60'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-1">
-                      <h4 className="font-bold text-xs text-slate-900 leading-snug">
+                    <span className="flex items-start justify-between gap-1">
+                      <span className="font-bold text-xs text-slate-900 leading-snug">
                         {tmpl.title}
-                      </h4>
+                      </span>
                       {tmpl.isDefault ? (
                         <span className="px-1.5 py-0.5 bg-sky-100 text-sky-900 text-xs font-bold rounded shrink-0">
                           Model
@@ -406,25 +417,28 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                           Pròpia
                         </span>
                       )}
-                    </div>
+                    </span>
                     {tmpl.description && (
-                      <p className="text-xs text-slate-500 line-clamp-2 leading-tight">
+                      <span className="text-xs text-slate-500 line-clamp-2 leading-tight">
                         {tmpl.description}
-                      </p>
+                      </span>
                     )}
-                    <div className="flex items-center space-x-2 text-xs text-slate-500 font-bold pt-1">
+                    <span className="flex items-center space-x-2 text-xs text-slate-500 font-bold pt-1">
                       <span>{tmpl.criteria.length} criteris</span>
                       <span>·</span>
                       <span>{tmpl.criteria[0]?.levels.length || 4} nivells</span>
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })
             )}
           </div>
 
           {/* Right: Selected Rubric Matrix Preview */}
-          <div className="flex-1 overflow-y-auto p-6 bg-white flex flex-col justify-between">
+          <div className={`flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 bg-white flex-col sm:flex sm:justify-between ${showDetail ? 'flex' : 'hidden'}`}>
+            <button ref={backRef} type="button" onClick={() => setShowDetail(false)} className="sm:hidden btn btn-secondary shrink-0 self-start mb-4">
+              <ChevronLeft className="w-4 h-4" /> Totes les rúbriques
+            </button>
             {selectedTemplate ? (
               <div className="space-y-6">
                 {/* Template Info & Action Bar */}
@@ -443,7 +457,7 @@ export const RubricRepositoryModal: React.FC<RubricRepositoryModalProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center space-x-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {isSignedIn && (
                       <button
                         type="button"

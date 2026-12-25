@@ -183,6 +183,11 @@ que el `git pull` de sempre (cap token nou).
 5. Si no, **torna a la versió que hi havia**, l'apunta com a dolenta (no la tornarà a
    provar) i surt una notificació al Mac. La versió següent que passi les proves es
    publicarà normalment.
+6. Si la culpa no és de la versió, no l'apunta: amb OrbStack aturat no toca res i avisa;
+   si no es pot construir (sense xarxa), la web continua amb la d'abans i ho torna a
+   provar cada nit (a la tercera, ho deixa estar); si la web ja no responia abans, també
+   es tornarà a provar. I si una publicació es va tallar a mitges (el Mac es va apagar),
+   la nit següent treu el cadenat que va quedar.
 
 **Activar-la** (una sola vegada, al Mac mini, amb la sessió iniciada):
 
@@ -203,6 +208,13 @@ continua funcionant igual tant si està activada com si no.
 **Si una nit ha fallat:** mira el registre. Les versions apuntades com a dolentes són a
 `~/Library/Application Support/mestral-auto-deploy/versions-dolentes.txt`; esborra'n
 la línia si vols que la torni a provar.
+
+**Les imatges de base** (nginx i Caddy) no s'actualitzen soles. Un cop cada uns quants
+mesos, per rebre'n les correccions de seguretat:
+
+```bash
+cd ~/Projectes/mestral && docker compose build --pull && docker compose pull caddy && docker compose up -d
+```
 
 ### Estadístiques d'ús (stats.mestral.online)
 

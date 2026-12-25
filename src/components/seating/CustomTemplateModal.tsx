@@ -17,7 +17,6 @@ import { Check, Trash2, FolderPlus, Armchair } from '../icons/Icons';
 import { EmptyState } from '../common/EmptyState';
 
 interface CustomTemplateModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onApplyTemplate: (template: ClassroomTemplate) => void;
   initialRows?: number;
@@ -26,7 +25,6 @@ interface CustomTemplateModalProps {
 }
 
 export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
-  isOpen,
   onClose,
   onApplyTemplate,
   initialRows = 5,
@@ -45,8 +43,6 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
   const [savedTemplates, setSavedTemplates] = useState<ClassroomTemplate[]>(getCustomClassroomTemplates());
   const [activeTab, setActiveTab] = useState<'BUILDER' | 'SAVED'>('BUILDER');
 
-  if (!isOpen) return null;
-
   const toggleDesk = (r: number, c: number) => {
     const key = `${r}_${c}`;
     setActiveDesks(prev => {
@@ -58,6 +54,16 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
       }
       return next;
     });
+  };
+
+  /** Més o menys files o columnes, sense perdre les taules que ja s'havien tret o posat a mà. */
+  const resize = (newRows: number, newCols: number) => {
+    setActiveDesks(prev => new Set(generatePresetDesks('GRID', newRows, newCols).filter(key => {
+      const [r, c] = key.split('_').map(Number);
+      return r >= rows || c >= cols || prev.has(key);
+    })));
+    setRows(newRows);
+    setCols(newCols);
   };
 
   const handleApplyPreset = (preset: 'GRID' | 'PAIRS' | 'GROUPS' | 'U_SHAPE') => {
@@ -157,8 +163,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                       value={rows}
                       onChange={e => {
                         const newR = Number(e.target.value);
-                        setRows(newR);
-                        setActiveDesks(new Set(generatePresetDesks('GRID', newR, cols)));
+                        resize(newR, cols);
                       }}
                       className="bg-white border border-slate-300 rounded-lg px-2 py-1 outline-none text-xs font-bold cursor-pointer"
                     >
@@ -174,8 +179,7 @@ export const CustomTemplateModal: React.FC<CustomTemplateModalProps> = ({
                       value={cols}
                       onChange={e => {
                         const newC = Number(e.target.value);
-                        setCols(newC);
-                        setActiveDesks(new Set(generatePresetDesks('GRID', rows, newC)));
+                        resize(rows, newC);
                       }}
                       className="bg-white border border-slate-300 rounded-lg px-2 py-1 outline-none text-xs font-bold cursor-pointer"
                     >

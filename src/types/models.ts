@@ -709,13 +709,20 @@ export function getGroupQualitativeLevels(group?: Group): QualitativeLevelOption
   return group.customQualitativeLevels;
 }
 
+/** Nivells d'una activitat qualitativa: els seus propis o, si no en té, els de la classe. */
+export function getActivityLevels(activity: Pick<Activity, 'config'> | undefined, group?: Group): QualitativeLevelOption[] {
+  const own = activity?.config?.qualitativeConfig?.allowedLevels;
+  return own && own.length > 0 ? own : getGroupQualitativeLevels(group);
+}
+
 // ==========================================
 // 6. GLOBAL APPLICATION SETTINGS
 // ==========================================
 
 export interface AppSettings {
+  /** Surt a la signatura dels butlletins i en enviar notes d'àrea. */
   teacherName: string;
-  teacherEmail: string;
+  /** Centre de les classes noves, i dels butlletins de les que no en tenen. */
   defaultSchoolName: string;
   defaultAcademicYear: string;
   defaultEvaluationType: EvaluationType;
@@ -725,21 +732,32 @@ export interface AppSettings {
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   teacherName: '', // El docent el posa a Configuració; no hi ha cap nom per defecte
-  teacherEmail: '',
-  defaultSchoolName: 'Centre Escolar',
+  defaultSchoolName: '',
   defaultAcademicYear: currentAcademicYear(),
   defaultEvaluationType: 'NUMERIC',
   defaultTerm: 'ALL',
   gridDensity: 'comfortable',
 };
 
+/** La configuració desada, amb el que ha canviat de significat des que es va desar. */
+export function readAppSettings(stored: Partial<AppSettings> & { teacherEmail?: string }, now: Date = new Date()): AppSettings {
+  const { teacherEmail: _unused, ...settings } = { ...DEFAULT_APP_SETTINGS, ...stored };
+  // «Centre Escolar» era el text d'exemple, no el nom de cap centre
+  if (settings.defaultSchoolName === 'Centre Escolar') settings.defaultSchoolName = '';
+  // El curs es desa amb la resta encara que només es canviï una altra cosa: al setembre
+  // següent, les classes noves es continuaven creant amb el curs que ja s'havia acabat
+  const current = currentAcademicYear(now);
+  if (!settings.defaultAcademicYear || (/^\d{4}-\d{4}$/.test(settings.defaultAcademicYear) && settings.defaultAcademicYear < current)) {
+    settings.defaultAcademicYear = current;
+  }
+  return settings;
+}
+
 export function getStoredAppSettings(): AppSettings {
   if (typeof window === 'undefined') return DEFAULT_APP_SETTINGS;
   try {
     const raw = localStorage.getItem('mestral_app_settings') || localStorage.getItem('notes_catilena_app_settings');
-    if (raw) {
-      return { ...DEFAULT_APP_SETTINGS, ...JSON.parse(raw) };
-    }
+    if (raw) return readAppSettings(JSON.parse(raw));
   } catch {
     // fallback
   }

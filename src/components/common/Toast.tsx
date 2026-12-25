@@ -75,7 +75,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toast = useCallback((msg: Omit<ToastMessage, 'id'>) => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const duration = msg.durationMs ?? (msg.variant === 'error' ? 8000 : (msg.action ? 6000 : 4000));
+    const duration = msg.durationMs ?? (msg.variant === 'error' ? 8000 : (msg.action ? 10_000 : 4000));
 
     setToasts(prev => {
       if (msg.key) {

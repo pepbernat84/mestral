@@ -7,19 +7,26 @@
  * - RGPD-compliant: student photos and personal data are encrypted at rest in exports
  */
 
-import { allFiles, getFile, putFile } from '../attachments/attachment-store';
+import { fileInfos, getFile, putFile } from '../attachments/attachment-store';
 import { BackupFile, MAX_BACKUP_BYTES, readBackupFiles, toBase64 } from '../attachments/attachments';
 import { showNotice } from '../../components/common/ConfirmDialog';
 import { announceDbChange, groupIdsOf, nativeDb } from '../../db/native-db';
 import { Group, Student, Activity, Grade, RubricTemplate, CommentPhrase } from '../../types/models';
 import { encryptBackup, decryptBackup, isEncryptedEnvelope } from '../crypto/backup-crypto';
-import { validateBackupPayload } from './backup-schema';
+import { UnreadableItem, validateBackupPayload } from './backup-schema';
 import { BackupData, planBackupRestore } from './restore-plan';
 import { takeSnapshot } from '../safety/class-snapshots';
 import { requestPassword } from '../../components/common/PasswordDialog';
 
 import { APP_VERSION } from '../../version';
 import { saveTextFile } from '../native/platform';
+import { todayISO } from '../students/observations';
+
+/**
+ * Mida màxima d'un fitxer de còpia. Amb 20 MB d'adjunts i les fotos de l'alumnat, el fitxer
+ * xifrat passa de 60 MB: el límit d'abans (50) no deixava restaurar una còpia feta aquí mateix.
+ */
+const MAX_BACKUP_FILE = 200 * 1024 * 1024;
 
 /** Totes les dades del quadern d'aquest dispositiu, tal com van a la còpia. */
 export async function collectBackupPayload() {
@@ -39,15 +46,23 @@ export async function collectBackupPayload() {
   };
 }
 
+/** Còpia sense xifrar, per a la pantalla d'error: allà no es pot demanar cap contrasenya. Es restaura com les altres. */
+export async function downloadPlainBackup(): Promise<void> {
+  await saveTextFile(JSON.stringify(await collectBackupPayload()), `Mestral_Backup_${todayISO()}_sense_xifrar.json`, 'application/json');
+}
+
 /** Els adjunts que són en aquest dispositiu, els més nous primer, fins al que cap a la còpia. */
 async function collectAttachments(): Promise<{ files: BackupFile[]; left: number }> {
-  const all = (await allFiles().catch(() => [])).filter(f => f.data && !f.orphanSince).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // (primer només les fitxes: llegir-los tots de cop podia omplir la memòria del navegador)
+  const all = (await fileInfos().catch(() => [])).filter(f => f.hasData && !f.orphanSince).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const files: BackupFile[] = [];
   let total = 0;
   for (const f of all) {
     if (total + f.size > MAX_BACKUP_BYTES) continue;
+    const data = (await getFile(f.id))?.data;
+    if (!data) continue;
     total += f.size;
-    files.push({ id: f.id, groupId: f.groupId, studentId: f.studentId, mime: f.mime, size: f.size, createdAt: f.createdAt, base64: toBase64(f.data!) });
+    files.push({ id: f.id, groupId: f.groupId, studentId: f.studentId, mime: f.mime, size: f.size, createdAt: f.createdAt, base64: toBase64(data) });
   }
   return { files, left: all.length - files.length };
 }
@@ -69,6 +84,23 @@ export interface RestoreResult {
   added: number;
   /** Classes d'aquest ordinador que han canviat (se n'ha fet una còpia abans). */
   touchedGroups: number;
+  /** Elements de la còpia que no s'han pogut llegir: la resta s'ha restaurat. */
+  unreadable?: UnreadableItem[];
+}
+
+/** El que no s'ha pogut llegir d'una còpia, en paraules. */
+function describeUnreadable(items: UnreadableItem[]): string {
+  const NAMES: Record<string, [string, string]> = {
+    groups: ['1 classe', 'classes'], students: ['1 alumne', 'alumnes'], activities: ['1 activitat', 'activitats'], grades: ['1 nota', 'notes'],
+    rubric_templates: ['1 rúbrica', 'rúbriques'], comment_phrases: ['1 frase', 'frases'],
+  };
+  const parts = Object.entries(NAMES).flatMap(([store, [one, many]]) => {
+    const list = items.filter(i => i.store === store);
+    if (list.length === 0) return [];
+    const names = store === 'grades' ? '' : ` (${list.slice(0, 3).map(i => `«${i.name}»`).join(', ')}${list.length > 3 ? '…' : ''})`;
+    return [`${list.length === 1 ? one : `${list.length} ${many}`}${names}`];
+  });
+  return `Atenció: la còpia té dades que no s'han pogut llegir i han quedat fora: ${parts.join(', ')}. Conserva el fitxer.`;
 }
 
 /** El que es demana confirmar abans de restaurar (igual a tots els llocs des d'on es pot fer). */
@@ -83,14 +115,15 @@ export const RESTORE_CONFIRM = {
 
 /** Resum per al docent del que ha fet una restauració. */
 export function restoreSummary(res: RestoreResult): string {
-  if (res.replaced === 0 && res.added === 0) return 'L\'ordinador ja tenia tot el que hi ha a la còpia: no ha calgut canviar res.';
+  const missing = res.unreadable?.length ? ` ${describeUnreadable(res.unreadable)}` : '';
+  if (res.replaced === 0 && res.added === 0) return `L'ordinador ja tenia tot el que hi ha a la còpia: no ha calgut canviar res.${missing}`;
   const parts = [`${res.groupsCount} grups i ${res.studentsCount} alumnes a la còpia.`];
   if (res.touchedGroups > 0) {
     parts.push(
       `${res.touchedGroups === 1 ? 'Ha canviat 1 classe' : `Han canviat ${res.touchedGroups} classes`} que ja tenies: se n'ha desat una còpia d'abans a «Ajustos de la classe» → «Seguretat i sincronització».`
     );
   }
-  return parts.join(' ');
+  return parts.join(' ') + missing;
 }
 
 const BACKUP_STORES = ['groups', 'students', 'activities', 'grades', 'rubric_templates', 'comment_phrases'] as const;
@@ -121,22 +154,17 @@ export async function applyBackup(backup: BackupData): Promise<Pick<RestoreResul
     catch (err) { console.warn('[BackupService] No s\'ha pogut fer la còpia prèvia de la classe:', (err as Error)?.message); }
   }
 
-  const db = await nativeDb.getDb();
-  const stores = BACKUP_STORES.filter(name => db.objectStoreNames.contains(name));
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(stores, 'readwrite');
-    for (const name of stores) {
+  await nativeDb.transaction([...BACKUP_STORES], 'readwrite', tx => {
+    for (const name of BACKUP_STORES) {
       const store = tx.objectStore(name);
       for (const item of plan.writes[name] as unknown[]) store.put(item);
     }
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('No s\'ha pogut restaurar la còpia: no s\'ha canviat res.'));
+    return () => undefined;
   });
 
   // Avisar com qualsevol canvi del docent: les classes que es desen a Drive s'hi pujaran
   if (typeof window !== 'undefined') {
-    for (const name of stores) {
+    for (const name of BACKUP_STORES) {
       const items = plan.writes[name] as unknown[];
       if (items.length === 0) continue;
       announceDbChange({ store: name, groupIds: groupIdsOf(name, items), origin: 'user' });
@@ -148,10 +176,6 @@ export async function applyBackup(backup: BackupData): Promise<Pick<RestoreResul
 // ==========================================
 // INTERNAL HELPERS
 // ==========================================
-
-function formatDateForFileName() {
-  return new Date().toISOString().split('T')[0];
-}
 
 export const MIN_PASSWORD_LENGTH = 6;
 
@@ -198,7 +222,7 @@ export class BackupService {
       const envelopeJson = JSON.stringify(envelope, null, 2);
 
       // 3. Descarregar (web) o compartir/desar a Fitxers (app d'iPhone/iPad)
-      const fileName = `Mestral_Backup_${formatDateForFileName()}.encrypted.json`;
+      const fileName = `Mestral_Backup_${todayISO()}.encrypted.json`;
       await saveTextFile(envelopeJson, fileName, 'application/json');
 
       console.info('[BackupService] Encrypted backup exported successfully.');
@@ -213,8 +237,10 @@ export class BackupService {
    * - Encrypted files: prompts for password, decrypts, then validates schema.
    * - Legacy plaintext files: validates schema only (no decryption needed).
    * - Malformed or tampered files are rejected with a user-friendly error.
+   * - Null si el docent cancel·la el diàleg de la contrasenya (no és cap error).
    */
-  static async restoreBackupFromFile(file: File): Promise<RestoreResult> {
+  static async restoreBackupFromFile(file: File): Promise<RestoreResult | null> {
+    if (file.size > MAX_BACKUP_FILE) throw new Error('El fitxer és massa gran (màxim 200 MB): no sembla una còpia de Mestral.');
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
 
@@ -226,11 +252,6 @@ export class BackupService {
 
           if (!rawText || rawText.trim().length === 0) {
             throw new Error('El fitxer sembla estar buit.');
-          }
-
-          // Reject suspiciously large files (>50MB) to prevent memory exhaustion
-          if (rawText.length > 50 * 1024 * 1024) {
-            throw new Error('El fitxer és massa gran (màxim 50MB). Pot ser un fitxer incorrecte.');
           }
 
           let parsed: unknown;
@@ -250,7 +271,8 @@ export class BackupService {
               confirmLabel: 'Desxifrar i restaurar',
             });
             if (!password) {
-              throw new Error('Restauració cancel·lada per l\'usuari.');
+              resolve(null);
+              return;
             }
             // Will throw with a user-friendly message if password is wrong
             plaintextJson = await decryptBackup(parsed, password);
@@ -267,7 +289,7 @@ export class BackupService {
             );
           }
 
-          const { data } = validation;
+          const { data, skipped } = validation;
 
           // ---- IMPORT INTO INDEXEDDB ----
           const result = await applyBackup(data.data as unknown as BackupData);
@@ -281,6 +303,7 @@ export class BackupService {
             groupsCount:   data.data.groups.length,
             studentsCount: data.data.students.length,
             ...result,
+            ...(skipped.length > 0 ? { unreadable: skipped } : {}),
           });
         } catch (err: any) {
           reject(err);

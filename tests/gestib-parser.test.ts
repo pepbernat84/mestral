@@ -13,8 +13,11 @@ import {
   parseGestibTextContent,
   parseDelimitedText,
   splitGestibFullName,
+  decodeListFile,
+  importedFields,
   MAX_IMPORT_ROWS,
 } from '../src/services/gestib/native-parser';
+import { matchStudentList } from '../src/services/students/match-students';
 import { Student } from '../src/types/models';
 
 const csv = (rows: string[][], sep = ';') => rows.map(r => r.join(sep)).join('\r\n');
@@ -92,7 +95,7 @@ test("l'ordre de detecció de columnes", () => {
 });
 
 test("el topall de files d'importació", () => {
-  const many = ['Alumne', ...Array.from({ length: MAX_IMPORT_ROWS + 1000 }, (_, i) => `LLINATGE${i}, NOM${i}`)];
+  const many = ['Alumne', ...Array.from({ length: MAX_IMPORT_ROWS + 1000 }, (_, i) => `PONS${i}, PAU${i}`)];
   const capped = parseGestibTextContent(many.join('\n'), []);
   assert.equal(capped.length, MAX_IMPORT_ROWS, `una llista de ${MAX_IMPORT_ROWS + 1000} files es talla a ${MAX_IMPORT_ROWS}`);
 });
@@ -130,4 +133,90 @@ test('sense capçaleres, la columna del número de llista no es pren pels noms',
 test('les files amb un «nom» sense cap lletra no són alumnes', () => {
   const rows = [['Nom'], ['Puig Serra, Anna'], ['12'], ['---'], ['Mas Coll, Biel']];
   assert.equal(parseGestibTextContent(csv(rows), []).length, 2);
+});
+
+// --- auditoria de desembre de 2026
+
+const short = (text: string, existing: Student[] = []) =>
+  parseGestibTextContent(text, existing).map(s => [s.firstSurname, s.secondSurname, s.name, s.gestibId, s.email].map(x => x ?? '').join('|'));
+
+test('el primer alumne d\'una llista sense capçalera no es perd mai (el NIE de «daNIEl» no és cap capçalera)', () => {
+  for (const name of ['GARCIA PONS, DANIEL', 'NIETO ROIG, AINA', 'NOMDEDÉU PONS, ANNA', 'PONS COLL, NIA', 'CODINA MAS, PAU', 'NIE, WEI', 'MAILLOL ROS, JOAN']) {
+    const parsed = parseGestibTextContent(`${name}\nMOLL, AINA`, []);
+    assert.equal(parsed.length, 2, name);
+    assert.equal(parsed[0].fullName.toLowerCase(), name.toLowerCase());
+  }
+  assert.equal(parseGestibTextContent('Alumne\nNomdedéu Pons, Anna\nNoms Roig, Pere', []).length, 2, 'ni enmig de la llista');
+  assert.equal(parseGestibTextContent('Alumne 1\nAlumne 2\nAlumne 3', []).length, 3);
+});
+
+test('nom i llinatges en columnes separades', () => {
+  assert.deepEqual(short('Nom;Llinatge 1;Llinatge 2\nMarina;Alcover;Pons\nPau;Bernat;'), ['Alcover|Pons|Marina||', 'Bernat||Pau||']);
+  assert.deepEqual(short('Llinatges\tNom\tCodi\nDe la Torre Mas\tAina\tg-1'), ['De la Torre|Mas|Aina|G-1|']);
+  assert.deepEqual(short('Nom,Llinatges\nMarina,Alcover Pons'), ['Alcover|Pons|Marina||'], 'dues columnes amb coma: ho diu la capçalera');
+  assert.deepEqual(short('Nom,Correu\nMarina Alcover,marina@educaib.eu'), ['Alcover||Marina||marina@educaib.eu']);
+  assert.deepEqual(short('Llinatges, nom\nAlcover Pons, Marina'), ['Alcover|Pons|Marina||'], 'capçalera d\'una llista d\'una sola columna');
+});
+
+test('columnes que no són de l\'alumne i títols abans de la taula', () => {
+  assert.deepEqual(short('Nom del centre;Nom del pare;Alumne\nCEIP X;Toni;ALCOVER PONS, MARINA'), ['ALCOVER|PONS|MARINA||']);
+  assert.deepEqual(short('Grup: 6è A\nCodi GestIB;Alumne/a;Correu electrònic\nG-1;ALCOVER PONS, MARINA;m@educaib.eu'), ['ALCOVER|PONS|MARINA|G-1|m@educaib.eu']);
+  assert.deepEqual(short('NIF;Codi GestIB;Alumne\n1Z;G-1;MOLL, AINA'), ['MOLL||AINA|G-1|'], 'amb més d\'un codi, el del GestIB');
+});
+
+test('sense capçalera, es mira què hi ha a cada columna', () => {
+  assert.deepEqual(short('GEST-101;ALCOVER PONS, MARINA;marina@educaib.eu\nGEST-102;MOLL, AINA;aina@educaib.eu'),
+    ['ALCOVER|PONS|MARINA||marina@educaib.eu', 'MOLL||AINA||aina@educaib.eu']);
+});
+
+test('llinatges amb partícules i noms compostos sense coma', () => {
+  assert.equal(splitGestibFullName('EL KHALFI, MOHAMED').firstSurname, 'EL KHALFI');
+  assert.equal(splitGestibFullName('DE LEÓN, MARIA').firstSurname, 'DE LEÓN');
+  assert.equal(splitGestibFullName('DA SILVA PONS, JOAO').secondSurname, 'PONS');
+  assert.equal(splitGestibFullName('LE, ANNA').firstSurname, 'LE');
+  assert.equal(splitGestibFullName('Maria Antònia Pons Coll').fullName, 'Pons Coll, Maria Antònia');
+  assert.equal(splitGestibFullName('Maria del Mar Pons Coll').name, 'Maria del Mar');
+  assert.equal(splitGestibFullName('Joan de la Torre Garcia').fullName, 'de la Torre Garcia, Joan');
+  assert.equal(splitGestibFullName('Pau Bernat').fullName, 'Bernat, Pau');
+});
+
+test('una llista enganxada dues vegades marca els repetits', () => {
+  const parsed = parseGestibTextContent('Alumne\nMOLL, AINA\nROIG, PERE\nAlumne\nMoll, Aina\nROIG, PERE', []);
+  assert.deepEqual(parsed.map(p => !!p.isRepeated), [false, false, true, true]);
+});
+
+test('fitxers que no van en UTF-8', () => {
+  const latin = new Uint8Array([...'Alumne\nMART'].map(c => c.charCodeAt(0)).concat([0xcd], [...'NEZ, IN'].map(c => c.charCodeAt(0)), [0xc8], [...'S'].map(c => c.charCodeAt(0))));
+  assert.equal(parseGestibTextContent(decodeListFile(latin.buffer), [])[0].fullName, 'MARTÍNEZ, INÈS');
+  const utf16 = new Uint8Array([0xff, 0xfe, ...[...'Nom\nMOLL, ANNA'].flatMap(c => [c.charCodeAt(0), 0])]);
+  assert.equal(parseGestibTextContent(decodeListFile(utf16.buffer), [])[0].name, 'ANNA');
+  assert.equal(decodeListFile(new TextEncoder().encode('MARTÍNEZ').buffer as ArrayBuffer), 'MARTÍNEZ');
+  assert.throws(() => decodeListFile(new Uint8Array([0x50, 0x4b, 3, 4]).buffer), /Excel/);
+});
+
+const pupil = (id: string, fullName: string, over: object = {}): Student => {
+  const [surnames, name] = fullName.split(', ');
+  const [firstSurname, ...rest] = surnames.split(' ');
+  return { id, groupId: 'g', fullName, name, firstSurname, secondSurname: rest.join(' ') || undefined, createdAt: '', updatedAt: '', isDeleted: false, ...over } as Student;
+};
+
+test('aparellar: primer els codis de tothom, després els noms', () => {
+  const ids = (list: Student[], students: Student[], pair = false) => matchStudentList(list, students, pair).map(s => s?.id ?? '-').join();
+  const twins = [pupil('a', 'Pons Coll, Maria', { gestibId: 'G1' }), pupil('b', 'Pons Coll, Maria', { gestibId: 'G2' })];
+  assert.equal(ids([pupil('x', 'Pons Coll, Maria'), pupil('y', 'Pons Coll, Maria', { gestibId: 'g1' })], twins), 'b,a', 'qui té codi no perd el seu lloc');
+  assert.equal(ids([pupil('x', 'Pons Coll, Maria'), pupil('y', 'Pons Coll, Maria')], twins), '-,-', 'dos homònims sense codi: no s\'endevina');
+  assert.equal(ids([pupil('x', 'Pons Coll, Maria'), pupil('y', 'Pons Coll, Maria')], twins, true), 'a,b');
+  assert.equal(ids([pupil('x', 'Alcover, Marina')], [pupil('a', 'Alcover Pons, Marina')]), 'a', 'hi falta un llinatge');
+  assert.equal(ids([pupil('x', 'Alcover Mas, Marina')], [pupil('a', 'Alcover Pons, Marina')]), '-', 'dos segons llinatges diferents són dues persones');
+  assert.equal(ids([pupil('x', 'Alcover, Marina')], [pupil('a', 'Alcover Pons, Marina'), pupil('b', 'Alcover Mas, Marina')]), '-', 'dos candidats: no s\'endevina');
+});
+
+test('tornar a importar no esborra el que la llista no duu', () => {
+  const s = pupil('a', 'Alcover Pons, Marina', { gestibId: 'G1', email: 'm@educaib.eu' });
+  const item = parseGestibTextContent('ALCOVER PONS, MARINA', [s])[0];
+  assert.equal(item.matchedStudentId, 'a');
+  assert.deepEqual(importedFields(s, item), {}, 'ni el codi, ni el correu, ni com el docent ha escrit el nom');
+  assert.deepEqual(importedFields(s, parseGestibTextContent('Alumne;Codi\nAlcover, Marina;G9', [s])[0]), { gestibId: 'G9' }, 'ni el segon llinatge');
+  const renamed = parseGestibTextContent('Alumne;Codi\nAlcover Pons, Marina Aina;G1', [s])[0];
+  assert.equal(importedFields(s, renamed).name, 'Marina Aina', 'si el nom ha canviat de veritat, sí');
 });

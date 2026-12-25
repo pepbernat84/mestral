@@ -63,9 +63,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setIsConfigured(configured);
     if (configured) {
       setClientIdInput(GoogleAuthService.getClientId() || '');
-      GoogleAuthService.initGoogleClient().catch(err => {
-        console.warn('[LoginScreen] Error initializing Google client:', err);
-      });
+      GoogleAuthService.prepare();
     }
   }, []);
 

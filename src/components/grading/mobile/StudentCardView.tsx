@@ -5,8 +5,10 @@
 
 import { GradeIconCode } from '../../../services/grades/grade-icons';
 import { GradeIconChip } from '../GradeIcon';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { formatNota } from '../../../services/calculations/format';
+import { isPass } from '../../../services/calculations/round';
+import { numberText } from '../../../services/calculations/parse-number';
 import {
   Student,
   Activity,
@@ -15,7 +17,7 @@ import {
   SubjectType,
   SubjectOption,
   QualitativeLevelOption,
-  getGroupQualitativeLevels,
+  getActivityLevels,
 } from '../../../types/models';
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { EmptyState } from '../../common/EmptyState';
@@ -83,7 +85,10 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   onSwitchToGrid,
 }) => {
   const { display: nameOf } = useStudentNaming();
-  const [currentIndex, setCurrentIndex] = useState(0);
+  // Per alumne i no per posició: si la llista canvia (se n'esborra un, n'arriba un de nou del
+  // co-tutor), es continua mirant el mateix; i si és el que ja no hi és, el que ocupa el seu lloc
+  const [studentId, setStudentId] = useState<string | null>(null);
+  const lastIndex = useRef(0);
 
   if (students.length === 0) {
     return (
@@ -93,7 +98,12 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
     );
   }
 
+  const found = studentId === null ? 0 : students.findIndex(s => s.id === studentId);
+  const currentIndex = found >= 0 ? found : Math.min(lastIndex.current, students.length - 1);
+  lastIndex.current = currentIndex;
+  const setCurrentIndex = (index: number) => setStudentId(students[index]?.id ?? null);
   const currentStudent = students[currentIndex];
+  const own = activities.filter(activity => appliesTo(activity, currentStudent.id));
   const finalScore = calculateStudentFinalScore(currentStudent.id);
   const breakdown = finalBreakdown?.(currentStudent.id) ?? null;
   const perArea = breakdown ? null : areaScores?.(currentStudent.id) ?? null;
@@ -160,7 +170,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
         {/* Current Student Profile & Final Grade Banner */}
         <div className="pt-3 flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center space-x-3">
-            <span className="hidden sm:block"><StudentAvatar student={currentStudent} size="md" /></span>
+            <span className="hidden sm:block"><StudentAvatar student={currentStudent} size="md" editable /></span>
             {/* Al mòbil el nom ja és al selector de dalt: la targeta fixa ocupa menys */}
             <div className="hidden sm:block">
               <div className="font-bold text-base text-slate-900 leading-tight">
@@ -279,13 +289,13 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                 </div>
                 {scoreData.map((d, i) => {
                   const height = Math.max(5, (d.score / 10) * 100);
-                  const isPass = d.score >= 5;
+                  const passes = isPass(d.score);
                   return (
                     <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-0.5 group relative z-10" title={`${d.title}: ${formatNota(d.score, 2)}`}>
                       {/* El valor a sobre: sense, les barres semblaven iguals i no deien res */}
-                      <div className={`text-xs font-semibold tabular-nums ${isPass ? 'text-slate-700' : 'text-rose-700'}`}>{formatNota(d.score, 1)}</div>
+                      <div className={`text-xs font-semibold tabular-nums ${passes ? 'text-slate-700' : 'text-rose-700'}`}>{formatNota(d.score, 1)}</div>
                       <div
-                        className={`w-full max-w-[40px] rounded-t-sm transition-all duration-300 ${isPass ? 'bg-sky-500' : 'bg-rose-400'}`}
+                        className={`w-full max-w-[40px] rounded-t-sm transition-all duration-300 ${passes ? 'bg-sky-500' : 'bg-rose-400'}`}
                         style={{ height: `${Math.min(height, 100)}%` }}
                       />
                       <div className="text-xs text-slate-500 truncate w-full text-center font-medium">{d.code}</div>
@@ -301,21 +311,21 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-            Activitats ({activities.length})
+            Activitats ({own.length})
           </h3>
           <span className="text-xs text-slate-600 font-bold">
             Tria una nota per a cada activitat
           </span>
         </div>
 
-        {activities.length === 0 ? (
+        {own.length === 0 ? (
           <EmptyState
             badgeText="Sense activitats"
             title="Cap activitat amb aquest filtre"
             description="Tria un altre trimestre o matèria per veure i qualificar les activitats d'aquest alumne."
           />
         ) : (
-          activities.filter(activity => appliesTo(activity, currentStudent.id)).map(activity => {
+          own.map(activity => {
             const sub = getSubjectInfo(activity.subject);
             const code = activityCodeMap.get(activity.id) || 'A?';
             const gradeVal = resolveGradeValue(currentStudent.id, activity.id);
@@ -341,7 +351,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                       <span>{sub.shortLabel}</span>
                     </span>
                     <span className="text-xs font-semibold text-slate-600">
-                      · {activity.term} · x{activity.weight ?? 1}
+                      · {activity.term} · x{formatNota(activity.weight ?? 1, 2)}
                     </span>
                   </div>
 
@@ -386,6 +396,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                     <div className="flex items-center space-x-3">
                       <div className="w-28 h-10 border-2 border-slate-200 rounded-xl overflow-hidden bg-slate-50 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition">
                         <NumericCell
+                          key={currentStudent.id}
                           studentName={nameOf(currentStudent)}
                           activityTitle={activity.title}
                           gradeValue={gradeVal?.type === 'NUMERIC' && !gradeMark(gradeVal) ? gradeVal : null}
@@ -396,14 +407,14 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                         />
                       </div>
                       <span className="text-xs text-slate-600 font-semibold">
-                        Sobre {activity.config?.numericConfig?.maxScore || 10} pts
+                        Sobre {numberText(activity.config?.numericConfig?.maxScore || 10)}
                       </span>
                     </div>
                   )}
 
                   {/* Case B: QUALITATIVE (One-Touch Quick Tap Buttons) */}
                   {activity.evaluationType === 'QUALITATIVE' && (() => {
-                    const allowed = activity.config?.qualitativeConfig?.allowedLevels || getGroupQualitativeLevels(group);
+                    const allowed = getActivityLevels(activity, group);
                     const currentMark = gradeMark(gradeVal);
                     const currentLevelCode = gradeVal?.type === 'QUALITATIVE' && !currentMark ? gradeVal.level : null;
 
@@ -439,6 +450,12 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                             </button>
                           );
                         })}
+
+                        {currentLevelCode && !allowed.some(l => l.code === currentLevelCode) && (
+                          <span className="py-2 px-2.5 rounded-xl font-bold text-xs border border-dashed border-slate-400 bg-slate-50 text-slate-600" title="Aquesta categoria ja no és a l'escala de l'activitat">
+                            {currentLevelCode}
+                          </span>
+                        )}
 
                         {/* NP i Exempt (grade-marks.ts) */}
                         {(['NP', 'EXEMPT'] as GradeMark[]).map(m => (
@@ -506,7 +523,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
                         <span>Avaluar amb rúbrica</span>
                       </div>
                       <div className="tabular-nums font-bold text-sm text-sky-950">
-                        {gradeVal?.type === 'RUBRIC' ? `${formatNota(gradeVal.totalScore, 2)} pts` : 'Pendent'}
+                        {gradeMark(gradeVal) ? markLabel(gradeMark(gradeVal)!) : gradeVal?.type === 'RUBRIC' ? formatNota(normalizeGradeScore(gradeVal, activity), 2) : 'Pendent'}
                       </div>
                     </button>
                   )}

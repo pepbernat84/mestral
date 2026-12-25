@@ -31,6 +31,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
   const [stage, setStage] = useState<EducationStage>('EP');
   const [gradingMode, setGradingMode] = useState<GradingMode>('QUALITATIVE');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -39,6 +40,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
     if (!name.trim()) return;
 
     setIsSubmitting(true);
+    setError(null);
     try {
       const group = await createGroup(name.trim(), academicYear.trim(), description.trim() || undefined, { stage, gradingMode });
       setName('');
@@ -47,6 +49,7 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
       onClose();
     } catch (err) {
       console.error('Error creating group:', err);
+      setError((err as Error)?.message || 'Torna-ho a provar.');
     } finally {
       setIsSubmitting(false);
     }
@@ -123,6 +126,8 @@ export const NewGroupModal: React.FC<NewGroupModalProps> = ({
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition"
             />
           </div>
+
+          {error && <p role="alert" className="text-xs text-rose-700">No s'ha pogut crear la classe. {error}</p>}
 
           <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
             <button

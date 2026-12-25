@@ -23,16 +23,16 @@ import { Activity, GradeValue, QualitativeLevelOption, Student } from '../../typ
 import { NumericCell } from './cells/NumericCell';
 import { QualitativeCell } from './cells/QualitativeCell';
 import { formatNota } from '../../services/calculations/format';
+import { isPass } from '../../services/calculations/round';
 import { gradeMark, markHint, markLabel } from '../../services/grades/grade-marks';
 import { scoreToQualitativeLevel } from '../../services/calculations/grade-normalization';
 
 export interface GradeCellActions {
   save: (studentId: string, activityId: string, value: GradeValue | null) => void;
-  startEdit: (studentIndex: number, activityId: string) => void;
+  startEdit: (studentId: string, activityId: string) => void;
   /** Tanca l'edició només si és aquesta cel·la la que s'edita. */
-  closeEdit: (studentIndex: number, activityId: string) => void;
-  navigate: (studentIndex: number, activityId: string, direction: GridDirection) => boolean;
-  invalid: (message: string) => void;
+  closeEdit: (studentId: string, activityId: string) => void;
+  navigate: (studentId: string, activityId: string, direction: GridDirection) => boolean;
   openRubric: (student: Student, activity: Activity) => void;
   /** Obre «Qui la fa» (activitats només per a alguns alumnes). */
   openAssign: (activity: Activity) => void;
@@ -132,7 +132,6 @@ const CellIcons: React.FC<{ icons: string; files: number; studentName: string; o
 interface GradeCellProps {
   student: Student;
   studentName: string;
-  studentIndex: number;
   activity: Activity;
   value: GradeValue | null | undefined;
   /** Observació de la nota (qualsevol tipus; a les rúbriques es posa des de la rúbrica). */
@@ -163,7 +162,6 @@ interface GradeCellProps {
 const GradeCellImpl: React.FC<GradeCellProps> = ({
   student,
   studentName,
-  studentIndex,
   activity,
   value,
   feedback,
@@ -195,7 +193,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           isEditing={isEditing}
           label={`${studentName} no fa l'activitat ${activity.title}. Tocar per canviar qui la fa`}
           onOpen={() => actions.openAssign(activity)}
-          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+          onNavigate={direction => actions.navigate(student.id, activity.id, direction)}
         >
           <span className="text-xs text-slate-400" aria-hidden="true">No la fa</span>
         </RubricCellButton>
@@ -218,7 +216,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
         const d = jumpDirection(e);
         if (!d) return;
         e.preventDefault();
-        actions.navigate(studentIndex, activity.id, d);
+        actions.navigate(student.id, activity.id, d);
       }}
       onMouseEnter={() => actions.hover(student.id, activity.id)}
       onMouseLeave={actions.leaveColumn}
@@ -241,12 +239,12 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           isEditing={isEditing}
           label={`${studentName}, ${activity.title}: ${mark ? markLabel(mark) : value?.type === 'NUMERIC' ? formatNota(value.score, 2) : value?.type === 'QUALITATIVE' ? String(value.level) : 'sense nota'}. Columna bloquejada`}
           onOpen={() => actions.lockedHint(activity)}
-          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+          onNavigate={direction => actions.navigate(student.id, activity.id, direction)}
         >
           {mark ? (
             <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${mark === 'NP' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>{markLabel(mark)}</span>
           ) : value?.type === 'NUMERIC' ? (
-            <span className={`text-sm font-bold tabular-nums ${value.score / (activity.config?.numericConfig?.maxScore || 10) < 0.5 ? 'text-rose-700' : 'text-slate-800'}`}>{formatNota(value.score, 2)}</span>
+            <span className={`text-sm font-bold tabular-nums ${!isPass((value.score / (activity.config?.numericConfig?.maxScore || 10)) * 10) ? 'text-rose-700' : 'text-slate-800'}`}>{formatNota(value.score, 2)}</span>
           ) : value?.type === 'QUALITATIVE' ? (
             <span className={`px-2 py-0.5 rounded text-xs font-bold border ${allowedLevels.find(l => l.code === value.level)?.color ?? 'bg-slate-100 border-slate-300'}`}>{allowedLevels.find(l => l.code === value.level)?.shortLabel || String(value.level)}</span>
           ) : (
@@ -265,10 +263,9 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           onSave={newVal => actions.save(student.id, activity.id, newVal)}
           isSaving={isSaving}
           isEditing={isEditing}
-          onStartEdit={() => actions.startEdit(studentIndex, activity.id)}
-          onCloseEdit={() => actions.closeEdit(studentIndex, activity.id)}
-          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
-          onInvalid={actions.invalid}
+          onStartEdit={() => actions.startEdit(student.id, activity.id)}
+          onCloseEdit={() => actions.closeEdit(student.id, activity.id)}
+          onNavigate={direction => actions.navigate(student.id, activity.id, direction)}
         />
       )}
 
@@ -282,7 +279,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           onSave={newVal => actions.save(student.id, activity.id, newVal)}
           isSaving={isSaving}
           isFocused={isEditing}
-          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+          onNavigate={direction => actions.navigate(student.id, activity.id, direction)}
         />
       )}
 
@@ -291,7 +288,7 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           isEditing={isEditing}
           label={`${studentName}, ${activity.title} (rúbrica): ${mark ? markLabel(mark) : value?.type === 'RUBRIC' ? `${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} ${value.percentage}%` : 'sense nota'}`}
           onOpen={() => actions.openRubric(student, activity)}
-          onNavigate={direction => actions.navigate(studentIndex, activity.id, direction)}
+          onNavigate={direction => actions.navigate(student.id, activity.id, direction)}
         >
           {mark ? (
             <span
@@ -303,9 +300,9 @@ const GradeCellImpl: React.FC<GradeCellProps> = ({
           ) : value?.type === 'RUBRIC' ? (
             <span
               className="inline-flex items-baseline gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 tabular-nums"
-              title={`${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} sobre 10 · ${value.percentage} % · ${value.totalScore}/${value.maxTotalScore} punts`}
+              title={`${formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)} sobre 10 · ${value.percentage} % · ${formatNota(value.totalScore, 2)} de ${formatNota(value.maxTotalScore, 2)} punts`}
             >
-              <span className={`text-sm font-bold ${(value.maxTotalScore > 0 ? value.totalScore / value.maxTotalScore : value.percentage / 100) < 0.5 ? 'text-rose-700' : ''}`}>
+              <span className={`text-sm font-bold ${!isPass(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10) ? 'text-rose-700' : ''}`}>
                 {formatNota(value.maxTotalScore > 0 ? (value.totalScore / value.maxTotalScore) * 10 : value.percentage / 10, 2)}
               </span>
               <span className="text-[10px] font-semibold text-sky-700">{value.percentage}%</span>

@@ -8,6 +8,7 @@ import { requestText, requestConfirm } from '../common/ConfirmDialog';
 import { Plus, Trash2, Award, Check, BookOpen, Save } from '../icons/Icons';
 import { RubricCriterionConfig, RubricTemplate } from '../../types/models';
 import { RubricRepositoryModal } from './RubricRepositoryModal';
+import { NumberField } from '../common/NumberField';
 import { nativeDb } from '../../db/native-db';
 import {
   blankCriterion,
@@ -268,7 +269,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
               style={{ '--levels': currentCriterion.levels.length } as React.CSSProperties}
             >
               {currentCriterion.levels.map((lvl, lIdx) => (
-                <div key={lIdx} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50 space-y-2 flex flex-col justify-between">
+                <div key={`${currentCriterion.id}-${lIdx}`} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50 space-y-2 flex flex-col justify-between">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
@@ -278,11 +279,13 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({ criteria, onChange
                       className="font-bold text-xs text-slate-800 bg-transparent border-b border-dashed border-slate-300 focus:border-sky-600 outline-none min-w-0 flex-1 mr-1 placeholder:font-normal placeholder:text-slate-500"
                     />
                     <div className="flex items-center space-x-1">
-                      <input
-                        type="number"
+                      <NumberField
+                        min={0}
+                        step={0.5}
                         value={lvl.points}
-                        onChange={e => handleUpdateLevel(activeCriterionIndex, lIdx, 'points', parseFloat(e.target.value) || 0)}
-                        className="w-8 text-center text-xs font-bold bg-white border border-slate-300 rounded py-0.5"
+                        onChange={n => handleUpdateLevel(activeCriterionIndex, lIdx, 'points', n)}
+                        aria-label={`Punts de ${lvl.title || `el nivell ${lIdx + 1}`}`}
+                        className="w-11 text-center text-xs font-bold bg-white border border-slate-300 rounded py-0.5"
                       />
                       <span className="text-xs text-slate-500 font-bold">p</span>
                     </div>

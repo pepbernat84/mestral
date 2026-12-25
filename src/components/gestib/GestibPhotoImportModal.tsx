@@ -155,13 +155,9 @@ export const GestibPhotoImportModal: React.FC<GestibPhotoImportModalProps> = ({ 
   const handleSave = async () => {
     setStep('saving');
     try {
-      const now = new Date().toISOString();
-      const updated = toSave.map(r => {
-        const s = students.find(st => st.id === r.studentId)!;
-        return { ...s, avatarUrl: r.photo.dataUrl, updatedAt: now };
-      });
-      await nativeDb.bulkPut('students', updated);
-      onImported(updated.length);
+      const photoOf = new Map(toSave.map(r => [r.studentId!, r.photo.dataUrl]));
+      const saved = await nativeDb.updateMany<Student>('students', [...photoOf.keys()], s => ({ ...s, avatarUrl: photoOf.get(s.id) }));
+      onImported(saved);
       reset();
       onClose();
     } catch (err: any) {

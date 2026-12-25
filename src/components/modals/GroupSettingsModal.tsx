@@ -3,6 +3,10 @@ import { resolveRiskRules } from '../../services/students/student-risk';
 import { prepareSchoolLogo, isValidLogo, LogoError } from '../../services/reports/school-logo';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
+import { NumberField } from '../common/NumberField';
+import { numberText, parseDecimal } from '../../services/calculations/parse-number';
+import { newLevel, scaleProblem, tidyScale, withCode } from '../../services/grades/level-scale';
+import { applyEdits } from '../../services/forms/apply-edits';
 import { Group, SubjectOption, Activity, DEFAULT_QUALITATIVE_LEVELS, QualitativeLevelOption, EducationStage, GradingMode, STAGE_OPTIONS, defaultSubjectsForStage, defaultGradingModeForStage, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
 import { useToast } from '../common/Toast';
@@ -17,115 +21,136 @@ import { GradeCategoriesEditor } from './GradeCategoriesEditor';
 import { activeCategories, areasWithCategories, GradeCategory, percentTotal } from '../../services/calculations/grade-categories';
 import { activityAreas } from '../../services/calculations/activity-areas';
 import { Shield } from '../icons/Icons';
-import { filesOfGroup } from '../../services/attachments/attachment-store';
+import { fileInfos } from '../../services/attachments/attachment-store';
 interface GroupSettingsModalProps {
-  isOpen: boolean;
   onClose: () => void;
-  group: Group | undefined;
+  group: Group;
   /** Obrir directament a una secció (p. ex. des del filtre de la graella). */
   focusSection?: 'subjects';
 }
 
-export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, onClose, group, focusSection }) => {
+/** Matèries de l'etapa, amb els noms propis de la classe, i les que hi ha afegit el docent. */
+function subjectsOf(group: Group): SubjectOption[] {
+  const defaults = defaultSubjectsForStage(group.stage);
+  const custom = group.customSubjects || [];
+  return [
+    ...defaults.map(def => custom.find(c => c.code === def.code) || def),
+    ...custom.filter(c => !defaults.some(def => def.code === c.code)),
+  ];
+}
+
+type Assignment = Record<string, Record<string, string>>;
+
+/**
+ * (Es munta en obrir-se. Abans l'estat es refeia cada vegada que arribava un canvi de la
+ * classe —el co-tutor posa una entrevista, es desa l'horari— i s'esborrava el que s'hi
+ * estava escrivint.)
+ */
+export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ onClose, group, focusSection }) => {
   const { success, error } = useToast();
 
-  const [name, setName] = useState('');
-  const [academicYear, setAcademicYear] = useState('');
-  const [schoolName, setSchoolName] = useState('');
-  const [reportHeader, setReportHeader] = useState('');
-  const [schoolLogo, setSchoolLogo] = useState<string | undefined>(undefined);
+  const [name, setName] = useState(group.name);
+  const [academicYear, setAcademicYear] = useState(group.academicYear);
+  const [schoolName, setSchoolName] = useState(group.schoolName || '');
+  const [reportHeader, setReportHeader] = useState(group.reportHeader || '');
+  const [schoolLogo, setSchoolLogo] = useState<string | undefined>(isValidLogo(group.schoolLogo) ? group.schoolLogo : undefined);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [logoBusy, setLogoBusy] = useState(false);
   /** Llindars dels avisos d'alumnes (student-risk.ts). Text als camps: un camp buit = el valor per defecte. */
-  const [riskEnabled, setRiskEnabled] = useState(true);
-  const [riskPass, setRiskPass] = useState('');
-  const [riskAbsences, setRiskAbsences] = useState('');
-  const [riskPercent, setRiskPercent] = useState('');
-  const [riskLates, setRiskLates] = useState('');
-  const [stage, setStage] = useState<EducationStage>('EP');
-  const [gradingMode, setGradingMode] = useState<GradingMode>('QUALITATIVE');
-  
+  const [initialRisk] = useState(() => resolveRiskRules(group.riskRules));
+  const [riskEnabled, setRiskEnabled] = useState(initialRisk.enabled);
+  const [riskPass, setRiskPass] = useState(numberText(initialRisk.passScore));
+  const [riskAbsences, setRiskAbsences] = useState(numberText(initialRisk.unexcusedAbsences));
+  const [riskPercent, setRiskPercent] = useState(numberText(Math.round(initialRisk.absenceRate * 100)));
+  const [riskLates, setRiskLates] = useState(numberText(initialRisk.lates));
+  const [stage, setStage] = useState<EducationStage>(group.stage ?? 'EP');
+  const [gradingMode, setGradingMode] = useState<GradingMode>(group.gradingMode ?? defaultGradingModeForStage(group.stage));
+
   // Combine default subjects and custom ones for editing
-  const [subjects, setSubjects] = useState<SubjectOption[]>([]);
+  const [subjects, setSubjects] = useState<SubjectOption[]>(() => subjectsOf(group));
   /** Matèries amagades: no s'ofereixen en crear activitats ni al filtre. */
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<string[]>(group.hiddenSubjects ?? []);
   const subjectsRef = useRef<HTMLDivElement>(null);
-  
+
   // Qualitative levels & evaluation scale
-  const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>([]);
+  const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>(() =>
+    JSON.parse(JSON.stringify(group.customQualitativeLevels || DEFAULT_QUALITATIVE_LEVELS)));
   // Llista d'alumnes: format del nom i ordre; i color de la columna de mitjana
-  const [nameFormat, setNameFormat] = useState<'SURNAME_FIRST' | 'NAME_FIRST'>('SURNAME_FIRST');
-  const [sortBy, setSortBy] = useState<'SURNAME' | 'NAME'>('SURNAME');
-  const [averageColor, setAverageColor] = useState<string | undefined>(undefined);
-  const [showGlobalAvg, setShowGlobalAvg] = useState(true);
+  const [nameFormat, setNameFormat] = useState<'SURNAME_FIRST' | 'NAME_FIRST'>(group.studentNameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : 'SURNAME_FIRST');
+  const [sortBy, setSortBy] = useState<'SURNAME' | 'NAME'>(group.studentSortBy === 'NAME' ? 'NAME' : 'SURNAME');
+  const [averageColor, setAverageColor] = useState<string | undefined>(group.averageColumnColor);
+  const [showGlobalAvg, setShowGlobalAvg] = useState(showsGlobalAverageInReport(group));
   const [safetyOpen, setSafetyOpen] = useState(false);
   // Nota final per categories (grade-categories.ts)
-  const [categories, setCategories] = useState<GradeCategory[]>([]);
+  const [categories, setCategories] = useState<GradeCategory[]>(() => activeCategories(group));
   const [classActivities, setClassActivities] = useState<Activity[]>([]);
-  const [assignment, setAssignment] = useState<Record<string, Record<string, string>>>({});
-  const initialAssignment = useRef<Record<string, Record<string, string>>>({});
+  const [assignment, setAssignment] = useState<Assignment>({});
+  /** La categoria de cada activitat tal com era en obrir: en desar, només es canvien les que s'han tocat. */
+  const openedAssignment = useRef<Assignment>({});
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (isOpen && group) {
-      setName(group.name);
-      setAcademicYear(group.academicYear);
-      setSchoolName(group.schoolName || '');
-      setReportHeader(group.reportHeader || '');
-      setSchoolLogo(isValidLogo(group.schoolLogo) ? group.schoolLogo : undefined);
-      setLogoError(null);
-      {
-        const r = resolveRiskRules(group.riskRules);
-        setRiskEnabled(r.enabled);
-        setRiskPass(String(r.passScore).replace('.', ','));
-        setRiskAbsences(String(r.unexcusedAbsences));
-        setRiskPercent(String(Math.round(r.absenceRate * 100)));
-        setRiskLates(String(r.lates));
-      }
-      setStage(group.stage ?? 'EP');
-      setGradingMode(group.gradingMode ?? defaultGradingModeForStage(group.stage));
+    if (focusSection !== 'subjects') return;
+    const t = setTimeout(() => subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    return () => clearTimeout(t);
+  }, [focusSection]);
 
-      // Merge default subjects (segons l'etapa) with custom ones
-      const defaults = defaultSubjectsForStage(group.stage);
-      const custom = group.customSubjects || [];
-      const merged = defaults.map(def => {
-        const override = custom.find(c => c.code === def.code);
-        return override || def;
-      });
-      // Add custom ones that don't match any default code
-      const added = custom.filter(c => !defaults.some(def => def.code === c.code));
-      setSubjects([...merged, ...added]);
-      setHidden(group.hiddenSubjects ?? []);
-      setNameFormat(group.studentNameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : 'SURNAME_FIRST');
-      setSortBy(group.studentSortBy === 'NAME' ? 'NAME' : 'SURNAME');
-      setAverageColor(group.averageColumnColor);
-      setShowGlobalAvg(showsGlobalAverageInReport(group));
-      if (focusSection === 'subjects') {
-        setTimeout(() => subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-      }
+  useEffect(() => {
+    let alive = true;
+    nativeDb.queryByIndex<Activity>('activities', 'groupId', group.id).then(list => {
+      if (!alive) return;
+      const shown = list
+        .filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE')
+        .sort((a, b) => (a.term || '').localeCompare(b.term || '') || (a.date || '').localeCompare(b.date || '') || a.title.localeCompare(b.title));
+      const map: Assignment = Object.fromEntries(shown.map(a => [a.id, { ...(a.categoryByArea ?? {}) }]));
+      openedAssignment.current = map;
+      setClassActivities(shown);
+      setAssignment(map);
+    }).catch(err => error('No s\'han pogut llegir les activitats', err?.message));
+    return () => { alive = false; };
+  }, [group.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-      setCategories(activeCategories(group));
-      void nativeDb.queryByIndex<Activity>('activities', 'groupId', group.id).then(list => {
-        const shown = list
-          .filter(a => !a.isDeleted && a.evaluationType !== 'ATTENDANCE')
-          .sort((a, b) => (a.term || '').localeCompare(b.term || '') || (a.date || '').localeCompare(b.date || '') || a.title.localeCompare(b.title));
-        const map = Object.fromEntries(shown.map(a => [a.id, { ...(a.categoryByArea ?? {}) }]));
-        initialAssignment.current = map;
-        setClassActivities(shown);
-        setAssignment(map);
-      });
+  /** Categories a punt de desar (les de 0 % no hi són). */
+  const cleanCategories = categories.map(c => ({ ...c, name: c.name.trim() })).filter(c => c.percent > 0);
 
-      // Load qualitative levels
-      const levels = group.customQualitativeLevels || DEFAULT_QUALITATIVE_LEVELS;
-      setQualitativeLevels(JSON.parse(JSON.stringify(levels)));
-    }
-  }, [isOpen, group]);
-
-  if (!isOpen || !group) return null;
+  /** La classe tal com la desaria el formulari ara mateix. */
+  const formGroup = (): Group => {
+    const defaults = defaultSubjectsForStage(stage);
+    const customSubjects = subjects.filter(s => {
+      const def = defaults.find(d => d.code === s.code);
+      return !def || def.label !== s.label || def.shortLabel !== s.shortLabel || def.icon !== s.icon;
+    });
+    const hiddenSubjects = hidden.filter(code => subjects.some(s => s.code === code));
+    const scale = tidyScale(qualitativeLevels);
+    const n = (t: string) => parseDecimal(t) ?? undefined;
+    return {
+      ...group,
+      name: name.trim(),
+      academicYear: academicYear.trim(),
+      stage,
+      gradingMode,
+      schoolName: schoolName.trim() || undefined,
+      reportHeader: reportHeader.trim() || undefined,
+      schoolLogo: schoolLogo || undefined,
+      riskRules: { enabled: riskEnabled, passScore: n(riskPass), unexcusedAbsences: n(riskAbsences), absencePercent: n(riskPercent), lates: n(riskLates) },
+      customSubjects: customSubjects.length > 0 ? customSubjects : undefined,
+      hiddenSubjects: hiddenSubjects.length > 0 ? hiddenSubjects : undefined,
+      customQualitativeLevels: JSON.stringify(scale) !== JSON.stringify(DEFAULT_QUALITATIVE_LEVELS) ? scale : undefined,
+      // Els valors per defecte no es desen (la classe queda com abans)
+      studentNameFormat: nameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : undefined,
+      studentSortBy: sortBy === 'NAME' ? 'NAME' : undefined,
+      averageColumnColor: averageColor,
+      showGlobalAverageInReport: showGlobalAvg,
+      gradeCategories: cleanCategories.length > 0 ? cleanCategories : undefined,
+    };
+  };
+  /** El que hauria desat sense tocar res (apply-edits.ts). */
+  const [opened] = useState(formGroup);
 
   /** Es marca com a esborrada (es pot desfer just després) i surt de la llista de classes. */
   const handleDeleteGroup = async () => {
     // Els adjunts que ja són a Drive s'hi queden, com el fitxer de la classe: s'ha de dir
-    const inDrive = (await filesOfGroup(group.id).catch(() => [])).filter(f => !f.deleteFrom && (f.uploadedTo?.length ?? 0) > 0).length;
+    const inDrive = (await fileInfos(group.id).catch(() => [])).filter(f => !f.deleteFrom && (f.uploadedTo?.length ?? 0) > 0).length;
     const ok = await requestConfirm({
       title: `Eliminar la classe «${group.name}»?`,
       message:
@@ -140,16 +165,12 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
       danger: true,
     });
     if (!ok) return;
+    const setDeleted = (isDeleted: boolean) => nativeDb.update<Group>('groups', group.id, g => ({ ...g, isDeleted }));
     try {
-      const current = (await nativeDb.get<Group>('groups', group.id)) ?? group;
-      await nativeDb.put('groups', { ...current, isDeleted: true, updatedAt: new Date().toISOString() });
+      await setDeleted(true);
       success('Classe eliminada', `«${group.name}» ja no surt en aquest ordinador.`, {
         label: 'Desfer',
-        onClick: () => {
-          void nativeDb.get<Group>('groups', group.id).then(g =>
-            g ? nativeDb.put('groups', { ...g, isDeleted: false, updatedAt: new Date().toISOString() }) : undefined
-          );
-        },
+        onClick: () => { setDeleted(false).catch(err => error('No s\'ha pogut desfer', err?.message)); },
       });
       onClose();
     } catch (err: any) {
@@ -158,9 +179,8 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
   };
 
   const handleSave = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || isSaving) return;
 
-    const cleanCategories = categories.map(c => ({ ...c, name: c.name.trim() })).filter(c => c.percent > 0);
     const labelOf = (code: string) => subjects.find(x => x.code === code)?.label ?? code;
     if (cleanCategories.some(c => !c.name)) {
       const area = cleanCategories.find(c => !c.name)!.area;
@@ -174,89 +194,55 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         return;
       }
     }
+    const badScale = scaleProblem(qualitativeLevels);
+    if (badScale) {
+      await showNotice({ title: 'Revisa el barem', message: badScale, tone: 'warning' });
+      return;
+    }
+    if (subjects.some(s => !s.label.trim())) {
+      await showNotice({ title: 'Falta el nom d\'una matèria', message: 'Posa-li un nom o treu-la abans de desar.', tone: 'warning' });
+      return;
+    }
 
+    setIsSaving(true);
     try {
-      // Find which subjects were modified or added compared to default
-      const defaults = defaultSubjectsForStage(stage);
-      const customSubjects: SubjectOption[] = subjects.filter(s => {
-        const def = defaults.find(d => d.code === s.code);
-        if (!def) return true; // new
-        // check if modified
-        return def.label !== s.label || def.shortLabel !== s.shortLabel || def.icon !== s.icon;
+      const edited = formGroup();
+      const saved = await nativeDb.update<Group>('groups', group.id, latest => {
+        const next = applyEdits(latest, opened, edited);
+        // Sense dir-ho, aquests dos depenen de l'etapa: en canviar-la, queden com es veuen aquí
+        return edited.stage === opened.stage ? next : { ...next, gradingMode, showGlobalAverageInReport: showGlobalAvg };
       });
 
-      // Check if qualitative levels differ from default
-      const isCustomScale = JSON.stringify(qualitativeLevels) !== JSON.stringify(DEFAULT_QUALITATIVE_LEVELS);
-
-      const updated: Group = {
-        ...((await nativeDb.get<Group>('groups', group.id)) ?? group),
-        name,
-        academicYear,
-        stage,
-        gradingMode,
-        schoolName: schoolName.trim() || undefined,
-        reportHeader: reportHeader.trim() || undefined,
-        schoolLogo: schoolLogo || undefined,
-        riskRules: (() => {
-          const n = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
-          return { enabled: riskEnabled, passScore: n(riskPass), unexcusedAbsences: n(riskAbsences), absencePercent: n(riskPercent), lates: n(riskLates) };
-        })(),
-        customSubjects: customSubjects.length > 0 ? customSubjects : undefined,
-        hiddenSubjects: hidden.filter(code => subjects.some(s => s.code === code)).length > 0
-          ? hidden.filter(code => subjects.some(s => s.code === code))
-          : undefined,
-        customQualitativeLevels: isCustomScale ? qualitativeLevels : undefined,
-        // Els valors per defecte no es desen (la classe queda com abans)
-        studentNameFormat: nameFormat === 'NAME_FIRST' ? 'NAME_FIRST' : undefined,
-        studentSortBy: sortBy === 'NAME' ? 'NAME' : undefined,
-        averageColumnColor: averageColor,
-        showGlobalAverageInReport: showGlobalAvg,
-        gradeCategories: cleanCategories.length > 0 ? cleanCategories : undefined,
-        updatedAt: new Date().toISOString()
-      };
-
-      await nativeDb.put('groups', updated);
-      // La categoria de cada activitat que ha canviat
-      const now = new Date().toISOString();
-      // (només es guarden les assignacions a categories que existeixen)
-      const kept = new Set(cleanCategories.map(c => c.id));
-      const cleanMap = (m: Record<string, string> | undefined) =>
-        Object.fromEntries(Object.entries(m ?? {}).filter(([, id]) => kept.has(id)));
-      const same = (x: Record<string, string>, y: Record<string, string>) =>
-        JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort());
-      const changed = classActivities
-        .filter(a => !same(cleanMap(assignment[a.id]), cleanMap(a.categoryByArea)))
-        .map(a => {
-          const { categoryByArea, ...rest } = a;
-          const next = cleanMap(assignment[a.id]);
-          return Object.keys(next).length > 0 ? { ...rest, categoryByArea: next, updatedAt: now } : { ...rest, updatedAt: now };
-        });
-      if (changed.length > 0) await nativeDb.bulkPut('activities', changed as Activity[]);
+      // La categoria de cada activitat que s'ha canviat aquí (només a categories que existeixen)
+      const kept = new Set(activeCategories(saved).map(c => c.id));
+      const clean = (m: Record<string, string> | undefined) => Object.fromEntries(Object.entries(m ?? {}).filter(([, id]) => kept.has(id)));
+      const key = (m: Record<string, string>) => JSON.stringify(Object.entries(m).sort());
+      const before = openedAssignment.current;
+      const touched = classActivities.filter(a => key(clean(assignment[a.id])) !== key(clean(before[a.id]))).map(a => a.id);
+      await nativeDb.updateMany<Activity>('activities', touched, latest => {
+        const next: Record<string, string> = { ...(latest.categoryByArea ?? {}) };
+        for (const area of new Set([...Object.keys(before[latest.id] ?? {}), ...Object.keys(assignment[latest.id] ?? {})])) {
+          const chosen = assignment[latest.id]?.[area];
+          if (chosen === before[latest.id]?.[area]) continue;
+          if (chosen) next[area] = chosen; else delete next[area];
+        }
+        const { categoryByArea, ...rest } = latest;
+        const map = clean(next);
+        return Object.keys(map).length > 0 ? { ...rest, categoryByArea: map } : rest;
+      });
       success('Configuració desada', 'Els ajustos de la classe s\'han desat.');
       onClose();
     } catch (err: any) {
       error('Error en desar', err?.message);
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const updateQualitativeLevel = (index: number, field: keyof QualitativeLevelOption, value: any) => {
-    const next = [...qualitativeLevels];
-    next[index] = { ...next[index], [field]: value };
-    setQualitativeLevels(next);
-  };
+  const changeLevel = (index: number, change: (level: QualitativeLevelOption) => QualitativeLevelOption) =>
+    setQualitativeLevels(prev => prev.map((l, i) => (i === index ? change(l) : l)));
 
-  const addQualitativeLevel = () => {
-    const nextCode = `N${qualitativeLevels.length + 1}`;
-    const newLvl: QualitativeLevelOption = {
-      code: nextCode,
-      label: 'Nou nivell',
-      shortLabel: nextCode,
-      color: 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100',
-      numericalEquivalent: 5.0,
-      minScoreThreshold: 5.0,
-    };
-    setQualitativeLevels([...qualitativeLevels, newLvl]);
-  };
+  const addQualitativeLevel = () => setQualitativeLevels(prev => [...prev, newLevel(prev)]);
 
   const removeQualitativeLevel = (index: number) => {
     if (qualitativeLevels.length <= 1) {
@@ -292,7 +278,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
     // We only allow removing completely new custom subjects (not defaults)
     const sub = subjects[index];
     const isDefault = defaultSubjectsForStage(stage).some(d => d.code === sub.code);
-    if (!isDefault && group) {
+    if (!isDefault) {
       // Esborrar una matèria amb activitats les deixaria sense àrea: millor amagar-la.
       const acts = await nativeDb.queryByIndex<Activity>('activities', 'groupId', group.id);
       const used = acts.filter(a => !a.isDeleted && isInArea(a, sub.code)).length;
@@ -677,7 +663,8 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                     <input
                       type="text"
                       value={lvl.code}
-                      onChange={e => updateQualitativeLevel(idx, 'code', e.target.value)}
+                      onChange={e => changeLevel(idx, l => withCode(l, e.target.value))}
+                      aria-label={`Codi de la categoria ${idx + 1}`}
                       className="w-full bg-white px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono font-bold text-xs text-slate-800 text-center uppercase outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                       placeholder="Codi"
                     />
@@ -689,12 +676,8 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                     <input
                       type="text"
                       value={lvl.label}
-                      onChange={e => {
-                        updateQualitativeLevel(idx, 'label', e.target.value);
-                        if (!lvl.shortLabel || lvl.shortLabel === lvl.label) {
-                          updateQualitativeLevel(idx, 'shortLabel', e.target.value.substring(0, 4));
-                        }
-                      }}
+                      onChange={e => changeLevel(idx, l => ({ ...l, label: e.target.value }))}
+                      aria-label={`Nom de la categoria ${idx + 1}`}
                       className="w-full bg-white px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                       placeholder="Ex: Assoliment excel·lent"
                     />
@@ -703,13 +686,13 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                   {/* Puntuació equivalent per càlculs */}
                   <div className="w-full sm:col-span-2">
                     <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Puntuació per a mitjanes:</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="10"
-                      step="any"
-                      value={lvl.numericalEquivalent !== undefined ? lvl.numericalEquivalent : ''}
-                      onChange={e => updateQualitativeLevel(idx, 'numericalEquivalent', parseFloat(e.target.value) || 0)}
+                    <NumberField
+                      min={0}
+                      max={10}
+                      step={0.5}
+                      value={lvl.numericalEquivalent}
+                      onChange={n => changeLevel(idx, l => ({ ...l, numericalEquivalent: n }))}
+                      aria-label={`Puntuació de ${lvl.shortLabel || lvl.code} per a les mitjanes`}
                       className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-center text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                       title="Puntuació numèrica (0-10) que computa en fer mitjanes"
                     />
@@ -718,13 +701,13 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                   {/* Llindar mínim per a notes numèriques */}
                   <div className="w-full sm:col-span-2">
                     <label className="sm:hidden text-xs font-bold text-slate-500 block mb-0.5">Llindar mínim (≥):</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="10"
-                      step="any"
-                      value={lvl.minScoreThreshold !== undefined ? lvl.minScoreThreshold : ''}
-                      onChange={e => updateQualitativeLevel(idx, 'minScoreThreshold', parseFloat(e.target.value) || 0)}
+                    <NumberField
+                      min={0}
+                      max={10}
+                      step={0.5}
+                      value={lvl.minScoreThreshold}
+                      onChange={n => changeLevel(idx, l => ({ ...l, minScoreThreshold: n }))}
+                      aria-label={`Llindar mínim de ${lvl.shortLabel || lvl.code}`}
                       className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-center text-slate-800 outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                       title="Puntuació numèrica mínima a partir de la qual s'assigna aquesta categoria"
                     />
@@ -750,7 +733,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
         </div>
 
         {/* Footer */}
-        <div className="p-6 bg-slate-50 rounded-b-2xl border-t border-slate-100 flex justify-end space-x-3 shrink-0">
+        <div className="p-4 sm:p-6 bg-slate-50 rounded-b-2xl border-t border-slate-100 flex flex-wrap justify-end gap-3 shrink-0">
           {/* La Guia ho explicava, però no hi era: només es podia esborrar tot l'ordinador */}
           <button
             type="button"
@@ -768,7 +751,7 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
           </button>
           <button
             onClick={handleSave}
-            disabled={!name.trim()}
+            disabled={!name.trim() || isSaving}
             className="btn btn-primary"
           >
             <Check size={18} />

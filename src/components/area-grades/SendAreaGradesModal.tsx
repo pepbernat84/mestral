@@ -6,7 +6,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import type { Group, Student, SubjectOption } from '../../types/models';
+import { getStoredAppSettings, type Group, type Student, type SubjectOption } from '../../types/models';
 import type { GroupScorer } from '../../services/calculations/group-scoring';
 import type { Activity } from '../../types/models';
 import { ModalOverlay } from '../common/ModalOverlay';
@@ -16,7 +16,7 @@ import { Download, Upload } from '../icons/Icons';
 import { buildAreaGradesFile, TERM_LABEL, TermKey } from '../../services/area-grades/area-grades-file';
 import { downloadAreaGrades, shareAreaGrades } from '../../services/area-grades/area-grades-share';
 import { isValidEmail } from '../../services/rubrics/rubric-share-format';
-import { explainSyncError } from '../../services/gdrive/sync-errors';
+import { errorInWords } from '../../services/gdrive/sync-errors';
 import { formatNota } from '../../services/calculations/format';
 
 const NAME_KEY = 'mestral_teacher_name';
@@ -36,7 +36,8 @@ export const SendAreaGradesModal: React.FC<Props> = ({ group, students, activiti
   const { success } = useToast();
   const [areas, setAreas] = useState<Set<string>>(() => new Set(subjects.map(s => s.code)));
   const [teacherName, setTeacherName] = useState(() => {
-    try { return localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; }
+    const mine = getStoredAppSettings().teacherName;
+    try { return localStorage.getItem(NAME_KEY) || mine; } catch { return mine; }
   });
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState<'drive' | 'file' | null>(null);
@@ -69,7 +70,7 @@ export const SendAreaGradesModal: React.FC<Props> = ({ group, students, activiti
       success('Notes enviades', `${email.trim()} les pot rebre a la seva classe («Per àrea» → «Rebre notes»). Google li enviarà un correu.`);
       onClose();
     } catch (err) {
-      setError(explainSyncError(err).title + '. ' + explainSyncError(err).hint);
+      setError(errorInWords(err, 'No s\'han pogut enviar les notes.'));
     } finally { setBusy(null); }
   };
   const download = async () => {

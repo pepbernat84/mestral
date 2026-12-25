@@ -26,6 +26,7 @@ import { normalizeGradeScore } from '../calculations/grade-normalization';
 import { gestibName } from '../gestib/gestib-transfer';
 import { gradeMark, markLabel } from '../grades/grade-marks';
 import type { CategoryBreakdown, GradeCategory } from '../calculations/grade-categories';
+import { roundTo } from '../calculations/round';
 
 export const CSV_SEPARATOR = ';';
 
@@ -51,8 +52,7 @@ export interface GridExportInput {
 /** Nombre amb coma decimal i com a màxim dos decimals (8,5 · 7,25 · 6). */
 export function csvNumber(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return '';
-  const rounded = Math.round(n * 100) / 100;
-  return String(rounded).replace('.', ',');
+  return String(roundTo(n, 2)).replace('.', ',');
 }
 
 /** Un camp de text: entre cometes si cal, i sense poder-se llegir com a fórmula. */

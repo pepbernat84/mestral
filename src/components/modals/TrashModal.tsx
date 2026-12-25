@@ -40,15 +40,13 @@ export const TrashModal: React.FC<Props> = ({ currentGroup, onClose, onOpenGroup
     ]);
     setItems(trashItems({ activities, students, groups }));
   };
-  useEffect(() => { load(); }, [currentGroup?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load().catch(err => error('No s\'ha pogut obrir la Paperera', err?.message)); }, [currentGroup?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const recover = async (item: TrashItem) => {
     setBusy(item.id);
     try {
       const store = STORE[item.kind];
-      const current = await nativeDb.get<Activity | Student | Group>(store, item.id);
-      if (!current) throw new Error('Ja no hi és.');
-      await nativeDb.put(store, restored(current, new Date().toISOString()));
+      await nativeDb.update<Activity | Student | Group>(store, item.id, current => restored(current, new Date().toISOString()));
       if (item.kind === 'group') {
         success('Classe recuperada', `«${item.label}» torna a ser a la llista de classes.`, onOpenGroup ? { label: 'Anar-hi', onClick: () => onOpenGroup(item.id) } : undefined);
       } else {

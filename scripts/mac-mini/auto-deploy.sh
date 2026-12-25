@@ -12,6 +12,9 @@
 #  4. Després de publicar comprova que la web respon amb la versió nova. Si no,
 #     torna a la versió que hi havia, l'apunta com a dolenta (no la tornarà a
 #     provar) i avisa amb una notificació.
+#  5. Només és dolenta si la culpa és seva: si Docker no està en marxa, si no es pot
+#     construir la imatge (sense xarxa) o si la web ja no responia abans, es torna a
+#     provar una altra nit.
 # Tot queda a ~/Library/Logs/mestral-auto-deploy.log.
 #
 # Variables per provar-lo fora del Mac mini: MESTRAL_REPO, MESTRAL_URL,
@@ -37,15 +40,21 @@ export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.orbstack/bin"   # lau
 
 mkdir -p "$STATE_DIR"
 SKIP_FILE="$STATE_DIR/versions-dolentes.txt"
-touch "$SKIP_FILE"
+BUILD_FAILS="$STATE_DIR/no-construides.txt"
+touch "$SKIP_FILE" "$BUILD_FAILS"
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
 notify() {
   command -v osascript >/dev/null 2>&1 && osascript -e "display notification \"$1\" with title \"Mestral\"" >/dev/null 2>&1 || true
 }
 
-# Una sola execució alhora
+# Una sola execució alhora. Un cadenat de fa hores és d'una execució que es va tallar (el
+# Mac es va apagar a mitges): si no es treu, no es torna a publicar mai més, i sense avisar
 LOCK="$STATE_DIR/lock"
+if [ -d "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +120 2>/dev/null)" ]; then
+  log "Trec el cadenat d'una publicació anterior que es va tallar."
+  rmdir "$LOCK" 2>/dev/null
+fi
 if ! mkdir "$LOCK" 2>/dev/null; then
   log "Ja hi ha una publicació en marxa: no faig res."
   exit 0
@@ -85,8 +94,17 @@ if ! git merge-base --is-ancestor "$current" "$target"; then
   exit 0
 fi
 
+if ! docker info >/dev/null 2>&1; then
+  log "Docker (OrbStack) no està en marxa: no puc publicar ${target:0:7}. Es tornarà a provar la propera nit."
+  notify "No s'ha publicat: OrbStack no està en marxa al Mac mini."
+  exit 0
+fi
+
 caddy_changed=0
 git diff --quiet "$current" "$target" -- Caddyfile || caddy_changed=1
+
+was_up=0
+curl -fsS -o /dev/null --max-time 20 "$URL/" 2>/dev/null && was_up=1
 
 expected_cache() { sed -n "s/^const CACHE_NAME = '\(.*\)';/\1/p" public/sw.js | head -1; }
 
@@ -116,6 +134,20 @@ log "Publicant ${current:0:7} → ${target:0:7}: $(git log --format=%s -1 "$targ
 git merge -q --ff-only "$target" || { log "ERROR: no s'ha pogut avançar a ${target:0:7}."; exit 1; }
 want="$(expected_cache)"
 
+# Primer la imatge: mentre no hi és, la web continua amb la versió d'abans
+if ! docker compose build; then
+  git reset -q --hard "$current"
+  echo "$target" >> "$BUILD_FAILS"
+  if [ "$(grep -cx "$target" "$BUILD_FAILS")" -ge 3 ]; then
+    echo "$target" >> "$SKIP_FILE"
+    log "ERROR: la versió ${target:0:7} no s'ha pogut construir tres nits seguides: no la torno a provar."
+    notify "La versió nova no es pot construir. Mira el registre."
+  else
+    log "No s'ha pogut construir la versió ${target:0:7} (potser no hi ha xarxa). La web continua amb ${current:0:7}; es tornarà a provar."
+  fi
+  exit 1
+fi
+
 if deploy && healthy "$want"; then
   log "Publicat ${target:0:7} ($want)."
   docker image prune -f >/dev/null 2>&1 || true
@@ -124,7 +156,11 @@ fi
 
 # Alguna cosa ha fallat: tornar a la versió que hi havia
 log "ERROR: la versió ${target:0:7} no s'ha pogut publicar o la web no respon bé. Tornant a ${current:0:7}."
-echo "$target" >> "$SKIP_FILE"
+if [ "$was_up" = 1 ]; then
+  echo "$target" >> "$SKIP_FILE"
+else
+  log "(La web ja no responia abans de publicar: no apunto la versió com a dolenta.)"
+fi
 git reset -q --hard "$current"
 if deploy && healthy "$(expected_cache)"; then
   log "Recuperat: la web torna a ser a ${current:0:7}."

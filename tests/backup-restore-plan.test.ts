@@ -76,6 +76,62 @@ const data = (over: Partial<BackupData> = {}): BackupData => ({ groups: [], stud
   check('sincronitzant després (sense referència), també', score(noBase.state.grades.find(x => x.id === 's1__a1')) === 7 && score(noBase.state.grades.find(x => x.id === 'local-xyz')) === 6);
 }
 
+// --- res del que s'ha fet després de la còpia es perd
+{
+  const obs = (id: string, text: string) => ({ id, date: '2026-10-10', tag: 'WORK', text, createdAt: OLD });
+  const local = data({
+    groups: [group({
+      seatingChart: { rows: 2, columns: 2 }, sessionPlans: { 'd1|h': { text: 'nou' }, 'd0|h': { text: 'corregit' } },
+      timetable: [{ id: 'h2', day: 1, start: '09:00', end: '10:00' }], cooperativeSets: [{ id: 'e2', name: 'Racons' }],
+      customSubjects: [{ code: 'ROBOTICA', label: 'Robòtica' }],
+      gradeCategories: [{ id: 'k1', name: 'Exàmens', percent: 100, area: 'MATES' }, { id: 'k2', name: 'Projecte', percent: 100, area: 'ROBOTICA' }],
+    }, MID)],
+    students: [
+      student('s1', { observations: [obs('o1', 'corregida'), obs('o2', 'nova')], reportComments: { T1: 'nou', T2: 'segon' }, support: { profiles: ['DEA'] }, attachments: [{ id: 'f2' }] }, MID),
+      student('s2', { notes: 'ara hi és' }, MID),
+    ],
+    activities: [activity('a1', { code: 'A1', title: 'Nou títol' }, MID), activity('a2', {}, MID)],
+    grades: [
+      { ...grade('s1__a1', 's1', 'a1', 9, MID), feedback: 'molt bé', icons: { ESTRELLA: true } },
+      grade('s2__a1', 's2', 'a1', 6, MID),
+      { ...grade('s1__a2', 's1', 'a2', 3, MID), isDeleted: true },
+    ],
+  });
+  const backup = data({
+    groups: [group({
+      sessionPlans: { 'd0|h': { text: 'antic' } }, timetable: [{ id: 'h1', day: 1, start: '09:00', end: '10:00' }], cooperativeSets: [{ id: 'e1', name: 'Parelles' }],
+      customSubjects: [{ code: 'TEATRE', label: 'Teatre' }], gradeCategories: [{ id: 'k0', name: 'Tot', percent: 100, area: 'MATES' }],
+    })],
+    students: [
+      student('s1', { observations: [obs('o1', 'original')], reportComments: { T1: 'antic' }, attachments: [{ id: 'f1' }] }),
+      student('s2', { isDeleted: true }),
+    ],
+    activities: [activity('a1', { title: 'Títol' }), activity('a2')],
+    grades: [
+      { ...grade('s1__a1', 's1', 'a1', 7), icons: { RETARD: true } },
+      { ...grade('s2__a1', 's2', 'a1', 0), value: null },
+      grade('s1__a2', 's1', 'a2', 5),
+    ],
+  });
+  const { writes } = planBackupRestore(local, backup, NOW);
+  const s1 = writes.students.find(s => s.id === 's1')! as any;
+  check('observacions: les de totes dues bandes, i en les repetides mana la còpia', s1.observations.map((o: any) => `${o.id}:${o.text}`).sort().join() === 'o1:original,o2:nova');
+  check('comentaris del butlletí: el trimestre que la còpia no té es queda', s1.reportComments.T1 === 'antic' && s1.reportComments.T2 === 'segon');
+  check('adjunts i suport NESE posteriors a la còpia es queden', s1.attachments.map((a: any) => a.id).sort().join() === 'f1,f2' && s1.support.profiles[0] === 'DEA');
+  check('un alumne que a la còpia era a la paperera i ara no, no hi torna', !writes.students.some(s => s.id === 's2'));
+  const g = writes.groups[0] as any;
+  check('sessions, equips i plànol', g.sessionPlans['d0|h'].text === 'antic' && g.sessionPlans['d1|h'].text === 'nou' && g.cooperativeSets.length === 2 && g.seatingChart.rows === 2);
+  check('horari: el de la còpia, sencer (dos horaris barrejats s\'encavalcarien)', g.timetable.map((h: any) => h.id).join() === 'h1');
+  check('àrees pròpies: totes; categories: les de la còpia a cada àrea que en té', g.customSubjects.map((s: any) => s.code).sort().join() === 'ROBOTICA,TEATRE'
+    && g.gradeCategories.map((c: any) => c.id).sort().join() === 'k0,k2');
+  const a1 = writes.activities.find(a => a.id === 'a1')!;
+  check('el codi d\'una columna no es perd (les fórmules en depenen)', a1.title === 'Títol' && a1.code === 'A1');
+  const g1 = writes.grades.find(x => x.id === 's1__a1')! as any;
+  check('nota: mana la còpia, i el comentari i les icones posteriors es queden', score(g1) === 7 && g1.feedback === 'molt bé' && g1.icons.ESTRELLA && g1.icons.RETARD);
+  check('una cel·la que a la còpia era buida no esborra la nota d\'ara', !writes.grades.some(x => x.id === 's2__a1'));
+  check('una nota que ara és a la paperera torna com era a la còpia', score(writes.grades.find(x => x.id === 's1__a2')) === 5);
+}
+
 // --- rellotges: el que hi ha ve d'un ordinador amb l'hora avançada
 {
   const FUTURE = '2026-11-13T10:00:00.000Z';

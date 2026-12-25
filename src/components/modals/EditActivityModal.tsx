@@ -3,20 +3,29 @@
  * Modal to edit an existing assessment activity: Title, Subject / Area, Date, Term, Weight, Evaluation Type, Rubric, and Formulas
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { showNotice, requestConfirm } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
-import { Check, Trash2, Hash, Tag, Award, Edit, Calculator, Plus, CheckSquare } from '../icons/Icons';
-import { Activity, EvaluationType, RubricCriterionConfig, SubjectType, Group, getSelectableSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
-import { nativeDb } from '../../db/native-db';
+import { NumberField } from '../common/NumberField';
+import { numberText } from '../../services/calculations/parse-number';
+import { Check, Trash2, Hash, Tag, Award, Edit, Calculator, CheckSquare } from '../icons/Icons';
+import { Activity, EvaluationType, Grade, GradeValue, RubricCriterionConfig, Student, SubjectType, Group, getSelectableSubjects, QualitativeLevelOption, getGroupQualitativeLevels } from '../../types/models';
+import { nativeDb, RecordGoneError } from '../../db/native-db';
+import { updateActivityAndGrades } from '../../db/operations';
+import { applyEdits } from '../../services/forms/apply-edits';
+import { planGradeConversion } from '../../services/grades/convert-grades';
+import { gradeMark } from '../../services/grades/grade-marks';
+import { ConversionChoice, defaultConversionChoice, GradeConversionBox } from './GradeConversionBox';
 import { RubricBuilder } from '../rubrics/RubricBuilder';
 import { confirmUntitledCriteria } from '../rubrics/confirm-untitled-criteria';
 import { offerSaveRubricToBank } from '../rubrics/offer-save-to-bank';
 import { blankRubric, isRubricInBank } from '../../services/rubrics/rubric-levels';
 import { yesNoLevels, isYesNoScale } from '../../services/activities/yes-no-scale';
 import { YesNoConfigPanel } from './YesNoConfigPanel';
+import { ActivityLevelsEditor, groupScaleCopy } from './ActivityLevelsEditor';
+import { scaleProblem, tidyScale } from '../../services/grades/level-scale';
 import { AreaGradeToggle } from '../grading/formula/AreaGradeToggle';
 import { FormulaBuilder, AvailableActivityToken } from '../grading/formula/FormulaBuilder';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
@@ -26,29 +35,35 @@ import { activityAreas, withAreas } from '../../services/calculations/activity-a
 
 import { ColumnColorPicker } from '../common/ColumnColorPicker';
 interface EditActivityModalProps {
-  isOpen: boolean;
   group: Group;
   onClose: () => void;
   activity: Activity;
   existingActivities?: Activity[];
-  onUpdated?: () => void;
-  onDeleted?: () => void;
+  /** Notes de la classe: en canviar el tipus o l'escala, cal decidir què se'n fa. */
+  grades?: Grade[];
+  students?: Student[];
+  userEmail?: string;
 }
 
+/** (Es munta en obrir-se i es desmunta en tancar-se: l'estat neix de l'activitat tal com és en aquell moment.) */
 export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   group,
-  isOpen,
   onClose,
-  activity,
+  activity: activityProp,
   existingActivities = [],
-  onUpdated,
-  onDeleted,
+  grades = [],
+  students = [],
+  userEmail,
 }) => {
-  const { success } = useToast();
+  const { success, error: toastError } = useToast();
+  // L'activitat tal com era en obrir el formulari. Abans, si arribava un canvi (el del
+  // co-tutor, una altra pestanya) amb el formulari obert, tots els camps tornaven al
+  // valor desat i es perdia el que s'estava escrivint.
+  const [activity] = useState(activityProp);
   const [title, setTitle] = useState(activity.title);
   const [shortTitle, setShortTitle] = useState(activity.shortTitle ?? '');
   const [color, setColor] = useState<string | undefined>(activity.color);
-  const [subject, setSubject] = useState<SubjectType>(activity.subject || 'MATES');
+  const [subject, setSubject] = useState<SubjectType>((activityAreas(activity)[0] as SubjectType) || activity.subject || 'MATES');
   const [date, setDate] = useState(activity.date);
   const [term, setTerm] = useState<'T1' | 'T2' | 'T3'>(activity.term || 'T1');
   const [categoryByArea, setCategoryByArea] = useState<Record<string, string>>(() => ({ ...(activity.categoryByArea ?? {}) }));
@@ -60,7 +75,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   const [qualitativeLevels, setQualitativeLevels] = useState<QualitativeLevelOption[]>(() =>
     activity.config?.qualitativeConfig?.allowedLevels && activity.config.qualitativeConfig.allowedLevels.length > 0
       ? JSON.parse(JSON.stringify(activity.config.qualitativeConfig.allowedLevels))
-      : JSON.parse(JSON.stringify(getGroupQualitativeLevels(group)))
+      : groupScaleCopy(group)
   );
   const [formula, setFormula] = useState(activity.config?.calculatedConfig?.formula || '');
   const [decimalPlaces, setDecimalPlaces] = useState<number>(activity.config?.calculatedConfig?.decimalPlaces ?? 2);
@@ -76,36 +91,47 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
     activity.evaluationType === 'QUALITATIVE' && isYesNoScale(activity.config?.qualitativeConfig?.allowedLevels)
   );
 
-  useEffect(() => {
-    if (isOpen && activity) {
-      setTitle(activity.title);
-      setShortTitle(activity.shortTitle ?? '');
-      setColor(activity.color);
-      setSubject((activityAreas(activity)[0] as SubjectType) || activity.subject || 'MATES');
-      setExtraAreas(activityAreas(activity).slice(1));
-      setAreaWeights({ ...(activity.subjectWeights ?? {}) });
-      setDate(activity.date);
-      setTerm(activity.term || 'T1');
-      setCategoryByArea({ ...(activity.categoryByArea ?? {}) });
-      setWeight(activity.weight ?? 1);
-      setEvaluationType(activity.evaluationType || 'NUMERIC');
-      setIsYesNo(activity.evaluationType === 'QUALITATIVE' && isYesNoScale(activity.config?.qualitativeConfig?.allowedLevels));
-      setMaxScore(activity.config?.numericConfig?.maxScore || 10);
-      setFormula(activity.config?.calculatedConfig?.formula || '');
-      setDecimalPlaces(activity.config?.calculatedConfig?.decimalPlaces ?? 2);
-      setIsAreaGrade(!!activity.isAreaGrade);
-      setRubricCriteria(
-        activity.config?.rubricConfig?.criteria && activity.config.rubricConfig.criteria.length > 0
-          ? activity.config.rubricConfig.criteria
-          : blankRubric()
-      );
-      setQualitativeLevels(
-        activity.config?.qualitativeConfig?.allowedLevels && activity.config.qualitativeConfig.allowedLevels.length > 0
-          ? JSON.parse(JSON.stringify(activity.config.qualitativeConfig.allowedLevels))
-          : JSON.parse(JSON.stringify(getGroupQualitativeLevels(group)))
-      );
-    }
-  }, [isOpen, activity, group]);
+  /** L'activitat tal com la desaria el formulari ara mateix. */
+  const formActivity = (criteria: RubricCriterionConfig[] = rubricCriteria): Activity => withAreas({
+    ...activity,
+    title: title.trim(),
+    shortTitle: shortTitle.trim() || undefined,
+    color,
+    subject,
+    date: date || activity.date,
+    term,
+    weight,
+    categoryByArea: (() => {
+      // Només les àrees de l'activitat, i sense «sense categoria»
+      const areas = new Set<string>([subject, ...extraAreas]);
+      const kept = Object.fromEntries(Object.entries(categoryByArea).filter(([area, id]) => areas.has(area) && !!id));
+      return Object.keys(kept).length > 0 ? kept : undefined;
+    })(),
+    evaluationType,
+    isAreaGrade: evaluationType === 'CALCULATED' && isAreaGrade ? true : undefined,
+    config: {
+      ...activity.config,
+      numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore, step: 0.1 } : undefined,
+      qualitativeConfig: evaluationType === 'QUALITATIVE' ? { allowedLevels: tidyScale(qualitativeLevels) } : undefined,
+      rubricConfig: evaluationType === 'RUBRIC' ? { criteria } : undefined,
+      calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
+    },
+  }, [subject, ...extraAreas], areaWeights);
+  /** El que hauria desat sense tocar res: en desar, només es canvia el que és diferent d'això (apply-edits.ts). */
+  const [opened] = useState(() => formActivity());
+
+  // Canvi d'escala o de tipus amb notes ja posades (convert-grades.ts)
+  const conversion = planGradeConversion(activity, formActivity(), grades);
+  const liveStudents = useMemo(() => new Set(students.map(s => s.id)), [students]);
+  const convertedCount = conversion
+    ? grades.filter(g => conversion.gradeIds.includes(g.id) && (students.length === 0 || liveStudents.has(g.studentId))).length
+    : 0;
+  const [chosen, setChosen] = useState<{ kind: string; choice: ConversionChoice } | null>(null);
+  // (en passar d'una mena de canvi a una altra, torna a l'opció per defecte)
+  const choice: ConversionChoice | null = !conversion ? null
+    : chosen?.kind === conversion.kind && !(chosen.choice === 'KEEP' && !conversion.canKeepNumber) ? chosen.choice
+    : defaultConversionChoice(conversion);
+  const blockedByLock = !!conversion && !!activity.locked;
 
   // Tokens per a les fórmules, excloent l'activitat actual per evitar referències
   // cícliques. Els codis surten del mapa estable compartit: abans es numeraven per
@@ -123,14 +149,17 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       }));
   }, [existingActivities, activity.id]);
 
-  if (!isOpen) return null;
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || blockedByLock) return;
 
     if (evaluationType === 'CALCULATED' && !formula.trim()) {
-      showNotice({ title: 'Falta la fórmula', message: 'Una nota combinada necessita una fórmula (p. ex. MITJANA(A1, A2)).', tone: 'warning' });
+      showNotice({ title: 'Falta la fórmula', message: 'Una nota combinada necessita una fórmula (p. ex. MITJANA(A1; A2)).', tone: 'warning' });
+      return;
+    }
+    const badScale = evaluationType === 'QUALITATIVE' ? scaleProblem(qualitativeLevels) : null;
+    if (badScale) {
+      showNotice({ title: 'Revisa les categories', message: badScale, tone: 'warning' });
       return;
     }
 
@@ -143,48 +172,62 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
 
     setIsSaving(true);
     try {
-      const parsedWeight = parseFloat(String(weight));
-      const updated: Activity = withAreas({
-        ...activity,
-        title: title.trim(),
-        shortTitle: shortTitle.trim() || undefined,
-        color,
-        subject,
-        date,
-        term,
-        weight: !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : 1,
-        categoryByArea: (() => {
-          // Només les àrees de l'activitat, i sense «sense categoria»
-          const areas = new Set([subject, ...extraAreas]);
-          const kept = Object.fromEntries(Object.entries(categoryByArea).filter(([area, id]) => areas.has(area as any) && !!id));
-          return Object.keys(kept).length > 0 ? kept : undefined;
-        })(),
-        evaluationType,
-        isAreaGrade: evaluationType === 'CALCULATED' && isAreaGrade ? true : undefined,
-        config: {
-          ...activity.config,
-          numericConfig: evaluationType === 'NUMERIC' ? { minScore: 0, maxScore: Number(maxScore) || 10, step: 0.1 } : undefined,
-          qualitativeConfig: evaluationType === 'QUALITATIVE' ? { allowedLevels: qualitativeLevels } : undefined,
-          rubricConfig: evaluationType === 'RUBRIC' ? { criteria: criteriaToSave } : undefined,
-          calculatedConfig: evaluationType === 'CALCULATED' ? { formula: formula.trim(), decimalPlaces } : undefined,
+      const edited = formActivity(criteriaToSave);
+      const convert = conversion && (choice === 'CONVERT' ? conversion.convert : choice === 'KEEP' ? conversion.keepNumber : null);
+      const before = new Map<string, GradeValue>();
+      const { grades: changed } = await updateActivityAndGrades(
+        activity.id,
+        latest => applyEdits(latest, opened, edited),
+        convert ? conversion.gradeIds : [],
+        g => {
+          // Només les que encara són com es veien (NP i exempts valen per a tots els tipus)
+          if (!convert || !g.value || gradeMark(g.value) || g.value.type !== activity.evaluationType) return null;
+          before.set(g.id, g.value);
+          return { ...g, value: convert(g.value) };
         },
-        updatedAt: new Date().toISOString(),
-      }, [subject, ...extraAreas], areaWeights);
-
-      await nativeDb.put('activities', updated);
+        userEmail
+      );
+      if (changed.length > 0 && choice === 'CONVERT') {
+        const after = new Map(changed.map(g => [g.id, g.value]));
+        success('Activitat desada', changed.length === 1 ? 'S\'ha passat 1 nota.' : `S'han passat ${changed.length} notes.`, {
+          label: 'Desfer',
+          onClick: () => {
+            updateActivityAndGrades(
+              activity.id,
+              latest => applyEdits(latest, edited, opened),
+              changed.map(g => g.id),
+              // (una nota que s'hagi tornat a canviar mentrestant no es toca)
+              g => (JSON.stringify(g.value) === JSON.stringify(after.get(g.id)) ? { ...g, value: before.get(g.id)! } : null),
+              userEmail
+            ).catch(err => toastError('No s\'ha pogut desfer', err?.message));
+          },
+        });
+      }
       // Només si la rúbrica és nova o ha canviat (si no, ja s'havia preguntat)
       const original = activity.evaluationType === 'RUBRIC' ? activity.config?.rubricConfig?.criteria ?? [] : [];
       if (evaluationType === 'RUBRIC' && !isRubricInBank(criteriaToSave, [{ criteria: original }])) {
         await offerSaveRubricToBank(criteriaToSave, title.trim()).catch(err => console.warn('[Rubrics] No s\'ha pogut desar al banc:', err));
       }
-      if (onUpdated) onUpdated();
       onClose();
-    } catch (err) {
-      console.error('Error updating activity:', err);
+    } catch (err: any) {
+      reportFailure('No s\'han desat els canvis', err);
     } finally {
       setIsSaving(false);
     }
   };
+
+  /** Abans, un error en desar només sortia a la consola: el formulari es quedava obert sense dir res. */
+  const reportFailure = (what: string, err: any) => {
+    console.error('[Activitat]', err);
+    if (err instanceof RecordGoneError) {
+      toastError('L\'activitat ja no hi és', 'S\'ha eliminat des d\'una altra pestanya o un altre dispositiu. La pots recuperar a la Paperera.');
+      onClose();
+      return;
+    }
+    toastError(what, err?.message ?? 'Error desconegut. Torna-ho a provar.');
+  };
+
+  const setDeleted = (isDeleted: boolean) => nativeDb.update<Activity>('activities', activity.id, latest => ({ ...latest, isDeleted, ...(userEmail ? { updatedBy: userEmail } : {}) }));
 
   const handleDelete = async () => {
     const ok = await requestConfirm({
@@ -196,25 +239,15 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
     if (!ok) return;
 
     try {
-      const softDeleted: Activity = {
-        ...activity,
-        isDeleted: true,
-        updatedAt: new Date().toISOString(),
-      };
-      await nativeDb.put('activities', softDeleted);
+      await setDeleted(true);
       // Només es marca com a esborrada: es pot recuperar tal qual (amb les notes)
       success('Activitat eliminada', `«${activity.title}» ja no surt a la graella.`, {
         label: 'Desfer',
-        onClick: () => {
-          void nativeDb.get<Activity>('activities', activity.id).then(current =>
-            nativeDb.put('activities', { ...(current ?? activity), isDeleted: false, updatedAt: new Date().toISOString() })
-          );
-        },
+        onClick: () => { setDeleted(false).catch(err => toastError('No s\'ha pogut desfer', err?.message)); },
       });
-      if (onDeleted) onDeleted();
       onClose();
-    } catch (err) {
-      console.error('Error deleting activity:', err);
+    } catch (err: any) {
+      reportFailure('No s\'ha pogut eliminar l\'activitat', err);
     }
   };
 
@@ -315,18 +348,17 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Pes (quant compta a la nota final)</label>
+              <label htmlFor="activity-weight" className="block font-semibold text-slate-700 mb-1">Pes (quant compta a la nota final)</label>
               <div className="flex items-center space-x-1.5">
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  required
+                <NumberField
+                  id="activity-weight"
+                  min={0}
+                  step={0.5}
                   value={weight}
-                  onChange={e => setWeight(e.target.value === '' ? 0 : (parseFloat(e.target.value) || 0))}
+                  onChange={setWeight}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
                 />
-                <span className="text-xs text-slate-500 font-semibold shrink-0">x{weight}</span>
+                <span className="text-xs text-slate-500 font-semibold shrink-0">x{numberText(weight)}</span>
               </div>
               {evaluationType === 'QUALITATIVE' && isYesNo && (
                 <p className="text-xs text-slate-500 mt-1 leading-snug" data-testid="yes-no-weight-hint">
@@ -338,9 +370,11 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Data d'avaluació</label>
+              <label htmlFor="activity-date" className="block font-semibold text-slate-700 mb-1">Data d'avaluació</label>
               <input
+                id="activity-date"
                 type="date"
+                required
                 value={date}
                 onChange={e => setDate(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
@@ -372,7 +406,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                 type="button"
                 onClick={() => {
                   // Qualitativa «normal»: si venia de Sí/No, torna al barem del grup
-                  if (evaluationType === 'QUALITATIVE' && isYesNo) setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))));
+                  if (evaluationType === 'QUALITATIVE' && isYesNo) setQualitativeLevels(groupScaleCopy(group));
                   setIsYesNo(false);
                   setEvaluationType('QUALITATIVE');
                 }}
@@ -452,13 +486,13 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
                   <span className="font-bold text-xs text-blue-950">Avaluació numèrica</span>
                 </div>
                 <div className="flex items-center space-x-1.5">
-                  <label className="text-xs font-bold text-slate-600">Puntuació màxima:</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
+                  <label htmlFor="activity-max-score" className="text-xs font-bold text-slate-600">Puntuació màxima:</label>
+                  <NumberField
+                    id="activity-max-score"
+                    min={1}
+                    max={100}
                     value={maxScore}
-                    onChange={e => setMaxScore(parseFloat(e.target.value) || 10)}
+                    onChange={setMaxScore}
                     className="w-16 px-2 py-1 text-xs font-bold text-center bg-white border border-slate-300 rounded-lg outline-none"
                   />
                 </div>
@@ -473,99 +507,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
             <YesNoConfigPanel levels={qualitativeLevels} onChange={setQualitativeLevels} />
           )}
           {evaluationType === 'QUALITATIVE' && !isYesNo && (
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-bold text-xs text-slate-800">Categories d'Avaluació per a aquesta Activitat</h4>
-                  <p className="text-xs text-slate-500">
-                    Pots fer servir les categories del grup o ajustar els noms i la puntuació de càlcul (mitjanes).
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setQualitativeLevels(JSON.parse(JSON.stringify(getGroupQualitativeLevels(group))))}
-                  className="text-xs font-bold text-sky-700 hover:text-sky-900 underline"
-                >
-                  Reaplicar barem del grup
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                {qualitativeLevels.map((lvl, idx) => (
-                  <div key={idx} className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
-                    <input
-                      type="text"
-                      value={lvl.code}
-                      onChange={e => {
-                        const next = [...qualitativeLevels];
-                        next[idx] = { ...next[idx], code: e.target.value.toUpperCase() };
-                        setQualitativeLevels(next);
-                      }}
-                      className="w-14 px-2 py-1 text-center tabular-nums font-bold text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none"
-                      placeholder="Codi"
-                    />
-                    <input
-                      type="text"
-                      value={lvl.label}
-                      onChange={e => {
-                        const next = [...qualitativeLevels];
-                        next[idx] = { ...next[idx], label: e.target.value };
-                        setQualitativeLevels(next);
-                      }}
-                      className="flex-1 px-3 py-1 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg outline-none"
-                      placeholder="Nom de la categoria"
-                    />
-                    <div className="flex items-center space-x-1 shrink-0">
-                      <span className="text-xs text-slate-500 font-bold">Pt. mitjana:</span>
-                      <input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="any"
-                        value={lvl.numericalEquivalent !== undefined ? lvl.numericalEquivalent : ''}
-                        onChange={e => {
-                          const next = [...qualitativeLevels];
-                          next[idx] = { ...next[idx], numericalEquivalent: parseFloat(e.target.value) || 0 };
-                          setQualitativeLevels(next);
-                        }}
-                        className="w-16 px-2 py-1 text-xs font-bold text-center text-slate-800 bg-slate-50 border border-slate-200 rounded-lg outline-none"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={qualitativeLevels.length <= 1}
-                      onClick={() => setQualitativeLevels(qualitativeLevels.filter((_, i) => i !== idx))}
-                      className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-50"
-                      title="Eliminar categoria"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const nextCode = `N${qualitativeLevels.length + 1}`;
-                  setQualitativeLevels([
-                    ...qualitativeLevels,
-                    {
-                      code: nextCode,
-                      label: 'Nou nivell',
-                      shortLabel: nextCode,
-                      color: 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100',
-                      numericalEquivalent: 5.0,
-                      minScoreThreshold: 5.0,
-                    },
-                  ]);
-                }}
-                className="text-xs font-bold text-sky-700 hover:text-sky-900 flex items-center space-x-1 pt-1 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Afegir categoria a aquesta activitat</span>
-              </button>
-            </div>
+            <ActivityLevelsEditor group={group} levels={qualitativeLevels} onChange={setQualitativeLevels} />
           )}
 
           {evaluationType === 'RUBRIC' && (
@@ -586,6 +528,16 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
           )}
           {evaluationType === 'CALCULATED' && (
             <AreaGradeToggle checked={isAreaGrade} onChange={setIsAreaGrade} />
+          )}
+
+          {conversion && choice && convertedCount > 0 && (
+            <GradeConversionBox
+              plan={conversion}
+              count={convertedCount}
+              choice={choice}
+              onChange={next => setChosen({ kind: conversion.kind, choice: next })}
+              locked={!!activity.locked}
+            />
           )}
 
           {/* Footer Actions */}
@@ -612,7 +564,8 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={isSaving || !title.trim()}
+                disabled={isSaving || !title.trim() || blockedByLock}
+                title={blockedByLock ? 'La columna està bloquejada' : undefined}
                 className="btn btn-primary"
               >
                 <Check className="w-4 h-4" />

@@ -6,7 +6,9 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { formatNota } from '../../../services/calculations/format';
 import { Calculator, CheckCircle, AlertCircle, Sparkles, HelpCircle } from '../../icons/Icons';
+import { NumberField } from '../../common/NumberField';
 import { validateFormula, evaluateFormula } from '../../../services/calculations/formula-evaluator';
+import { clean } from '../../../services/calculations/round';
 
 export interface AvailableActivityToken {
   code: string;
@@ -70,8 +72,9 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
       return;
     }
 
-    const start = input.selectionStart || formula.length;
-    const end = input.selectionEnd || formula.length;
+    // (?? i no ||: amb el cursor al començament, 0, s'hi afegia al final)
+    const start = input.selectionStart ?? formula.length;
+    const end = input.selectionEnd ?? formula.length;
     const before = formula.substring(0, start);
     const after = formula.substring(end);
 
@@ -102,25 +105,22 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
     let newFormula = '';
 
     if (type === 'weighted') {
-      // Amb els pesos REALS de cada activitat, normalitzats perquè sumin 1.
-      // Abans repartia 1/n a totes (0,11 a cadascuna amb nou activitats),
-      // fossin quins fossin els pesos: la «mitjana ponderada» no ponderava.
-      const weighted = availableActivities.map(a => ({ code: a.code, w: a.weight ?? 1 }));
-      const total = weighted.reduce((acc, a) => acc + a.w, 0);
-      if (weighted.length === 1 || total === 0) {
-        newFormula = weighted.length === 1 ? codes[0] : `MITJANA(${codes.join(', ')})`;
-      } else {
-        newFormula = weighted
-          .filter(a => a.w > 0)
-          .map(a => `${a.code} * ${Math.round((a.w / total) * 1000) / 1000}`)
-          .join(' + ');
+      // Amb els pesos de cada activitat i dividint per la suma: exacte. Repartir-los en
+      // tants per u arrodonits (0,333 · 0,333 · 0,333) feia que tot deus donés un 9,99.
+      const weighted = availableActivities.map(a => ({ code: a.code, w: a.weight ?? 1 })).filter(a => a.w > 0);
+      const total = clean(weighted.reduce((acc, a) => acc + a.w, 0));
+      if (weighted.length === 0) newFormula = `MITJANA(${codes.join('; ')})`;
+      else if (weighted.length === 1) newFormula = weighted[0].code;
+      else {
+        const terms = weighted.map(a => (a.w === 1 ? a.code : `${a.code} * ${String(a.w).replace('.', ',')}`));
+        newFormula = `(${terms.join(' + ')}) / ${String(total).replace('.', ',')}`;
       }
     } else if (type === 'average') {
-      newFormula = `MITJANA(${codes.join(', ')})`;
+      newFormula = `MITJANA(${codes.join('; ')})`;
     } else if (type === 'max') {
-      newFormula = `MAX(${codes.join(', ')})`;
+      newFormula = `MAX(${codes.join('; ')})`;
     } else if (type === 'min') {
-      newFormula = `MIN(${codes.join(', ')})`;
+      newFormula = `MIN(${codes.join('; ')})`;
     } else if (type === 'sum') {
       newFormula = codes.join(' + ');
     }
@@ -152,8 +152,8 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
               className="font-bold text-slate-800 bg-transparent outline-none cursor-pointer text-xs"
             >
               <option value={0}>0 (Ex: 8)</option>
-              <option value={1}>1 (Ex: 8.5)</option>
-              <option value={2}>2 (Ex: 8.45)</option>
+              <option value={1}>1 (Ex: 8,5)</option>
+              <option value={2}>2 (Ex: 8,45)</option>
             </select>
           </div>
         )}
@@ -161,16 +161,17 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
 
       {/* Main Formula Text Input */}
       <div>
-        <label className="block font-bold text-slate-700 mb-1">
-          Expressió o fórmula matèria *
+        <label htmlFor="formula-input" className="block font-bold text-slate-700 mb-1">
+          Fórmula *
         </label>
         <div className="relative">
           <input
             ref={inputRef}
+            id="formula-input"
             type="text"
             value={formula}
             onChange={e => onChange(e.target.value)}
-            placeholder="Exemple: A1 * 0.4 + A2 * 0.6 o bé MITJANA(A1, A2)"
+            placeholder="Exemple: A1 * 0,4 + A2 * 0,6 o bé MITJANA(A1; A2)"
             className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl font-mono text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none shadow-xs"
           />
         </div>
@@ -242,7 +243,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
               type="button"
               onClick={() => applyPreset('average')}
               className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-xs shadow-2xs transition"
-              title="Mitjana aritmètica de totes les activitats: MITJANA(A1, A2...)"
+              title="Mitjana aritmètica de totes les activitats: MITJANA(A1; A2…)"
             >
               Mitjana simple
             </button>
@@ -250,7 +251,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
               type="button"
               onClick={() => applyPreset('weighted')}
               className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-xs shadow-2xs transition"
-              title="Mitjana ponderada percentual (ex: A1*0.4 + A2*0.6)"
+              title="Cada activitat, amb el seu pes: (A1 + A2 * 2) / 3"
             >
               Mitjana ponderada
             </button>
@@ -258,7 +259,7 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
               type="button"
               onClick={() => applyPreset('max')}
               className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-bold text-xs shadow-2xs transition"
-              title="Prendre la millor qualificació: MAX(A1, A2...)"
+              title="Agafar la millor nota: MAX(A1; A2…)"
             >
               ⭐ Millor nota
             </button>
@@ -287,6 +288,9 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
                 <span>{validation.error}</span>
               </div>
             </div>
+          )}
+          {validation.warning && (
+            <p className="mt-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900" data-testid="formula-warning">{validation.warning}</p>
           )}
         </div>
       )}
@@ -320,17 +324,13 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
                       {act?.title || code}
                     </span>
                   </div>
-                  <input
-                    type="number"
+                  <NumberField
                     aria-label={`Nota d'exemple per a ${act?.title || code}`}
-                    min="0"
-                    max="10"
-                    step="0.5"
+                    min={0}
+                    max={10}
+                    step={0.5}
                     value={sampleValues[code] ?? 7.5}
-                    onChange={e => {
-                      const val = parseFloat(e.target.value) || 0;
-                      setSampleValues(prev => ({ ...prev, [code]: val }));
-                    }}
+                    onChange={val => setSampleValues(prev => ({ ...prev, [code]: val }))}
                     className="w-full px-2 py-1 bg-white border border-slate-300 rounded font-mono font-bold text-xs text-slate-800"
                   />
                 </div>
@@ -355,12 +355,12 @@ export const FormulaBuilder: React.FC<FormulaBuilderProps> = ({
           <div className="mt-2 p-3 bg-white rounded-xl border border-slate-200 space-y-2 text-xs text-slate-600">
             <div className="font-bold text-slate-800">Funcions i operadors admesos:</div>
             <ul className="list-disc list-inside space-y-1">
-              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">MITJANA(A1, A2, ...)</code> — Calcula la mitjana aritmètica de les activitats.</li>
-              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">A1 * 0.4 + A2 * 0.6</code> — Mitjana ponderada per percentatges. També pots escriure <code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">40% * A1 + 60% * A2</code>.</li>
-              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">MAX(A1, A2)</code> / <code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">MIN(A1, A2)</code> — Puntuació màxima o mínima entre diverses activitats.</li>
-              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">SUMA(A1, A2, ...)</code> — Suma de les notes.</li>
-              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">ARRODONIR(expressio, decimals)</code> — Arrodoneix el resultat als decimals indicats.</li>
-              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">SI(condicio, valor_si, valor_no)</code> — Condicional lògic (ex: <code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">SI(A1 &gt;= 5, A1, A2)</code>).</li>
+              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">MITJANA(A1; A2; …)</code> — Calcula la mitjana aritmètica de les activitats.</li>
+              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">A1 * 0,4 + A2 * 0,6</code> — Mitjana ponderada per percentatges. També pots escriure <code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">40% * A1 + 60% * A2</code>.</li>
+              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">MAX(A1; A2)</code> / <code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">MIN(A1; A2)</code> — Puntuació màxima o mínima entre diverses activitats.</li>
+              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">SUMA(A1; A2; …)</code> — Suma de les notes.</li>
+              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">ARRODONIR(expressió; decimals)</code> — Arrodoneix el resultat als decimals indicats.</li>
+              <li><code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">SI(condició; valor si es compleix; valor si no)</code> — Condicional lògic (ex: <code className="px-1 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">SI(A1 &gt;= 5; A1; A2)</code>).</li>
             </ul>
           </div>
         )}

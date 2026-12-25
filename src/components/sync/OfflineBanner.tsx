@@ -48,8 +48,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ syncsToDrive }) =>
       <span>
         <strong>Sense connexió.</strong>{' '}
         {syncsToDrive
-          ? 'Podeu continuar posant notes: es desen en aquest dispositiu i es copiaran a Google Drive quan torni la connexió.'
-          : 'Podeu continuar treballant: tot es desa en aquest dispositiu.'}
+          ? 'Pots continuar posant notes: es desen en aquest dispositiu i es copiaran a Google Drive quan torni la connexió.'
+          : 'Pots continuar treballant: tot es desa en aquest dispositiu.'}
       </span>
     </div>
   );

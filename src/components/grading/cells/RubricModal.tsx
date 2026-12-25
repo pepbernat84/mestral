@@ -11,6 +11,7 @@ import { Award, Check, Trash2 } from '../../icons/Icons';
 import { GradeValue, RubricGradeValue, RubricCriterionConfig, RubricCriterionScore } from '../../../types/models';
 import { GradeMark, markHint, markLabel, markValue } from '../../../services/grades/grade-marks';
 import { formatNota } from '../../../services/calculations/format';
+import { clean } from '../../../services/calculations/round';
 
 interface RubricModalProps {
   isOpen: boolean;
@@ -132,9 +133,11 @@ export const RubricModal: React.FC<RubricModalProps> = ({
     }
     const rubricValue: RubricGradeValue = {
       type: 'RUBRIC',
-      criteria: selectedCriteria,
-      totalScore: Math.round(totalScore * 10) / 10,
-      maxTotalScore: Math.round(maxTotalScore * 10) / 10,
+      // Només els criteris que té ara la rúbrica (si se n'ha tret algun, la nota ja no hi compta)
+      criteria: Object.fromEntries(activeCriteria.map(c => [c.id, selectedCriteria[c.id]])),
+      // Exacte (amb pesos com 0,25, arrodonir a un decimal canviava la nota: a la finestra es veia 7,08 i a la graella 7,14)
+      totalScore: clean(totalScore),
+      maxTotalScore: clean(maxTotalScore),
       percentage,
     };
     onSave(rubricValue, feedback.trim());
@@ -234,7 +237,7 @@ export const RubricModal: React.FC<RubricModalProps> = ({
             <div className="text-sm">
               <span className="text-slate-500">Puntuació total: </span>
               <strong className="text-slate-900 text-base font-bold">
-                {Math.round(totalScore * 10) / 10} / {Math.round(maxTotalScore * 10) / 10} pts
+                {formatNota(totalScore, 2)} / {formatNota(maxTotalScore, 2)} pts
               </strong>
               <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800">
                 {percentage}%
