@@ -810,6 +810,33 @@ async function classe(page, step) {
     expect(two && refused && width && pages && clip && left === 0, JSON.stringify({ two, refused, width, pages, clip, left }));
   });
 
+  await step('adjunts amb el navegador gairebé ple: s\'avisa, i queda lloc per a les notes', async () => {
+    // Un navegador nou, amb 34 MB des del principi (7 són la mateixa app) (el Chrome recorda una estona l'espai que hi havia)
+    const context = await page.context().browser().newContext({ viewport: { width: 1300, height: 900 } });
+    try {
+      const small = await context.newPage();
+      await small.goto(page.url());
+      const cdp = await context.newCDPSession(small);
+      await cdp.send('Storage.overrideQuotaForOrigin', { origin: await small.evaluate(() => location.origin), quotaSize: 34 * 1024 * 1024 });
+      await small.getByText('Continuar en mode local / fora de línia').click();
+      await small.getByText(/Carregar la classe de demostració/).first().click();
+      const cell = small.locator('tbody tr').nth(4).locator('td').nth(1);
+      await focusOn(cell.locator('[role=button]').first());
+      await small.keyboard.press('Shift+F2');
+      const dialog = small.getByTestId('grade-note-dialog');
+      const pdf = (name, mb) => ({ name, mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4 '), Buffer.alloc(mb * 1024 * 1024)]) });
+      await dialog.getByTestId('attachment-input').setInputFiles([pdf('petit.pdf', 0.1), pdf('gran.pdf', 9)]);
+      const refused = await until(async () => (await small.getByText(/No queda prou espai en aquest navegador/).count()) > 0);
+      const kept = (await dialog.getByTestId('attachment').count()) === 1;
+      const low = await until(async () => (await dialog.getByTestId('low-space').count()) === 1);
+      const leftover = await small.evaluate(async () => (await indexedDB.databases()).some(d => /Comprovar/.test(d.name)));
+      await dialog.getByRole('textbox').first().fill('Encara s\'hi pot escriure');
+      await dialog.getByRole('button', { name: 'Desar', exact: true }).click();
+      const saved = await until(async () => JSON.stringify(await readAll(small, 'grades')).includes('Encara s\'hi pot escriure'));
+      expect(refused && kept && low && !leftover && saved, JSON.stringify({ refused, kept, low, leftover, saved }));
+    } finally { await context.close(); }
+  });
+
   await step('icones pròpies: afegir-ne una amb un emoji, posar-la i amagar-la', async () => {
     const cell = page.locator('tbody tr').nth(1).locator('td').nth(1);
     await page.locator('thead th[draggable]').first().click();
@@ -1405,9 +1432,32 @@ async function auditoria(page, step) {
     await page.getByLabel('Importar Sobra, Aquest').uncheck();
     await page.getByRole('button', { name: 'Importar (3)' }).click();
     const names = async () => (await readAll(page, 'students')).filter(s => s.groupId === 'aud-b' && !s.isDeleted).map(s => s.fullName).sort().join(' · ');
-    const added = await until(async () => (await names()) === 'GARCIA PONS, DANIEL · Nomdedéu Roig, Anna · Prova, Omega · Prova, Zeta');
+    const added = await until(async () => (await names()) === 'Garcia Pons, Daniel · Nomdedéu Roig, Anna · Prova, Omega · Prova, Zeta');
     await switchTo(/6è/);
     expect(states === 'Nou,Ja hi és,Nou,Repetit,Nou' && added, JSON.stringify({ states, names: await names() }));
+  });
+
+  await step('noms en majúscules que ja hi eren: es veuen abans, es canvien i es desfà', async () => {
+    await switchTo(/5è Prova/);
+    const mine = async () => (await readAll(page, 'students')).filter(s => s.groupId === 'aud-b' && !s.isDeleted);
+    const names = async () => (await mine()).map(s => s.fullName).sort().join(' · ');
+    const original = await names();
+    const target = (await mine()).find(s => s.fullName === 'Garcia Pons, Daniel');
+    await writeOutside(page, 'students', [{ ...target, name: 'DANIEL', firstSurname: 'DE LA TORRE', secondSurname: 'PONS', fullName: 'DE LA TORRE PONS, DANIEL', updatedAt: new Date(Date.now() + 1000).toISOString() }]);
+    await page.locator('aside').getByRole('button', { name: /Gestió de l'alumnat/ }).first().click();
+    const warned = await until(async () => /Hi ha 1 nom en majúscules/.test(await page.getByTestId('shouting-names').innerText()));
+    await page.getByRole('button', { name: 'Passar-los a minúscules' }).click();
+    const preview = await page.getByTestId('tidy-names').locator('li').allInnerTexts();
+    const untouched = (await names()).includes('DE LA TORRE PONS, DANIEL');
+    await page.getByRole('button', { name: 'Canviar-lo' }).click();
+    const changed = await until(async () => (await names()) === original.replace('Garcia Pons, Daniel', '').split(' · ').filter(Boolean).concat('de la Torre Pons, Daniel').sort().join(' · '));
+    const gone = await until(async () => (await page.getByTestId('shouting-names').count()) === 0);
+    await page.getByRole('button', { name: 'Desfer' }).last().click();
+    const undone = await until(async () => (await names()).includes('DE LA TORRE PONS, DANIEL'));
+    await page.keyboard.press('Escape');
+    await writeOutside(page, 'students', [{ ...target, updatedAt: new Date(Date.now() + 5000).toISOString() }]);
+    await switchTo(/6è/);
+    expect(warned && preview.join() === 'de la Torre Pons, Daniel' && untouched && changed && gone && undone, JSON.stringify({ warned, preview, untouched, changed, gone, undone, names: await names() }));
   });
 
   await step('amb una escala pròpia, el resum de la classe compta cada nivell', async () => {

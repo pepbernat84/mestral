@@ -154,6 +154,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                 <span className="text-slate-600 text-xs leading-relaxed">Botó «Passar al GestIB»: Mestral recorda què hi heu posat i, si després la nota canvia, us avisa i us diu quina s'ha de corregir allà.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Noms del GestIB sense majúscules</span>
+                <span className="text-slate-600 text-xs leading-relaxed">En importar la llista, «DE LA TORRE MAS, AINA» s'escriu «de la Torre Mas, Aina». Si ja teníeu noms en majúscules, a «Gestió de l'alumnat» els podeu passar tots de cop: abans veureu com quedaran.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Horari i programació</span>
                 <span className="text-slate-600 text-xs leading-relaxed">Menú lateral → «Horari i programació». Posa l'horari de cada classe i escriu què es fa a cada sessió. Marca-la feta, a mitges o no feta, i passa el que queda a la sessió següent de la mateixa àrea. Amb més d'una classe, les pots veure totes juntes. «Dies no lectius» treu les sessions dels festius i les vacances, i «Imprimir» fa un full A4 de la setmana.</span>
               </li>
@@ -171,7 +175,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Adjunts: fotos i PDF</span>
-                <span className="text-slate-600 text-xs leading-relaxed">A la finestra de l'observació d'una nota, dins la rúbrica o a la fitxa de l'alumne: «Foto o PDF». Un clip a la cel·la diu que n'hi ha. Si la classe es desa a Drive, es pugen al vostre Drive i els podeu obrir als altres dispositius vostres; un co-tutor només en veu el nom.</span>
+                <span className="text-slate-600 text-xs leading-relaxed">A la finestra de l'observació d'una nota, dins la rúbrica o a la fitxa de l'alumne: «Foto o PDF». Un clip a la cel·la diu que n'hi ha. Si la classe es desa a Drive, es pugen al vostre Drive i els podeu obrir als altres dispositius vostres; un co-tutor només en veu el nom. Si queda poc espai al navegador, Mestral us avisa.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Mode fosc</span>
@@ -320,7 +324,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   </li>
                   <li>
                     Comprovau la llista (podeu treure la marca dels que no vulgueu) i premeu <strong>«Importar»</strong>.
-                    Si hi tornau més endavant, els que ja hi són s'actualitzen i no es dupliquen.
+                    Els noms en majúscules s'escriuen amb minúscules. Si hi tornau més endavant, els que ja hi són s'actualitzen i no es dupliquen.
                   </li>
                 </ol>
               </div>

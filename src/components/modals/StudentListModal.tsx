@@ -4,6 +4,7 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { Student } from '../../types/models';
 import { nativeDb } from '../../db/native-db';
+import { nameFieldsOf, sameNameFields, withoutShouting } from '../../services/students/name-case';
 import { applyEdits } from '../../services/forms/apply-edits';
 import { useToast } from '../common/Toast';
 import { Check, Plus, Trash2, Edit, Users, Camera } from '../icons/Icons';
@@ -40,10 +41,12 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ onClose, gro
   const [form, setForm] = useState<StudentForm>(formOf);
   const [isPhotoImportOpen, setIsPhotoImportOpen] = useState(false);
   const field = (key: keyof StudentForm) => ({ value: form[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [key]: e.target.value })) });
+  const shouting = [...students].sort(compareStudentNames).flatMap(s => { const next = withoutShouting(s); return next ? [{ student: s, next }] : []; });
+  const [reviewingNames, setReviewingNames] = useState(false);
   const canSave = !!form.name.trim() && !!form.firstSurname.trim();
 
   /** Canviar d'alumne amb canvis a mitges els perdia sense dir res. */
-  const open = async (student?: Student) => {
+  const closeForm = async (): Promise<boolean> => {
     if (editing && JSON.stringify(form) !== JSON.stringify(editing.opened)) {
       const ok = await requestConfirm({
         title: 'Hi ha canvis sense desar',
@@ -52,8 +55,13 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ onClose, gro
         cancelLabel: 'Continuar editant',
         danger: true,
       });
-      if (!ok) return;
+      if (!ok) return false;
     }
+    setEditing(null);
+    return true;
+  };
+  const open = async (student?: Student) => {
+    if (!await closeForm()) return;
     const opened = formOf(student);
     setEditing({ id: student?.id ?? null, opened });
     setForm(opened);
@@ -80,6 +88,24 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ onClose, gro
       setEditing(null);
     } catch (err: any) {
       error('Error en desar l\'alumne', err?.message);
+    }
+  };
+
+  /** Els noms en majúscules, amb minúscules. Es pot desfer (si ningú no els ha tornat a canviar). */
+  const tidyNames = async () => {
+    const before = new Map(shouting.map(({ student, next }) => [student.id, { old: nameFieldsOf(student), next }]));
+    try {
+      const count = await nativeDb.updateMany<Student>('students', [...before.keys()], s => { const next = withoutShouting(s); return next && { ...s, ...next }; });
+      setReviewingNames(false);
+      success(count === 1 ? '1 nom canviat' : `${count} noms canviats`, undefined, {
+        label: 'Desfer',
+        onClick: () => {
+          nativeDb.updateMany<Student>('students', [...before.keys()], s => (sameNameFields(s, before.get(s.id)!.next) ? { ...s, ...before.get(s.id)!.old } : null))
+            .catch(err => error('No s\'ha pogut desfer', err?.message));
+        },
+      });
+    } catch (err: any) {
+      error('No s\'han pogut canviar els noms', err?.message);
     }
   };
 
@@ -142,6 +168,12 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ onClose, gro
               </button>
               </div>
             </div>
+            {shouting.length > 0 && !(reviewingNames && !editing) && (
+              <div className="px-4 py-2.5 border-b border-slate-100 bg-sky-50 text-xs text-slate-700" data-testid="shouting-names">
+                {shouting.length === 1 ? 'Hi ha 1 nom en majúscules.' : `Hi ha ${shouting.length} noms en majúscules.`}{' '}
+                <button type="button" onClick={async () => { if (await closeForm()) setReviewingNames(true); }} className="font-semibold text-sky-700 underline cursor-pointer">Passar-los a minúscules</button>
+              </div>
+            )}
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {[...students].sort(compareStudentNames).map(st => (
                 <div key={st.id} className={`flex items-center justify-between rounded-lg border transition ${editing?.id === st.id ? 'bg-white border-sky-300 shadow-xs' : 'border-transparent hover:bg-slate-100'}`}>
@@ -238,6 +270,20 @@ export const StudentListModal: React.FC<StudentListModalProps> = ({ onClose, gro
                   </button>
                 </div>
               </form>
+            ) : reviewingNames && shouting.length > 0 ? (
+              <div className="flex-1 min-h-0 flex flex-col" data-testid="tidy-names">
+                <div className="p-6 flex-1 overflow-y-auto space-y-3" tabIndex={0} role="group" aria-label="Com quedaran els noms">
+                  <h3 className="text-lg font-bold text-slate-800">Així quedaran els noms</h3>
+                  <p className="text-xs text-slate-600">Només canvien els que són en majúscules. Si algun no queda bé, després el pots corregir a la seva fitxa.</p>
+                  <ul className="text-sm text-slate-800 divide-y divide-slate-100">
+                    {shouting.map(({ student, next }) => <li key={student.id} className="py-1.5 break-words">{next.fullName}</li>)}
+                  </ul>
+                </div>
+                <div className="p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap justify-end gap-3 shrink-0">
+                  <button type="button" onClick={() => setReviewingNames(false)} className="btn btn-secondary">Cancel·lar</button>
+                  <button type="button" onClick={() => { void tidyNames(); }} className="btn btn-primary">{shouting.length === 1 ? 'Canviar-lo' : `Canviar-los (${shouting.length})`}</button>
+                </div>
+              </div>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
                 <div className="w-16 h-16 bg-slate-50 text-slate-500 rounded-full flex items-center justify-center mb-4">

@@ -29,13 +29,15 @@
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	reverse_proxy mestral:80
 
-	# Registre d'accés per a les estadístiques (GoAccess). Es conserva 30 dies,
-	# tal com diu la política de privadesa («registres tècnics habituals»).
+	# Registre d'accés (errors, abusos i estadístiques). Hi ha adreces IP: no se'n
+	# conserva cap més de 30 dies. Cada dia comença un fitxer nou i els de fa més de
+	# 29 dies s'esborren. (roll_at és de Caddy 2.11: vegeu la versió a docker-compose.yml)
 	log {
 		output file /var/log/caddy/access.log {
 			roll_size 50MiB
-			roll_keep 5
-			roll_keep_for 720h
+			roll_at 00:00
+			roll_keep 40
+			roll_keep_for 696h
 		}
 		format json
 	}

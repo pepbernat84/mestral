@@ -124,13 +124,15 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       farien falta per recuperar-la). Ara l'avís ho diu i compta els adjunts, i els que es pugen de nou duen el nom
       de la classe a la descripció del fitxer de Drive.
 - [x] El lector de PDF es desa amb l'app: els PDF adjunts s'obren sense connexió (v1.67.1).
-- [ ] Adjunts: avisar quan el navegador es queda sense espai.
+- [x] Adjunts: s'avisa quan queda poc espai, i els darrers 20 MB es reserven per a les notes (v1.73.0). El
+      Chrome no diu l'espai real (sempre «10 GB»): es comprova escrivint-hi un tros buit.
+- [x] Noms del GestIB en majúscules: es passen a minúscules en importar i, si es vol, els que ja hi eren (v1.73.0).
 - [ ] Sense la referència de la darrera sincronització (cas rar: dades del navegador mig esborrades), dos canvis
       a la mateixa nota es resolen per data i el que perd pot no quedar al registre de conflictes.
 - [ ] Dependències: queden 7 avisos de `npm audit` (glob, minimatch, plist), tots d'eines per compilar l'app
       d'iPhone; no van dins la web. Es resolen pujant Capacitor CLI de versió major.
-- [ ] Registres de Caddy: la rotació va per mida (50 MB) i poden durar més de 30 dies; fer-la per data
-      i corregir el comentari del Caddyfile.
+- [x] Registres de Caddy: un fitxer cada dia, i cap de més de 30 dies; nginx ja no apunta visites (v1.73.0). El fitxer
+      que hi havia abans del canvi caduca cap al 27-01-2027.
 
 ## Blindar el desat i la sincronització
 
@@ -341,7 +343,7 @@ amb docents reals.
 
 **Altres**
 - [ ] Accés amb Microsoft (OneDrive): aturat fins que la Conselleria aprovi l'aplicació.
-- [x] Noms de l'alumnat tallats a la graella a 1366 px; importar del GestIB en majúscules → format de nom. (v1.39.0: nom sencer en dues línies; el format del nom importat en majúscules continua pendent)
+- [x] Noms de l'alumnat tallats a la graella a 1366 px; importar del GestIB en majúscules → format de nom. (v1.39.0: nom sencer en dues línies; el nom importat en majúscules, a la v1.73.0)
 
 ## A valorar més endavant (amb dades d'ús)
 

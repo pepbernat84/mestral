@@ -230,7 +230,7 @@ Posada en marxa (una vegada):
 2. Credencials, al Mac mini (el fitxer `stats.env` no va al repositori):
 
    ```bash
-   cd ~/Projectes/mestral && docker run --rm caddy:2-alpine caddy hash-password --plaintext 'LA_TEVA_CONTRASENYA'
+   cd ~/Projectes/mestral && docker run --rm caddy:2.11-alpine caddy hash-password --plaintext 'LA_TEVA_CONTRASENYA'
    ```
 
    Crea `stats.env` a partir de `stats.env.example` amb l'usuari i el hash

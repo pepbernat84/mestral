@@ -8,6 +8,7 @@
 import { GestibParsedStudent } from '../../types/gestib';
 import { Student } from '../../types/models';
 import { matchStudentList, normalizeName } from '../students/match-students';
+import { withoutShouting } from '../students/name-case';
 
 /** Partícules que van enganxades al llinatge que segueix («de la Torre», «El Khalfi», «da Silva»). */
 const PARTICLES = new Set([
@@ -266,7 +267,7 @@ export function parseGestibTextContent(textContent: string, existingStudents: St
   const columns = detectColumns(rows);
   const cell = (row: string[], i: number) => (i === -1 ? '' : (row[i] ?? '').trim());
 
-  const people: (NameFields & { gestibId?: string; email?: string })[] = [];
+  const people: (NameFields & { gestibId?: string; email?: string; wasShouting: boolean })[] = [];
   const start = columns.headerRow + 1;
   for (const row of rows.slice(start, start + MAX_IMPORT_ROWS)) {
     let split: NameFields;
@@ -283,7 +284,8 @@ export function parseGestibTextContent(textContent: string, existingStudents: St
       split = splitGestibFullName(raw);
     }
     const email = cell(row, columns.email);
-    people.push({ ...split, gestibId: cell(row, columns.code).toUpperCase() || undefined, email: email.includes('@') ? email : undefined });
+    const tidy = withoutShouting(split);
+    people.push({ ...split, ...tidy, wasShouting: tidy !== null, gestibId: cell(row, columns.code).toUpperCase() || undefined, email: email.includes('@') ? email : undefined });
   }
 
   // Una llista enganxada dues vegades (o repartida en pàgines) repeteix alumnes
@@ -309,6 +311,7 @@ export function parseGestibTextContent(textContent: string, existingStudents: St
       isExisting: !!student,
       matchedStudentId: student?.id,
       ...(repeated[i] ? { isRepeated: true } : {}),
+      ...(p.wasShouting ? { wasShouting: true } : {}),
     };
   });
 }

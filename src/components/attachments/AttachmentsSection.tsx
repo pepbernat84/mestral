@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { AttachmentMeta, Group } from '../../types/models';
 import { AttachmentOwner, ATTACHMENTS_CHANGED_EVENT, addAttachment, attachmentPlaces, removeAttachment } from '../../services/attachments/attachment-service';
 import { MAX_PER_OWNER, attachmentsOf, formatSize, kindOf } from '../../services/attachments/attachments';
+import { attachmentSpace, type Space } from '../../services/safety/storage-space';
 import { isCloudSyncEnabled } from '../../services/gdrive/sync-policy';
 import { requestConfirm } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
@@ -28,13 +29,17 @@ export const AttachmentsSection: React.FC<Props> = ({ owner, items, group, userE
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<AttachmentMeta | null>(null);
   const [places, setPlaces] = useState<Map<string, 'HERE' | 'HERE_AND_DRIVE'>>(new Map());
+  const [space, setSpace] = useState<Space | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const synced = isCloudSyncEnabled(group);
   const ids = list.map(a => a.id).join();
 
   useEffect(() => {
     let alive = true;
-    const load = () => { void attachmentPlaces(ids ? ids.split(',') : []).then(p => { if (alive) setPlaces(p); }); };
+    const load = () => {
+      void attachmentPlaces(ids ? ids.split(',') : []).then(p => { if (alive) setPlaces(p); });
+      void attachmentSpace.status().then(s => { if (alive) setSpace(s); });
+    };
     load();
     window.addEventListener(ATTACHMENTS_CHANGED_EVENT, load);
     return () => { alive = false; window.removeEventListener(ATTACHMENTS_CHANGED_EVENT, load); };
@@ -101,6 +106,11 @@ export const AttachmentsSection: React.FC<Props> = ({ owner, items, group, userE
             </li>
           ))}
         </ul>
+      )}
+      {space?.low && (
+        <p className="mt-1 text-xs text-amber-800" data-testid="low-space">
+          Queda poc espai en aquest navegador{space.free !== null && ` (uns ${formatSize(space.free)})`}. Allibera espai al dispositiu o treu adjunts que ja no necessitis: els darrers MB es guarden per a les notes.
+        </p>
       )}
       {list.length > 0 && !synced && (
         <p className="mt-1 text-xs text-amber-800">Aquesta classe no es desa a Drive: si esborres les dades del navegador, els adjunts es perden. Pots fer una còpia de seguretat.</p>

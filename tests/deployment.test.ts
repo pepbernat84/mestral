@@ -223,8 +223,10 @@ check('cap component usa alert(), confirm() ni prompt() natius', nativeDialogs.l
     sites.length >= 2 && sites.every(s => s.startsWith('{$SITE_PREFIX}')) && /^\{\$SITE_PREFIX\}stats\.mestral\.online/m.test(stats));
   check('darrere del túnel, el registre agafa la IP real del visitant (Cf-Connecting-Ip)',
     /trusted_proxies static private_ranges/.test(caddyfile) && /client_ip_headers Cf-Connecting-Ip/.test(caddyfile));
-  const base = read('docker-compose.yml');
   const open = read('docker-compose.ports.yml');
+  const base = read('docker-compose.yml');
+  check('els registres amb adreces IP caduquen: un fitxer cada dia, 29 dies, i nginx no n\'apunta cap',
+    /roll_at 00:00/.test(caddyfile) && /roll_keep_for 696h/.test(caddyfile) && /image: caddy:2\.11-alpine/.test(base) && /^\s*access_log off;/m.test(read('nginx.conf')));
   check('per defecte no es publica cap port cap a fora (només el de comprovació, dins el Mac)',
     [...base.matchAll(/^\s*- "([^"]*\d:\d+[^"]*)"/gm)].map(m => m[1]).join() === '127.0.0.1:8080:80' && /SITE_PREFIX: "http:\/\/"/.test(base) && /ports: !reset \[\]/.test(tunnel));
   check('els ports 80 i 443 només s\'obren si es demana, i llavors amb certificat propi', /"80:80"/.test(open) && /"443:443"/.test(open) && /SITE_PREFIX: ""/.test(open));

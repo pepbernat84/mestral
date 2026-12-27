@@ -14,6 +14,7 @@ import { isCloudSyncEnabled } from '../gdrive/sync-policy';
 import { withClassLock } from '../gdrive/sync-lock';
 import { MAX_FILE_BYTES, MAX_PER_OWNER, cleanName, planQueue, referencedIds, sniffMime, withAttachment, withoutAttachment } from './attachments';
 import { fileInfos, getFile, patchFile, putFile, removeFile } from './attachment-store';
+import { attachmentSpace } from '../safety/storage-space';
 import { deleteAttachment, downloadAttachment, uploadAttachment } from './drive-attachments';
 
 /** D'una nota (alumne + activitat) o de l'alumne en general. */
@@ -27,6 +28,7 @@ export const ATTACHMENTS_CHANGED_EVENT = 'mestral-attachments-change';
 const announce = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(ATTACHMENTS_CHANGED_EVENT)); };
 
 const IMAGE_MAX_SIDE = 1800;
+const NO_ROOM = 'No queda prou espai en aquest navegador. Allibera espai al dispositiu o treu adjunts que ja no necessitis.';
 
 /** Foto reduïda i en JPEG (de pas, perd la ubicació i la resta de dades que hi posa la càmera). */
 async function shrinkImage(file: Blob): Promise<ArrayBuffer> {
@@ -92,11 +94,13 @@ export async function addAttachment(owner: AttachmentOwner, file: File, currentC
   }
   const now = new Date().toISOString();
   const meta: AttachmentMeta = { id: generateUUID(), name: cleanName(file.name, mime), mime, size: data.byteLength, addedAt: now, ...(userEmail ? { addedBy: userEmail } : {}) };
+  if (!await attachmentSpace.allows(data.byteLength)) { announce(); throw new Error(NO_ROOM); }
   // Primer el contingut: si no hi cap, no ha de quedar un nom que no es pot obrir
   try {
     await putFile({ id: meta.id, groupId: owner.groupId, studentId: owner.studentId, mime, size: meta.size, createdAt: now, data });
   } catch (err: any) {
-    throw new Error(err?.name === 'QuotaExceededError' ? 'No queda espai en aquest navegador per desar el fitxer.' : `No s'ha pogut desar el fitxer (${err?.message ?? 'error desconegut'}).`);
+    if (err?.name === 'QuotaExceededError') { attachmentSpace.markFull(); announce(); }
+    throw new Error(err?.name === 'QuotaExceededError' ? NO_ROOM : `No s'ha pogut desar el fitxer (${err?.message ?? 'error desconegut'}).`);
   }
   try {
     await updateOwner(owner, list => withAttachment(list, meta), userEmail);
@@ -110,6 +114,7 @@ export async function addAttachment(owner: AttachmentOwner, file: File, currentC
 export async function removeAttachment(owner: AttachmentOwner, meta: AttachmentMeta, userEmail?: string): Promise<void> {
   // Primer el fitxer: si es tanca Mestral a mitges, val més un nom sense fitxer que un fitxer amagat
   await discard([meta.id], owner.groupId, owner.studentId);
+  attachmentSpace.released();
   await updateOwner(owner, list => withoutAttachment(list, meta.id), userEmail);
   announce();
 }
@@ -157,7 +162,10 @@ export async function openAttachment(meta: AttachmentMeta, owner: AttachmentOwne
   if (!data) return { status: 'ELSEWHERE' };
   const mime = sniffMime(new Uint8Array(data));
   if (!mime) throw new Error('El fitxer que hi ha a Drive no és una foto ni un PDF.');
-  await putFile({ id: meta.id, groupId: owner.groupId, studentId: owner.studentId, mime, size: data.byteLength, createdAt: meta.addedAt, data, uploadedTo: [accountNow()] }).catch(() => {});
+  // Si queda poc espai, s'obre igualment però no se'n desa cap còpia aquí
+  if (await attachmentSpace.allows(data.byteLength)) {
+    await putFile({ id: meta.id, groupId: owner.groupId, studentId: owner.studentId, mime, size: data.byteLength, createdAt: meta.addedAt, data, uploadedTo: [accountNow()] }).catch(() => {});
+  }
   return { status: 'OK', data };
 }
 

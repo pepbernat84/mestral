@@ -138,6 +138,23 @@ await go('una nota ajustada per revisar', async () => { await page.getByRole('bu
 await esc();
 await go('passar al GestIB, amb canvis', async () => { await page.getByTestId('open-gestib-transfer').click(); await page.getByTestId('gestib-changed').waitFor(); });
 await esc();
+await go('noms en majúscules', async () => {
+  await side(/Importar GestIB/);
+  await page.getByRole('button', { name: 'Enganxar una llista' }).click();
+  await page.locator('#gestib-paste').fill('DE LA TORRE MAS, PROVA');
+  await page.getByRole('button', { name: 'Llegir la llista' }).click();
+  await page.getByTestId('names-tidied').waitFor();
+});
+await esc();
+await go('passar els noms a minúscules', async () => {
+  await side(/Gestió de l'alumnat/);
+  await page.getByRole('button', { name: 'Nou alumne' }).click();
+  await page.locator('#student-name').fill('PROVA'); await page.locator('#student-surname-1').fill('DE LA TORRE');
+  await page.getByRole('button', { name: "Desar l'alumne" }).click();
+  await page.getByRole('button', { name: 'Passar-los a minúscules' }).click();
+  await page.getByTestId('tidy-names').waitFor();
+});
+await esc();
 for (const [name, re] of [['plànol', /Plànol/], ['diari', /Diari d'aula/], ['assistència', /Assistència/], ['programació', /Horari i programació/], ['equips', /Equips/], ['banc de rúbriques', /Banc de r/], ['eines d\'aula', /Eines d'aula/], ['butlletins', /Butlletins/], ['alumnat', /Gestió de l'alumnat/], ['paperera', /Paperera/], ['importar GestIB', /Importar GestIB/], ['compartir estructura', /Compartir estructura/], ['importar estructura', /Importar estructura/], ['ajustos de la classe', /Ajustos de la classe/], ['sobre Mestral', /Sobre Mestral/], ['suggeriments', /Suggeriments/], ['guia', /Guia/]]) {
   await go(name, () => side(re));
   if (name === 'assistència') { await go('passar llista', () => page.getByRole('button', { name: /Passar llista/ }).first().click()); await page.keyboard.press('Escape'); }

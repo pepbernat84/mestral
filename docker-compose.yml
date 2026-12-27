@@ -19,7 +19,8 @@ services:
       - "127.0.0.1:8080:80"
 
   caddy:
-    image: caddy:2-alpine
+    # 2.11 o posterior: el Caddyfile fa servir roll_at
+    image: caddy:2.11-alpine
     container_name: mestral-caddy
     restart: unless-stopped
     depends_on:

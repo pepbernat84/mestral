@@ -291,6 +291,12 @@ export const GestibImportModal: React.FC<GestibImportModalProps> = ({
                   </tbody>
                 </table>
               </div>
+              {parsedList.some(s => s.wasShouting) && (
+                <p className="text-xs text-slate-600" data-testid="names-tidied">
+                  Els noms que venien en majúscules s'han escrit amb minúscules. Si algun no ha quedat bé, el pots corregir a «Gestió de l'alumnat».
+                  {parsedList.some(s => s.wasShouting && s.isExisting) && ' Els alumnes que ja hi són conserven el nom que tenen.'}
+                </p>
+              )}
             </div>
           )}
         </div>

@@ -14,4 +14,6 @@ export interface GestibParsedStudent {
   matchedStudentId?: string;
   /** Ja surt abans a la mateixa llista. */
   isRepeated?: boolean;
+  /** A la llista venia en majúscules. */
+  wasShouting?: boolean;
 }
