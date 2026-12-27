@@ -13,7 +13,7 @@ import { isPass } from '../../services/calculations/round';
 
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { Plus, Hash, Tag, Award, FileText, Users, User, Calculator, Search, X, FileSpreadsheet, ChevronDown, Upload, AlertTriangle } from '../icons/Icons';
-import { Student, Activity, Grade, GradeValue, EvaluationType, SubjectType, Group, getActivityLevels, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
+import { Student, Activity, AdjustedGrade, Grade, GradeValue, EvaluationType, SubjectType, Group, getActivityLevels, getGroupSubjects, getGroupQualitativeLevels, getStoredAppSettings, AppSettings, showsQualitativeLevels, QualitativeLevelOption } from '../../types/models';
 import { GradeCell, GradeCellActions, GridDirection } from './GradeCell';
 import { RubricModal } from './cells/RubricModal';
 import { GradeNoteDialog } from './GradeNoteDialog';
@@ -32,14 +32,19 @@ import { EditActivityModal } from '../modals/EditActivityModal';
 import { StudentAvatar } from '../common/StudentAvatar';
 import { StudentReportModal } from '../reports/StudentReportModal';
 import { EmptyState } from '../common/EmptyState';
-import { saveGrade, saveGradeIcons } from '../../db/operations';
+import { saveAdjustedGrade, saveGrade, saveGradeIcons } from '../../db/operations';
 import { BulkGradeMode, countGraded, gradeLabel, planBulkGrade } from '../../services/grades/bulk-grade';
 import { resolveActivityCodes } from '../../services/calculations/activity-codes';
 import { normalizeGradeScore } from '../../services/calculations/grade-normalization';
-import { scorersByTerm } from '../../services/calculations/group-scoring';
+import { Adjustment, scorersByTerm } from '../../services/calculations/group-scoring';
+import { Term, termAreaKey } from '../../services/calculations/term-area';
+import { AdjustedGrades, adjustedGradesOf } from '../../services/grades/adjusted-grades';
+import { replaceEqualDeep } from '../../db/replace-equal-deep';
 import { GestibTransfer } from '../../services/gestib/gestib-transfer';
 import { GestibTransferModal } from '../gestib/GestibTransferModal';
 import { TransferStart, useGestibChanges } from '../gestib/useGestibChanges';
+import { useOutdatedAdjustments } from './final-grade/useOutdatedAdjustments';
+import { AdjustedMark } from './final-grade/AdjustedMark';
 import { buildGridCsv } from '../../services/export/grid-export';
 import { gradeMark } from '../../services/grades/grade-marks';
 import { activeCategories, categoriesForArea, categoryOf, describeBreakdown } from '../../services/calculations/grade-categories';
@@ -457,10 +462,12 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     const termLabel = { T1: '1r trim.', T2: '2n trim.', T3: '3r trim.' }[target.term];
     const others = activities.filter(a => !a.isDeleted && a.id !== target.id && a.term === target.term && a.evaluationType !== 'ATTENDANCE');
     const options: FailingOption[] = [];
+    // (la nota del trimestre de l'activitat, encara que la graella en mostri un altre)
+    const { scorer: ofTerm } = termScores(target.term);
     for (const area of activityAreas(target)) {
       const failing = new Map<string, number | null>();
       for (const st of students) {
-        const sc = scorer.areaScore(st.id, others, area)?.score;
+        const sc = ofTerm.areaScore(st.id, others, area)?.score;
         if (sc !== undefined && !isPass(sc)) failing.set(st.id, sc);
       }
       options.push({ key: `area:${area}`, label: `Suspesos a ${getSubjectInfo(area as SubjectType).label} (nota de l'àrea, ${termLabel})`, failing });
@@ -774,9 +781,13 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
   // mateixa que fan servir el butlletí i el generador d'equips.
   // Es manté entre pintades (desplaçar-se, passar el ratolí) i es refà quan
   // canvien les notes: així la memòria cau de les fórmules serveix de veritat.
+  // Els ajustos són a les fitxes dels alumnes, que canvien per moltes altres coses: si els
+  // ajustos són els mateixos, no s'ha de tornar a calcular res
+  const adjustedRef = useRef<AdjustedGrades>({});
+  const adjusted = useMemo(() => (adjustedRef.current = replaceEqualDeep(adjustedRef.current, adjustedGradesOf(students))), [students]);
   const termScores = useMemo(
-    () => scorersByTerm({ group, activities, resolveGradeValue }),
-    [group, activities, grades, optimisticGrades] // eslint-disable-line react-hooks/exhaustive-deps
+    () => scorersByTerm({ group, activities, resolveGradeValue, adjusted }),
+    [group, activities, grades, optimisticGrades, adjusted] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const { scorer, activities: termActivities } = termScores(selectedTerm);
 
@@ -931,8 +942,53 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
       ? scorer.categoryBreakdown(studentId, filteredActivities, selectedSubjects[0])
       : null;
   const classCategories = useMemo(() => activeCategories(group), [group]);
-  /** Alumne de qui s'explica la nota final (panell «D'on surt la nota?»). */
-  const [explainStudentId, setExplainStudentId] = useState<string | null>(null);
+  /** La nota final que s'explica o s'ajusta (panell «D'on surt la nota?»): de qui, quan i de quines àrees (buit: totes). */
+  const [explaining, setExplaining] = useState<{ studentId: string; term: Term; areas: string[] } | null>(null);
+  /** La nota final que es veu a la graella és d'una sola àrea: es pot ajustar encara que no n'hi hagi cap. */
+  const isOneArea = selectedSubjects.length === 1 || (selectedSubjects.length === 0 && scorer.areasWithGrades(filteredActivities).length === 1);
+  const explainFinal = (studentId: string, areas = selectedSubjects) => setExplaining({ studentId, term: selectedTerm, areas });
+  /** Àrees ajustades pel docent que entren a la nota final que es veu. */
+  const adjustmentsIn = (studentId: string): (Adjustment & { area: string })[] =>
+    !adjusted[studentId] ? [] : (selectedSubjects.length > 0 ? selectedSubjects : scorer.areasOf(filteredActivities)).flatMap(area => {
+      const own = scorer.adjustment(studentId, filteredActivities, area);
+      return own ? [{ ...own, area }] : [];
+    });
+  const adjustedInWords = (list: (Adjustment & { area: string })[]) => list.map(a =>
+    `${getSubjectInfo(a.area as SubjectType).shortLabel}: ajustada a ${formatNota(a.adjusted.score, 2)} (el càlcul ${a.calculated ? `dona ${formatNota(a.calculated.score, 2)}` : 'no en dona cap'})${a.outdated ? '. El càlcul ha canviat des que es va ajustar' : ''}`).join('\n');
+
+  // Una nota ajustada no es mou quan en canvia una d'una activitat: si el càlcul ja és un altre, es diu
+  useOutdatedAdjustments({
+    group, students, termScores,
+    onShow: list => {
+      if (list.length === 1) { setExplaining({ studentId: list[0].studentId, term: list[0].term, areas: [list[0].area] }); return; }
+      setSelectedTerm(list[0].term);
+      handleSetViewMode('SUBJECTS');
+    },
+  });
+
+  /** Posa la nota final d'una àrea que ha decidit el docent (`null`: torna a ser la calculada), i ofereix desfer-ho. */
+  const adjustGrade = async (studentId: string, term: Term, area: string, next: AdjustedGrade | null): Promise<boolean> => {
+    const key = termAreaKey(term, area);
+    const before = students.find(s => s.id === studentId)?.adjustedGrades?.[key] ?? null;
+    const label = getSubjectInfo(area as SubjectType).shortLabel;
+    try {
+      await saveAdjustedGrade(studentId, key, next, userEmail);
+      const level = next ? scorer.scoreTone(next.score).levelCode : '';
+      toast({
+        variant: 'success',
+        key: 'grade-adjusted',
+        title: next ? `${label}: nota ajustada a ${formatNota(next.score, 2)}${level ? ` (${level})` : ''}` : `${label}: torna la nota calculada`,
+        action: {
+          label: 'Desfer',
+          onClick: () => { saveAdjustedGrade(studentId, key, before, userEmail).catch(err => toastError('No s\'ha pogut desfer', err?.message)); },
+        },
+      });
+      return true;
+    } catch (err: any) {
+      toastError('La nota NO s\'ha ajustat', `${err?.message ?? 'Error desconegut'}. Torna-ho a provar.`);
+      return false;
+    }
+  };
   /** Nota de cada àrea que es veu (la «Mitjana global» d'una classe amb categories n'és la mitjana). */
   const areaScoresOf = (studentId: string) => {
     if (!scorer.usesAreaMean(filteredActivities) || selectedSubjects.length === 1) return null;
@@ -940,7 +996,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
     return areas.map(area => ({ area, label: getSubjectInfo(area as SubjectType).label, score: scorer.areaScore(studentId, filteredActivities, area)?.score ?? null }));
   };
   /** Text del títol de la nota final: d'on surt. */
-  const finalExplanation = (studentId: string): string | undefined => {
+  const finalExplanation = (studentId: string, own: ReturnType<typeof adjustmentsIn>): string | undefined => {
+    if (own.length > 0) return adjustedInWords(own);
     if (selectedSubjects.length === 1) {
       const override = scorer.areaGradeFor(studentId, filteredActivities, selectedSubjects[0]);
       if (override) return `Nota de l'àrea: ${activityCodeMap.get(override.activity.id) ?? ''} · ${override.activity.title}`;
@@ -1207,6 +1264,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           scorer={scorer}
           termLabel={selectedTerm === 'ALL' ? 'tot el curs' : { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm]}
           onOpenTransfer={openTransfer}
+          onExplain={(studentId, area) => explainFinal(studentId, [area])}
           gestibChanges={gestibChanges}
           term={selectedTerm}
           allStudents={students}
@@ -1249,6 +1307,9 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           onSaveGrade={handleSaveGrade}
           savingKeys={savingKeys}
           calculateStudentFinalScore={calculateStudentFinalScore}
+          onExplainFinal={explainFinal}
+          isFinalAdjusted={studentId => { const own = adjustmentsIn(studentId); return own.length === 0 ? null : { outdated: own.some(a => a.outdated) }; }}
+          canSetFinal={isOneArea}
           finalBreakdown={finalBreakdown}
           areaScores={areaScoresOf}
           evaluateStudentCalculation={evaluateStudentCalculation}
@@ -1512,7 +1573,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                 // Només la fila que s'edita: la del ratolí es ressalta amb CSS (.grade-row:hover)
                 const isRowHovered = activeRowStudentId === student.id;
                 const finalGrade = calculateStudentFinalScore(student.id);
-                const explanation = finalExplanation(student.id);
+                const finalAdjusted = adjustmentsIn(student.id);
+                const explanation = finalExplanation(student.id, finalAdjusted);
 
                 return (
                   <tr role="row"
@@ -1615,24 +1677,34 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
 
                     {areaColumns.map((area, i) => {
                       const areaGrade = scorer.areaScore(student.id, filteredActivities, area);
+                      const own = finalAdjusted.find(a => a.area === area);
                       return (
                         <td role="cell"
                           key={`area-c-${area}`}
                           className={`p-1.5 border-l border-sky-100 text-center tabular-nums transition-colors sm:sticky z-20 ${isRowHovered ? 'bg-sky-50' : 'bg-white'}`}
                           style={{ right: areaColumnRight(i) }}
                         >
-                          {areaGrade ? (
-                            <div className="flex items-center justify-center gap-1">
-                              <span className={`font-bold text-sm tabular-nums ${!isPass(areaGrade.score) ? 'text-rose-700' : 'text-slate-800'}`}>
-                                {formatNota(areaGrade.score, 2)}
-                              </span>
-                              {areaGrade.levelCode && (
-                                <span className={`px-1 rounded text-[10px] font-bold border ${areaGrade.color}`}>{areaGrade.levelCode}</span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-slate-500 text-xs">-</span>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => explainFinal(student.id, [area])}
+                            className="w-full flex items-center justify-center gap-1 py-1 rounded-lg hover:bg-sky-100/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
+                            title={[own && adjustedInWords([own]), 'Fes clic per veure d\'on surt la nota o ajustar-la.'].filter(Boolean).join('\n\n')}
+                          >
+                            <span className="sr-only">{nameOf(student)}, {getSubjectInfo(area as SubjectType).shortLabel}: </span>
+                            {own && <AdjustedMark outdated={own.outdated} />}
+                            {areaGrade ? (
+                              <>
+                                <span className={`font-bold text-sm tabular-nums ${!isPass(areaGrade.score) ? 'text-rose-700' : 'text-slate-800'}`}>
+                                  {formatNota(areaGrade.score, 2)}
+                                </span>
+                                {areaGrade.levelCode && (
+                                  <span className={`px-1 rounded text-[10px] font-bold border ${areaGrade.color}`}>{areaGrade.levelCode}</span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-slate-500 text-xs">-</span>
+                            )}
+                          </button>
                         </td>
                       );
                     })}
@@ -1641,19 +1713,22 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
                     <td role="cell" className={`p-1.5 border-l-2 ${avgColor.border} text-center tabular-nums transition-colors sm:sticky right-[50px] z-20 ${
                       isRowHovered ? avgColor.solidCellHover : avgColor.solidCell
                     }`}>
-                      {finalGrade ? (
+                      {finalGrade || isOneArea ? (
                         <button
                           type="button"
-                          onClick={() => setExplainStudentId(student.id)}
+                          onClick={() => explainFinal(student.id)}
                           className="relative w-full flex items-center justify-center gap-1.5 py-1 px-1.5 bg-white/95 hover:bg-sky-50 rounded-lg shadow-2xs border border-sky-200/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
-                          title={[explanation, 'Fes clic per veure d\'on surt la nota.'].filter(Boolean).join('\n\n')}
+                          title={[explanation, 'Fes clic per veure d\'on surt la nota o ajustar-la.'].filter(Boolean).join('\n\n')}
                           data-testid={explanation ? 'final-breakdown' : undefined}
                         >
                           <span className="sr-only">{nameOf(student)}, nota final: </span>
-                          <span className="font-bold text-sm text-navy-900 tabular-nums">
-                            {formatNota(finalGrade.score, 2)}
-                          </span>
-                          {finalGrade.levelCode && (
+                          {finalAdjusted.length > 0 && <AdjustedMark outdated={finalAdjusted.some(a => a.outdated)} />}
+                          {finalGrade ? (
+                            <span className="font-bold text-sm text-navy-900 tabular-nums">{formatNota(finalGrade.score, 2)}</span>
+                          ) : (
+                            <span className="text-slate-500 text-xs">-</span>
+                          )}
+                          {finalGrade?.levelCode && (
                             <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${finalGrade.color}`}>
                               {finalGrade.levelCode}
                             </span>
@@ -1912,7 +1987,8 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
         )}
 
         {transferStart && (
-          <GestibTransferModal group={group} students={students} transfer={transfer} start={transferStart} userEmail={userEmail} onClose={() => setTransferStart(null)} />
+          <GestibTransferModal group={group} students={students} transfer={transfer} start={transferStart} userEmail={userEmail}
+            onAdjust={(studentId, term, area) => setExplaining({ studentId, term, areas: [area] })} onClose={() => setTransferStart(null)} />
         )}
 
         {isRiskListOpen && (
@@ -1927,20 +2003,21 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           />
         )}
 
-        {explainStudentId && (() => {
-          const st = students.find(x => x.id === explainStudentId);
+        {explaining && (() => {
+          const st = students.find(x => x.id === explaining.studentId);
           if (!st) return null;
           return (
             <FinalScoreExplanationModal
+              studentId={st.id}
               studentName={nameOf(st)}
-              explanation={scorer.explain(st.id, filteredActivities, selectedSubjects)}
-              tone={score => scorer.scoreTone(score)}
+              group={group}
+              term={explaining.term}
+              scores={termScores(explaining.term)}
+              areas={explaining.areas}
               areaLabel={area => getSubjectInfo(area as SubjectType).label}
-              scopeLabel={[
-                selectedTerm === 'ALL' ? 'Tot el curs' : { T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' }[selectedTerm],
-                selectedSubjects.length === 1 ? getSubjectInfo(selectedSubjects[0] as SubjectType).label : null,
-              ].filter(Boolean).join(' · ')}
-              onClose={() => setExplainStudentId(null)}
+              userEmail={userEmail}
+              onAdjust={(term, area, next) => adjustGrade(st.id, term, area, next)}
+              onClose={() => setExplaining(null)}
             />
           );
         })()}
@@ -1958,6 +2035,7 @@ export const GradingGrid: React.FC<GradingGridProps> = ({
           getStudentScore={calculateStudentFinalScore}
           getNormalizedScore={getNormalizedScore}
           scorer={scorer}
+          term={selectedTerm}
           risks={inspectedStudent ? riskByStudent.get(inspectedStudent.id) : undefined}
           userEmail={userEmail}
           onOpenReport={(studentId) => setReportModalStudentId(studentId)}

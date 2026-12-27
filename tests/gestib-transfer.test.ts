@@ -5,9 +5,11 @@
  */
 import { check } from './helpers';
 import {
-  GestibTransfer, describeChange, firstToDo, gestibName, gestibOrder, marksFromOldProgress, newChanges, nextToDo, oldProgress, passedKey, roundForGestib, withPassed,
+  GestibTransfer, describeChange, firstToDo, gestibName, gestibOrder, marksFromOldProgress, newChanges, nextToDo, oldProgress, roundForGestib,
 } from '../src/services/gestib/gestib-transfer';
 import { scorersByTerm } from '../src/services/calculations/group-scoring';
+import { termAreaKey } from '../src/services/calculations/term-area';
+import { withEntry } from '../src/services/students/student-entries';
 import type { Activity, GradeValue, Group, Student } from '../src/types/models';
 
 const st = (id: string, name: string, firstSurname: string, secondSurname?: string) =>
@@ -27,6 +29,7 @@ const activity = (id: string, subject: string, term: string, more: Partial<Activ
 const student = (id: string, marks?: Student['gestibMarks']) => ({ ...base, ...st(id, id, id), groupId: 'g', ...(marks ? { gestibMarks: marks } : {}) }) as unknown as Student;
 type Scores = Record<string, number>;
 const transferOf = (group: Group, activities: Activity[], scores: Scores) => new GestibTransfer(group, scorersByTerm({
+  adjusted: {},
   group, activities,
   resolveGradeValue: (s, a) => (scores[`${s}:${a}`] === undefined ? null : ({ type: 'NUMERIC', score: scores[`${s}:${a}`], maxScore: 10 }) as GradeValue),
 }));
@@ -38,7 +41,7 @@ const AN = t.mark('s1', 'T1', 'MATES');
 check('va al GestIB el nivell que es veu a la graella', AN === t.grade('s1', 'T1', 'MATES')!.levelCode && AN !== '' && t.mark('s2', 'T1', 'MATES') !== AN);
 check('un alumne sense nota hi va buit', t.mark('s3', 'T1', 'MATES') === '' && t.mark('s1', 'T2', 'MATES') === '');
 
-const K = passedKey('T1', 'MATES');
+const K = termAreaKey('T1', 'MATES');
 check('sense marca: pendent; amb la mateixa nota: fet', t.status(student('s1'), 'T1', 'MATES') === 'PENDING' && t.status(student('s1', { [K]: { mark: AN } }), 'T1', 'MATES') === 'DONE');
 check('la marca és de cada trimestre i àrea', t.status(student('s1', { [K]: { mark: AN } }), 'T1', 'CATALA') === 'PENDING' && t.status(student('s1', { [K]: { mark: AN } }), 'T2', 'MATES') === 'PENDING');
 
@@ -62,7 +65,7 @@ check('i un que en tenia i ara no', without.changes(passedAll).map(c => `${c.stu
 check('una nota d\'un altre trimestre no hi té res a veure', transferOf(primaria, activities, { ...scores, 's1:a4': 0 }).changes(passedAll).length === 0);
 
 // --- l'avaluació ja està tancada: es deixa com està
-const kept = [withPassed(passedAll[0], K, { mark: AN, keptFor: change.now })];
+const kept = [withEntry(passedAll[0], 'gestibMarks', K, { mark: AN, keptFor: change.now })];
 check('«Deixar-hi AN»: no es torna a avisar', lower.changes(kept).length === 0 && lower.status(kept[0], 'T1', 'MATES') === 'DONE');
 const again = transferOf(primaria, activities, { ...scores, 's1:a2': 4 });
 check('però sí si torna a canviar, i encara diu el que hi ha de veritat', again.mark('s1', 'T1', 'MATES') !== change.now && again.mark('s1', 'T1', 'MATES') !== AN && again.changes(kept)[0]?.passed === AN);
@@ -79,19 +82,19 @@ check('si la classe passa de nivells a nombres no es pot comparar: no s\'avisa d
 
 // --- àrees
 const custom = { ...primaria, customSubjects: [{ code: 'ROBOTICA', label: 'Robòtica', shortLabel: 'Robòtica', icon: 'folder', color: '' }] } as unknown as Group;
-const rob = passedKey('T1', 'ROBOTICA');
+const rob = termAreaKey('T1', 'ROBOTICA');
 check('una àrea que s\'ha tret de la classe no avisa', t.changes([student('s1', { [rob]: { mark: 'AE' } })]).length === 0 && transferOf(custom, activities, scores).changes([student('s1', { [rob]: { mark: 'AE' } })]).length === 1);
 check('àrees d\'un trimestre: les que tenen activitats i les que ja s\'havien passat',
   t.subjects([student('s1')], 'T1').map(s => s.code).sort().join() === 'CATALA,MATES'
-  && t.subjects([student('s1', { [passedKey('T2', 'ANGLES')]: { mark: 'AN' } })], 'T2').map(s => s.code).sort().join() === 'ANGLES,MATES');
-const several = lower.changes([student('s1', { [passedKey('T2', 'MATES')]: { mark: 'AN' }, [passedKey('T1', 'MATES')]: { mark: AN }, [passedKey('T1', 'CATALA')]: { mark: 'NA' } })]);
+  && t.subjects([student('s1', { [termAreaKey('T2', 'ANGLES')]: { mark: 'AN' } })], 'T2').map(s => s.code).sort().join() === 'ANGLES,MATES');
+const several = lower.changes([student('s1', { [termAreaKey('T2', 'MATES')]: { mark: 'AN' }, [termAreaKey('T1', 'MATES')]: { mark: AN }, [termAreaKey('T1', 'CATALA')]: { mark: 'NA' } })]);
 check('els canvis van per trimestre i, dins, en l\'ordre de les àrees', several.length === 3 && several[2].term === 'T2' && several.slice(0, 2).every(c => c.term === 'T1'));
 check('una clau estranya no fa res', t.changes([student('s1', { 'T9|MATES': { mark: 'AN' }, 'MATES': { mark: 'AN' } })]).length === 0);
 check('trimestres amb notes', t.gradedTerms(passedAll).join() === 'T1' && transferOf(primaria, activities, { ...scores, 's1:a4': 5 }).gradedTerms(passedAll).join() === 'T1,T2' && transferOf(primaria, activities, {}).gradedTerms(passedAll).length === 0);
 {
   const received = { ...primaria, receivedAreaGrades: [{ id: 'EF|T1', area: 'EF', areaLabel: 'Educació Física', term: 'T1', teacherName: 'X', sourceGroupName: '6è', receivedAt: '', grades: { s1: { score: 9.5 } } }] } as unknown as Group;
   const r = transferOf(received, activities, scores);
-  const ef = student('s1', { [passedKey('T1', 'EF')]: { mark: r.mark('s1', 'T1', 'EF') } });
+  const ef = student('s1', { [termAreaKey('T1', 'EF')]: { mark: r.mark('s1', 'T1', 'EF') } });
   check('la nota rebuda d\'un especialista també hi va, i si n\'envia una altra s\'avisa', ef.gestibMarks!['T1|EF'].mark === 'AE'
     && r.changes([ef]).length === 0
     && transferOf({ ...received, receivedAreaGrades: [{ ...received.receivedAreaGrades![0], grades: { s1: { score: 3 } } }] } as Group, activities, scores).changes([ef])[0]?.now === 'NA');
@@ -107,9 +110,9 @@ check('s\'avisa quan una àrea que estava al dia deixa d\'estar-hi, i no de cada
   && newChanges([at('MATES')], [at('MATES'), at('MATES', 's2')]).length === 0
   && newChanges([at('MATES')], [at('MATES'), at('CATALA')]).map(c => c.area).join() === 'CATALA');
 
-const cleared = withPassed(student('s1', { [K]: { mark: AN } }), K, null);
+const cleared = withEntry(student('s1', { [K]: { mark: AN } }), 'gestibMarks', K, null);
 check('desmarcar el darrer no deixa cap rastre a la fitxa', !('gestibMarks' in cleared));
-check('marcar no toca les altres àrees', Object.keys(withPassed(student('s1', { [K]: { mark: AN } }), passedKey('T2', 'MATES'), { mark: 'AE' }).gestibMarks!).length === 2);
+check('marcar no toca les altres àrees', Object.keys(withEntry(student('s1', { [K]: { mark: AN } }), 'gestibMarks', termAreaKey('T2', 'MATES'), { mark: 'AE' }).gestibMarks!).length === 2);
 
 // ---------------------------------------------------------------- el progrés d'abans (v1.70)
 

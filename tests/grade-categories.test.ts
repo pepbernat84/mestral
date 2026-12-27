@@ -19,6 +19,7 @@ const CATS = [
 const act = (id: string, subject: string, categoryByArea?: Record<string, string>, weight = 1, extra: object = {}) =>
   ({ id, groupId: 'g', code: id.toUpperCase(), title: id, date: '', term: 'T1', weight, subject, evaluationType: 'NUMERIC', categoryByArea, ...meta, ...extra }) as any;
 const scorerFor = (acts: any[], values: Record<string, number | any>, categories: any = CATS) => new GroupScorer({
+  adjusted: {},
   group: { id: 'g', name: '5è', academicYear: '2026-2027', gradeCategories: categories, ...meta } as any,
   activities: acts,
   resolveGradeValue: (_s, a) => { const v = values[a]; return v === undefined ? undefined : typeof v === 'number' ? { type: 'NUMERIC', score: v } : v; },

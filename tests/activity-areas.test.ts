@@ -20,6 +20,7 @@ const activities = [dictat, problemes, projecte];
 
 const notes: Record<string, number> = { dictat: 4, problemes: 8, projecte: 10 };
 const scorer = new GroupScorer({
+  adjusted: {},
   activities,
   resolveGradeValue: (_s, a) => (a in notes ? ({ type: 'NUMERIC', score: notes[a] } as GradeValue) : null),
 });

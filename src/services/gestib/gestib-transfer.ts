@@ -18,7 +18,8 @@
  */
 
 import { getGroupQualitativeLevels, getGroupSubjects, showsQualitativeLevels, type GestibMark, type Group, type Student, type SubjectOption } from '../../types/models';
-import type { FinalScore, Term, TermScorers } from '../calculations/group-scoring';
+import type { Adjustment, FinalScore, TermScorers } from '../calculations/group-scoring';
+import { Term, TERMS, splitTermArea, termAreaKey } from '../calculations/term-area';
 import { roundTo } from '../calculations/round';
 
 /** Ordre del GestIB: primer llinatge, segon llinatge, nom (com a la llista oficial). */
@@ -46,8 +47,6 @@ export function roundForGestib(score: number): number {
   return roundTo(roundTo(score, 2), 0);
 }
 
-export const TERMS: readonly Term[] = ['T1', 'T2', 'T3', 'ALL'];
-
 /** PENDING: encara no s'hi ha posat. DONE: hi és i no ha canviat. CHANGED: al GestIB n'hi ha una altra. */
 export type TransferStatus = 'PENDING' | 'DONE' | 'CHANGED';
 
@@ -61,13 +60,6 @@ export interface GestibChange {
   /** El que hi tocaria ara. */
   now: string;
 }
-
-export const passedKey = (term: Term, area: string): string => `${term}|${area}`;
-
-const splitKey = (key: string): { term: Term; area: string } => {
-  const cut = key.indexOf('|');
-  return { term: key.slice(0, cut) as Term, area: key.slice(cut + 1) };
-};
 
 /** Compara el que hi ha al GestIB amb el que hi tocaria segons les notes d'ara. */
 export class GestibTransfer {
@@ -84,7 +76,7 @@ export class GestibTransfer {
 
   /** La nota de l'àrea, la mateixa de la graella i de «Per àrea» (null si no en té). */
   grade(studentId: string, term: Term, area: string): FinalScore | null {
-    const key = `${passedKey(term, area)}|${studentId}`;
+    const key = `${termAreaKey(term, area)}|${studentId}`;
     let grade = this.grades.get(key);
     if (grade === undefined) {
       const { scorer, activities } = this.scores(term);
@@ -92,6 +84,17 @@ export class GestibTransfer {
       this.grades.set(key, grade);
     }
     return grade;
+  }
+
+  /** L'ajust del docent a aquesta nota, si en té. */
+  adjustment(studentId: string, term: Term, area: string): Adjustment | null {
+    const { scorer, activities } = this.scores(term);
+    return scorer.adjustment(studentId, activities, area);
+  }
+
+  /** La nota l'ha enviada un especialista: aquí no es pot canviar. */
+  isReceived(studentId: string, term: Term, area: string): boolean {
+    return this.scores(term).scorer.receivedFor(studentId, area) !== null;
   }
 
   areaName(area: string): string {
@@ -110,7 +113,7 @@ export class GestibTransfer {
    * és el mateix, allà no hi ha res a tocar i no s'ha d'avisar de res.
    */
   status(student: Pick<Student, 'id' | 'gestibMarks'>, term: Term, area: string): TransferStatus {
-    const passed = student.gestibMarks?.[passedKey(term, area)];
+    const passed = student.gestibMarks?.[termAreaKey(term, area)];
     if (!passed) return 'PENDING';
     const now = this.mark(student.id, term, area);
     if (now === passed.mark || now === passed.keptFor) return 'DONE';
@@ -124,7 +127,7 @@ export class GestibTransfer {
     const { scorer, activities } = this.scores(term);
     const areas = new Set(scorer.areasWithGrades(activities));
     for (const s of students) {
-      for (const key of Object.keys(s.gestibMarks ?? {})) if (splitKey(key).term === term) areas.add(splitKey(key).area);
+      for (const key of Object.keys(s.gestibMarks ?? {})) if (splitTermArea(key).term === term) areas.add(splitTermArea(key).area);
     }
     return this.subjectList.filter(s => areas.has(s.code));
   }
@@ -135,7 +138,7 @@ export class GestibTransfer {
     const out: GestibChange[] = [];
     for (const student of students) {
       for (const [key, passed] of Object.entries(student.gestibMarks ?? {})) {
-        const { term, area } = splitKey(key);
+        const { term, area } = splitTermArea(key);
         if (!TERMS.includes(term) || !order.has(area)) continue; // (una àrea pròpia que s'ha tret de la classe)
         if (this.status(student, term, area) !== 'CHANGED') continue;
         out.push({ studentId: student.id, term, area, passed: passed.mark, now: this.mark(student.id, term, area) });
@@ -154,14 +157,6 @@ export class GestibTransfer {
   }
 }
 
-/** La fitxa amb el que s'ha posat al GestIB (`null`: encara no s'hi ha posat res). */
-export function withPassed(student: Student, key: string, passed: GestibMark | null): Student {
-  const { gestibMarks, ...rest } = student;
-  const { [key]: _before, ...others } = gestibMarks ?? {};
-  const marks = passed ? { ...others, [key]: passed } : others;
-  return Object.keys(marks).length > 0 ? { ...rest, gestibMarks: marks } : rest;
-}
-
 /** Per on començar: primer el que ha canviat, després el que falta (-1: tot està fet). */
 export function firstToDo(statuses: TransferStatus[]): number {
   const changed = statuses.indexOf('CHANGED');
@@ -176,8 +171,8 @@ export function nextToDo(statuses: TransferStatus[], from: number): number {
 
 /** Canvis d'un trimestre i una àrea on fins ara tot estava al dia: els que mereixen un avís. */
 export function newChanges(before: GestibChange[], after: GestibChange[]): GestibChange[] {
-  const known = new Set(before.map(c => passedKey(c.term, c.area)));
-  return after.filter(c => !known.has(passedKey(c.term, c.area)));
+  const known = new Set(before.map(c => termAreaKey(c.term, c.area)));
+  return after.filter(c => !known.has(termAreaKey(c.term, c.area)));
 }
 
 /** «hi ha AN i ara és AS». */
@@ -222,7 +217,7 @@ export function marksFromOldProgress(progress: OldProgress[], transfer: GestibTr
     const term = p.term === 'ALL' && graded.length === 1 ? graded[0] : p.term;
     if (!TERMS.includes(term) || !p.area) continue;
     for (const id of p.ids) {
-      if (live.has(id)) out.set(id, { ...out.get(id), [passedKey(term, p.area)]: { mark: transfer.mark(id, term, p.area) } });
+      if (live.has(id)) out.set(id, { ...out.get(id), [termAreaKey(term, p.area)]: { mark: transfer.mark(id, term, p.area) } });
     }
   }
   return out;

@@ -15,7 +15,8 @@ import { requestConfirm } from '../common/ConfirmDialog';
 import { Cloud, Download, Upload } from '../icons/Icons';
 import { nativeDb } from '../../db/native-db';
 import { pickSharedFiles } from '../../services/gdrive/picker';
-import { AreaGradesFile, TERM_LABEL, matchStudents, mergeReceived, receivedFromFile } from '../../services/area-grades/area-grades-file';
+import { TERM_LABEL } from '../../services/calculations/term-area';
+import { AreaGradesFile, matchStudents, mergeReceived, receivedFromFile } from '../../services/area-grades/area-grades-file';
 import { readAreaGradesFromFile, readSharedAreaGrades } from '../../services/area-grades/area-grades-share';
 import { formatNota } from '../../services/calculations/format';
 

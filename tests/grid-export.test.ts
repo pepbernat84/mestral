@@ -26,7 +26,7 @@ const values: Record<string, any> = {
   s2_a1: { type: 'NUMERIC', score: 4.25 },
 };
 const resolveGradeValue = (s: string, a: string) => values[`${s}_${a}`];
-const scorer = new GroupScorer({ group, activities, resolveGradeValue });
+const scorer = new GroupScorer({ adjusted: {}, group, activities, resolveGradeValue });
 const csv = buildGridCsv({
   students, activities, scorer, resolveGradeValue,
   codeOf: a => a.code,

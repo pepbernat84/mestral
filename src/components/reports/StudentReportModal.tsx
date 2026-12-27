@@ -16,6 +16,7 @@ import { formatNota } from '../../services/calculations/format';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { GroupScorer } from '../../services/calculations/group-scoring';
+import { adjustedGradesOf } from '../../services/grades/adjusted-grades';
 import { MestralLogo, Printer, FileText, ChevronDown } from '../icons/Icons';
 import { Student, Activity, Grade, Group, SubjectType, CommentPhrase, getGroupSubjects, getActivityLevels, getStoredAppSettings, showsGlobalAverageInReport } from '../../types/models';
 import { nativeDb, useNativeLiveQuery } from '../../db/native-db';
@@ -111,6 +112,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
     group,
     activities,
     term: selectedTerm,
+    adjusted: adjustedGradesOf(students),
     resolveGradeValue: (studentId, activityId) => gradeMap.get(`${studentId}_${activityId}`)?.value,
   });
 

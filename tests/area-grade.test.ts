@@ -10,6 +10,7 @@ const act = (id: string, code: string, subject: string, extra: object = {}) =>
 const calc = (id: string, code: string, subject: string, formula: string, isAreaGrade = true, extra: object = {}) =>
   act(id, code, subject, { evaluationType: 'CALCULATED', weight: 0, isAreaGrade, config: { calculatedConfig: { formula } }, ...extra });
 const scorerFor = (acts: any[], values: Record<string, number>, group: object = {}) => new GroupScorer({
+  adjusted: {},
   group: { id: 'g', name: '4t ESO', academicYear: '2026-2027', ...meta, ...group } as any,
   activities: acts,
   resolveGradeValue: (_s, a) => (values[a] === undefined ? undefined : { type: 'NUMERIC', score: values[a] } as any),

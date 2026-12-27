@@ -261,7 +261,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
       aria-atomic="true"
       className={`
         pointer-events-auto
-        flex ${compact ? 'items-center space-x-2.5 px-3 py-2 max-w-xs' : 'items-start space-x-3 px-4 py-3 w-full sm:w-80 sm:max-w-sm'}
+        flex ${compact ? 'items-center space-x-2.5 px-3 py-2 max-w-sm' : 'items-start space-x-3 px-4 py-3 w-full sm:w-80 sm:max-w-sm'}
         ${styles.bg} border-l-4 ${styles.border}
         rounded-2xl shadow-lg shadow-slate-900/10
         animate-in slide-in-from-bottom-2 fade-in duration-200
@@ -272,7 +272,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
       </span>
 
       <div className={`flex-1 min-w-0 ${compact ? 'flex items-center gap-2.5' : 'space-y-0.5'}`}>
-        <p className={`text-xs font-bold leading-tight ${styles.titleColor} ${compact ? 'whitespace-nowrap' : ''}`}>
+        <p className={`text-xs font-bold leading-tight ${styles.titleColor}`}>
           {t.title}
         </p>
         {t.description && (

@@ -573,6 +573,19 @@ export interface GestibMark {
   keptFor?: string;
 }
 
+/** Nota final d'una àrea decidida pel docent (vegeu services/grades/adjusted-grades.ts). */
+export interface AdjustedGrade {
+  /** De 0 a 10, com qualsevol nota final: el nivell en surt amb els llindars de la classe. */
+  score: number;
+  /** La que donava el càlcul quan es va ajustar (null: no en tenia cap). */
+  calculated: number | null;
+  /** Per què. Només el veuen els docents de la classe: no surt al butlletí. */
+  reason?: string;
+  at: string;
+  /** Correu de qui la va ajustar. */
+  by?: string;
+}
+
 /**
  * Student with Photo / Avatar support
  */
@@ -601,6 +614,8 @@ export interface Student extends BaseEntity {
   support?: StudentSupport;
   /** El que ja s'ha posat al GestIB, per «trimestre|àrea» («T1|MATES»). Vegeu services/gestib/gestib-transfer.ts. */
   gestibMarks?: Record<string, GestibMark>;
+  /** Notes finals ajustades pel docent, per «trimestre|àrea» («T1|MATES»). */
+  adjustedGrades?: Record<string, AdjustedGrade>;
   /** Esborrat definitivament: només en queda l'identificador (vegeu services/safety/erase-student.ts). */
   erased?: boolean;
 }

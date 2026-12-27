@@ -24,6 +24,8 @@ import type { AttachmentMeta } from '../../../types/models';
 import { FamilyMeetingsSection } from './FamilyMeetingsSection';
 import { isInArea, areaWeight } from '../../../services/calculations/activity-areas';
 import type { GroupScorer } from '../../../services/calculations/group-scoring';
+import { Term, TERM_LABEL } from '../../../services/calculations/term-area';
+import { AdjustedMark } from '../final-grade/AdjustedMark';
 
 import { useStudentNaming } from '../../common/StudentNaming';
 import { StudentObservationsPanel } from '../../observations/StudentObservations';
@@ -44,6 +46,8 @@ export interface StudentInspectorDrawerProps {
   risks?: RiskReason[];
   /** El càlcul de la graella: columnes calculades, categories i llindars del grup. */
   scorer?: GroupScorer;
+  /** Trimestre que es mira a la graella: el del rendiment per àrees, com la nota final de dalt. */
+  term: Term;
   /** Correu del docent (autor de les observacions). */
   userEmail?: string;
 }
@@ -71,6 +75,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
   onOpenReport,
   risks,
   scorer,
+  term,
   userEmail,
 }) => {
   // L'assistència té la seva vista: no és una activitat avaluable.
@@ -117,13 +122,14 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
     const subjects = getGroupSubjects(group);
 
     return subjects.map(sub => {
-      const subActivities = gradable.filter(a => isInArea(a, sub.code) && appliesTo(a, student.id));
+      const subActivities = gradable.filter(a => (term === 'ALL' || a.term === term) && isInArea(a, sub.code) && appliesTo(a, student.id));
       if (scorer) {
         const area = scorer.areaScore(student.id, subActivities, sub.code);
         return {
           subject: sub,
           average: area?.score ?? null,
           tone: area,
+          adjusted: scorer.adjustment(student.id, subActivities, sub.code),
           activityCount: subActivities.length,
           gradedCount: subActivities.filter(a => scorer.normalizedScore(student.id, a) !== null).length,
         };
@@ -150,11 +156,12 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
         subject: sub,
         average: avg,
         tone: avg !== null ? { score: avg, levelCode: '', levelLabel: '', color: '' } : null,
+        adjusted: null,
         activityCount: subActivities.length,
         gradedCount,
       };
     }).filter(s => s.activityCount > 0 || (!!scorer && !!student && !!scorer.receivedFor(student.id, s.subject.code)));
-  }, [student, group, gradable, studentGradeMap, getNormalizedScore, scorer]);
+  }, [student, group, gradable, studentGradeMap, getNormalizedScore, scorer, term]);
 
   // Recent activities list
   const recentActivities = useMemo(() => {
@@ -268,7 +275,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <BookOpen size={14} className="text-sky-600" />
-                <span>Rendiment per àrees</span>
+                <span>Rendiment per àrees · {TERM_LABEL[term]}</span>
               </h4>
               <span className="text-xs text-slate-600 font-semibold">
                 {subjectAverages.length} àrees avaluades
@@ -281,7 +288,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {subjectAverages.map(({ subject, average, tone, gradedCount, activityCount }) => {
+                {subjectAverages.map(({ subject, average, tone, adjusted, gradedCount, activityCount }) => {
                   const percent = average !== null ? Math.min(100, Math.max(0, (average / 10) * 100)) : 0;
                   const barColor = average === null ? 'bg-slate-200' : barColorOf(tone?.levelCode, average);
 
@@ -291,7 +298,8 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                         <span className="flex items-center gap-1.5 text-slate-800">
                           <span>{subject.shortLabel}</span>
                         </span>
-                        <span className="tabular-nums text-slate-700">
+                        <span className="flex items-center gap-1 tabular-nums text-slate-700">
+                          {adjusted && <AdjustedMark outdated={adjusted.outdated} />}
                           {average !== null ? `${formatNota(average, 2)} / 10` : '—'}
                         </span>
                       </div>
@@ -302,7 +310,7 @@ export const StudentInspectorDrawer: React.FC<StudentInspectorDrawerProps> = ({
                         />
                       </div>
                       <div className="mt-1 flex items-center justify-between text-xs text-slate-600 font-medium">
-                        <span>{gradedCount} de {activityCount} tasques</span>
+                        <span>{gradedCount} de {activityCount} tasques{adjusted?.calculated ? ` · el càlcul dona ${formatNota(adjusted.calculated.score, 2)}` : ''}</span>
                         <span>
                           {average === null ? 'Pendent' : tone?.levelLabel || (isPass(average) ? 'Aprovat' : 'Suspès')}
                         </span>

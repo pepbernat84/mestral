@@ -5,10 +5,10 @@
 
 import { GradeIconCode, withIcons } from '../services/grades/grade-icons';
 import { announceDbChange, monotonicStamp, nativeDb, RecordGoneError } from './native-db';
-import { Group, Student, Activity, Grade, GradeValue, GestibMark, EducationStage, GradingMode, getStoredAppSettings } from '../types/models';
+import { Group, Student, Activity, Grade, GradeValue, GestibMark, AdjustedGrade, EducationStage, GradingMode, getStoredAppSettings } from '../types/models';
 import { GestibParsedStudent } from '../types/gestib';
 import { importedFields } from '../services/gestib/native-parser';
-import { withPassed } from '../services/gestib/gestib-transfer';
+import { withEntry } from '../services/students/student-entries';
 import { nextActivityCode, activitiesNeedingCode } from '../services/calculations/activity-codes';
 import { gradeCellKey } from '../services/gdrive/grade-dedupe';
 import { sortActivityColumns } from '../services/activities/column-order';
@@ -101,7 +101,13 @@ export async function upsertGestibStudents(
 /** Apunta què s'ha posat al GestIB de cada alumne (`null`: res) en un «trimestre|àrea». */
 export function saveGestibMarks(key: string, marks: ReadonlyMap<string, GestibMark | null>, userEmail?: string): Promise<number> {
   return nativeDb.updateMany<Student>('students', [...marks.keys()], s =>
-    ({ ...withPassed(s, key, marks.get(s.id) ?? null), ...(userEmail ? { updatedBy: userEmail } : {}) }));
+    ({ ...withEntry(s, 'gestibMarks', key, marks.get(s.id) ?? null), ...(userEmail ? { updatedBy: userEmail } : {}) }));
+}
+
+/** Posa la nota final d'una àrea que ha decidit el docent (`null`: torna a ser la calculada). */
+export function saveAdjustedGrade(studentId: string, key: string, adjusted: AdjustedGrade | null, userEmail?: string): Promise<Student> {
+  return nativeDb.update<Student>('students', studentId, s =>
+    ({ ...withEntry(s, 'adjustedGrades', key, adjusted), ...(userEmail ? { updatedBy: userEmail } : {}) }));
 }
 
 /** Passa a cada fitxa el progrés que abans es desava al navegador, sense trepitjar el que ja hi hagi. */

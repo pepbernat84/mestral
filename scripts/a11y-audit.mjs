@@ -113,7 +113,12 @@ await esc();
 await go('alumnes que necessiten atenció', () => page.getByText(/necessita atenció/).first().click());
 await esc();
 await go('d\'on surt la nota', () => page.getByRole('button', { name: /D'on surt la nota/ }).first().click());
-await esc();
+await go('ajustar la nota d\'una àrea', async () => {
+  await page.getByTestId('final-explanation').getByRole('button', { name: /^Matemàtiques/ }).click();
+  await page.getByTestId('adjust-grade').getByRole('button', { name: 'AS', exact: true }).click();
+});
+await page.getByRole('button', { name: 'Desar la nota' }).click();
+await go('una nota ajustada', async () => { await page.getByTestId('adjusted-mark').waitFor(); });
 await go('passar al GestIB', () => page.getByTestId('open-gestib-transfer').click());
 await go('passar al GestIB, una àrea feta', async () => {
   for (let i = 0; i < 7; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(30); }
@@ -129,6 +134,8 @@ await go('una nota passada que ha canviat', async () => {
   }
   await page.getByTestId('gestib-changes').waitFor();
 });
+await go('una nota ajustada per revisar', async () => { await page.getByRole('button', { name: 'Revisar-la' }).click(); await page.getByTestId('adjusted-info').waitFor(); });
+await esc();
 await go('passar al GestIB, amb canvis', async () => { await page.getByTestId('open-gestib-transfer').click(); await page.getByTestId('gestib-changed').waitFor(); });
 await esc();
 for (const [name, re] of [['plànol', /Plànol/], ['diari', /Diari d'aula/], ['assistència', /Assistència/], ['programació', /Horari i programació/], ['equips', /Equips/], ['banc de rúbriques', /Banc de r/], ['eines d\'aula', /Eines d'aula/], ['butlletins', /Butlletins/], ['alumnat', /Gestió de l'alumnat/], ['paperera', /Paperera/], ['importar GestIB', /Importar GestIB/], ['compartir estructura', /Compartir estructura/], ['importar estructura', /Importar estructura/], ['ajustos de la classe', /Ajustos de la classe/], ['sobre Mestral', /Sobre Mestral/], ['suggeriments', /Suggeriments/], ['guia', /Guia/]]) {

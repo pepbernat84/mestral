@@ -12,13 +12,15 @@
 
 import React, { useMemo, useState } from 'react';
 import { printCurrentPage } from '../../../services/native/platform';
-import { Activity, Group, Student, getGroupSubjects, showsQualitativeLevels } from '../../../types/models';
+import { Activity, Group, Student, getGroupQualitativeLevels, getGroupSubjects, showsQualitativeLevels } from '../../../types/models';
 import { GroupScorer } from '../../../services/calculations/group-scoring';
 import { formatNota } from '../../../services/calculations/format';
 import { isPass } from '../../../services/calculations/round';
 import { Clipboard, Check, Printer } from '../../icons/Icons';
 import { StudentAvatar } from '../../common/StudentAvatar';
 import { activityAreas } from '../../../services/calculations/activity-areas';
+import { describeNear, nearNext } from '../../../services/grades/adjusted-grades';
+import { AdjustedMark } from '../final-grade/AdjustedMark';
 
 import { useStudentNaming } from '../../common/StudentNaming';
 import { useToast } from '../../common/Toast';
@@ -37,6 +39,8 @@ interface SubjectSummaryViewProps {
   term: string;
   /** Tot l'alumnat (sense el filtre de cerca), per enviar i rebre notes d'àrea. */
   allStudents?: Student[];
+  /** Obre «D'on surt la nota?» d'un alumne i una àrea, on també es pot ajustar. */
+  onExplain: (studentId: string, area: string) => void;
   /** Obre «Passar al GestIB pas a pas». */
   onOpenTransfer: () => void;
   /** Notes que ja s'havien passat al GestIB i han canviat. */
@@ -45,7 +49,7 @@ interface SubjectSummaryViewProps {
   currentUserEmail?: string;
 }
 
-export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents, onOpenTransfer, gestibChanges, currentUserEmail }) => {
+export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, students, activities, scorer, termLabel, term, allStudents, onExplain, onOpenTransfer, gestibChanges, currentUserEmail }) => {
   const [isSendOpen, setIsSendOpen] = useState(false);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const { display: nameOf } = useStudentNaming();
@@ -56,6 +60,8 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
     [gestibChanges, term]
   );
   const withLevels = showsQualitativeLevels(group);
+  /** Marcar els alumnes que són a poques dècimes del nivell següent (abans d'una avaluació, val la pena mirar-los). */
+  const [showNear, setShowNear] = useState(false);
 
   // Només les matèries que tenen alguna activitat avaluable en aquest filtre.
   const subjects = useMemo(() => {
@@ -72,10 +78,23 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
       students.map(student => ({
         student,
         bySubject: subjects.map(sub => scorer.areaScore(student.id, activities, sub.code)),
+        adjusted: subjects.map(sub => scorer.adjustment(student.id, activities, sub.code)),
         global: scorer.finalScore(student.id, activities),
       })),
     [students, subjects, activities, scorer]
   );
+
+  /** Què li falta per al nivell següent, per alumne i àrea (les ja ajustades i les d'un especialista, no). */
+  const near = useMemo(() => {
+    const levels = showsQualitativeLevels(group) ? getGroupQualitativeLevels(group) : null;
+    const out = new Map<string, string>();
+    for (const r of rows) r.bySubject.forEach((v, i) => {
+      const area = subjects[i].code;
+      const next = v && !r.adjusted[i] && !scorer.receivedFor(r.student.id, area) ? nearNext(v.score, levels) : null;
+      if (next) out.set(`${r.student.id}|${area}`, describeNear(next));
+    });
+    return out;
+  }, [rows, subjects, scorer, group]);
 
   const classAverage = (index: number | 'global') => {
     const values = rows
@@ -132,9 +151,16 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
         <div>
           <h2 className="text-sm font-semibold text-slate-800">Nota final per àrea · {termLabel}</h2>
           <p className="text-xs text-slate-500">
-            Mitjana ponderada de les activitats de cada matèria. És la nota que va al GestIB.
+            Mitjana ponderada de les activitats de cada matèria. És la nota que va al GestIB. Toca'n una per veure d'on surt o ajustar-la.
             {scorer.receivedAreas().length > 0 && <> Les marcades amb <span className="text-violet-700 font-semibold">●</span> les ha enviat un especialista.</>}
           </p>
+          {near.size > 0 && (
+            <button type="button" aria-pressed={showNear} onClick={() => setShowNear(v => !v)} data-testid="near-toggle"
+              title="Notes a dues dècimes o menys del nivell següent"
+              className={`mt-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${showNear ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`}>
+              A la frontera ({near.size})
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">
           <button
@@ -211,9 +237,15 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
                 {r.bySubject.map((v, i) => {
                   const rec = scorer.receivedFor(r.student.id, subjects[i].code);
                   const passed = atGestib.get(`${r.student.id}|${subjects[i].code}`);
+                  const adjusted = r.adjusted[i];
+                  const gap = showNear ? near.get(`${r.student.id}|${subjects[i].code}`) : undefined;
                   return (
-                    <td key={subjects[i].code} className="px-3 py-2 text-center">
+                    <td key={subjects[i].code} className={`p-1 text-center ${gap ? 'bg-sky-50' : ''}`}>
+                      <button type="button" onClick={() => onExplain(r.student.id, subjects[i].code)} data-testid="area-final"
+                        className="w-full px-2 py-1 rounded-lg hover:bg-sky-100/70 print:p-0">
+                      <span className="sr-only">{nameOf(r.student)}, {subjects[i].shortLabel}: </span>
                       <span className="inline-flex items-center gap-1">
+                        {adjusted && <AdjustedMark outdated={adjusted.outdated} />}
                         {cell(v)}
                         {rec && <span className="text-violet-700 text-[10px]" title={`Enviada per ${rec.entry.teacherName} (${rec.entry.sourceGroupName})`} aria-label={`Nota enviada per ${rec.entry.teacherName}`} data-testid="received-mark">●</span>}
                       </span>
@@ -222,6 +254,13 @@ export const SubjectSummaryView: React.FC<SubjectSummaryViewProps> = ({ group, s
                           Al GestIB: {passed || 'sense nota'}
                         </span>
                       )}
+                      {adjusted && (
+                        <span className={`block mt-0.5 whitespace-nowrap print:hidden ${adjusted.outdated ? 'font-semibold text-amber-800' : 'text-slate-600'}`}>
+                          {adjusted.outdated ? 'ara el càlcul' : 'el càlcul'} {adjusted.calculated ? `dona ${formatNota(adjusted.calculated.score, 2)}` : 'no en dona cap'}
+                        </span>
+                      )}
+                      {gap && <span className="block mt-0.5 font-semibold text-sky-800 whitespace-nowrap print:hidden">{gap}</span>}
+                      </button>
                     </td>
                   );
                 })}

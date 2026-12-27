@@ -184,6 +184,7 @@ const scoringGrades: Record<string, GradeValue> = {
   's1_a2': { type: 'NUMERIC', score: 6 },
 };
 const scorer = new GroupScorer({
+  adjusted: {},
   activities: scoringActivities,
   resolveGradeValue: (s, a) => scoringGrades[`${s}_${a}`] ?? null,
 });
@@ -203,7 +204,7 @@ const cyclic: Activity[] = [
   { id: 'y', groupId: 'g', title: 'Y', date: '2026-09-02', term: 'T1', weight: 1, evaluationType: 'CALCULATED', code: 'A2',
     config: { calculatedConfig: { formula: 'A1 + 1' } }, createdAt: '', updatedAt: '' },
 ];
-const cyclicScorer = new GroupScorer({ activities: cyclic, resolveGradeValue: () => null });
+const cyclicScorer = new GroupScorer({ adjusted: {}, activities: cyclic, resolveGradeValue: () => null });
 const cyclicResult = cyclicScorer.evaluateCalculated('s1', cyclic[0]);
 check('una referència circular no penja el càlcul i retorna null', cyclicResult.score === null);
 check('i la nota final tampoc', cyclicScorer.finalScore('s1') === null);
@@ -255,7 +256,7 @@ check("el mode explícit mana per damunt de l'etapa", showsQualitativeLevels({ .
 check("les matèries d'ESO inclouen Física i Química", getGroupSubjects(numericGroup).some(s => s.code === 'FISQUIM'));
 check('les de primària inclouen Coneixement del Medi', getGroupSubjects(primaryGroup).some(s => s.code === 'MEDI'));
 
-const numericScorer = new GroupScorer({ group: numericGroup, activities: scoringActivities, resolveGradeValue: (s, a) => scoringGrades[`${s}_${a}`] ?? null });
+const numericScorer = new GroupScorer({ adjusted: {}, group: numericGroup, activities: scoringActivities, resolveGradeValue: (s, a) => scoringGrades[`${s}_${a}`] ?? null });
 const numericFinal = numericScorer.finalScore('s1');
 check('en un grup numèric la nota final no duu nivell', numericFinal !== null && numericFinal.levelCode === '' && numericFinal.levelLabel === '');
 check('...però la puntuació és la mateixa', numericFinal !== null && Math.abs(numericFinal.score - 7.25) < 1e-9);

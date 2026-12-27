@@ -80,18 +80,10 @@ export function qualitativeLevelScore(
   return null;
 }
 
-/**
- * Converteix una puntuació numèrica 0-10 (com una nota final o columna calculada)
- * a la seva categoria qualitativa corresponent segons els llindars configurats.
- */
-export function scoreToQualitativeLevel(
-  score: number,
-  allowedLevels?: QualitativeLevelOption[]
-): QualitativeLevelOption {
+/** Els nivells, del més alt al més baix, cadascun amb el seu llindar (el declarat o, si no en té, el que li toca). */
+export function levelsByThreshold(allowedLevels?: QualitativeLevelOption[]): (QualitativeLevelOption & { minScoreThreshold: number })[] {
   const scale = allowedLevels && allowedLevels.length > 0 ? allowedLevels : DEFAULT_QUALITATIVE_LEVELS;
-
-  // Resol els llindars de cada categoria si no estaven declarats explícitament
-  const resolved = scale.map((lvl, idx) => {
+  return scale.map((lvl, idx) => {
     let threshold = lvl.minScoreThreshold;
     if (typeof threshold !== 'number') {
       const off = DEFAULT_QUALITATIVE_LEVELS.find(d => d.code === lvl.code);
@@ -104,19 +96,20 @@ export function scoreToQualitativeLevel(
       }
     }
     return { ...lvl, minScoreThreshold: threshold };
-  });
+  }).sort((a, b) => b.minScoreThreshold - a.minScoreThreshold);
+}
 
-  // Ordena de major llindar a menor
-  const sorted = [...resolved].sort((a, b) => (b.minScoreThreshold ?? 0) - (a.minScoreThreshold ?? 0));
-
-  for (const lvl of sorted) {
-    if (reaches(score, lvl.minScoreThreshold ?? 0)) {
-      return lvl;
-    }
-  }
-
-  // Si la nota és inferior a tots els llindars, retorna el darrer (el més baix, e.g. NA)
-  return sorted[sorted.length - 1];
+/**
+ * Converteix una puntuació numèrica 0-10 (com una nota final o columna calculada)
+ * a la seva categoria qualitativa corresponent segons els llindars configurats.
+ */
+export function scoreToQualitativeLevel(
+  score: number,
+  allowedLevels?: QualitativeLevelOption[]
+): QualitativeLevelOption {
+  const levels = levelsByThreshold(allowedLevels);
+  // Si la nota és inferior a tots els llindars, el més baix (p. ex. NA)
+  return levels.find(l => reaches(score, l.minScoreThreshold)) ?? levels[levels.length - 1];
 }
 
 const GRADED_TYPES = ['NUMERIC', 'QUALITATIVE', 'RUBRIC'];

@@ -24,6 +24,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { GradingGrid, GridMemory } from './components/grading/GradingGrid';
 import { gradeFitsActivity } from './services/calculations/grade-normalization';
 import { GroupScorer } from './services/calculations/group-scoring';
+import { adjustedGradesOf } from './services/grades/adjusted-grades';
 import { studentsFor } from './services/activities/activity-students';
 import { gradeLabel } from './services/grades/bulk-grade';
 import { GestibImportModal } from './components/gestib/GestibImportModal';
@@ -671,7 +672,7 @@ const AppInner: React.FC = () => {
   /** Nota de cada alumne per equilibrar els equips: la d'una activitat o la final de tot el curs. */
   const teamScores = (activity?: Activity): Record<string, number | null> => {
     if (!currentGroup) return {};
-    const scorer = new GroupScorer({ group: currentGroup, activities, resolveGradeValue: gradeValueOf });
+    const scorer = new GroupScorer({ group: currentGroup, activities, resolveGradeValue: gradeValueOf, adjusted: adjustedGradesOf(students) });
     return Object.fromEntries(students.map(s => [s.id, activity ? scorer.normalizedScore(s.id, activity) : scorer.finalScore(s.id, activities)?.score ?? null]));
   };
 

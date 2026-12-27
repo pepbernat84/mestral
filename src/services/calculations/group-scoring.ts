@@ -16,14 +16,16 @@
  * de cicles (A → B → A) perquè el càlcul no es penji.
  */
 
-import { Activity, Grade, GradeValue, Group, QualitativeLevelOption, ReceivedAreaGrades, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
+import { Activity, AdjustedGrade, Grade, GradeValue, Group, QualitativeLevelOption, ReceivedAreaGrades, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
 import { receivedEntry } from '../area-grades/area-grades-file';
 import { activityAreas, areaWeight, baseWeight, isInArea } from './activity-areas';
 import { evaluateFormula, extractVariables } from './formula-evaluator';
 import { resolveActivityCodes } from './activity-codes';
 import { normalizeGradeScore, scoreToQualitativeLevel } from './grade-normalization';
 import { gradeMark } from '../grades/grade-marks';
-import { clean, isPass } from './round';
+import { clean, isPass, roundTo } from './round';
+import { Term, termAreaKey } from './term-area';
+import { AdjustedGrades, isOutdated } from '../grades/adjusted-grades';
 import { appliesTo } from '../activities/activity-students';
 import { activeCategories, categoriesForArea, CategoryBreakdown, categoryOf, combineByCategory, GradeCategory } from './grade-categories';
 
@@ -73,9 +75,22 @@ export interface ExplainedCategory {
   activities: ExplainedActivity[];
 }
 
+/** Una àrea amb la nota ajustada pel docent, dins una mitjana global. */
+export interface AdjustedArea { area: string; score: number; calculated: number | null }
+
+/** Ajust del docent a la nota d'una àrea, amb el que dona el càlcul ara. */
+export interface Adjustment {
+  adjusted: AdjustedGrade;
+  calculated: FinalScore | null;
+  /** El càlcul ha canviat des que es va ajustar: val la pena tornar-s'ho a mirar. */
+  outdated: boolean;
+}
+
 /** D'on surt una nota final, tal com la calcula la graella. */
 export type ScoreExplanation =
-  | { kind: 'weighted'; score: number | null; area?: string; activities: ExplainedActivity[] }
+  | { kind: 'weighted'; score: number | null; area?: string; activities: ExplainedActivity[]; adjusted?: AdjustedArea[] }
+  /** L'ha decidida el docent; `calculated` explica la que surt del càlcul. */
+  | { kind: 'adjusted'; score: number; area: string; adjustment: Adjustment; calculated: ScoreExplanation }
   /** La nota de l'àrea l'ha enviada l'especialista (vegeu services/area-grades). */
   | { kind: 'received'; score: number; area: string; teacherName: string; sourceGroupName: string; receivedAt: string; term: string }
   /** L'àrea té una nota combinada marcada com a «nota de l'àrea» i aquesta en dona. */
@@ -99,8 +114,10 @@ export interface GroupScoringOptions {
   activities: Activity[];
   /** Valor d'una cel·la introduïda a mà (mai el d'una columna calculada). */
   resolveGradeValue: (studentId: string, activityId: string) => GradeValue | null | undefined;
-  /** Període que es mira (per triar les notes rebudes dels especialistes). */
+  /** Període que es mira (per triar les notes rebudes dels especialistes i els ajustos). */
   term?: Term;
+  /** Notes finals ajustades pel docent. Obligatori: totes les pantalles han de donar la mateixa nota. */
+  adjusted: AdjustedGrades;
 }
 
 export class GroupScorer {
@@ -128,6 +145,7 @@ export class GroupScorer {
   /** Cicles trobats fins ara: un resultat afectat per un cicle no es desa. */
   private cycleCount = 0;
   private readonly received: ReceivedAreaGrades[];
+  private readonly adjusted: AdjustedGrades;
   private readonly term: Term;
 
   constructor(options: GroupScoringOptions) {
@@ -144,6 +162,7 @@ export class GroupScorer {
     this.withLevels = showsQualitativeLevels(options.group);
     this.resolveGradeValue = options.resolveGradeValue;
     this.received = options.group?.receivedAreaGrades ?? [];
+    this.adjusted = options.adjusted;
     this.term = options.term ?? 'ALL';
   }
 
@@ -157,6 +176,45 @@ export class GroupScorer {
   /** Àrees amb notes rebudes al període que es mira. */
   receivedAreas(): string[] {
     return [...new Set(this.received.map(r => r.area))].filter(a => !!receivedEntry(this.received, a, this.term));
+  }
+
+  /**
+   * De quin període és l'ajust d'una nota. Mentre l'alumne només té notes d'un trimestre a
+   * l'àrea, la de tot el curs és la d'aquell trimestre, i l'ajust també: al desembre, amb la
+   * graella a «Tot el curs», s'hi ajusta la nota de l'avaluació que toca, no la final. (Si no
+   * en té cap, es mira de quin trimestre són les activitats de l'àrea.)
+   */
+  adjustTerm(studentId: string, area: string): Term {
+    if (this.term !== 'ALL' || this.adjusted[studentId]?.[termAreaKey('ALL', area)]) return this.term;
+    const own = this.activities.filter(a => a.evaluationType !== 'ATTENDANCE' && isInArea(a, area));
+    const graded = own.filter(a => this.normalizedScore(studentId, a) !== null);
+    const terms = new Set((graded.length > 0 ? graded : own).map(a => a.term));
+    return terms.size === 1 ? [...terms][0] : 'ALL';
+  }
+
+  /** La nota d'aquesta àrea que ha decidit el docent. Si n'hi ha una de l'especialista, mana la seva. */
+  private adjustedFor(studentId: string, area: string): AdjustedGrade | null {
+    const all = this.adjusted[studentId];
+    const own = all?.[termAreaKey(this.adjustTerm(studentId, area), area)];
+    return own && !this.receivedFor(studentId, area) ? own : null;
+  }
+
+  /** L'ajust del docent, si aquesta nota en té, i el que dona el càlcul. */
+  adjustment(studentId: string, activities: Activity[], area: string): Adjustment | null {
+    const adjusted = this.adjustedFor(studentId, area);
+    if (!adjusted) return null;
+    const calculated = this.calculatedAreaScore(studentId, activities, area);
+    const mark = (score: number) => this.toFinalScore(score).levelCode || String(roundTo(roundTo(score, 2), 0));
+    return { adjusted, calculated, outdated: isOutdated(adjusted, calculated?.score ?? null, mark) };
+  }
+
+  /** Àrees d'aquestes activitats amb la nota ajustada. */
+  private adjustedAreas(studentId: string, activities: Activity[]): AdjustedArea[] {
+    if (!this.adjusted[studentId]) return [];
+    return this.areasOf(activities).flatMap(area => {
+      const own = this.adjustment(studentId, activities, area);
+      return own ? [{ area, score: own.adjusted.score, calculated: own.calculated?.score ?? null }] : [];
+    });
   }
 
   /** Àrees que tenen nota: les de les activitats i les rebudes dels especialistes. */
@@ -237,20 +295,38 @@ export class GroupScorer {
    */
   finalScore(studentId: string, activities: Activity[] = this.activities, area?: string): FinalScore | null {
     if (area) {
-      // La nota de l'especialista mana (és qui fa l'àrea)
-      const fromSpecialist = this.receivedFor(studentId, area);
-      if (fromSpecialist) return this.toFinalScore(fromSpecialist.score);
-      // Una nota combinada marcada com a nota de l'àrea mana (si ja en dona)
-      const override = this.areaGradeFor(studentId, activities, area);
-      if (override) return this.toFinalScore(override.score);
-      // Una àrea amb categories: per categories (grade-categories.ts)
-      const breakdown = this.categoryBreakdown(studentId, activities, area);
-      if (breakdown) return breakdown.score !== null ? this.toFinalScore(breakdown.score) : null;
-    } else if (this.usesAreaMean(activities)) {
-      // Nota global d'una classe amb categories o amb notes d'àrea per fórmula:
-      // la mitjana de les notes de cada àrea
+      // La nota de l'especialista mana (és qui fa l'àrea) i, si no, la que ha decidit el docent
+      const decided = this.receivedFor(studentId, area)?.score ?? this.adjustedFor(studentId, area)?.score;
+      return decided !== undefined ? this.toFinalScore(decided) : this.calculatedAreaScore(studentId, activities, area);
+    }
+    const adjusted = this.adjustedAreas(studentId, activities);
+    if (this.usesAreaMean(activities) || adjusted.some(a => a.calculated === null)) {
+      // Nota global d'una classe amb categories o amb notes d'àrea que no surten de les
+      // activitats: la mitjana de les notes de cada àrea
       return this.combinedAreasScore(studentId, activities, this.areasWithGrades(activities));
     }
+    return this.weightedMean(studentId, activities, undefined, adjusted);
+  }
+
+  /** La nota d'una àrea que surt del càlcul, sense cap ajust del docent. */
+  calculatedAreaScore(studentId: string, activities: Activity[], area: string): FinalScore | null {
+    const own = activities.filter(a => isInArea(a, area));
+    // Una nota combinada marcada com a nota de l'àrea mana (si ja en dona)
+    const override = this.areaGradeFor(studentId, own, area);
+    if (override) return this.toFinalScore(override.score);
+    // Una àrea amb categories: per categories (grade-categories.ts)
+    const breakdown = this.categoryBreakdown(studentId, own, area);
+    if (breakdown) return breakdown.score !== null ? this.toFinalScore(breakdown.score) : null;
+    return this.weightedMean(studentId, own, area);
+  }
+
+  /**
+   * Mitjana ponderada de les activitats. A la global, una àrea ajustada hi ha de comptar amb
+   * la nota ajustada: la diferència amb la calculada es reparteix entre les seves activitats.
+   * Així, pujar una dècima a Mates puja la global només el que pesa Mates.
+   */
+  private weightedMean(studentId: string, activities: Activity[], area?: string, adjusted: AdjustedArea[] = []): FinalScore | null {
+    const moved = new Map(adjusted.map(a => [a.area, a.score - (a.calculated ?? a.score)]));
     let totalWeight = 0;
     let weightedSum = 0;
     let gradedCount = 0;
@@ -260,14 +336,16 @@ export class GroupScorer {
       const norm = this.normalizedScore(studentId, act);
       if (norm === null) continue;
       const w = area ? areaWeight(act, area) : baseWeight(act);
-      weightedSum += norm * w;
+      const areas = moved.size > 0 ? activityAreas(act) : [];
+      const move = areas.reduce((sum, a) => sum + (moved.get(a) ?? 0), 0) / (areas.length || 1);
+      weightedSum += (norm + move) * w;
       totalWeight += w;
       gradedCount++;
     }
 
     if (gradedCount === 0 || totalWeight === 0) return null;
 
-    return this.toFinalScore(weightedSum / totalWeight);
+    return this.toFinalScore(Math.min(10, Math.max(0, weightedSum / totalWeight)));
   }
 
   /**
@@ -350,7 +428,8 @@ export class GroupScorer {
    */
   explain(studentId: string, activities: Activity[], areas: string[] = []): ScoreExplanation {
     if (areas.length === 1) return this.explainArea(studentId, activities.filter(a => isInArea(a, areas[0])), areas[0]);
-    if (areas.length > 1 || this.usesAreaMean(activities)) {
+    const adjusted = this.adjustedAreas(studentId, activities);
+    if (areas.length > 1 || this.usesAreaMean(activities) || adjusted.some(a => a.calculated === null)) {
       const list = areas.length > 1 ? areas : this.areasWithGrades(activities);
       const parts = list.map(area => {
         const detail = this.explainArea(studentId, activities.filter(a => isInArea(a, area)), area);
@@ -360,7 +439,7 @@ export class GroupScorer {
       return { kind: 'areas', score: scored.length ? clean(scored.reduce((a, b) => a + b, 0) / scored.length) : null, areas: parts };
     }
     const rows = this.explainActivities(studentId, activities, undefined);
-    return { kind: 'weighted', score: this.finalScore(studentId, activities)?.score ?? null, activities: rows };
+    return { kind: 'weighted', score: this.finalScore(studentId, activities)?.score ?? null, activities: rows, ...(adjusted.length > 0 ? { adjusted } : {}) };
   }
 
   private explainArea(studentId: string, activities: Activity[], area: string): ScoreExplanation {
@@ -369,6 +448,12 @@ export class GroupScorer {
       const e = fromSpecialist.entry;
       return { kind: 'received', area, score: fromSpecialist.score, teacherName: e.teacherName, sourceGroupName: e.sourceGroupName, receivedAt: e.receivedAt, term: e.term };
     }
+    const adjustment = this.adjustment(studentId, activities, area);
+    const calculated = this.explainCalculated(studentId, activities, area);
+    return adjustment ? { kind: 'adjusted', area, score: adjustment.adjusted.score, adjustment, calculated } : calculated;
+  }
+
+  private explainCalculated(studentId: string, activities: Activity[], area: string): ScoreExplanation {
     const override = this.areaGradeFor(studentId, activities, area);
     if (override) {
       return {
@@ -384,7 +469,7 @@ export class GroupScorer {
     const rows = this.explainActivities(studentId, activities, area);
     const categories = categoriesForArea(this.categories, area);
     if (categories.length === 0) {
-      return { kind: 'weighted', area, score: this.finalScore(studentId, activities, area)?.score ?? null, activities: rows };
+      return { kind: 'weighted', area, score: this.calculatedAreaScore(studentId, activities, area)?.score ?? null, activities: rows };
     }
     const breakdown = this.categoryBreakdown(studentId, activities, area);
     const uncategorized: ExplainedActivity[] = [];
@@ -474,8 +559,6 @@ export class GroupScorer {
     return this.activityById.get(id);
   }
 }
-
-export type Term = 'ALL' | 'T1' | 'T2' | 'T3';
 
 /** Les notes d'un període: el calculador i les activitats que hi entren. */
 export interface TermScores { scorer: GroupScorer; activities: Activity[] }

@@ -57,6 +57,7 @@ const acts = [
   { id: 'e1', groupId: 'g', code: 'A2', title: 'Speaking del tutor', date: '2026-10-01', term: 'T1', weight: 1, subject: 'ANGLES', evaluationType: 'NUMERIC', ...meta },
 ] as any[];
 const scorer = new GroupScorer({
+  adjusted: {},
   group: { id: 'g', name: '5è A', academicYear: '2026-2027', receivedAreaGrades: received, ...meta } as any,
   activities: acts,
   resolveGradeValue: (s, a) => ({ t1_m1: 6, t1_e1: 2, t3_m1: 7 } as any)[`${s}_${a}`] !== undefined ? { type: 'NUMERIC', score: ({ t1_m1: 6, t1_e1: 2, t3_m1: 7 } as any)[`${s}_${a}`] } as any : undefined,
@@ -65,8 +66,8 @@ const scorer = new GroupScorer({
 check('la nota de l\'àrea és la de l\'especialista', scorer.areaScore('t1', acts, 'ANGLES')?.score === 8.46);
 check('qui no en té, la de les activitats', scorer.areaScore('t3', acts, 'ANGLES') === null);
 check('nota global = mitjana de les àrees (6 i 8,46)', Math.abs((scorer.finalScore('t1', acts)?.score ?? 0) - (6 + 8.46) / 2) < 1e-9);
-check('àrees amb nota, també sense activitats', new GroupScorer({ group: { id: 'g', receivedAreaGrades: received, ...meta } as any, activities: [], resolveGradeValue: () => undefined, term: 'T1' }).areasWithGrades([]).join() === 'ANGLES');
-check('en un altre trimestre no compta', new GroupScorer({ group: { id: 'g', receivedAreaGrades: received, ...meta } as any, activities: acts, resolveGradeValue: () => undefined, term: 'T2' }).receivedFor('t1', 'ANGLES') === null);
+check('àrees amb nota, també sense activitats', new GroupScorer({ adjusted: {}, group: { id: 'g', receivedAreaGrades: received, ...meta } as any, activities: [], resolveGradeValue: () => undefined, term: 'T1' }).areasWithGrades([]).join() === 'ANGLES');
+check('en un altre trimestre no compta', new GroupScorer({ adjusted: {}, group: { id: 'g', receivedAreaGrades: received, ...meta } as any, activities: acts, resolveGradeValue: () => undefined, term: 'T2' }).receivedFor('t1', 'ANGLES') === null);
 const ex = scorer.explain('t1', acts, ['ANGLES']);
 check('l\'explicació diu qui l\'ha enviada', ex.kind === 'received' && ex.teacherName === 'Joana');
 

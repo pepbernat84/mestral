@@ -440,6 +440,16 @@ const setGrade = async (page, row, value) => {
     const seen = e.getByTestId('gestib-changes');
     await seen.waitFor({ timeout: 10000 }).catch(() => {});
     expect('i a l\'ordinador de l\'escola també es veu que s\'ha de canviar', (await seen.count()) === 1 && (await seen.innerText()) === '1');
+    // La nota final ajustada en un ordinador (de 9,5 a AN) també arriba a l'altre
+    await e.locator('tbody tr').nth(1).getByRole('button', { name: /D'on surt la nota/ }).click();
+    await e.getByTestId('adjust-grade').getByRole('button', { name: 'AN', exact: true }).click();
+    await e.getByRole('button', { name: 'Desar la nota' }).click();
+    const adjusted = () => JSON.parse(drive.files.get('fitxer8').content).entities.students.find(s => s.id === 's2_8')?.adjustedGrades?.['T1|MATES']?.score;
+    for (let i = 0; i < 60 && adjusted() !== 8.9; i++) await sleep(250);
+    await h.reload(); await h.locator('tbody tr').first().waitFor();
+    const mark = h.locator('tbody tr').nth(1).getByTestId('adjusted-mark');
+    await mark.waitFor({ timeout: 10000 }).catch(() => {});
+    expect('la nota final ajustada en un ordinador és la que es veu a l\'altre', adjusted() === 8.9 && (await mark.count()) === 1 && /8,9/.test(await h.locator('tbody tr').nth(1).innerText()), String(adjusted()));
     pcA.errors.push(...school.errors, ...home.errors);
     await Promise.all([school.ctx.close(), home.ctx.close()]);
     drive.files.delete('fitxer8'); // (les proves de després miren tots els fitxers de Drive)

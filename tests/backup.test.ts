@@ -4,6 +4,7 @@
  */
 
 import { check, test, assert } from './helpers';
+import { stableStringify } from '../src/services/gdrive/stable-json';
 import { validateBackupPayload, validateSyncPayload } from '../src/services/backup/backup-schema';
 import {
   encryptBackup,
@@ -154,6 +155,13 @@ check('les entrevistes amb la família i l\'observació del butlletí es conserv
   check('el que s\'ha passat al GestIB es conserva a la còpia', good.success && JSON.stringify(good.data.data.students[0].gestibMarks) === JSON.stringify({ 'T1|MATES': { mark: 'AN', keptFor: 'AS', campDelFutur: 1 }, 'T1|EF': { mark: '' } }));
   const bad = withMarks({ 'T1|MATES': 'AN' });
   check('i si no es pot llegir, l\'alumne entra igualment', bad.success && bad.data.data.students.length === 1 && bad.data.data.students[0].gestibMarks === undefined);
+}
+
+{
+  const withAdjusted = (adjustedGrades: unknown) => validateBackupPayload({ ...payload, data: { ...payload.data, students: [{ ...payload.data.students[0], adjustedGrades }] } });
+  const mine = { 'T1|MATES': { score: 7, calculated: 6.9, reason: 'Participa molt', at: '2026-12-27T10:00:00.000Z', campDelFutur: 1 }, 'T1|EF': { score: 'x' } };
+  const good = withAdjusted(mine);
+  check('les notes ajustades es conserven a la còpia, també el que aquesta versió no entén', good.success && stableStringify(good.data.data.students[0].adjustedGrades) === stableStringify(mine));
 }
 
 // ---- Compatibilitat entre versions ----

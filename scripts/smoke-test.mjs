@@ -1511,7 +1511,18 @@ async function copies(page, step) {
     await dialog.getByTestId('attachment-input').setInputFiles([{ name: 'guia.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n' + 'x'.repeat(5000)) }]);
     await until(async () => (await dialog.getByTestId('attachment').count()) === 1);
     await dialog.getByRole('button', { name: 'Cancel·lar' }).click();
-    before = await everything();
+    // Una nota final ajustada i una passada al GestIB: també han d'anar i tornar
+    await page.locator('tbody tr').nth(0).getByRole('button', { name: /D'on surt la nota/ }).click();
+    await page.getByTestId('final-explanation').getByRole('button', { name: /^Matemàtiques/ }).click();
+    await page.getByTestId('adjust-grade').getByRole('button', { name: 'AE', exact: true }).click();
+    await page.getByLabel('Per què s\'ajusta').fill('Còpia de prova');
+    await page.getByRole('button', { name: 'Desar la nota' }).click();
+    await page.getByTestId('open-gestib-transfer').click();
+    await page.getByText('Alumne 1 de 7').waitFor();
+    await page.keyboard.press('Enter');
+    await page.getByText('Alumne 2 de 7').waitFor();
+    await page.keyboard.press('Escape');
+    before = await until(async () => { const all = await everything(); return /Còpia de prova/.test(all) && /gestibMarks/.test(all) ? all : ''; });
     files = await attached();
     await settings();
     await page.getByRole('button', { name: /Exportar una còpia/ }).last().click();
@@ -1567,7 +1578,7 @@ async function copies(page, step) {
   });
 }
 
-const RECORREGUTS = { teclat, formularis, vistes, classe, auditoria, copies, gestib };
+const RECORREGUTS = { teclat, formularis, vistes, classe, auditoria, copies, gestib, ajust };
 
 /** «Passar al GestIB»: el recorregut i l'avís quan una nota que ja s'hi havia passat canvia (v1.71.0). */
 async function gestib(page, step) {
@@ -1685,6 +1696,115 @@ async function gestib(page, step) {
     const adopted = await until(async () => (await passed(CATALA)).split(' ').length === 3);
     const cleaned = await until(() => page.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('mestral_gestib_done_v1'))));
     expect(adopted && cleaned, JSON.stringify({ now: await passed(CATALA), cleaned }));
+  });
+}
+
+/** Ajustar la nota final d'una àrea (v1.72.0): des d'on es fa, on va i què passa si després canvia el càlcul. */
+async function ajust(page, step) {
+  const panel = page.getByTestId('final-explanation');
+  const row = name => page.locator('tbody tr', { hasText: name });
+  const final = name => row(name).getByRole('button', { name: /D'on surt la nota/ });
+  const said = text => page.getByRole('alert').filter({ hasText: text });
+  const view = async name => {
+    await page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'Vista:' }).first().click();
+    await page.getByRole('menuitemradio', { name }).first().click();
+  };
+  const setA1 = async (name, value) => {
+    await row(name).locator('td').nth(1).locator('[role=button]').first().click();
+    await page.locator('input[aria-label^="Nota numèrica"]').first().fill(value);
+    await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  };
+  /** Els ajustos desats: «Esteva T1|MATES=7 de 6.9». */
+  const stored = async () => (await readAll(page, 'students')).flatMap(s => Object.entries(s.adjustedGrades ?? {}).map(([k, a]) => `${s.firstSurname} ${k}=${a.score} de ${a.calculated}`)).join('; ');
+  const term = (await readAll(page, 'activities'))[0].term; // (el d'avui: vegeu SMOKE_DATE)
+
+  await step('de 6,9 a AN: es veu a la graella, es desa al seu trimestre i es pot desfer', async () => {
+    await setA1('Esteva', '6,8'); // Mates: 6,8 i 7 = 6,9
+    await until(async () => (await row('Esteva').innerText()).includes('6,9'));
+    const before = await final('Esteva').innerText();
+    // Des de la mitjana global (la graella s'obre a «Tot el curs») s'entra a l'àrea
+    await final('Esteva').click();
+    await panel.getByRole('button', { name: /^Matemàtiques/ }).click();
+    const near = await until(async () => /a 0,1 de l'AN/.test(await panel.innerText()));
+    await panel.getByRole('button', { name: 'AN', exact: true }).click();
+    await panel.getByLabel('Per què s\'ajusta').fill('Molta millora');
+    // Clicar a fora amb un ajust a mig fer no el perd
+    await page.mouse.click(5, 5);
+    await panel.getByRole('button', { name: 'Desar la nota' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    const saved = await until(async () => (await stored()) === `Esteva ${term}|MATES=7 de 6.9`);
+    const marked = await until(async () => (await row('Esteva').getByTestId('adjusted-mark').count()) === 1);
+    const after = await final('Esteva').innerText();
+    await said('nota ajustada a 7 (AN)').getByRole('button', { name: 'Desfer' }).click();
+    const undone = await until(async () => (await stored()) === '' && (await final('Esteva').innerText()) === before);
+    expect(near && saved && marked && after !== before && undone, JSON.stringify({ near, saved, marked, before, after, undone, now: await stored() }));
+  });
+
+  await step('a «Per àrea»: qui és a la frontera, ajustar amb el teclat, i va al butlletí i al GestIB', async () => {
+    await view(/Per àrea/);
+    await page.getByTestId('near-toggle').click();
+    const near = await until(async () => /a 0,1 de l'AN/.test(await row('Esteva').innerText()));
+    const cell = row('Esteva').getByTestId('area-final').first();
+    await focusOn(cell);
+    await page.keyboard.press('Enter');
+    await panel.getByRole('button', { name: 'Una altra…' }).click();
+    await panel.getByLabel('Nota final ajustada').fill('7,5');
+    await page.keyboard.press('Enter');
+    await panel.waitFor({ state: 'hidden' });
+    const inTable = await until(async () => /7,5\s+AN\s+el càlcul dona 6,9/.test(await cell.innerText()));
+    const focusBack = await cell.evaluate(el => el === document.activeElement);
+    await page.locator('aside').getByRole('button', { name: /Butlletins/ }).first().click();
+    const report = await until(async () => /Matemàtiques\s+7,5\s*AN/.test(await page.locator('.report-sheet', { hasText: 'Esteva' }).locator('table').first().innerText()));
+    await page.keyboard.press('Escape');
+    // Al GestIB hi va l'ajustada, i d'allà mateix es pot canviar
+    await page.getByTestId('open-gestib-transfer').click();
+    const box = page.getByRole('dialog', { name: /Passar les notes al GestIB/ });
+    await box.locator('ol button', { hasText: 'Esteva' }).click();
+    const gestib = await box.locator('[aria-live=polite]').innerText();
+    await box.getByRole('button', { name: 'Canviar l\'ajust' }).click();
+    await panel.getByRole('button', { name: 'Tornar al càlcul' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    const back = await until(async () => /6,9/.test(await box.locator('[aria-live=polite]').innerText()) && (await stored()) === '');
+    await page.keyboard.press('Escape');
+    await box.waitFor({ state: 'hidden' });
+    expect(near && inTable && focusBack && report && /AN\s+Assoliment notable · 7,5\s+Ajustada: el càlcul dona 6,9/.test(gestib) && back,
+      JSON.stringify({ near, inTable, focusBack, report, gestib, back, now: await stored() }));
+  });
+
+  await step('si després canvia el càlcul, s\'avisa; es deixa com és o es torna al càlcul, també en recarregar', async () => {
+    await row('Esteva').getByTestId('area-final').first().click();
+    await panel.getByRole('button', { name: 'AN', exact: true }).click();
+    await panel.getByRole('button', { name: 'Desar la nota' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    await view(/Graella/);
+    await row('Esteva').getByTestId('adjusted-mark').waitFor();
+    await page.waitForTimeout(700);
+    await setA1('Esteva', '10'); // Mates: 8,5
+    await said('el càlcul ha canviat').waitFor();
+    const text = await said('el càlcul ha canviat').innerText();
+    await said('el càlcul ha canviat').getByRole('button', { name: 'Revisar-la' }).click();
+    const info = await panel.getByTestId('adjusted-info').innerText();
+    await panel.getByRole('button', { name: 'Deixar-hi 7 (AN)' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    const kept = await until(async () => (await stored()) === `Esteva ${term}|MATES=7 de 8.5` && (await page.locator('[data-outdated]').count()) === 0);
+    await page.reload();
+    const remembered = await until(async () => (await row('Esteva').getByTestId('adjusted-mark').count()) === 1, 15_000);
+    await final('Esteva').click();
+    await panel.getByRole('button', { name: /^Matemàtiques/ }).click();
+    await panel.getByRole('button', { name: 'Tornar al càlcul' }).click();
+    const clean = await until(async () => (await stored()) === '' && (await page.getByTestId('adjusted-mark').count()) === 0);
+    expect(/la tens a 7 i ara el càlcul dona 8,5/.test(text) && /aleshores donava 6,9 \(AS\) i ara dona 8,5 \(AN\)/.test(info) && kept && remembered && clean,
+      JSON.stringify({ text, info, kept, remembered, clean, now: await stored() }));
+  });
+
+  await step('un alumne sense cap nota: es pot posar a mà', async () => {
+    await view(/Per àrea/);
+    await row('Gomila').getByTestId('area-final').first().click();
+    await panel.getByRole('button', { name: 'AS', exact: true }).click();
+    await panel.getByRole('button', { name: 'Desar la nota' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    const shown = await until(async () => /5,5\s+AS\s+el càlcul no en dona cap/.test(await row('Gomila').innerText()));
+    expect(shown && (await stored()) === `Gomila ${term}|MATES=5.5 de null`, JSON.stringify({ shown, now: await stored(), row: await row('Gomila').innerText() }));
   });
 }
 

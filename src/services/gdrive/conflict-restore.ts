@@ -19,6 +19,8 @@ import { describeIcons, iconsOf } from '../grades/grade-icons';
 import { restoredPlans } from '../planner/planner';
 import type { ConflictEntityType } from './conflict-log';
 import { stableStringify } from './stable-json';
+import { TERM_LABEL, splitTermArea } from '../calculations/term-area';
+import { formatNota } from '../calculations/format';
 
 const META = new Set(['id', 'createdAt', 'updatedAt', 'updatedBy']);
 /**
@@ -86,7 +88,7 @@ export function restoredEntity(entityType: ConflictEntityType, current: Item | u
 const LABELS: Record<string, string> = {
   name: 'Nom', firstSurname: 'Primer llinatge', secondSurname: 'Segon llinatge', fullName: 'Nom complet',
   notes: 'Diari', reportComment: 'Observació del butlletí', reportComments: 'Observacions del butlletí',
-  familyMeetings: 'Reunions amb la família', observations: 'Observacions del diari d\'aula', support: 'Suport educatiu (NESE)', gestibMarks: 'Notes passades al GestIB', email: 'Correu', gestibId: 'Codi GestIB',
+  familyMeetings: 'Reunions amb la família', observations: 'Observacions del diari d\'aula', support: 'Suport educatiu (NESE)', gestibMarks: 'Notes passades al GestIB', adjustedGrades: 'Notes finals ajustades', email: 'Correu', gestibId: 'Codi GestIB',
   title: 'Títol', shortTitle: 'Títol curt', description: 'Descripció', date: 'Data', term: 'Trimestre', weight: 'Pes',
   subject: 'Matèria', subjects: 'Matèries', subjectWeights: 'Pes per matèria', evaluationType: 'Tipus d\'avaluació',
   config: 'Configuració de l\'avaluació', color: 'Color', position: 'Ordre', code: 'Codi',
@@ -117,7 +119,12 @@ export function summariseFields(item: Item, fields: string[]): string {
     const others = Object.keys((item.icons as object | undefined) ?? {}).length - known.length;
     return [describeIcons(known), others > 0 && (others === 1 ? '1 de pròpia' : `${others} de pròpies`)].filter(Boolean).join(', ') || '(cap)';
   };
-  const valueOf = (f: string) => (f === 'icons' ? icons() : shortValue(item[f]));
+  // (la nota de cadascuna: és el que cal per triar quina versió es vol)
+  const adjusted = () => Object.entries((item.adjustedGrades ?? {}) as Record<string, { score?: number } | null>).map(([key, a]) => {
+    const { term, area } = splitTermArea(key);
+    return `${area} (${TERM_LABEL[term] ?? term}) ${formatNota(a?.score, 2)}`;
+  }).join(', ') || '(cap)';
+  const valueOf = (f: string) => (f === 'icons' ? icons() : f === 'adjustedGrades' ? adjusted() : shortValue(item[f]));
   const shown = fields.slice(0, 3).map(f => `${LABELS[f] ?? f}: ${valueOf(f)}`);
   return shown.join(' · ') + (fields.length > 3 ? ` · i ${fields.length - 3} més` : '');
 }

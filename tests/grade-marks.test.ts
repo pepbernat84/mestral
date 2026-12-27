@@ -55,7 +55,7 @@ const acts = [
 ] as any[];
 const scorerWith = (a2: any) => {
   const values: Record<string, any> = { s_a1: { type: 'NUMERIC', score: 8 }, s_a2: a2 };
-  return new GroupScorer({ group, activities: acts, resolveGradeValue: (s, a) => values[`${s}_${a}`] });
+  return new GroupScorer({ adjusted: {}, group, activities: acts, resolveGradeValue: (s, a) => values[`${s}_${a}`] });
 };
 check('amb un NP, la mitjana el compta com un 0', scorerWith(npValue()).finalScore('s', acts.slice(0, 2))?.score === 4);
 check('amb un Exempt, la mitjana es fa amb la resta', scorerWith(exemptValue()).finalScore('s', acts.slice(0, 2))?.score === 8);
@@ -72,7 +72,7 @@ check('amb un Exempt, la mitjana es fa amb la resta', scorerWith(exemptValue()).
 {
   const values: Record<string, any> = { s_a1: npValue(), s_a2: exemptValue() };
   const resolveGradeValue = (s: string, a: string) => values[`${s}_${a}`];
-  const scorer = new GroupScorer({ group, activities: acts, resolveGradeValue });
+  const scorer = new GroupScorer({ adjusted: {}, group, activities: acts, resolveGradeValue });
   const csv = buildGridCsv({
     students: [{ id: 's', groupId: 'g', name: 'A', firstSurname: 'B', fullName: 'B, A', ...meta } as any],
     activities: acts.slice(0, 2), scorer, resolveGradeValue, codeOf: a => a.code, areas: [], withLevels: false,

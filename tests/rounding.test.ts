@@ -20,6 +20,7 @@ const meta = { createdAt: '', updatedAt: '', isDeleted: false };
 const act = (id: string, weight = 1, extra: object = {}) =>
   ({ id, groupId: 'g', code: id.toUpperCase(), title: id, date: '2026-10-01', term: 'T1', weight, subject: 'MATES', evaluationType: 'NUMERIC', ...meta, ...extra }) as any;
 const scorer = (acts: any[], values: Record<string, number>, gradingMode = 'QUALITATIVE') => new GroupScorer({
+  adjusted: {},
   group: { id: 'g', name: '5è', academicYear: '2026-2027', gradingMode, ...meta } as any,
   activities: acts,
   resolveGradeValue: (_s, a) => (a in values ? { type: 'NUMERIC', score: values[a] } : undefined),

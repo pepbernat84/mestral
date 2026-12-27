@@ -12,11 +12,12 @@ import { ModalOverlay } from '../common/ModalOverlay';
 import { ModalHeader } from '../common/ModalHeader';
 import { useToast } from '../common/Toast';
 import { AlertTriangle, Check, ChevronLeft, ChevronRight } from '../icons/Icons';
-import { GestibMark, Group, Student } from '../../types/models';
-import type { Term } from '../../services/calculations/group-scoring';
+import { GestibMark, Group, Student, getGroupQualitativeLevels, showsQualitativeLevels } from '../../types/models';
+import { Term, TERM_LABEL, TERMS, termAreaKey } from '../../services/calculations/term-area';
+import { withEntry } from '../../services/students/student-entries';
 import { formatNota } from '../../services/calculations/format';
-import { TERM_LABEL } from '../../services/area-grades/area-grades-file';
-import { GestibTransfer, TERMS, describeChange, firstToDo, gestibName, gestibOrder, nextToDo, passedKey, withPassed } from '../../services/gestib/gestib-transfer';
+import { GestibTransfer, describeChange, firstToDo, gestibName, gestibOrder, nextToDo } from '../../services/gestib/gestib-transfer';
+import { describeNear, nearNext } from '../../services/grades/adjusted-grades';
 import { saveGestibMarks } from '../../db/operations';
 import { stableStringify } from '../../services/gdrive/stable-json';
 import type { TransferStart } from './useGestibChanges';
@@ -31,6 +32,8 @@ interface GestibTransferModalProps {
   transfer: GestibTransfer;
   start: TransferStart;
   userEmail?: string;
+  /** Obre «D'on surt la nota?» d'aquest alumne, on es pot ajustar. */
+  onAdjust: (studentId: string, term: Term, area: string) => void;
 }
 
 type PendingMark = { studentId: string; key: string; mark: GestibMark | null };
@@ -51,7 +54,7 @@ function useMarks(students: Student[], userEmail?: string) {
     });
   }, [students]);
   const view = useMemo(
-    () => (pending.length === 0 ? students : students.map(s => pending.reduce((out, p) => (p.studentId === s.id ? withPassed(out, p.key, p.mark) : out), s))),
+    () => (pending.length === 0 ? students : students.map(s => pending.reduce((out, p) => (p.studentId === s.id ? withEntry(out, 'gestibMarks', p.key, p.mark) : out), s))),
     [students, pending]
   );
   const save = (key: string, marks: Map<string, GestibMark | null>) => {
@@ -65,7 +68,7 @@ function useMarks(students: Student[], userEmail?: string) {
   return { view, save };
 }
 
-export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({ onClose, group, students, transfer, start, userEmail }) => {
+export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({ onClose, group, students, transfer, start, userEmail, onAdjust }) => {
   const { toast, clear } = useToast();
   const { view, save } = useMarks(students, userEmail);
   const ordered = useMemo(() => gestibOrder(view), [view]);
@@ -94,7 +97,7 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({ onClos
   const changedPlaces = useMemo(() => {
     const out = new Map<string, { term: Term; area: string; count: number }>();
     for (const c of changes) {
-      const key = passedKey(c.term, c.area);
+      const key = termAreaKey(c.term, c.area);
       out.set(key, { term: c.term, area: c.area, count: (out.get(key)?.count ?? 0) + 1 });
     }
     return [...out.values()];
@@ -105,10 +108,14 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({ onClos
   const student: Student | undefined = ordered[index];
   const status = statuses[index];
   const subject = subjects.find(s => s.code === area);
-  const key = passedKey(term, area);
+  const key = termAreaKey(term, area);
   const grade = student ? transfer.grade(student.id, term, area) : null;
   const mark = student ? transfer.mark(student.id, term, area) : '';
   const passed = student?.gestibMarks?.[key];
+  const adjustment = student ? transfer.adjustment(student.id, term, area) : null;
+  const isReceived = !!student && transfer.isReceived(student.id, term, area);
+  /** A poques dècimes del nivell següent: és el moment de mirar-s'ho. */
+  const near = grade && !adjustment && !isReceived ? nearNext(grade.score, showsQualitativeLevels(group) ? getGroupQualitativeLevels(group) : null) : null;
   const doneCount = statuses.filter(s => s === 'DONE').length;
   const changedCount = statuses.filter(s => s === 'CHANGED').length;
   const allDone = total > 0 && doneCount === total;
@@ -253,7 +260,7 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({ onClos
                     {changedPlaces.map(p => {
                       const current = p.term === term && p.area === area;
                       return (
-                        <button key={passedKey(p.term, p.area)} type="button" onClick={() => goTo(p)} aria-current={current ? 'true' : undefined}
+                        <button key={termAreaKey(p.term, p.area)} type="button" onClick={() => goTo(p)} aria-current={current ? 'true' : undefined}
                           className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${current ? 'bg-amber-200 border-amber-500 text-amber-950' : 'bg-white border-amber-300 text-amber-900 hover:bg-amber-100'}`}>
                           {transfer.areaName(p.area)} · {TERM_TAB[p.term]} ({p.count})
                         </button>
@@ -309,6 +316,12 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({ onClos
                         <span className="text-sm text-slate-600">Mitjana {formatNota(grade.score, 2)} (arrodonida a l'enter)</span>
                       </>
                     )}
+                    {near && <span className="text-sm font-semibold text-sky-800">{describeNear(near)}</span>}
+                    {adjustment && (
+                      <span className={`text-sm ${adjustment.outdated ? 'font-semibold text-amber-800' : 'text-slate-600'}`} data-testid="gestib-adjusted">
+                        Ajustada: {adjustment.outdated ? 'ara el càlcul' : 'el càlcul'} {adjustment.calculated ? `dona ${formatNota(adjustment.calculated.score, 2)}` : 'no en dona cap'}
+                      </span>
+                    )}
                   </div>
                   {status === 'CHANGED' && passed && (
                     <div>
@@ -343,6 +356,12 @@ export const GestibTransferModal: React.FC<GestibTransferModalProps> = ({ onClos
                     <button type="button" onClick={() => saveAndNext({ mark: passed.mark, keptFor: mark })} className="text-sm text-slate-600 hover:text-slate-900 underline"
                       title="Per exemple, si l'avaluació ja està tancada. No se't tornarà a avisar si no torna a canviar.">
                       {passed.mark ? `Deixar-hi ${passed.mark}` : 'Deixar-ho sense nota'} al GestIB
+                    </button>
+                  )}
+                  {!isReceived && (
+                    // (el focus torna a la finestra i no a aquest botó: després, Retorn ha de marcar l'alumne)
+                    <button type="button" onClick={() => { refocus(); onAdjust(student.id, term, area); }} className="block mx-auto text-sm text-sky-700 hover:text-sky-900 underline">
+                      {adjustment ? 'Canviar l\'ajust' : 'Ajustar la nota'}
                     </button>
                   )}
                 </div>

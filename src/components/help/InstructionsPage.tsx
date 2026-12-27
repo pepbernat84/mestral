@@ -101,7 +101,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
         icon: Sparkles,
         title: 'Novetats del desembre de 2026',
         subtitle: 'Observacions a les notes, diari datat, recuperacions, NESE, notes dels especialistes, passar llista i estadístiques.',
-        keywords: ['novetats', 'nou', 'observació', 'diari', 'recuperació', 'nese', 'acs', 'pi', 'especialista', 'llista', 'estadístiques', 'histograma', 'copiar', 'classe'],
+        keywords: ['novetats', 'nou', 'ajustar', 'frontera', 'observació', 'diari', 'recuperació', 'nese', 'acs', 'pi', 'especialista', 'llista', 'estadístiques', 'histograma', 'copiar', 'classe'],
         renderContent: () => (
           <div className="space-y-3 text-xs text-slate-700">
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -144,6 +144,10 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Notes d'àrea de l'especialista al tutor</span>
                 <span className="text-slate-600 text-xs leading-relaxed">«Per àrea» → «Enviar al tutor» (especialista) i «Rebre notes» (tutor), per Google Drive o fitxer. Aquella nota mana a «Per àrea», al butlletí i al GestIB.</span>
+              </li>
+              <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-900 block text-xs">Ajustar la nota final d'una àrea</span>
+                <span className="text-slate-600 text-xs leading-relaxed">Toqueu la nota final i trieu la que hi correspon, amb el motiu si voleu. Va al butlletí i al GestIB, i el càlcul no es perd. A «Per àrea», «A la frontera» marca els alumnes que són a poques dècimes del nivell següent.</span>
               </li>
               <li className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="font-bold text-slate-900 block text-xs">Notes que ja eren al GestIB i han canviat</span>
@@ -1062,6 +1066,21 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({ onBackToGrad
                   Feu clic al botó <strong>"📄 Butlletins (PDF)"</strong> de la barra lateral. L'aplicació genera
                   els informes de tots els alumnes del grup preparats per enviar a la impressora o desar com un sol
                   PDF complet.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="font-bold text-slate-900 text-xs">Ajustar la nota final d'una àrea:</span>
+                <p className="text-slate-600 text-xs leading-relaxed">
+                  La nota final surt del càlcul, però la decidiu vós. Toqueu-la a la graella, a <strong>Vista → Per
+                  àrea</strong>, a la fitxa del mòbil o a «Passar al GestIB», i trieu el nivell (o escriviu el nombre) i,
+                  si voleu, el motiu, que no surt al butlletí. Queda marcada amb un llapis i val per al trimestre que
+                  mireu: és la que va al butlletí, al GestIB i al tutor. El càlcul continua a la vista i hi podeu tornar
+                  quan vulgueu. Si després canvia alguna nota i el càlcul ja en dona una altra, Mestral us ho diu.
+                </p>
+                <p className="text-slate-600 text-xs leading-relaxed">
+                  Abans d'una avaluació, a «Per àrea», el botó <strong>«A la frontera»</strong> marca els alumnes que són a
+                  dues dècimes o menys del nivell següent.
                 </p>
               </div>
 

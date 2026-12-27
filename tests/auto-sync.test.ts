@@ -14,7 +14,14 @@ import { KeyValueStorage, markPending, readPending } from '../src/services/gdriv
 import { Group } from '../src/types/models';
 import type { SyncErrorExplanation } from '../src/services/gdrive/sync-errors';
 
-const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/**
+ * Espera a passes de 5 ms, i no amb un sol temporitzador. Si l'ordinador s'encalla una estona
+ * (a la CI, amb diverses proves alhora), el temporitzador de la prova i els del codi que es
+ * prova vencen tots junts, i es mirava el resultat abans que el codi hagués pogut acabar.
+ */
+const sleep = async (ms: number) => {
+  for (let t = 0; t < ms; t += 5) await new Promise(r => setTimeout(r, 5));
+};
 
 class MemoryStorage implements KeyValueStorage {
   data = new Map<string, string>();

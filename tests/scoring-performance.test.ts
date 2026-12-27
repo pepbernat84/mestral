@@ -20,7 +20,7 @@ const calc = (k: number, formula: string) => act(k, { evaluationType: 'CALCULATE
 {
   const acts = [act(1), act(2), calc(3, 'MITJANA(A1, A2)'), calc(4, 'A3 * 2'), calc(5, 'MAX(A4, [a1])')];
   const grades: Record<string, GradeValue> = { s1_a1: { type: 'NUMERIC', score: 4 }, s1_a2: { type: 'NUMERIC', score: 6 } };
-  const sc = new GroupScorer({ activities: acts, resolveGradeValue: (s, a) => grades[`${s}_${a}`] ?? null });
+  const sc = new GroupScorer({ adjusted: {}, activities: acts, resolveGradeValue: (s, a) => grades[`${s}_${a}`] ?? null });
   check('cadena de fórmules: valors correctes',
     sc.normalizedScore('s1', acts[2]) === 5 && sc.normalizedScore('s1', acts[3]) === 10 && sc.normalizedScore('s1', acts[4]) === 10);
   check('el resultat repetit és el mateix (desat)',
@@ -30,7 +30,7 @@ const calc = (k: number, formula: string) => act(k, { evaluationType: 'CALCULATE
 // Cicle A1 → A2 → A1: error comenci per on comenci, i no queda desat malament
 {
   const acts = [calc(1, 'A2 + 1'), calc(2, 'A1 + 1'), calc(3, 'A1')];
-  const sc = new GroupScorer({ activities: acts, resolveGradeValue: () => null });
+  const sc = new GroupScorer({ adjusted: {}, activities: acts, resolveGradeValue: () => null });
   const a3 = sc.evaluateCalculated('s1', acts[2]);
   const a1 = sc.evaluateCalculated('s1', acts[0]);
   const a2 = sc.evaluateCalculated('s1', acts[1]);
@@ -46,7 +46,7 @@ const calc = (k: number, formula: string) => act(k, { evaluationType: 'CALCULATE
   const t0 = Date.now();
   // Com la graella: un objecte per render, totes les cel·les, mitjanes i notes finals
   for (let render = 0; render < 5; render++) {
-    const sc = new GroupScorer({ activities: acts, resolveGradeValue: value });
+    const sc = new GroupScorer({ adjusted: {}, activities: acts, resolveGradeValue: value });
     for (const s of students) {
       for (const a of acts) sc.normalizedScore(s, a);
       sc.finalScore(s);

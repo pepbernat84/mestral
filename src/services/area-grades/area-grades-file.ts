@@ -13,6 +13,7 @@
 
 import { z } from 'zod';
 import type { Group, ReceivedAreaGrades, Student } from '../../types/models';
+import { TERM_LABEL } from '../calculations/term-area';
 import { roundTo } from '../calculations/round';
 import { matchStudentList } from '../students/match-students';
 
@@ -63,8 +64,6 @@ export function parseAreaGradesFile(raw: unknown): AreaGradesFile | null {
   const parsed = fileSchema.safeParse(raw);
   return parsed.success ? (parsed.data as AreaGradesFile) : null;
 }
-
-export const TERM_LABEL: Record<TermKey, string> = { ALL: 'tot el curs', T1: '1r trimestre', T2: '2n trimestre', T3: '3r trimestre' };
 
 /** (No «Notes_», que és el dels fitxers de classe: s'haurien de descarregar a cada sincronització per saber que no ho són.) */
 export const AREA_GRADES_FILE_PREFIX = 'NotesArea_';

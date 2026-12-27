@@ -239,9 +239,8 @@ Queda obert:
 - [ ] **Preguntar al servei tècnic del GestIB** com s'activa el botó d'importar notes (no tothom
       el té) i quin format de fitxer accepta (CSV/Excel, columnes, identificador de l'alumne,
       escala a primària i a ESO). Amb aquesta resposta i un fitxer d'exemple sense dades reals:
-  - Part 1 (es pot fer abans): vista «Traspàs al GestIB» per trimestre i matèria, en l'ordre
-    del GestIB, amb l'arrodoniment visible, alumnes a la frontera marcats, nota final
-    ajustable pel docent, alumnes sense notes marcats i «Copiar columna».
+  - Part 1 (feta: v1.26.0, v1.71.0 i v1.72.0): recorregut per trimestre i matèria, en l'ordre del GestIB,
+    amb l'arrodoniment visible, alumnes a la frontera marcats i nota final ajustable pel docent.
   - Part 2: botó «Descarregar per al GestIB» amb el fitxer en el format exacte (aparellant
     per `gestibId` si el fitxer el porta).
   - No omplir el formulari del GestIB automàticament (extensió/bookmarklet): fràgil i
@@ -257,6 +256,8 @@ amb docents reals.
 **Final de trimestre (el que més temps estalvia)**
 - [x] Banc de frases pròpies per als comentaris del butlletí, amb el nom de l'alumne posat sol
       i suggeriments segons la nota i l'àrea (v1.25.0; sincronitzat amb Drive i a les còpies).
+- [x] Nota final d'una àrea ajustable pel docent, amb el motiu, sense perdre el càlcul, i avís si després canvia; alumnes
+      a la frontera del nivell següent (v1.72.0, `Student.adjustedGrades`, `services/grades/adjusted-grades.ts`).
 - [x] Recorregut guiat per passar les notes al GestIB: alumne per alumne, en l'ordre del GestIB,
       nivell ben gros i marca de «fet» que es recorda (v1.26.0, Vista → Per àrea).
 - [ ] Exportació «per al GestIB» (GEST-ID + nivell) quan se sàpiga si el GestIB pot importar.

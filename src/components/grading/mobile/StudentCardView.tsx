@@ -25,6 +25,7 @@ import { NumericCell } from '../cells/NumericCell';
 import { FileText, Award, Calculator, Check, TrendingUp, Paperclip, PenLine } from '../../icons/Icons';
 import { appliesTo } from '../../../services/activities/activity-students';
 import { SupportBadge } from '../../students/SupportBadge';
+import { AdjustedMark } from '../final-grade/AdjustedMark';
 import { normalizeGradeScore } from '../../../services/calculations/grade-normalization';
 
 import { useStudentNaming } from '../../common/StudentNaming';
@@ -42,6 +43,12 @@ interface StudentCardViewProps {
   onSaveGrade: (studentId: string, activityId: string, value: GradeValue | null) => Promise<void>;
   savingKeys: Set<string>;
   calculateStudentFinalScore: (studentId: string) => { score: number; levelCode: string; levelLabel: string; color: string } | null;
+  /** Obre «D'on surt la nota?», on també es pot ajustar. */
+  onExplainFinal: (studentId: string) => void;
+  /** La nota final duu un ajust del docent (null: no en duu cap). */
+  isFinalAdjusted: (studentId: string) => { outdated: boolean } | null;
+  /** Es mira una sola àrea: la nota final es pot posar encara que no n'hi hagi cap de calculada. */
+  canSetFinal: boolean;
   /** Desglossament per categories de la nota final (null: la classe no en fa servir). */
   finalBreakdown?: (studentId: string) => CategoryBreakdown | null;
   /** Nota de cada àrea (quan la «Mitjana global» n'és la mitjana, en classes amb categories). */
@@ -71,6 +78,9 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   onSaveGrade,
   savingKeys,
   calculateStudentFinalScore,
+  onExplainFinal,
+  isFinalAdjusted,
+  canSetFinal,
   finalBreakdown,
   areaScores,
   evaluateStudentCalculation,
@@ -105,6 +115,7 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
   const currentStudent = students[currentIndex];
   const own = activities.filter(activity => appliesTo(activity, currentStudent.id));
   const finalScore = calculateStudentFinalScore(currentStudent.id);
+  const finalAdjusted = isFinalAdjusted(currentStudent.id);
   const breakdown = finalBreakdown?.(currentStudent.id) ?? null;
   const perArea = breakdown ? null : areaScores?.(currentStudent.id) ?? null;
 
@@ -186,20 +197,28 @@ export const StudentCardView: React.FC<StudentCardViewProps> = ({
 
           <div className="flex items-center space-x-2 ml-auto">
             {/* Final Grade Summary Card */}
-            {finalScore ? (
-              <div className="flex items-center space-x-2 px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-2xl shadow-2xs">
-                <div className="text-right">
-                  <div className="text-xs font-medium text-slate-600">Nota final</div>
-                  <div className="text-base font-bold text-slate-900 tabular-nums leading-none">
-                    {formatNota(finalScore.score, 2)}
-                  </div>
-                </div>
-                {finalScore.levelCode && (
+            {finalScore || canSetFinal ? (
+              <button
+                type="button"
+                onClick={() => onExplainFinal(currentStudent.id)}
+                title="D'on surt la nota, i ajustar-la"
+                data-testid="card-final"
+                className="flex items-center space-x-2 px-3 py-1.5 bg-slate-50 hover:bg-sky-50 border border-slate-200/90 rounded-2xl shadow-2xs"
+              >
+                <span className="text-right">
+                  <span className="flex items-center justify-end gap-1 text-xs font-medium text-slate-600">
+                    {finalAdjusted && <AdjustedMark outdated={finalAdjusted.outdated} />}Nota final
+                  </span>
+                  <span className="block text-base font-bold text-slate-900 tabular-nums leading-none">
+                    {finalScore ? formatNota(finalScore.score, 2) : '—'}
+                  </span>
+                </span>
+                {finalScore?.levelCode && (
                   <span className={`px-2 py-0.5 rounded-lg text-xs font-bold border ${finalScore.color}`}>
                     {finalScore.levelCode}
                   </span>
                 )}
-              </div>
+              </button>
             ) : (
               <span className="text-xs text-slate-600 font-semibold px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-xl">
                 Sense nota final

@@ -206,6 +206,8 @@ export const studentSchema = baseEntitySchema.extend({
   }).optional(),
   // (apunts de «Passar al GestIB»: si no es llegeixen, es torna a començar, no es perd cap nota)
   gestibMarks: z.record(z.string().max(TEXT_S), z.looseObject({ mark: z.string().max(TEXT_S), keptFor: z.string().max(TEXT_S).optional() })).optional().catch(undefined),
+  // (les que no s'entenen no compten en llegir-les: adjustedGradesOf)
+  adjustedGrades: z.record(z.string().max(TEXT_S), z.looseObject({ reason: z.string().max(TEXT_M).optional() })).optional().catch(undefined),
   support: z.looseObject({
     profiles: z.array(z.string().max(TEXT_S)).max(50).optional(),
     acsAreas: z.array(z.string().max(TEXT_S)).max(100).optional(),

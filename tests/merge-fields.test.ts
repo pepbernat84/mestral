@@ -66,6 +66,16 @@ const STUDENT = COLLECTION_FIELDS.student;
   check('passar notes al GestIB no trepitja el diari que escriu l\'altre', withNote.entity.notes === 'diari' && withNote.entity.gestibMarks['T1|MATES'].mark === 'AS' && !withNote.overlap);
 }
 
+// --- notes finals ajustades
+{
+  const adj = (score: number, reason = '') => ({ score, calculated: 6.9, reason, at: T0 });
+  const base = st({ adjustedGrades: { 'T1|MATES': adj(7) } });
+  const both = mergeFields(base, st({ adjustedGrades: { 'T1|MATES': adj(7), 'T1|CATALA': adj(5) } }, T1), st({ adjustedGrades: { 'T1|MATES': adj(7), 'T1|ANGLES': adj(9) } }, T2), STUDENT);
+  check('dos docents ajusten cadascú la seva àrea: hi són totes', Object.keys(both.entity.adjustedGrades).sort().join() === 'T1|ANGLES,T1|CATALA,T1|MATES' && !both.overlap);
+  const same = mergeFields(base, st({ adjustedGrades: { 'T1|MATES': adj(8, 'meu') } }, T1), st({ adjustedGrades: { 'T1|MATES': adj(9, 'seu') } }, T2), STUDENT);
+  check('la mateixa nota ajustada per tots dos: guanya la més recent, sencera, i queda anotat', same.entity.adjustedGrades['T1|MATES'].reason === 'seu' && same.entity.adjustedGrades['T1|MATES'].score === 9 && same.overlapFields.join() === 'adjustedGrades');
+}
+
 // --- una nota o una rúbrica no es barregen mai per dins
 {
   const g = (value: object, at: string) => ({ id: 's1__a1', groupId: 'g', studentId: 's1', activityId: 'a1', value, createdAt: T0, updatedAt: at, isDeleted: false }) as any;
@@ -142,5 +152,7 @@ const STUDENT = COLLECTION_FIELDS.student;
   const g = restoredEntity('group', grpNow, grpOld, undefined, T2);
   check('recuperar la configuració de la classe NO la desconnecta de Drive', g.name === 'Nom vell' && g.driveFileId === 'F1' && g.syncEnabled === true && g.lastSyncedAt === T1);
   check('camps diferents entre dues versions', differingFields(current, discarded).sort().join() === 'avatarUrl,notes,reportComment');
+  check('al registre es veu quina nota final hi havia ajustada a cada versió', summariseFields({ adjustedGrades: { 'T1|MATES': { score: 7.5 }, 'ALL|EF': { score: 9 } } }, ['adjustedGrades']) === 'Notes finals ajustades: MATES (1r trimestre) 7,5, EF (tot el curs) 9'
+    && summariseFields({}, ['adjustedGrades']) === 'Notes finals ajustades: (cap)');
   check('resum llegible del que hi ha a cada versió', summariseFields(discarded, ['reportComment']) === 'Observació del butlletí: «perdut»');
 }

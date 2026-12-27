@@ -25,6 +25,7 @@ const acts = [
 ];
 const grades: Record<string, number> = { 's1_ex': 3, 's1_rec': 6, 's2_ex': 8, 's2_rec': 2 /* nota antiga que ja no compta */ };
 const scorer = new GroupScorer({
+  adjusted: {},
   activities: acts,
   resolveGradeValue: (st, a) => (grades[`${st}_${a}`] === undefined ? undefined : { type: 'NUMERIC', score: grades[`${st}_${a}`] } as any),
 });

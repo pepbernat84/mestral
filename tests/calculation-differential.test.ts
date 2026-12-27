@@ -106,7 +106,7 @@ let compared = 0;
 const wrong: string[] = [];
 for (let k = 0; k < N; k++) {
   const c = build();
-  const s = new GroupScorer({ group: { id: 'g', name: 'x', academicYear: '', gradeCategories: c.categories, ...meta } as any, activities: c.acts, resolveGradeValue: (_st, a) => c.values.get(a) });
+  const s = new GroupScorer({ adjusted: {}, group: { id: 'g', name: 'x', academicYear: '', gradeCategories: c.categories, ...meta } as any, activities: c.acts, resolveGradeValue: (_st, a) => c.values.get(a) });
   const areas: (Q | null)[] = [];
   for (const area of AREAS) {
     const want = expectedArea(c, area);
