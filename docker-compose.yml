@@ -1,8 +1,10 @@
 # Mestral a producció amb OrbStack/Docker:
 #   docker compose up -d --build
 #
-# Dos contenidors: «caddy» (TLS de mestral.online, ports 80/443) i «mestral»
-# (nginx amb el dist/ compilat pel Dockerfile). Només Caddy és accessible des de fora.
+# Dos contenidors: «caddy» (la porta d'entrada) i «mestral» (nginx amb el dist/ compilat
+# pel Dockerfile). Cap no publica ports cap a fora: hi arriba Cloudflare Tunnel, per la
+# xarxa de Docker (http://mestral-caddy:8081), i el HTTPS el fa Cloudflare. Per entrar
+# directament pels ports 80 i 443, sense túnel: docker-compose.ports.yml.
 # Les estadístiques (GoAccess) són opcionals: docker-compose.stats.yml.
 
 services:
@@ -22,10 +24,9 @@ services:
     restart: unless-stopped
     depends_on:
       - mestral
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+    environment:
+      # Llocs per HTTP: sense els ports oberts, Let's Encrypt no podria donar cap certificat
+      SITE_PREFIX: "http://"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Certificats: si es perd aquest volum, Caddy en demana de nous (hi ha límit setmanal)

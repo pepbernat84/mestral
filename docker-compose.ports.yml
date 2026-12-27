@@ -1,0 +1,17 @@
+# Entrada directa a mestral.online pels ports 80 i 443, sense Cloudflare Tunnel.
+#
+# Per defecte Caddy no publica cap port al Mac: hi arriba el túnel, per la xarxa de
+# Docker. Això és per tornar enrere si un dia el túnel no va: el router ha d'enviar els
+# ports 80 i 443 al Mac mini, el DNS ha d'apuntar a la IP de casa, i a .env hi ha d'haver
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ports.yml
+# (amb estadístiques: docker-compose.yml:docker-compose.stats.yml:docker-compose.ports.yml)
+
+services:
+  caddy:
+    environment:
+      # Sense http://: Caddy demana els certificats a Let's Encrypt
+      SITE_PREFIX: ""
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"

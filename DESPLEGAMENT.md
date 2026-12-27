@@ -96,13 +96,13 @@ val la pena, perquè és el que dona sentit real a la resta de la política.
 ## 4. Producció: Mac mini + OrbStack + mestral.online
 
 Tot va amb Docker Compose: **`caddy`** davant de **`mestral`** (nginx amb el `dist/`
-compilat pel `Dockerfile`). Només Caddy és visible des de fora, de dues maneres:
-amb **ports oberts** al router (Caddy fa el TLS amb Let's Encrypt; és el que es descriu
-just a sota) o amb **Cloudflare Tunnel**, sense cap port obert (secció «Cloudflare
-Tunnel» més avall). Fitxers: `docker-compose.yml`, `Caddyfile`, `Dockerfile`,
+compilat pel `Dockerfile`). S'hi entra de dues maneres: amb **Cloudflare Tunnel**, sense
+cap port obert (el que va per defecte i el muntatge actual; secció «Cloudflare Tunnel»
+més avall), o amb **ports oberts** al router (Caddy fa el TLS amb Let's Encrypt; és el que
+es descriu just a sota). Fitxers: `docker-compose.yml`, `docker-compose.ports.yml`, `Caddyfile`, `Dockerfile`,
 `nginx.conf`, `nginx-security-headers.conf`.
 
-### Una sola vegada
+### Una sola vegada (amb ports oberts, sense túnel)
 
 1. **DNS.** Al registrador de `mestral.online`, un registre `A` per a `mestral.online`
    i un altre per a `www` apuntant a la **IP pública** del Mac mini (la que surt a
@@ -117,7 +117,8 @@ Tunnel» més avall). Fitxers: `docker-compose.yml`, `Caddyfile`, `Dockerfile`,
    al projecte: el Dockerfile el llegeix en compilar.
 4. **Google Cloud Console.** Afegeix `https://mestral.online` a «Authorized JavaScript
    origins» del client OAuth (apartat 2).
-5. Arrenca:
+5. A `.env`, `COMPOSE_FILE=docker-compose.yml:docker-compose.ports.yml` (sense aquesta línia
+   Caddy no publica cap port). Arrenca:
 
    ```bash
    cd ~/Projectes/mestral && docker compose up -d --build
@@ -270,10 +271,15 @@ Detalls que cal tenir bé (la caiguda del 20-10-2026 venia d'aquí):
   Mac es reinicia. Comprovació: `docker logs --tail 20 cloudflared | grep -i registered`
   i, al tauler, el túnel *Healthy*.
 
-Mentre els ports 80/443 del router continuïn oberts, l'entrada directa amb Let's
-Encrypt també funciona. Per tancar-los: treu la redirecció del router i, si vols,
-els `ports` de Caddy a `docker-compose.yml` (o fes servir `docker-compose.tunnel.yml`
-sense el seu `cloudflared`).
+El Mac mini **no escolta als ports 80 ni 443** (des del desembre de 2026): encara que el
+router els hi enviï, no hi contesta res. La redirecció del router es pot esborrar.
+Comprovació al Mac mini: `docker ps --filter name=mestral-caddy --format '{{.Ports}}'`
+no ha de dir `0.0.0.0:80` ni `0.0.0.0:443`.
+
+**Si un dia el túnel no va** i cal tornar a entrar directament: a `.env`,
+`COMPOSE_FILE=docker-compose.yml:docker-compose.ports.yml`; `docker compose up -d`; al
+router, els ports 80 i 443 cap al Mac mini; i a Cloudflare, registres `A` a la IP de casa
+amb el núvol gris (*DNS only*).
 
 ### Cloudflare Tunnel (sense obrir ports) (alternativa: túnel propi d'aquest projecte)
 
@@ -287,8 +293,8 @@ Ports oberts:  Internet → router :80/:443 → Caddy (Let's Encrypt) → mestra
 Túnel:         Internet → Cloudflare (HTTPS) → túnel → Caddy (HTTP intern) → mestral
 ```
 
-El mateix `Caddyfile` serveix per a tots dos modes: `docker-compose.tunnel.yml` hi posa
-`SITE_PREFIX=http://` i treu els ports publicats de Caddy.
+El mateix `Caddyfile` serveix per a tots dos modes: per defecte `SITE_PREFIX=http://` i cap
+port publicat; amb `docker-compose.ports.yml`, ports publicats i certificats propis.
 
 **Migració (una vegada, uns 30 minuts; la web pot fallar uns minuts en el canvi de DNS):**
 
@@ -337,7 +343,8 @@ El mateix `Caddyfile` serveix per a tots dos modes: `docker-compose.tunnel.yml` 
 7. **Router**: esborra les redireccions dels ports 80 i 443. Ja no calen (ni la IP fixa
    del Mac mini per als ports, tot i que la reserva DHCP no fa nosa).
 
-**Tornar enrere**: treu `docker-compose.tunnel.yml` de `COMPOSE_FILE`, torna a obrir els
+**Tornar enrere**: a `COMPOSE_FILE`, canvia `docker-compose.tunnel.yml` per
+`docker-compose.ports.yml`, torna a obrir els
 ports 80/443 i, a Cloudflare, posa registres `A` a la IP de casa amb el núvol gris
 (*DNS only*), o torna als servidors de noms de Spaceship. `docker compose up -d`.
 

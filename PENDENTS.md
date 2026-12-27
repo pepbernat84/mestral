@@ -51,9 +51,10 @@ Coses que queden per fer quan hi hagi temps. Marca-les o esborra-les en fer-les.
       encara entrava pels ports del router (registres `A`) i va caure en reiniciar-se el Mac.
 - [x] **Ethernet** al Mac mini: IP fixada a `192.168.68.54` (`networksetup -setmanualwithdhcprouter`);
       la Wi‑Fi torna a anar per DHCP.
-- [ ] **Al Deco**: reservar la IP `192.168.68.54` per al Mac mini i **tancar els ports 80/443**
-      (amb el túnel ja no calen; la regla antiga apuntava a la IP de la Wi‑Fi). Si vols, treure
-      també els `ports` de Caddy a `docker-compose.yml`.
+- [x] El Mac mini ja no escolta als ports 80 i 443 (27-12-2026): només s'hi entra pel túnel. Per tornar enrere,
+      `docker-compose.ports.yml` (DESPLEGAMENT.md §4).
+- [ ] **Al Deco** (sense pressa): esborrar les redireccions dels ports 80 i 443 i, si vols, reservar la IP
+      `192.168.68.54` per al Mac mini.
 - [ ] Esborrar els túnels que no facin servei i revisar que l'autoavaluació (si ha de sortir a
       internet) tingui la seva ruta al túnel `mac-mini` (`http://autoavaluacio-pilot:8080`).
 

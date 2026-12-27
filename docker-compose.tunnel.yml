@@ -11,9 +11,7 @@
 
 services:
   caddy:
-    environment:
-      # Llocs per HTTP: el certificat el posa Cloudflare, no Let's Encrypt
-      SITE_PREFIX: "http://"
+    # (els llocs ja van per HTTP a docker-compose.yml: el certificat el posa Cloudflare)
     # Cap port publicat al Mac: només hi arriba el túnel, per la xarxa de Docker
     ports: !reset []
 

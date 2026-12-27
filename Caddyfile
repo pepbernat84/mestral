@@ -1,15 +1,16 @@
 # Caddy: porta d'entrada de mestral.online. Els fitxers els serveix el contenidor
 # «mestral» (nginx). Funciona de tres maneres (vegeu DESPLEGAMENT.md §4):
 #
-#  - Ports oberts (per defecte): el router envia els ports 80 i 443 al Mac mini i
+#  - Ports oberts (docker-compose.ports.yml): el router envia els ports 80 i 443 al Mac mini i
 #    Caddy fa el TLS (Let's Encrypt). El DNS apunta a la IP pública de casa.
 #  - Cloudflare Tunnel compartit (el del Mac mini, ~/serveis/cloudflared): un
 #    contenidor cloudflared a part, unit a la xarxa «mestral_default», que dona
 #    accés a Mestral i a altres serveis. Entra per http://mestral-caddy:8081 (a
-#    sota); aquest port no es publica al Mac. Es pot tenir alhora amb els ports
-#    oberts mentre es fa el canvi.
-#  - Cloudflare Tunnel propi (docker-compose.tunnel.yml): SITE_PREFIX=http:// i
-#    els llocs de sota no demanen certificat.
+#    sota); cap port no es publica al Mac. És el que va per defecte.
+#  - Cloudflare Tunnel propi (docker-compose.tunnel.yml).
+#
+# Amb qualsevol dels dos túnels, SITE_PREFIX=http:// (docker-compose.yml): els llocs
+# de sota no demanen certificat.
 {
 	servers {
 		# Darrere del túnel, qui es connecta a Caddy és el contenidor cloudflared
